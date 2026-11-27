@@ -44,6 +44,10 @@ result.category
 result.calls.first.usage
 ```
 
+Each output is a reader, `result.category`, and `result[:category]` reads it as DSPy's `result["category"]` does. A
+signature refuses an output named after one of `Prediction`'s own methods (`values`, `calls`, `hash` and the like),
+which would hide it.
+
 A program is a `DSPyRb::Module`. Its `forward` calls the predictors held in its instance variables and returns a
 `DSPyRb::Prediction`, made as DSPy's is: `DSPyRb::Prediction[answer: "Paris"]`.
 

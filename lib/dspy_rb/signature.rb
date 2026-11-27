@@ -59,9 +59,18 @@ module DSPyRb
 
         raise ArgumentError, "#{self} already has a field #{name}" if fields.any? { _1.name == name }
 
+        refuse_hidden(name) if role == "output"
+
         field = { name:, role:, type: type && Types.annotation(type), desc: }.compact
 
         (@fields ||= []) << Wire::Field.new(field)
+      end
+
+      # An output is read as prediction.name, which a method of Prediction's would answer instead.
+      def refuse_hidden(name)
+        return unless Prediction.public_method_defined?(name)
+
+        raise ArgumentError, "an output named #{name} would be hidden by DSPyRb::Prediction##{name}: name it otherwise"
       end
     end
   end

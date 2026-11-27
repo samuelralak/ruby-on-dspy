@@ -20,3 +20,18 @@ RSpec.describe DSPyRb::Prediction do
     expect { prediction.missing }.to raise_error(NoMethodError)
   end
 end
+
+RSpec.describe DSPyRb::Prediction, "read by name" do
+  it "reads an output by [], as DSPy's pred[\"answer\"] does, whatever the output is named" do
+    prediction = described_class[answer: "Paris", values: [1]]
+
+    expect([prediction[:answer], prediction["answer"], prediction[:values]]).to eq(["Paris", "Paris", [1]])
+    expect { prediction[:missing] }.to raise_error(KeyError, /missing/)
+  end
+
+  it "gives its outputs as a Hash, however it is asked for one" do
+    prediction = described_class[answer: "Paris"]
+
+    expect([prediction.to_h, prediction.to_hash]).to eq([{ answer: "Paris" }, { answer: "Paris" }])
+  end
+end

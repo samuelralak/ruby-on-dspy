@@ -13,7 +13,13 @@ module DSPyRb
 
     def with_calls(calls) = new(calls:)
 
+    # DSPy's pred["answer"].
+    def [](name) = values.fetch(name.to_sym)
+
     def to_h = values
+
+    # Dry::Struct's own to_hash reads the struct's attributes through [].
+    alias to_hash to_h
 
     def respond_to_missing?(name, include_private = false) = values.key?(name) || super
 
