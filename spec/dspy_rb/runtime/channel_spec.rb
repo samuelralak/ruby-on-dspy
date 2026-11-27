@@ -62,6 +62,22 @@ RSpec.describe DSPyRb::Runtime::Channel, "admitting a request" do
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel, "cancelling a request" do
+  include Support::ChannelPeer
+
+  it "writes the cancel whole though a second interrupt follows the first at once, so Python stops the request" do
+    subject = channel
+    asking = calling(subject)
+    id = requested["id"]
+
+    asking.raise(Timeout::Error, "first")
+    asking.raise(Timeout::Error, "second")
+
+    expect(requested).to eq("kind" => "cancel", "of" => id)
+    expect { asking.join(2) }.to raise_error(Timeout::Error)
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel, "losing itself" do
   include Support::ChannelPeer
 

@@ -119,11 +119,11 @@ module DSPyRb
         end
       end
 
+      # Written under settle's mask, so a second interrupt cannot drop it and leave Python spending for the request.
       def cancel(exchange)
         exchange.cancel!
         follow(exchange)
-
-        Thread.handle_interrupt(Object => :immediate) { notify(Wire::Cancel.new(of: exchange.id)) }
+        notify(Wire::Cancel.new(of: exchange.id))
       end
 
       def follow(exchange)

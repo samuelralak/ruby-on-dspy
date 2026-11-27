@@ -64,8 +64,8 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 
 - **A masked write is bounded by a stall** (the owner, on the core review's R1, which found a masked write blocked for
   good on a Python that stopped reading). A line is always written whole, as M1 has it: a Timeout or Thread#kill that
-  lands mid-line takes effect once the line is whole, and only the wait for another thread's line can be interrupted.
-  A write that makes no progress for 30 s (`Writer::STALL`) loses the channel, in attach mode too: Python's reader
+  lands mid-line takes effect once the line is whole, and only a request's wait for another thread's line can be
+  interrupted; a cancel is written whole, however many interrupts follow the first. A write that makes no progress for 30 s (`Writer::STALL`) loses the channel, in attach mode too: Python's reader
   drains the pipe while it lives, so only a stuck Python is lost. The bound is fixed and short, not the request's
   window (up to 5,280 s), since it is how long a Timeout or Thread#kill waits on a stuck Python.
 - **`RubyFailure`'s `from` is `of`:** `from` is a Python keyword, which no generated field may be.
