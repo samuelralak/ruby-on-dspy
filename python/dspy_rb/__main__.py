@@ -5,6 +5,7 @@ import os
 import sys
 from typing import Final
 
+from dspy_rb.server import facts
 from dspy_rb.server.serve import Server
 from dspy_rb.wire.channel import Channel
 
@@ -23,7 +24,11 @@ def main() -> None:
     for name, value in LITELLM_OFFLINE.items():
         os.environ.setdefault(name, value)
 
-    server = Server(Channel.spawned(), threads=_threads())
+    threads = _threads()
+
+    # A spawned Python lives as long as its owner, and its DSPy is its own to bound.
+    facts.keep_history(threads)
+    server = Server(Channel.spawned(), threads=threads)
 
     try:
         server.run()

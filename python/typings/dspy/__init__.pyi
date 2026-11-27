@@ -24,6 +24,7 @@ def OutputField(**kwargs: object) -> Any: ...
 class BaseLM:
     model: str
     kwargs: dict[str, object]
+    history: list[dict[str, object]]
 
 class LM(BaseLM):
     def __init__(self, model: str, **kwargs: object) -> None: ...

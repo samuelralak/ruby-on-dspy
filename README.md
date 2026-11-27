@@ -77,6 +77,14 @@ back, when none was given) and `given_instruction` the text given, or nil; a pro
 to its predictor's `instruction`. A job posted to a thread pool takes the poster's context through
 `DSPyRb.capture { ... }`.
 
+## Memory
+
+A spawned Python lives as long as its Ruby process, so it keeps at most `threads` calls of DSPy's history (8 by
+default): in DSPy's global history, and on each of the up to 64 LMs it keeps. Fewer would not do, since DSPy trims a
+history by an unlocked check and pop. A host's own LMs and global history keep the host's settings. Measured on the
+stand-in provider with a 4 KB input, 8 threads and 10,000 calls: about 83 MB resident throughout, where DSPy's own
+bounds (10,000 calls each) grew to 180 MB, about 9 MB more each 1,000 calls.
+
 ## Develop
 
 `bundle exec rake setup` builds the specs' environment in `tmp/environment`. `bundle exec rake` runs every suite,

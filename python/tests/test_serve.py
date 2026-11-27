@@ -7,13 +7,14 @@ from dataclasses import dataclass, field
 
 import dspy
 import pytest
+from dspy.clients import base_lm
 from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
-from dspy_rb.server import facts
+from dspy_rb.server import build, facts
 from dspy_rb.server.serve import Hosting, Server
-from dspy_rb.wire.shapes import Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
+from dspy_rb.wire.shapes import LM, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
 from tests.conftest import Start
 from tests.support import Engine, Peer, lm, predictor, text
 
@@ -356,6 +357,30 @@ def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
 
     assert isinstance(reply, Completed)
     assert (reply.outputs, reply.calls, reply.unrecorded) == ({"answer": "Paris"}, [], 1)
+
+
+def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A long-lived server keeps at most `threads` calls of DSPy's history, globally and on each LM it keeps."""
+    threads = 2
+    kept = lm(Engine(answers={"answer": "Paris"}))
+
+    def built(_: LM) -> dspy.LM:
+        return kept
+
+    monkeypatch.setattr(build, "_lm", built)
+    monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
+    monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
+    facts.keep_history(threads)
+    running(Server(peer.channel, threads=threads).run)
+
+    for request_id in range(1, 4 * threads):
+        assert isinstance(peer.ask(call(request_id, lm={"model": "openai/m", "options": {}})), Completed)
+
+    assert (len(kept.history), len(base_lm.GLOBAL_HISTORY)) == (threads, threads)
 
 
 def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None:

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import IO
 
 import pytest
+from dspy.clients import base_lm
 
 import dspy_rb.__main__ as entry
 from dspy_rb.wire import lines
@@ -132,6 +133,7 @@ def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypa
     monkeypatch.setattr(entry, "Server", Server)
     monkeypatch.setattr(Channel, "spawned", classmethod(no_pipes))
     monkeypatch.setattr(os, "_exit", exit_now)
+    monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
     monkeypatch.setattr(sys, "argv", ["python -m dspy_rb", "--threads", str(THREADS)])
     monkeypatch.setenv("LITELLM_OFFLINE_MODE", "false")
     monkeypatch.delenv("LITELLM_LOCAL_MODEL_COST_MAP", raising=False)
@@ -141,7 +143,7 @@ def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypa
         entry.main()
 
     assert exited.value.code == 0
-    assert seen["threads"] == THREADS
+    assert (seen["threads"], base_lm.MAX_HISTORY_SIZE) == (THREADS, THREADS)
     assert seen["env"] == {
         "LITELLM_OFFLINE_MODE": "false",
         "LITELLM_LOCAL_MODEL_COST_MAP": "True",

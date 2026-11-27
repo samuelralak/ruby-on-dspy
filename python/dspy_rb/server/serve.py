@@ -179,6 +179,11 @@ class Server:
             "callbacks": [*dspy.settings.callbacks, recorder],
         }
 
+        # A kept LM lives as long as the server: its history keeps what the calls running at once need, no fewer, since
+        # DSPy trims it by an unlocked check and pop (dspy/clients/base_lm.py:28-30). A host's own LMs are the host's.
+        if isinstance(request.lm, LM):
+            context["max_history_size"] = self.threads
+
         # Left out when absent: passing None would override a host's configured adapter with DSPy's implicit one.
         if request.adapter is not None:
             context["adapter"] = build.adapter(request.adapter)
