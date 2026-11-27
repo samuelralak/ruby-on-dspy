@@ -26,6 +26,7 @@ module DSPyRb
 
     def python_class = stop.python_class
 
-    def attributes = stop.attributes
+    # Dry::Struct#attributes is the struct's own hash, so the stop's field is read by its key.
+    def attributes = stop[:attributes]
   end
 end
