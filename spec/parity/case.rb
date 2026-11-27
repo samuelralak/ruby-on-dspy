@@ -12,11 +12,13 @@ module Parity
     attribute? :texts, Types::Hash.map(Types::String, Types::String)
   end
 
-  # A mistake the harness must catch: the case's own data, with the reference or one setting changed.
+  # A mistake the harness must catch: the case's own data, with the reference or one setting changed, and the first way
+  # its run must differ from the case's, so a control broken some other way fails.
   class Control < Dry::Struct
     schema schema.strict
 
     attribute :name, Types::String
+    attribute :differs, Types::String.default("sent other bodies")
     attribute? :reference, Types::String
     attribute? :adapter, Types.Instance(DSPyRb::Wire::Adapter)
     attribute? :options, Types::Hash

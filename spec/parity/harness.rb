@@ -6,6 +6,10 @@ module Parity
     REFERENCE = File.join(Support::ROOT, "python", "parity", "reference.py")
     GOLDEN = File.join(__dir__, "golden", DSPyRb::DSPY_VERSION)
     KEYS = Support::KEYS.merge("PARITY_TASK_KEY" => "parity-task-key").freeze
+    # Headers no program decides, which could differ between two runs of one program and so are not compared. None
+    # does today, through lm15 or LiteLLM, on any provider: every header is compared, and one that comes to vary by run
+    # alone goes here with its reason.
+    VOLATILE = [].freeze
 
     class << self
       def start
@@ -33,6 +37,16 @@ module Parity
         @reference.puts(JSON.generate(line(kase, control, runs)))
 
         { outcomes: JSON.parse(@reference.gets).fetch("outcomes"), requests: requests(runs) }
+      end
+
+      # A control's first departure from its case: what it raised, its requests' count, bodies or headers, its outcomes.
+      def difference(kase, control)
+        raised = errors(control) - errors(kase)
+
+        return "raised #{raised.join(", ")}" if raised.any?
+
+        departure(kase[:requests], control[:requests]) ||
+          (kase[:outcomes] == control[:outcomes] ? "nothing" : "gave other outcomes")
       end
 
       # Each model call's instruction must be the raw text its predictor holds.
@@ -113,9 +127,18 @@ module Parity
 
       # Calls made at once arrive in any order, so they are compared sorted.
       def requests(runs)
-        recorded = Support.recorded
+        recorded = Support.recorded.map { |request| request.merge("headers" => request["headers"].except(*VOLATILE)) }
 
         runs.size > 1 ? recorded.sort_by { _1["body"] } : recorded
+      end
+
+      def errors(result) = result[:outcomes].filter_map { _1["error"] }
+
+      def departure(sent, other)
+        return "made #{other.size} requests, not #{sent.size}" if sent.size != other.size
+        return "sent other bodies" if sent.map { _1["body"] } != other.map { _1["body"] }
+
+        "sent other headers" if sent.map { _1["headers"] } != other.map { _1["headers"] }
       end
     end
   end

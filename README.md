@@ -93,8 +93,9 @@ holds the standards, and `bundle exec rake wire` writes the wire's definition fo
 
 The parity harness (`spec/parity/`, `python/parity/`) runs each case twice on a stand-in provider: the Ruby program
 through dspy-rb, and the same program written by hand in Python DSPy, its texts applied as GEPA applies them. The
-requests must match byte for byte, with the outputs and every raw instruction, and each rule has a mistake it must
-catch. After a DSPy bump, `bundle exec rake parity:golden` rewrites the golden bodies; their diff is the release note.
+requests must match byte for byte, path, body and every header, through lm15 and LiteLLM alike, with the outputs and
+every raw instruction. Each rule has a mistake it must catch, and each such control states how its run must differ
+first (what it raised, its requests' count, bodies, headers or outcomes), so a control broken another way fails. After a DSPy bump, `bundle exec rake parity:golden` rewrites the golden bodies; their diff is the release note.
 
 ## Changes during the build
 

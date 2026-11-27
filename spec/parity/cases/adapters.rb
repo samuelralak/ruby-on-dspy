@@ -47,7 +47,11 @@ module Parity
         script: [{ match: "[[ ## completed ## ]]", text: "Not in the chat format." }, *ANSWERED],
         adapter: DSPyRb::Adapter.chat,
         controls: [
-          Control.new(name: "the fallback turned off", adapter: DSPyRb::Adapter.chat(use_json_adapter_fallback: false))
+          Control.new(
+            name: "the fallback turned off",
+            adapter: DSPyRb::Adapter.chat(use_json_adapter_fallback: false),
+            differs: "raised AdapterParseError"
+          )
         ]
       )
     ].freeze

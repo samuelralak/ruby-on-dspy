@@ -79,10 +79,10 @@ class Script:
     recorded: list[Json] = field(default_factory=list[Json])
     lock: threading.Lock = field(default_factory=threading.Lock)
 
-    def reply(self, path: str, raw: str, key: str | None) -> tuple[int, Json]:
+    def reply(self, path: str, raw: str, headers: dict[str, Json]) -> tuple[int, Json]:
         """Record the request, then answer it as the first matching rule says."""
         with self.lock:
-            self.recorded.append({"path": path, "body": raw, "key": key})
+            self.recorded.append({"path": path, "body": raw, "headers": headers})
             rule = next((rule for rule in self.rules if rule.match in raw), Rule())
 
         time.sleep(rule.delay)
@@ -201,13 +201,10 @@ def _handler(script: Script) -> type[BaseHTTPRequestHandler]:
 
                 self.answer(OK, {})
             else:
-                key = (
-                    self.headers.get("Authorization")
-                    or self.headers.get("x-api-key")
-                    or self.headers.get("x-goog-api-key")
-                )
+                # Every header, by its name in lower case, as HTTP compares names.
+                headers: dict[str, Json] = {name.lower(): value for name, value in self.headers.items()}
 
-                self.answer(*script.reply(self.path, raw, key))
+                self.answer(*script.reply(self.path, raw, headers))
 
         def answer(self, status: int, body: Json) -> None:
             """Write `body` as the JSON reply with `status`."""

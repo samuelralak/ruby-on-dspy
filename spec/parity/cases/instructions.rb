@@ -43,9 +43,11 @@ module Parity
         runs: [Run.new(inputs: HAMLET.first.inputs, texts: RESHAPED)],
         script: REASONED,
         controls: [
+          # The adapters render either form alike; the raw text a tuner reads back is what differs.
           Control.new(
             name: "the texts applied before the signature is rebuilt",
-            reference: "instructions_reshaped.first"
+            reference: "instructions_reshaped.first",
+            differs: "gave other outcomes"
           )
         ]
       )

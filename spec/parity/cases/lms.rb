@@ -32,13 +32,42 @@ module Parity
         options: {}
       ),
       Case.new(
+        name: "an OpenAI model through LiteLLM",
+        reference: "providers",
+        program: -> { DSPyRb::Predict["question -> answer"] },
+        runs: HAMLET,
+        script: ANSWERED,
+        options: { model_type: "chat", engine: "litellm" },
+        controls: [Control.new(name: "lm15 in LiteLLM's place", options: { model_type: "chat", engine: "lm15" })]
+      ),
+      Case.new(
+        name: "an Anthropic model through LiteLLM",
+        reference: "providers",
+        program: -> { DSPyRb::Predict["question -> answer"] },
+        runs: HAMLET,
+        script: ANSWERED,
+        model: "anthropic/claude-haiku-4-5",
+        options: { engine: "litellm" }
+      ),
+      Case.new(
+        name: "a Gemini model through LiteLLM",
+        reference: "providers",
+        program: -> { DSPyRb::Predict["question -> answer"] },
+        runs: HAMLET,
+        script: ANSWERED,
+        model: "gemini/gemini-2.5-flash",
+        options: { engine: "litellm" }
+      ),
+      Case.new(
         name: "a key read from the variable api_key_env names",
         reference: "instructions_none",
         program: -> { DSPyRb::Predict["question -> answer"] },
         runs: HAMLET,
         script: ANSWERED,
         api_key_env: "PARITY_TASK_KEY",
-        controls: [Control.new(name: "the provider's own key in its place", api_key_env: nil)]
+        controls: [
+          Control.new(name: "the provider's own key in its place", api_key_env: nil, differs: "sent other headers")
+        ]
       )
     ].freeze
   end

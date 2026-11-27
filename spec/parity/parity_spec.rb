@@ -27,7 +27,7 @@ RSpec.describe "Parity with DSPy written by hand" do
         it "catches #{control.name}" do
           python = Parity::Harness.python(kase, control)
 
-          expect([python[:requests], python[:outcomes]]).not_to eq([ruby[:requests], ruby[:outcomes]])
+          expect(Parity::Harness.difference(ruby, python)).to eq(control.differs)
         end
       end
     end
