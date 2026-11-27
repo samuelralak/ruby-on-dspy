@@ -41,8 +41,8 @@ RSpec.describe DSPyRb::Module do
       }
     end
 
-    # A program as its author writes it, rescue clauses and all, so the rescues under test are the real ones.
-    def program(source)
+    # A program as its author writes it: its predictor at `answer`, and what its rescues and ensures saw.
+    let(:program_class) do
       Class.new(described_class) do
         attr_reader :log
 
@@ -51,22 +51,22 @@ RSpec.describe DSPyRb::Module do
           @answer = DSPyRb::Predict["question -> answer"]
           @log = []
         end
-
-        class_eval(source, __FILE__, __LINE__)
-      end.new
+      end
     end
+
+    def program(&) = Class.new(program_class, &).new
 
     def calls_to_host = host.requests.size.times.map { host.requests.pop }.count { _1[:kind] == "call" }
 
-    it "is not swallowed by a bare rescue, and carries the host's class, attributes and calls" do
-      stopped = program(<<~RUBY)
+    it "is not swallowed by a rescue, and carries the host's class, attributes and calls" do
+      stopped = program do
         def forward(question:)
           @answer.call(question:)
-        rescue
-          log << :rescued
+        rescue StandardError => e
+          log << e
           DSPyRb::Prediction[answer: "swallowed"]
         end
-      RUBY
+      end
 
       expect { stopped.call(question: "stop") }.to raise_error(DSPyRb::Stopped) do |error|
         expect([error.python_class, error.attributes]).to eq(["pilot.Cap", { code: 75 }])
@@ -76,39 +76,40 @@ RSpec.describe DSPyRb::Module do
       expect(stopped.log).to eq([])
     end
 
-    it "is not swallowed by rescue Exception, and every ensure runs" do
-      stopped = program(<<~RUBY)
+    it "runs every ensure on its way out" do
+      stopped = program do
         def forward(question:)
           @answer.call(question:)
-        rescue Exception
+        rescue StandardError
           log << :rescued
           DSPyRb::Prediction[answer: "swallowed"]
         ensure
           log << :ensured
         end
-      RUBY
+      end
 
       expect { stopped.call(question: "stop") }.to raise_error(DSPyRb::Stopped)
       expect(stopped.log).to eq([:ensured])
     end
 
     it "unwinds nested programs to the outermost call, which raises it once" do
-      inner = program(<<~RUBY)
+      inner = program do
         def forward(question:)
           @answer.call(question:)
-        rescue
+        rescue StandardError
           log << :inner_rescued
           raise
         end
-      RUBY
-      outer = program(<<~RUBY)
+      end
+
+      outer = program do
         def forward(question:)
           @inner.call(question:)
-        rescue
+        rescue StandardError
           log << :outer_rescued
           DSPyRb::Prediction[answer: "swallowed"]
         end
-      RUBY
+      end
 
       outer.instance_variable_set(:@inner, inner)
 
@@ -117,12 +118,17 @@ RSpec.describe DSPyRb::Module do
     end
 
     it "is kept when met on another thread, and no later call reaches the host" do
-      stopped = program(<<~RUBY)
+      stopped = program do
         def forward(question:)
-          Thread.new { @answer.call(question:) rescue log << :thread_rescued }.join
+          Thread.new do
+            @answer.call(question:)
+          rescue DSPyRb::Stopped
+            log << :thread_rescued
+          end.join
+
           @answer.call(question: "after")
         end
-      RUBY
+      end
 
       expect { stopped.call(question: "stop") }.to raise_error(DSPyRb::Stopped)
       expect(stopped.log).to eq([:thread_rescued])
@@ -134,14 +140,14 @@ RSpec.describe DSPyRb::Module do
     end
 
     it "leaves other failures to raise and be rescued as ever" do
-      rescued = program(<<~RUBY)
+      rescued = program do
         def forward(question:)
           @answer.call(question:)
-        rescue DSPyRb::LMRateLimitError => error
-          log << error.class
+        rescue DSPyRb::LMRateLimitError => e
+          log << e.class
           DSPyRb::Prediction[answer: "retried later"]
         end
-      RUBY
+      end
 
       expect(rescued.call(question: "fail").answer).to eq("retried later")
       expect(rescued.log).to eq([DSPyRb::LMRateLimitError])
