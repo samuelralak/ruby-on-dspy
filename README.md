@@ -44,16 +44,32 @@ result.category
 result.calls.first.usage
 ```
 
-A program is a `DSPyRb::Module` whose `forward` calls predictors held in its instance variables and returns a
-`DSPyRb::Prediction`, made as DSPy's is: `DSPyRb::Prediction[answer: "Paris"]`. Its
+A program is a `DSPyRb::Module`. Its `forward` calls the predictors held in its instance variables and returns a
+`DSPyRb::Prediction`, made as DSPy's is: `DSPyRb::Prediction[answer: "Paris"]`.
+
+```ruby
+class Answer < DSPyRb::Module
+  def initialize
+    super
+    @answer = DSPyRb::ChainOfThought["question -> answer", reasoning: :written]
+  end
+
+  def forward(question:) = @answer.call(question:)
+end
+
+Answer.new.call(question: "Who wrote Hamlet?").answer
+DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) { Answer.new.call(question: "...") }   # another model for one block
+```
+
 `named_predictors`, `instructions` and `with_instructions(texts)` give a tuner what it needs, and each `Call` carries
-the raw instruction its predictor held.
+the raw instruction its predictor held. A job posted to a thread pool takes the poster's context through
+`DSPyRb.capture { ... }`.
 
 ## Develop
 
 `bundle exec rake setup` builds the specs' environment in `tmp/environment`. `bundle exec rake` runs every suite,
-linter and type checker on both sides: rspec, RuboCop, pytest, ruff, mypy, pyright and stubtest. `CONTRIBUTING.md` holds
-the standards, and `bundle exec rake wire` writes the wire's definition for Python after a struct changes.
+linter and type checker on both sides: rspec, RuboCop, pytest, ruff, mypy, pyright and stubtest. `CONTRIBUTING.md`
+holds the standards, and `bundle exec rake wire` writes the wire's definition for Python after a struct changes.
 
 The parity harness (`spec/parity/`, `python/parity/`) runs each case twice on a stand-in provider: the Ruby program
 through dspy-rb, and the same program written by hand in Python DSPy, its texts applied as GEPA applies them. The
