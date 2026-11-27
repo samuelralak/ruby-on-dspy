@@ -1,54 +1,43 @@
 # Contributing
 
-Every change keeps to these. `bundle exec rake` checks them on both sides.
+Code standards are in `AGENTS.md`.
 
-## Ruby
+## Set up a checkout
 
-- **Objects with dependencies** `extend Dry::Initializer`: typed `param` and `option`, private readers, and the state an
-  instance needs from birth as a default. Derive what can be derived with a method. Never write `initialize`; the
-  `DSPyRb/HandWrittenInitialize` cop refuses one outside an exception class, which keeps it only to set its message.
+```bash
+bundle install
+bundle exec rake setup   # the specs' Python environment, in tmp/environment
+```
 
-  ```ruby
-  class Collector
-    extend Dry::Initializer
+## Check a change
 
-    param :names, Wire::Types::Strict::Hash
-    param :parent, Wire::Types.Instance(Collector).optional, default: proc {}, reader: :private
-    option :lock, default: proc { Mutex.new }, reader: :private
+`bundle exec rake` runs every suite, linter and type checker on both sides, and must exit 0 with no warning:
+rspec (the parity harness included), RuboCop, pytest, ruff (with COM812 as its own step), ruff format, mypy,
+pyright and stubtest. After changing a wire struct, `bundle exec rake wire` writes Python's copy of the definition.
 
-    def root = parent ? parent.root : self
-  end
-  ```
+## The parity harness
 
-- **Values** are `Dry::Struct` with a strict schema. Settings are declared once, with dry-configurable.
-- **Public classes that take options** are strict structs with a `Type[...]` constructor, since dry-initializer
-  ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`).
-- **Directories by concern:** one concern per file, its path its namespace (`runtime/channel.rb` holds
-  `DSPyRb::Runtime::Channel`; `errors.rb` the whole error tree). No single-file directories, no pass-through files.
-- **One property per line** in a multi-line array, hash, argument list or parameter list (RuboCop's Layout cops).
+`spec/parity/` and `python/parity/` run each case twice on a stand-in provider: the Ruby program through dspy-rb,
+and the same program written by hand in Python DSPy, its texts applied as GEPA applies them. The requests must match
+byte for byte, path, body and every header, through lm15 and LiteLLM alike, with the outputs and every raw
+instruction. Each rule has a control that must fail, stating how its run must differ first. Rewrite the golden bodies
+with `bundle exec rake parity:golden` only after a DSPy bump; their diff is the release note.
 
-## Python
+## Bumping DSPy
 
-- The same rules: one concern per module, dataclasses for values and objects alike, full type hints. No class
-  writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named
-  class method (`tests/test_style.py` checks it).
-- ruff format, and ruff with every rule; mypy and pyright strict. DSPy's missing types go in `python/typings/`,
-  checked with stubtest.
-- ruff leaves out only what no code can satisfy, each with its reason in `pyproject.toml`: D203 and D213, the
-  halves of pairs ruff cannot enforce together; in `tests/`, S101 (pytest's `assert` is how a test checks) and S603
-  (the tests start their own children); in `typings/`, the library's own names and the `Any` DSPy returns.
-- COM812 runs in a step of its own before formatting, since `ruff format` warns while it is selected: format with
-  `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
-- The wire's definition is generated from the Ruby structs: change a struct, then run `bundle exec rake wire`.
+1. Pin the new version in `python/pyproject.toml` and `DSPyRb::DSPY_VERSION`, and relock.
+2. Run `bundle exec rake parity:golden`, read the diff, then `bundle exec rake`.
+3. Check each DSPy internal listed at the top of `python/dspy_rb/server/facts.py` against DSPy's upgrade guide.
+4. Rerun the docs inventory's scripts, so the conformance index matches the new docs.
+5. Run the paid smoke once, under its cap.
 
-## Both sides
+## Commits
 
-- **Docs:** one short line for each class and module, and in Python each public function.
-- **Comments** only for a reason the code cannot show, a DSPy quirk with its file and line, or a safety rule: one
-  short line each.
-- **Empty lines** around each block statement, after each group of local assignments, and between a method's
-  logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/test_style.py` for Python).
-- **A commented statement stands apart:** among declarations or steps, one with a comment above it has an empty line
-  above that comment, and uncommented ones stay together, as `runtime/child.rb`'s options do.
-- **Zero offenses,** with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its
-  reason.
+Conventional Commits, `type(scope): summary`, with a title of 50 characters or fewer, prefix included. A body, when
+there is one, is a few short bullets. Commit only the paths you changed.
+
+## Issues and pull requests
+
+Open an issue at https://github.com/samuelralak/ruby-on-dspy/issues with what you ran, what you expected and what
+happened, and the output of `bundle exec dspy-rb doctor`. A pull request names the issue it closes, keeps to one
+concern, and passes `bundle exec rake`.

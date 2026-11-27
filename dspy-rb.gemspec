@@ -13,11 +13,11 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://github.com/samuelralak/ruby-on-dspy"
   spec.required_ruby_version = ">= 3.2"
   spec.metadata["source_code_uri"] = spec.homepage
-  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/README.md"
+  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
 
   spec.files = Dir["lib/**/*.rb", "exe/*", "python/{pyproject.toml,uv.lock}", "python/dspy_rb/**/*.{py,json}"]
-  spec.files += ["README.md", "LICENSE"]
+  spec.files += ["README.md", "CHANGELOG.md", "LICENSE"]
   spec.bindir = "exe"
   spec.executables = ["dspy-rb"]
   spec.require_paths = ["lib"]
