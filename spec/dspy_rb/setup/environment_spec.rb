@@ -48,9 +48,9 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup with no uv" do
   let(:out) { StringIO.new }
 
   it "fetches the pinned uv when none will do, then sets up with it" do
-    Support::StandInUv.release(releases)
+    checksums = Support::StandInUv.release(releases)
 
-    Support::StandInUv.serving(releases) { |base| isolated { described_class.setup(out:, releases: base) } }
+    Support::StandInUv.serving(releases) { |base| isolated { described_class.setup(out:, releases: base, checksums:) } }
 
     expect(out.string).to include("no uv #{DSPyRb::Setup::Uv::RELEASE} or later on the PATH; fetching it")
     expect(Support::StandInUv.calls(managed_uv).size).to eq(2)

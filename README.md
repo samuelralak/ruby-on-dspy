@@ -16,8 +16,9 @@ bundle exec dspy-rb doctor   # uv, the folders, the versions Python serves, and 
 ```
 
 `setup` uses the uv on the PATH when it is 0.9.5 or later. Otherwise it fetches the pinned uv release for this
-machine from uv's GitHub releases, checks it against its published checksum, and keeps it in the environment, never
-touching your own install. It then installs CPython 3.12 into the environment's shared folder and syncs the locked
+machine from uv's GitHub releases, checks it against the SHA-256 the gem itself pins for that machine (macOS and Linux,
+arm64 and x86_64, glibc and musl), and keeps it in the environment, never touching your own install. A failed fetch or
+an unreadable archive is a `SetupError` naming what failed. It then installs CPython 3.12 into the environment's shared folder and syncs the locked
 packages. In a Docker image, run `setup` at build time.
 
 The environment lives in `~/.cache/dspy-rb`, or wherever `DSPY_RB_ENVIRONMENT` names, so the command and the app
@@ -92,7 +93,7 @@ catch. After a DSPy bump, `bundle exec rake parity:golden` rewrites the golden b
 These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's ruling or for the reason given.
 
 - **uv is no longer a prerequisite** (the owner): `setup` fetches the pinned uv 0.9.5 when none on the PATH will do,
-  checking its published `.sha256`.
+  checking it against a SHA-256 the gem pins for each machine, never one fetched from the same release.
 - **LiteLLM's default timeout is 600 s, not 6,000 s.** `welcome` reads it from LiteLLM's own resolver
   (`completion_timeout.py`): 6,000 is only the unset sentinel, which `completion()` replaces with 600.
 - **LiteLLM's offline variables are set before LiteLLM loads, not before DSPy loads.** `python -m dspy_rb` imports

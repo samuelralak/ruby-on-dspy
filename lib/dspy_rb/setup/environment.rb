@@ -25,8 +25,8 @@ module DSPyRb
           raise SetupError, "no dspy-rb environment at #{venv}: run `dspy-rb setup` (DSPY_RB_ENVIRONMENT says where)"
         end
 
-        def setup(out: $stdout, releases: Uv::RELEASES)
-          uv = Uv.found(uv_path) || fetch_uv(releases, out)
+        def setup(out: $stdout, releases: Uv::RELEASES, checksums: Uv::CHECKSUMS)
+          uv = Uv.found(uv_path) || fetch_uv(releases, checksums, out)
 
           out.puts("dspy-rb setup: uv #{Uv.version(uv)} at #{uv}")
           run(uv, "python", "install", "--no-bin", PYTHON_VERSION)
@@ -37,9 +37,9 @@ module DSPyRb
 
         private
 
-        def fetch_uv(releases, out)
+        def fetch_uv(releases, checksums, out)
           out.puts("dspy-rb setup: no uv #{Uv::RELEASE} or later on the PATH; fetching it from #{releases}")
-          Uv.fetch(releases, into: uv_path)
+          Uv.fetch(releases, into: uv_path, checksums:)
         end
 
         def run(program, *arguments)

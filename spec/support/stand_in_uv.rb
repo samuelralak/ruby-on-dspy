@@ -31,21 +31,20 @@ module Support
 
     def calls(program) = File.readlines(File.join(File.dirname(program), "calls.log"), chomp: true)
 
-    # A release as uv publishes it: this machine's archive, and its checksum beside it.
-    def release(root, checksum: nil, binary: true)
-      target = DSPyRb::Setup::Uv.send(:target)
+    def target = DSPyRb::Setup::Uv.send(:target)
+
+    # This machine's archive with its .sha256 beside it, as uv publishes them; the checksums that pin it.
+    def release(root, binary: true, archive: tarball(binary))
       folder = File.join(root, DSPyRb::Setup::Uv::RELEASE)
-      archive = tarball(target, binary)
+      checksum = Digest::SHA256.hexdigest(archive)
 
       FileUtils.mkdir_p(folder)
       File.binwrite(File.join(folder, "uv-#{target}.tar.gz"), archive)
-      File.write(
-        File.join(folder, "uv-#{target}.tar.gz.sha256"),
-        "#{checksum || Digest::SHA256.hexdigest(archive)}  uv-#{target}.tar.gz\n"
-      )
+      File.write(File.join(folder, "uv-#{target}.tar.gz.sha256"), "#{checksum}  uv-#{target}.tar.gz\n")
+      { target => checksum }
     end
 
-    def tarball(target, binary)
+    def tarball(binary)
       io = StringIO.new
       gzip = Zlib::GzipWriter.new(io)
 
