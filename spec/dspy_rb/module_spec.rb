@@ -1,0 +1,151 @@
+# frozen_string_literal: true
+
+RSpec.describe DSPyRb::Module do
+  describe "a host's stop" do
+    let(:host) { Support::Host.new { |request| host_reply(request) } }
+
+    around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+    def host_reply(request)
+      id = request[:id]
+
+      return Support.welcome(id) if request[:kind] == "hello"
+
+      calls = [model_call(request[:component])]
+
+      case request.dig(:inputs, :question)
+      when "stop" then { id:, kind: "stopped", stop: { python_class: "pilot.Cap", attributes: { code: 75 } }, calls: }
+      when "fail" then { id:, kind: "failed", error: rate_limited, calls: }
+      else { id:, kind: "completed", outputs: { answer: "ok" }, calls: }
+      end
+    end
+
+    def model_call(component)
+      {
+        component:,
+        instruction: "Answer.",
+        model: "task",
+        messages: [],
+        settings: {},
+        cache_hit: false,
+        duration_ms: 1,
+        outcome: "completed"
+      }.compact
+    end
+
+    def rate_limited
+      {
+        ancestry: %w[LMRateLimitError LMProviderError LMError DSPyError Exception BaseException],
+        message: "rate limited",
+        retryable: true
+      }
+    end
+
+    # A program as its author writes it, rescue clauses and all, so the rescues under test are the real ones.
+    def program(source)
+      Class.new(described_class) do
+        attr_reader :log
+
+        def initialize
+          super
+          @answer = DSPyRb::Predict["question -> answer"]
+          @log = []
+        end
+
+        class_eval(source, __FILE__, __LINE__)
+      end.new
+    end
+
+    def calls_to_host = host.requests.size.times.map { host.requests.pop }.count { _1[:kind] == "call" }
+
+    it "is not swallowed by a bare rescue, and carries the host's class, attributes and calls" do
+      stopped = program(<<~RUBY)
+        def forward(question:)
+          @answer.call(question:)
+        rescue
+          log << :rescued
+          DSPyRb::Prediction[answer: "swallowed"]
+        end
+      RUBY
+
+      expect { stopped.call(question: "stop") }.to raise_error(DSPyRb::Stopped) do |error|
+        expect([error.python_class, error.attributes]).to eq(["pilot.Cap", { code: 75 }])
+        expect(error.calls.map(&:component)).to eq(["answer"])
+      end
+
+      expect(stopped.log).to eq([])
+    end
+
+    it "is not swallowed by rescue Exception, and every ensure runs" do
+      stopped = program(<<~RUBY)
+        def forward(question:)
+          @answer.call(question:)
+        rescue Exception
+          log << :rescued
+          DSPyRb::Prediction[answer: "swallowed"]
+        ensure
+          log << :ensured
+        end
+      RUBY
+
+      expect { stopped.call(question: "stop") }.to raise_error(DSPyRb::Stopped)
+      expect(stopped.log).to eq([:ensured])
+    end
+
+    it "unwinds nested programs to the outermost call, which raises it once" do
+      inner = program(<<~RUBY)
+        def forward(question:)
+          @answer.call(question:)
+        rescue
+          log << :inner_rescued
+          raise
+        end
+      RUBY
+      outer = program(<<~RUBY)
+        def forward(question:)
+          @inner.call(question:)
+        rescue
+          log << :outer_rescued
+          DSPyRb::Prediction[answer: "swallowed"]
+        end
+      RUBY
+
+      outer.instance_variable_set(:@inner, inner)
+
+      expect { outer.call(question: "stop") }.to raise_error(DSPyRb::Stopped)
+      expect(inner.log + outer.log).to eq([])
+    end
+
+    it "is kept when met on another thread, and no later call reaches the host" do
+      stopped = program(<<~RUBY)
+        def forward(question:)
+          Thread.new { @answer.call(question:) rescue log << :thread_rescued }.join
+          @answer.call(question: "after")
+        end
+      RUBY
+
+      expect { stopped.call(question: "stop") }.to raise_error(DSPyRb::Stopped)
+      expect(stopped.log).to eq([:thread_rescued])
+      expect(calls_to_host).to eq(1)
+    end
+
+    it "is raised directly by a predictor called on its own" do
+      expect { DSPyRb::Predict["question -> answer"].call(question: "stop") }.to raise_error(DSPyRb::Stopped)
+    end
+
+    it "leaves other failures to raise and be rescued as ever" do
+      rescued = program(<<~RUBY)
+        def forward(question:)
+          @answer.call(question:)
+        rescue DSPyRb::LMRateLimitError => error
+          log << error.class
+          DSPyRb::Prediction[answer: "retried later"]
+        end
+      RUBY
+
+      expect(rescued.call(question: "fail").answer).to eq("retried later")
+      expect(rescued.log).to eq([DSPyRb::LMRateLimitError])
+      expect { DSPyRb::Predict["question -> answer"].call(question: "fail") }.to raise_error(DSPyRb::LMRateLimitError)
+    end
+  end
+end
