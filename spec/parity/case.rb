@@ -45,5 +45,14 @@ module Parity
     # None leaves DSPy's implicit adapter.
     attribute? :adapter, Types.Instance(DSPyRb::Wire::Adapter)
     attribute :controls, Types::Array.of(Control).default([].freeze)
+
+    # Its calls are made at once, as an evaluate's workers make them, so they arrive in any order.
+    attribute :at_once, Types::Bool.default(false)
+
+    # The start of each warning DSPy logs running its reference, in order; none is logged otherwise.
+    attribute :warns, Types::Array.of(Types::String).default([].freeze)
+
+    # The components of a metric's judges, whose calls hold texts of their own; nil for a Ruby metric's predictor.
+    attribute :judges, Types::Array.of(Types::String.optional).default([].freeze)
   end
 end

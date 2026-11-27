@@ -38,7 +38,7 @@ module Parity
         @reference.puts(JSON.generate(line(kase, control, runs)))
         answer = JSON.parse(@reference.gets)
 
-        { outcomes: answer.fetch("outcomes"), warnings: answer.fetch("warnings"), requests: requests(runs) }
+        { outcomes: answer.fetch("outcomes"), warnings: answer.fetch("warnings"), requests: requests(kase, runs) }
       end
 
       # A control's first departure from its case: what it raised, its requests' count, bodies or headers, its outcomes.
@@ -51,12 +51,14 @@ module Parity
           (kase[:outcomes] == control[:outcomes] ? "nothing" : "gave other outcomes")
       end
 
-      # Each model call's instruction must be the raw text its predictor holds.
-      def misreported(result)
+      # Each model call's instruction must be the raw text its predictor holds; a judge's calls hold their own.
+      def misreported(kase, result)
         result[:outcomes].zip(result[:calls]).flat_map do |outcome, calls|
           held = outcome["instructions"]
 
-          calls.reject { |call| call.instruction == held.fetch(call.component || held.keys.first) }
+          calls.reject do |call|
+            kase.judges.include?(call.component) || call.instruction == held.fetch(call.component || held.keys.first)
+          end
         end
       end
 
@@ -83,7 +85,7 @@ module Parity
         program = kase.program.call
         results = kase.runs.map { |run| Thread.new { outcome(program, run) } }.map(&:value)
 
-        { outcomes: results.map(&:first), calls: results.map(&:last), requests: requests(kase.runs) }
+        { outcomes: results.map(&:first), calls: results.map(&:last), requests: requests(kase, kase.runs) }
       end
 
       def outcome(program, run)
@@ -101,6 +103,7 @@ module Parity
       # A lone predictor goes by the name DSPy's named_predictors gives it.
       def instructions(program)
         case program
+        when Programs::Evaluated then instructions(program.program)
         when DSPyRb::Module then program.instructions
         when DSPyRb::ChainOfThought then { "predict" => program.instruction }
         else { "self" => program.instruction }
@@ -128,10 +131,10 @@ module Parity
       end
 
       # Calls made at once arrive in any order, so they are compared sorted.
-      def requests(runs)
+      def requests(kase, runs)
         recorded = Support.recorded.map { |request| request.merge("headers" => request["headers"].except(*VOLATILE)) }
 
-        runs.size > 1 ? recorded.sort_by { _1["body"] } : recorded
+        runs.size > 1 || kase.at_once ? recorded.sort_by { _1["body"] } : recorded
       end
 
       def errors(result) = result[:outcomes].filter_map { _1["error"] }

@@ -8,9 +8,10 @@ require_relative "cases/adapters"
 require_relative "cases/lms"
 require_relative "cases/programs"
 require_relative "cases/demos"
+require_relative "cases/evaluate"
 
 # Every case: each rule with a mistake it must catch, every type, kind and adapter, the instruction forms,
-# programs, demos, the value table, threads, and a key from the environment.
+# programs, demos, the value table, threads, a key from the environment, and Evaluate.
 module Parity
   CASES = [
     *Cases::FIELDS,
@@ -19,6 +20,7 @@ module Parity
     *Cases::ADAPTERS,
     *Cases::LMS,
     *Cases::PROGRAMS,
-    *Cases::DEMOS
+    *Cases::DEMOS,
+    *Cases::EVALUATE
   ].freeze
 end

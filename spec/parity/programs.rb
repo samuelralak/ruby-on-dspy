@@ -132,5 +132,95 @@ module Parity
         @answer.call(question:, passages: PASSAGES.fetch(query, []))
       end
     end
+
+    # Sixteen questions, half of them France's, as an evaluate's devset.
+    CAPITALS = 16.times.map do |n|
+      DSPyRb::Example[question: "Capital number #{n}?", answer: n.even? ? "Paris" : "Rome"].with_inputs(:question)
+    end.freeze
+
+    # Questions answered by a response, the fields DSPy's SemanticF1 reads.
+    RESPONSES = 2.times.map do |n|
+      DSPyRb::Example[question: "Capital number #{n}?", response: n.even? ? "Paris" : "Rome"].with_inputs(:question)
+    end.freeze
+
+    # A judge a Ruby metric calls.
+    JUDGE = DSPyRb::Predict["question, answer -> verdict"]
+
+    # A metric that waits a moment for company, so the most calls in flight at once show how many workers DSPy ran.
+    class Peak
+      extend Dry::Initializer
+
+      # One more than the fewest workers a case runs, and how long a call waits for it.
+      CROWD = 5
+      WAIT = 0.3
+
+      option :lock, default: proc { Mutex.new }, reader: :private
+      option :arrived, default: proc { ConditionVariable.new }, reader: :private
+      option :present, default: proc { 0 }, reader: :private
+      option :most, default: proc { 0 }
+
+      def call(example, prediction)
+        lock.synchronize do
+          # Counted as each call comes and goes, under the lock.
+          @present += 1
+          @most = [most, present].max
+
+          arrived.broadcast
+          wait
+          @present -= 1
+        end
+
+        example[:answer] == prediction.answer
+      end
+
+      private
+
+      def wait
+        ends = now + WAIT
+
+        arrived.wait(lock, ends - now) while present < CROWD && now < ends
+      end
+
+      def now = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+    end
+
+    # DSPy's Evaluate of a program, its result as outputs: the score, each row's outputs and score, and the calls made;
+    # with a Peak, the most metric calls at once; with a file to save, its rows.
+    class Evaluated
+      extend Dry::Initializer
+
+      param :program
+      param :evaluate, reader: :private
+      option :overrides, default: proc { {} }, reader: :private
+      option :peak, optional: true, reader: :private
+
+      def call(**)
+        result = evaluate.call(program, **overrides)
+        rows = result.results.map { |_, prediction, score| [prediction.to_h, row(score)] }
+
+        DSPyRb::Prediction[score: result.score, rows:, calls: result.spend.calls.size, **extras]
+      end
+
+      private
+
+      def row(score) = score.is_a?(DSPyRb::Prediction) ? score.to_h : score
+
+      def extras
+        saved = overrides[:save_as_json]
+
+        { peak: peak&.most, saved: saved && JSON.parse(File.read(saved)).tap { File.delete(saved) } }.compact
+      end
+    end
+
+    # A ChainOfThought evaluated with a Peak over CAPITALS, made with 8 workers and called with 4, saving its rows.
+    def self.overridden
+      peak = Peak.new
+      saved = File.join(Dir.tmpdir, "dspy-rb-parity-#{Process.pid}.json")
+      evaluate = DSPyRb::Evaluate[devset: CAPITALS, metric: peak, num_threads: 8]
+
+      overrides = { num_threads: 4, save_as_json: saved }
+
+      Evaluated.new(DSPyRb::ChainOfThought["question -> answer"], evaluate, overrides:, peak:)
+    end
   end
 end

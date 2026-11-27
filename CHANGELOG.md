@@ -120,3 +120,9 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   signatures; Python passes them whole, for DSPy to check.
 - **`Metric.math_metric` waits for the datasets slice:** DSPy offers it only as a method of a loaded `MATH` dataset
   (`datasets/math.py:27-33`), and it needs `math_equivalence`, which comes with the data group (decision 3).
+- **The evaluate parity cases** follow 5.3 with these changes. The threads case is made with 8 workers and called
+  with 4, since 8 is DSPy's default and dropping it would change nothing; its metric's peak of calls in flight shows
+  the workers DSPy ran, and its saved file the metric's name, so both controls fail for their own reason. Evaluate
+  over ReAct waits for the tools slice. The harness compares an evaluate's calls sorted, takes the warnings a case
+  expects (a raising metric's), and leaves the calls of a metric's judges, which each case names, out of its
+  instruction check.

@@ -1,0 +1,66 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `ground_truth` (str): \n3. `system_response` (str):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `recall` (float): fraction (out of 1.0) of ground truth covered by the system response\n3. `precision` (float): fraction (out of 1.0) of system response covered by the ground truth\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## ground_truth ## ]]\n{ground_truth}\n\n[[ ## system_response ## ]]\n{system_response}\n\n[[ ## plan ## ]]\n{plan}\n\n[[ ## recall ## ]]\n{recall}        # note: the value you produce must be a single float value\n\n[[ ## precision ## ]]\n{precision}        # note: the value you produce must be a single float value\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Compare a system's response to the ground truth to compute its recall and precision.\n        If asked to reason, enumerate key ideas in each response, and whether they are present in the other response."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital number 0?\n\n[[ ## ground_truth ## ]]\nParis\n\n[[ ## system_response ## ]]\nParis\n\nRespond with the corresponding output fields, starting with the field `[[ ## plan ## ]]` (must be formatted as a valid Python str), then `[[ ## recall ## ]]` (must be formatted as a valid Python float), then `[[ ## precision ## ]]` (must be formatted as a valid Python float), and then ending with the marker for `[[ ## completed ## ]]`."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `ground_truth` (str): \n3. `system_response` (str):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `recall` (float): fraction (out of 1.0) of ground truth covered by the system response\n3. `precision` (float): fraction (out of 1.0) of system response covered by the ground truth\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## ground_truth ## ]]\n{ground_truth}\n\n[[ ## system_response ## ]]\n{system_response}\n\n[[ ## plan ## ]]\n{plan}\n\n[[ ## recall ## ]]\n{recall}        # note: the value you produce must be a single float value\n\n[[ ## precision ## ]]\n{precision}        # note: the value you produce must be a single float value\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Compare a system's response to the ground truth to compute its recall and precision.\n        If asked to reason, enumerate key ideas in each response, and whether they are present in the other response."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital number 1?\n\n[[ ## ground_truth ## ]]\nRome\n\n[[ ## system_response ## ]]\nParis\n\nRespond with the corresponding output fields, starting with the field `[[ ## plan ## ]]` (must be formatted as a valid Python str), then `[[ ## recall ## ]]` (must be formatted as a valid Python float), then `[[ ## precision ## ]]` (must be formatted as a valid Python float), and then ending with the marker for `[[ ## completed ## ]]`."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `response` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## response ## ]]\n{response}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `response`."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital number 0?\n\nRespond with the corresponding output fields, starting with the field `[[ ## response ## ]]`, and then ending with the marker for `[[ ## completed ## ]]`."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `response` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## response ## ]]\n{response}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `response`."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital number 1?\n\nRespond with the corresponding output fields, starting with the field `[[ ## response ## ]]`, and then ending with the marker for `[[ ## completed ## ]]`."
+        }
+      ]
+    }
+  }
+]

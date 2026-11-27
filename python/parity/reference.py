@@ -8,13 +8,19 @@ import json
 import logging
 import os
 import sys
+import tempfile
+import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from functools import partial
 from logging.handlers import BufferingHandler
+from pathlib import Path
 from typing import Final, Literal, NotRequired, TypedDict, cast
 
 import dspy
+from dspy.evaluate import SemanticF1
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
 
 type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
@@ -219,6 +225,133 @@ class _TwoStep(dspy.Module):
         return self.answer(question=question, passages=PASSAGES.get(query, []))
 
 
+# Sixteen questions, half of them France's, as an evaluate's devset.
+CAPITALS: Final = [
+    dspy.Example(question=f"Capital number {n}?", answer="Paris" if n % 2 == 0 else "Rome").with_inputs("question")
+    for n in range(16)
+]
+
+# Questions answered by a response, the fields DSPy's SemanticF1 reads.
+RESPONSES: Final = [
+    dspy.Example(question=f"Capital number {n}?", response="Paris" if n % 2 == 0 else "Rome").with_inputs("question")
+    for n in range(2)
+]
+
+
+@dataclass
+class Peak:
+    """A metric that waits a moment for company, so the most calls in flight at once show how many workers ran."""
+
+    # One more than the fewest workers a case runs, and how long a call waits for it.
+    crowd: int = 5
+    wait: float = 0.3
+    most: int = 0
+    _present: int = 0
+    _arrived: threading.Condition = field(default_factory=threading.Condition)
+
+    def __call__(self, example: dspy.Example, prediction: dspy.Prediction) -> bool:
+        """Wait for company, noting the most calls present at once, and score an exact answer."""
+        with self._arrived:
+            self._present += 1
+            self.most = max(self.most, self._present)
+            ends = time.monotonic() + self.wait
+
+            self._arrived.notify_all()
+
+            while self._present < self.crowd and time.monotonic() < ends:
+                self._arrived.wait(ends - time.monotonic())
+
+            self._present -= 1
+
+        return bool(example.answer == prediction.answer)
+
+
+class Crowd(Peak):
+    """The same metric under another name, which DSPy's saved file shows."""
+
+
+@dataclass(eq=False)
+class _Evaluated(dspy.Module):
+    """DSPy's Evaluate of a program, its result as outputs, as the Ruby case gives them."""
+
+    program: dspy.Module
+    devset: list[dspy.Example]
+    metric: Callable[..., object]
+    options: dict[str, object] = field(default_factory=dict[str, object])
+    overrides: dict[str, object] = field(default_factory=dict[str, object])
+    saved: bool = False
+
+    def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
+        """Name the program's predictors as the program itself names them."""
+        return self.program.named_predictors()
+
+    def forward(self) -> dspy.Prediction:
+        """Evaluate the program, made with the options and called with the overrides, as DSPy's docs do."""
+        lm = cast("dspy.BaseLM", dspy.settings.lm)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "saved.json"
+            overrides = {**self.overrides, "save_as_json": str(path)} if self.saved else self.overrides
+            result = dspy.Evaluate(devset=self.devset, metric=self.metric, **self.options)(self.program, **overrides)
+            extras: dict[str, object] = {"saved": json.loads(path.read_text())} if self.saved else {}
+
+        if isinstance(self.metric, Peak):
+            extras["peak"] = self.metric.most
+
+        results = cast("list[tuple[dspy.Example, dspy.Prediction, object]]", result.results)
+        rows = [[dict(prediction.items()), _score(score)] for _, prediction, score in results]
+
+        return dspy.Prediction(score=result.score, rows=rows, calls=len(lm.history), **extras)
+
+
+def _score(score: object) -> object:
+    return dict(score.items()) if isinstance(score, dspy.Prediction) else score
+
+
+def _exact(example: dspy.Example, prediction: dspy.Prediction) -> bool:
+    return bool(example.answer == prediction.answer)
+
+
+def _raising(example: dspy.Example, prediction: dspy.Prediction) -> int:
+    del prediction
+
+    if example.answer == "Rome":
+        message = "no verdict"
+
+        raise ValueError(message)
+
+    return 1
+
+
+def _always_raising(example: dspy.Example, prediction: dspy.Prediction) -> int:
+    del example, prediction
+    message = "no verdict"
+
+    raise ValueError(message)
+
+
+def _feedback(example: dspy.Example, prediction: dspy.Prediction) -> dspy.Prediction:
+    del example, prediction
+
+    return dspy.Prediction(score=0.5, feedback="half right")
+
+
+def _judged(example: dspy.Example, prediction: dspy.Prediction) -> bool:
+    verdict = dspy.Predict("question, answer -> verdict")(question=example.question, answer=prediction.answer)
+
+    return bool(verdict.verdict == "yes")
+
+
+def _overridden(metric: Peak, overrides: dict[str, object]) -> dspy.Module:
+    options: dict[str, object] = {"num_threads": 8}
+
+    return _Evaluated(dspy.ChainOfThought("question -> answer"), CAPITALS, metric, options, overrides, saved=True)
+
+
+def _first_two(program: dspy.Module, metric: Callable[..., object], **options: object) -> dspy.Module:
+    return _Evaluated(program, CAPITALS[:2], metric, options)
+
+
 def main() -> None:
     """Answer each case on stdin with its outcomes and DSPy's warnings, one line each, on stdout."""
     for name, value in LITELLM_OFFLINE.items():
@@ -329,6 +462,20 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "demos.dropped": lambda texts: _gepa(_with_demos(dspy.Predict(_QA), DEMOS[:-1]), texts),
     "program": lambda texts: _gepa(_TwoStep(), texts),
     "threads": lambda texts: _gepa(_Single(), texts),
+    "evaluate.overridden": lambda _: _overridden(Peak(), {"num_threads": 4}),
+    "evaluate.renamed": lambda _: _overridden(Crowd(), {"num_threads": 4}),
+    "evaluate.dropped": lambda _: _overridden(Peak(), {}),
+    "evaluate.semantic_f1": lambda _: _Evaluated(dspy.Predict("question -> response"), RESPONSES, SemanticF1()),
+    "evaluate.raising": lambda _: _first_two(dspy.Predict("question -> answer"), _raising, failure_score=0.25),
+    "evaluate.max_errors": lambda _: _first_two(
+        dspy.Predict("question -> answer"),
+        _always_raising,
+        num_threads=1,
+        max_errors=1,
+    ),
+    "evaluate.feedback": lambda _: _first_two(dspy.Predict("question -> answer"), _feedback),
+    "evaluate.judge": lambda _: _first_two(_Single(), _judged),
+    "evaluate.module": lambda _: _first_two(_TwoStep(), _exact),
 }
 
 
