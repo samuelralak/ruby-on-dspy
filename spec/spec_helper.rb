@@ -8,6 +8,8 @@ Dir[File.join(__dir__, "support", "*.rb")].each { require _1 }
 
 DSPyRb.config.environment = Support::ENVIRONMENT
 
+RSpec::Matchers.define_negated_matcher(:exclude, :include)
+
 RSpec.configure do |config|
   config.disable_monkey_patching!
 

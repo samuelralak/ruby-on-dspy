@@ -113,6 +113,8 @@ These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's
   for values. The runtime is split by concern: `Runtime::Registry` (this process's one Python, the fork hook
   and exit), `Runtime::Startup` (spawn or attach, greet, check), `Runtime::Python` (a running one) and
   `Runtime::Child` (the spawned OS process).
+- **Keys never print** (the owner): `DSPyRb.config.env` holds its variables in a value that prints their names only,
+  and every wire struct, `DSPyRb::LM` among them, hides key-like values when inspected.
 - **ruff's COM812 stays on.** Without it the formatter joins a long call's arguments onto one line.
 - **`DSPyRb::LM.new(model, **options)` became `DSPyRb::LM[model, **options]`** (the owner). An LM is a value, so it is
   a strict `Dry::Struct`: an unknown or missing key raises, and nothing is dropped. `[]` is its named constructor, as

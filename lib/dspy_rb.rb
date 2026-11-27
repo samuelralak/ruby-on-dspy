@@ -10,6 +10,7 @@ require_relative "dspy_rb/version"
 require_relative "dspy_rb/errors"
 require_relative "dspy_rb/errors/dspy"
 require_relative "dspy_rb/wire"
+require_relative "dspy_rb/secrets"
 require_relative "dspy_rb/setup/uv"
 require_relative "dspy_rb/setup/environment"
 require_relative "dspy_rb/runtime/replies"
@@ -41,9 +42,7 @@ module DSPyRb
           constructor: ->(path) { File.expand_path(path) }
   setting :threads, default: 8, constructor: Wire::Types::Strict::Integer.constrained(gteq: 1)
   # Keys go here: Python reads them once, as it starts, and none travels in a request.
-  setting :env,
-          default: {}.freeze,
-          constructor: Wire::Types::Strict::Hash.map(Wire::Types::Strict::String, Wire::Types::Strict::String)
+  setting :env, default: Secrets::Env.of({}), constructor: ->(env) { Secrets::Env.of(env) }
   setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
   setting :attach, default: ENV.fetch(Wire::ATTACH, nil)
 

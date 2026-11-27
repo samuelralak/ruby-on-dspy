@@ -23,7 +23,7 @@ module DSPyRb
         command = [Setup::Environment.python, "-I", "-m", "dspy_rb", "--threads", threads.to_s]
         ends = { Wire::REQUESTS_FD => requests, Wire::REPLIES_FD => replies, in: File::NULL, out: :err }
 
-        new(::Process.spawn(env, *command, ends))
+        new(::Process.spawn(env.variables, *command, ends))
       end
 
       def stop

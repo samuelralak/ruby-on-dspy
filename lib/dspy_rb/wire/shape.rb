@@ -9,6 +9,13 @@ module DSPyRb
       def self.kind_type(name) = Types::Strict::String.default(name).enum(name)
 
       def self.kind = schema.key(:kind).type.values.first
+
+      # Each key-like value hidden, so no key reaches a console, a log or an error tracker.
+      def inspect
+        shown = self.class.attribute_names.map { " #{_1}=#{Secrets.hidden(@attributes[_1]).inspect}" }
+
+        "#<#{self.class.name}#{shown.join}>"
+      end
     end
   end
 end
