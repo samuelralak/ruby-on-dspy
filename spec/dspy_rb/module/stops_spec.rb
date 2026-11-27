@@ -16,7 +16,7 @@ RSpec.describe DSPyRb::Module, "met by a host's stop" do
     end
 
     expect { stopped.call(question: "stop") }.to raise_error(DSPyRb::Stopped) do |error|
-      expect([error.python_class, error.attributes, error.calls.map(&:component)])
+      expect([error.python_class, error.attributes, error.spend.calls.map(&:component)])
         .to eq(["pilot.Cap", { code: 75 }, ["answer"]])
     end
 
@@ -139,7 +139,7 @@ RSpec.describe DSPyRb::Module, "keeping the spend of a call that failed or stopp
     end
 
     calls = nil
-    seen = seen_by_on_call { calls = rescued.call(question: "fail").calls }
+    seen = seen_by_on_call { calls = rescued.call(question: "fail").spend.calls }
 
     expect([seen.size, calls.size]).to eq([1, 1])
   end
@@ -154,6 +154,6 @@ RSpec.describe DSPyRb::Module, "keeping the spend of a call that failed or stopp
       raised = e
     end
 
-    expect([seen.size, raised.calls.size]).to eq([1, 1])
+    expect([seen.size, raised.spend.calls.size]).to eq([1, 1])
   end
 end

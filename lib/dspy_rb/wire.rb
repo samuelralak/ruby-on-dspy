@@ -6,66 +6,60 @@ require_relative "wire/descriptions"
 require_relative "wire/requests"
 require_relative "wire/facts"
 require_relative "wire/replies"
+require_relative "wire/callbacks"
 require_relative "wire/fault"
 
 module DSPyRb
   # The wire between Ruby and Python, defined once; `rake wire` writes Python's copy.
   module Wire
-    PROTOCOL = 1
+    PROTOCOL = 2
     REQUESTS_FD = 3
     REPLIES_FD = 4
 
     # A host's two ends: the one Ruby reads replies from, then the one it writes requests to.
     ATTACH = "DSPY_RB_ATTACH"
 
-    # A line that is not one of the wire's replies, named by where it departs, and the Ruby request it names, if any.
-    class Invalid < Error
-      attr_reader :request
-
-      # Exception takes its message as it is made.
-      def initialize(message, request = nil)
-        @request = request
-        super(message)
-      end
-    end
+    # Each side writes only its own lines, and reads only the other's.
+    FROM_RUBY = [*REQUESTS, Returned, Raised, Cancel].freeze
+    FROM_PYTHON = [*REPLIES, Progress, *CALLBACKS].freeze
+    KINDS = FROM_PYTHON.to_h { [_1.kind, _1] }.freeze
 
     class << self
+      # A message of Python's, or the Fault a line that breaks the wire reads as.
       def read(line)
-        data = parse(line)
-        shape = data.is_a?(::Hash) && REPLY[data[:kind]]
+        data = JSON.parse(line, symbolize_names: true, allow_duplicate_key: false)
+        shape = data.is_a?(::Hash) && KINDS[data[:kind]]
 
-        raise Invalid.new("a line of no reply kind the wire has", ruby_request(data, nil)) unless shape
-
-        built(shape, data)
-      end
-
-      def write(request) = JSON.generate(request.to_h)
-
-      private
-
-      def parse(line)
-        JSON.parse(line, symbolize_names: true, allow_duplicate_key: false)
+        shape ? built(shape, data) : Fault.new(reason: "a line of no kind Python writes")
       rescue JSON::ParserError
         # The parser's own message quotes the line.
-        raise Invalid, "a line that is not JSON with distinct keys"
+        Fault.new(reason: "a line that is not JSON with distinct keys")
       end
+
+      def write(message) = JSON.generate(message.to_h)
+
+      private
 
       def built(shape, data)
         shape.new(data)
       rescue Dry::Struct::Error, Error
-        named = ruby_request(data, shape)
-        reply = named ? "the reply to request #{named}" : "a reply"
+        callback = CALLBACKS.include?(shape)
+        request = id(data, callback ? :request : :id)
+        reason = "#{named(shape, request)} breaks the wire at #{Fault.at(shape, data)}"
 
-        raise Invalid.new("#{reply} breaks the wire at #{Fault.at(shape, data)}", named)
+        Fault.new({ reason:, shape:, request:, callback: callback ? id(data, :id) : nil }.compact)
       end
 
-      # The one rule for which Ruby request a bad line answers: a reply's id is that request's, and any other line, as
-      # one Python starts, names its Ruby request in `request`, its own id being Python's.
-      def ruby_request(data, reply)
-        key = reply ? :id : :request
+      def named(shape, request)
+        return "a #{shape.kind} line" unless request
+        return "a callback for request #{request}" if CALLBACKS.include?(shape)
+        return "a model call of request #{request}" if shape == Progress
 
-        data[key] if data.is_a?(::Hash) && Types::Id.valid?(data[key])
+        "the reply to request #{request}"
       end
+
+      # A callback's own id is Python's, so it names the Ruby request it serves in `request`.
+      def id(data, key) = Types::Id.valid?(data[key]) ? data[key] : nil
     end
   end
 end

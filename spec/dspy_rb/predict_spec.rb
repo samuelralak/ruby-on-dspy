@@ -70,7 +70,7 @@ RSpec.describe DSPyRb::Predict, "on a host" do
   it "gives its outputs and the model calls it made" do
     prediction = described_class["question -> answer"].call(question: "?")
 
-    expect([prediction.answer, prediction.calls.size]).to eq(["ok", 1])
+    expect([prediction.answer, prediction.spend.calls.size]).to eq(["ok", 1])
   end
 end
 
@@ -107,13 +107,13 @@ RSpec.describe DSPyRb::Predict, "given model calls Python could not record" do
   around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
 
   it "counts them on its prediction, and on a failure or a stop" do
-    expect(predictor.call(question: "?").unrecorded).to eq(2)
-    expect { predictor.call(question: "fail") }.to raise_error(DSPyRb::LMRateLimitError) { expect(_1.unrecorded).to eq(2) }
-    expect { predictor.call(question: "stop") }.to raise_error(DSPyRb::Stopped) { expect(_1.unrecorded).to eq(2) }
+    expect(predictor.call(question: "?").spend.unrecorded).to eq(2)
+    expect { predictor.call(question: "fail") }.to raise_error(DSPyRb::LMRateLimitError) { expect(_1.spend.unrecorded).to eq(2) }
+    expect { predictor.call(question: "stop") }.to raise_error(DSPyRb::Stopped) { expect(_1.spend.unrecorded).to eq(2) }
   end
 
   it "sums them over a program's calls, and counts none where all were recorded" do
-    expect(Support::Programs::Nested.new.call(question: "?").unrecorded).to eq(4)
-    expect(DSPyRb::Prediction[answer: "Paris"].unrecorded).to eq(0)
+    expect(Support::Programs::Nested.new.call(question: "?").spend.unrecorded).to eq(4)
+    expect(DSPyRb::Prediction[answer: "Paris"].spend.unrecorded).to eq(0)
   end
 end

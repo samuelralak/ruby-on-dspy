@@ -67,12 +67,8 @@ module DSPyRb
         (@fields ||= []) << Wire::Field.new(field)
       end
 
-      # An output is read as prediction.name, which a method of Prediction's would answer instead.
-      def refuse_hidden(name)
-        return unless Prediction.public_method_defined?(name)
-
-        raise ArgumentError, "an output named #{name} would be hidden by DSPyRb::Prediction##{name}: name it otherwise"
-      end
+      # Refused as it is declared, by the rule every Prediction keeps.
+      def refuse_hidden(name) = Prediction.outputs(name => nil)
     end
   end
 end

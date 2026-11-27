@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "open3"
+require "rbconfig"
+
 RSpec.describe DSPyRb::Runtime::Attachment, "forked" do
   let(:host) { Support.completing_host }
 
@@ -57,5 +60,28 @@ RSpec.describe DSPyRb::Runtime::Attachment, "attaching" do
     fresh_python(attach: "1000,1001") do
       expect { DSPyRb::Runtime::Registry.current }.to raise_error(DSPyRb::SetupError, /ends this process does not hold/)
     end
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Attachment, "claimed as the gem loads" do
+  # Run in a process started before the first call: whether it holds the variable, and how many of the ends.
+  let(:grandchild) do
+    <<~RUBY
+      ends = ARGV[0].split(",").map { Integer(_1) }
+      held = ends.count { IO.for_fd(_1, autoclose: false).fileno rescue false }
+      puts [ENV.key?("DSPY_RB_ATTACH"), held].inspect
+    RUBY
+  end
+
+  it "keeps the host's variable and ends from any process started here before the first call" do
+    reader, writer = IO.pipe
+    ends = "#{reader.fileno},#{writer.fileno}"
+    loader = "require 'dspy_rb'; system(RbConfig.ruby, '-e', ARGV[0], ARGV[1])"
+    command = [RbConfig.ruby, "-I", File.join(Support::ROOT, "lib"), "-e", loader, grandchild, ends]
+
+    passed = { reader.fileno => reader.fileno, writer.fileno => writer.fileno }
+    output, = Open3.capture2({ "DSPY_RB_ATTACH" => ends }, *command, **passed)
+
+    expect(output.chomp).to eq("[false, 0]")
   end
 end

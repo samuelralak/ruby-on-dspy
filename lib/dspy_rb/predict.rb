@@ -17,11 +17,9 @@ module DSPyRb
       context = Execution::Context.current
 
       context.collector&.stop_if_stopped
-      fields = request(inputs, context)
-      reply = Runtime::Registry.current.ask(Wire::CallRequest, **fields)
+      flight = context.ask(Wire::CallRequest, **request(inputs, context))
 
-      report(reply, context)
-      outcome(reply, context.collector)
+      outcome(flight, context.collector)
     end
 
     def with_instructions(text) = new(instructions: text)
@@ -33,9 +31,9 @@ module DSPyRb
     def instruction
       return given_instruction if given_instruction
 
-      reply = Runtime::Registry.current.ask(Wire::Describe, predictor: description)
+      reply = Execution::Context.current.ask(Wire::Describe, predictor: description).reply
 
-      raise Wire.error_for(reply) unless reply.is_a?(Wire::Described)
+      raise Error.of(reply) unless reply.is_a?(Wire::Described)
 
       reply.instruction
     end
@@ -62,27 +60,19 @@ module DSPyRb
       }.compact
     end
 
-    # A failed or stopped call's model calls are reported too.
-    def report(reply, context)
-      return unless reply.respond_to?(:calls)
+    # Each model call reached the context's listeners as it completed; a failed or stopped call's spend counts too.
+    def outcome(flight, collector)
+      spend = flight.spend
 
-      reply.calls.each do |call|
-        context.on_call.each { _1.call(call) }
+      collector&.add(spend) if spend
 
-        context.collector&.add(call)
-      end
+      return Prediction.new(values: flight.reply.outputs, spend:) if flight.reply.is_a?(Wire::Completed)
 
-      context.collector&.add_unrecorded(reply.unrecorded)
-    end
+      error = flight.error
 
-    def outcome(reply, collector)
-      if reply.is_a?(Wire::Completed)
-        return Prediction.new(values: reply.outputs, calls: reply.calls, unrecorded: reply.unrecorded)
-      end
+      return collector.stop(error) if collector && error.is_a?(Stopped)
 
-      return collector.stop(reply) if collector && reply.is_a?(Wire::Stopped)
-
-      raise Wire.error_for(reply)
+      raise error
     end
   end
 end

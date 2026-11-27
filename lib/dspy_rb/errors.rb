@@ -2,7 +2,18 @@
 
 module DSPyRb
   # Every error dspy-rb raises.
-  class Error < StandardError; end
+  class Error < StandardError
+    # The error a reply other than the one asked for stands for, with what its request spent.
+    def self.of(reply, spend = nil)
+      case reply
+      when Wire::Failed then DSPyError.for(reply.error, spend)
+      when Wire::Stopped then Stopped.new(reply.stop, spend)
+      when Wire::Cancelled then Cancelled.new(spend)
+      when Wire::Refused then Refused.new(reply.reason)
+      else Error.new("an unexpected #{reply.kind} reply")
+      end
+    end
+  end
 
   # The Python environment is missing or does not match this gem.
   class SetupError < Error; end
@@ -10,18 +21,20 @@ module DSPyRb
   # Python refused a request; nothing ran.
   class Refused < Error; end
 
-  # The Python process was lost, or missed a reply's deadline.
+  # The Python process was lost, or missed a reply's window.
   class Unavailable < Error; end
+
+  # A line of Python's that breaks the wire, named by where; it fails only the request it belongs to.
+  class Malformed < Error; end
 
   # A host's stop, raised by the outermost program call.
   class Stopped < Error
-    attr_reader :stop, :calls, :unrecorded
+    attr_reader :stop, :spend
 
     # Exception takes its message as it is made.
-    def initialize(stop, calls, unrecorded = 0)
+    def initialize(stop, spend)
       @stop = stop
-      @calls = calls.freeze
-      @unrecorded = unrecorded
+      @spend = spend
       super("stopped by the host: #{stop.python_class}")
     end
 
@@ -34,15 +47,25 @@ module DSPyRb
   # An error that would recur on every call, so a driver stops on it.
   module Permanent; end
 
-  # An error Python raised in a request.
-  class DSPyError < Error
-    attr_reader :failure, :calls, :unrecorded
+  # A request Python answered as cancelled: the request whose callback it served was cancelled or had answered.
+  class Cancelled < Error
+    attr_reader :spend
 
     # Exception takes its message as it is made.
-    def initialize(failure, calls, unrecorded = 0)
+    def initialize(spend)
+      @spend = spend
+      super("cancelled: the request it was made within had stopped")
+    end
+  end
+
+  # An error Python raised in a request.
+  class DSPyError < Error
+    attr_reader :failure, :spend
+
+    # Exception takes its message as it is made.
+    def initialize(failure, spend)
       @failure = failure
-      @calls = calls.freeze
-      @unrecorded = unrecorded
+      @spend = spend
       super("#{python_class}: #{failure.message}")
     end
 
@@ -55,10 +78,10 @@ module DSPyRb
     # A Python class's name is a Ruby constant's only when it starts with a capital (zlib.error, _Private are not).
     CONSTANT = /\A[A-Z]\w*\z/
 
-    def self.for(failure, calls, unrecorded = 0)
+    def self.for(failure, spend)
       name = failure.ancestry.find { declared?(_1) }
 
-      (name ? DSPyRb.const_get(name, false) : self).new(failure, calls, unrecorded)
+      (name ? DSPyRb.const_get(name, false) : self).new(failure, spend)
     end
 
     def self.declared?(name)

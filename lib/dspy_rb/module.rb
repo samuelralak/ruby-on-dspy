@@ -8,7 +8,7 @@ module DSPyRb
       collector = Execution::Collector.new(parent ? parent.names : names, parent)
       prediction = parent ? run(collector, inputs) : bounded(collector, inputs)
 
-      prediction.with_calls(collector.calls, collector.unrecorded)
+      prediction.with_spend(collector.spend)
     end
 
     def forward(**)
@@ -101,7 +101,7 @@ module DSPyRb
         raise unless collector.stopped
       end
 
-      raise Wire.error_for(collector.stopped) if collector.stopped
+      raise collector.stopped if collector.stopped
 
       outcome
     end

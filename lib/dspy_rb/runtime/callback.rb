@@ -1,0 +1,78 @@
+# frozen_string_literal: true
+
+require "English"
+
+module DSPyRb
+  module Runtime
+    # Serves one of Python's callbacks on a thread of its own, and always answers it, by Python's id.
+    class Callback
+      extend Dry::Initializer
+
+      # What ends its request, as only KeyboardInterrupt and SystemExit escape DSPy's handlers in Python.
+      FATAL = [Stopped, SignalException, SystemExit, NoMemoryError].freeze
+
+      param :id, Wire::Types::Id
+      option :channel, Wire::Types.Instance(Channel), reader: :private
+
+      # The Ruby request it serves, as its line names it.
+      option :request, Wire::Types::Id.optional, default: proc {}, reader: :private
+      option :message, Wire::Types.Instance(Wire::Shape).optional, default: proc {}, reader: :private
+
+      # Why it is answered without running: its line could not be read.
+      option :refusal, Wire::Types::Text.optional, default: proc {}, reader: :private
+
+      # Given itself as the thread's argument, so the thread serves this callback whatever the reader takes next.
+      def start = Thread.new(self, &:serve)
+
+      # A request made while serving it goes on its own channel, to the Python thread that waits for it.
+      def ask(shape, **) = channel.ask(shape, within: id, **)
+
+      def serve
+        Thread.current.report_on_exception = false
+        flight = request && channel.flight(request)
+
+        # Its answer is written though the thread is killed or raised into; the Ruby code alone is interruptible.
+        Thread.handle_interrupt(Object => :never) do
+          answer = Thread.handle_interrupt(Object => :immediate) { run(flight) }
+        ensure
+          channel.notify(answer || failed(flight, $ERROR_INFO), flight&.window || Deadline::ANSWER)
+        end
+      end
+
+      private
+
+      def run(flight)
+        return refused(refusal) if refusal
+        return refused("no request #{request} waits for this callback") if flight.nil? || flight.answered?
+        return refused("request #{request} takes no callbacks") unless flight.serve
+
+        Wire::Returned.new(id:, **flight.serving_callback { flight.serve.call(self, message) })
+      end
+
+      def refused(reason) = raised(self.class.name, reason, fatal: true)
+
+      def failed(flight, error)
+        return raised("Thread", "the callback's thread was killed", fatal: true) unless error
+
+        fatal = FATAL.any? { error.is_a?(_1) }
+
+        flight&.keep(error) if fatal
+        raised(error.class.name || error.class.inspect, error.message, fatal:, of: of(error))
+      end
+
+      # The nested request whose own Python exception Python raises in this one's place.
+      def of(error)
+        case error
+        when Stopped, Cancelled, DSPyError then error.spend&.request
+        end
+      end
+
+      def raised(ruby_class, message, fatal:, of: nil)
+        text = message.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub
+        error = Wire::RubyFailure.new({ ruby_class:, message: text, fatal:, of: }.compact)
+
+        Wire::Raised.new(id:, error:)
+      end
+    end
+  end
+end

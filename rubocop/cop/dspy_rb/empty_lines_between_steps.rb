@@ -3,8 +3,7 @@
 module RuboCop
   module Cop
     module DSPyRb
-      # Wants an empty line around each block statement, above each commented statement, and after each group of local
-      # assignments.
+      # Wants empty lines around blocks, above commented statements and after assignments.
       class EmptyLinesBetweenSteps < Base
         extend AutoCorrector
 

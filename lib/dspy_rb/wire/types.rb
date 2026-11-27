@@ -13,12 +13,17 @@ module DSPyRb
       Number = Strict::Integer | Strict::Float
       Values = Strict::Hash.constructor { |hash| Types.values(hash) }
 
+      # Any one value JSON carries, as a Ruby callback returns it.
+      Value = Any.constructor { |value| Types.value(value) }
+
       class << self
         def values(hash)
           raise Error, "values come as a Hash, not a #{hash.class}" unless hash.is_a?(::Hash)
 
           hash.to_h { |key, value| [key.to_sym, json(value, key.to_s)] }
         end
+
+        def value(value) = json(value, "value")
 
         private
 

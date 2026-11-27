@@ -4,41 +4,51 @@ require "open3"
 
 RSpec.describe DSPyRb::Error do
   it "is the base of every error the gem raises, itself a StandardError" do
-    errors = [DSPyRb::SetupError, DSPyRb::Refused, DSPyRb::Unavailable, DSPyRb::Stopped, DSPyRb::DSPyError, DSPyRb::Wire::Invalid]
+    errors = [
+      DSPyRb::SetupError,
+      DSPyRb::Refused,
+      DSPyRb::Unavailable,
+      DSPyRb::Malformed,
+      DSPyRb::Stopped,
+      DSPyRb::Cancelled,
+      DSPyRb::DSPyError
+    ]
 
     expect(errors).to all(be < described_class)
     expect(described_class).to be < StandardError
   end
+end
 
-  describe DSPyRb::Stopped do
-    it "carries the host's class and attributes, and the calls made before it, frozen" do
-      stop = DSPyRb::Wire::Stop.new(python_class: "pilot.Cap", attributes: { code: 75 })
-      error = described_class.new(stop, [])
+RSpec.describe DSPyRb::Stopped do
+  it "carries the host's class and attributes, and what was spent before it" do
+    stop = DSPyRb::Wire::Stop.new(python_class: "pilot.Cap", attributes: { code: 75 })
+    error = described_class.new(stop, DSPyRb::Spend.new(unrecorded: 1, request: 4))
 
-      expect(
-        [
-          error.python_class,
-          error.attributes,
-          error.message
-        ]
-      ).to eq(["pilot.Cap", { code: 75 }, "stopped by the host: pilot.Cap"])
-      expect(error.calls).to be_frozen
-    end
+    expect(
+      [
+        error.python_class,
+        error.attributes,
+        error.message
+      ]
+    ).to eq(["pilot.Cap", { code: 75 }, "stopped by the host: pilot.Cap"])
+    expect([error.spend.unrecorded, error.spend.request]).to eq([1, 4])
   end
 end
 
 RSpec.describe DSPyRb::DSPyError, "for a failure" do
   def failure(*ancestry, retryable: false) = DSPyRb::Wire::Failure.new(ancestry:, message: "it broke", retryable:)
 
+  def spend = DSPyRb::Spend.new
+
   it "is the most specific class declared for the failure's ancestry, with DSPy's own account" do
-    error = described_class.for(failure("LMAuthError", "LMProviderError", "LMError", "DSPyError", "Exception"), [])
+    error = described_class.for(failure("LMAuthError", "LMProviderError", "LMError", "DSPyError", "Exception"), spend)
 
     expect(error).to be_a(DSPyRb::LMAuthError)
     expect([error.python_class, error.message, error.retryable]).to eq(["LMAuthError", "LMAuthError: it broke", false])
   end
 
   it "takes the nearest declared ancestor of a class Ruby does not declare" do
-    error = described_class.for(failure("PilotLimit", "LMRateLimitError", "LMProviderError", retryable: true), [])
+    error = described_class.for(failure("PilotLimit", "LMRateLimitError", "LMProviderError", retryable: true), spend)
 
     expect([error.class, error.ancestry.first, error.retryable]).to eq([DSPyRb::LMRateLimitError, "PilotLimit", true])
   end
@@ -46,7 +56,22 @@ RSpec.describe DSPyRb::DSPyError, "for a failure" do
   it "is a DSPyError for an exception outside DSPy's tree, or one Ruby could not name as a constant" do
     ancestries = [%w[KeyError LookupError Exception], %w[error OSError Exception], %w[_Private Exception]]
 
-    expect(ancestries.map { described_class.for(failure(*_1), []) }).to all(be_instance_of(described_class))
+    expect(ancestries.map { described_class.for(failure(*_1), spend) }).to all(be_instance_of(described_class))
+  end
+end
+
+RSpec.describe DSPyRb::Error, ".of a reply" do
+  def failed
+    DSPyRb::Wire::Failed.new(id: 3, error: { ancestry: %w[LMAuthError Exception], message: "no", retryable: false })
+  end
+
+  it "is the error each reply other than the one asked for stands for, with what its request spent" do
+    spend = DSPyRb::Spend.new(running: 2, request: 3)
+
+    expect([described_class.of(failed, spend).class, described_class.of(failed, spend).spend.running])
+      .to eq([DSPyRb::LMAuthError, 2])
+    expect(described_class.of(DSPyRb::Wire::Cancelled.new(id: 3), spend)).to be_a(DSPyRb::Cancelled)
+    expect(described_class.of(DSPyRb::Wire::Refused.new(id: 3, reason: "no"))).to be_a(DSPyRb::Refused)
   end
 end
 

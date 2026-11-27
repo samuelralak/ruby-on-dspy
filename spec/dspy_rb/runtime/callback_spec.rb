@@ -1,0 +1,149 @@
+# frozen_string_literal: true
+
+RSpec.describe DSPyRb::Runtime::Callback, "serving a callback" do
+  include Support::ChannelPeer
+
+  it "runs each callback on a thread of its own, and answers each by Python's id" do
+    subject = channel
+    second_done = Queue.new
+    serve = ->(_, message) { { value: message.id == 1 ? second_done.pop(timeout: 3).then { "one" } : "two" } }
+
+    serving(subject, serve)
+    id = requested["id"]
+
+    reply(tool(1, id))
+    reply(tool(2, id))
+    second = requested_within
+
+    second_done << :done
+
+    expect([second, requested_within].map { _1.values_at("id", "kind", "value") }).to eq(
+      [[2, "returned", "two"], [1, "returned", "one"]]
+    )
+  end
+
+  it "still answers when its thread is killed mid-call" do
+    subject = channel
+    threads = Queue.new
+
+    serving(subject, ->(_, _) { threads << Thread.current and sleep })
+    reply(tool(1, requested["id"]))
+    threads.pop(timeout: 3).kill
+
+    expect(requested_within["error"].values_at("ruby_class", "message", "fatal"))
+      .to eq(["Thread", "the callback's thread was killed", true])
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Callback, "refusing a callback" do
+  include Support::ChannelPeer
+
+  it "answers a callback for a request it does not know, or one that takes none, as fatal" do
+    subject = channel
+
+    serving(subject, nil)
+    id = requested["id"]
+
+    reply(tool(1, id))
+    reply(tool(2, 99))
+
+    answers = [requested_within, requested_within].sort_by { _1["id"] }
+
+    expect(answers.map { _1["error"].slice("fatal", "message") }).to eq(
+      [
+        { "fatal" => true, "message" => "request #{id} takes no callbacks" },
+        { "fatal" => true, "message" => "no request 99 waits for this callback" }
+      ]
+    )
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Callback, "answering a Ruby exception" do
+  include Support::ChannelPeer
+
+  {
+    ArgumentError.new("no such city") => { "ruby_class" => "ArgumentError", "fatal" => false },
+    NotImplementedError.new("no forward") => { "ruby_class" => "NotImplementedError", "fatal" => false },
+    SystemStackError.new("too deep") => { "ruby_class" => "SystemStackError", "fatal" => false }
+  }.each do |error, expected|
+    it "answers #{error.class} as an exception DSPy handles, as Python's own counterpart is" do
+      expect(answered(->(_, _) { raise error }).first).to include(expected).and(exclude("of"))
+    end
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Callback, "answering a DSPy error, a value or a fatal exception" do
+  include Support::ChannelPeer
+
+  def spent(request) = DSPyRb::Spend.new(request:)
+
+  it "names the nested request whose own Python exception a DSPy error carries back" do
+    failure = DSPyRb::Wire::Failure.new(ancestry: %w[LMRateLimitError], message: "slow", retryable: true)
+    error = DSPyRb::LMRateLimitError.new(failure, spent(5))
+
+    expect(answered(->(_, _) { raise error }).first).to include("fatal" => false, "of" => 5)
+  end
+
+  it "answers a value JSON cannot carry as an exception, naming where" do
+    expect(answered(->(_, _) { { value: Time.at(0) } }).first)
+      .to include("ruby_class" => "DSPyRb::Error", "message" => "value is a Time, which JSON cannot carry")
+  end
+
+  it "answers a stop as fatal, and its request's error, after the reply, is that very stop" do
+    stop = DSPyRb::Stopped.new(DSPyRb::Wire::Stop.new(python_class: "Cap", attributes: {}), spent(6))
+    error, asking, id = answered(->(_, _) { raise stop })
+
+    reply(id:, kind: "failed", error: { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false })
+
+    expect(error).to include("fatal" => true, "of" => 6)
+    expect(asking.value.error).to equal(stop)
+  end
+
+  it "answers an interrupt as fatal, and its request's error, after the reply, is that interrupt" do
+    error, asking, id = answered(->(_, _) { raise Interrupt })
+
+    reply(id:, kind: "failed", error: { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false })
+
+    expect(error).to include("ruby_class" => "Interrupt", "fatal" => true)
+    expect(asking.value.error).to be_an(Interrupt)
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Callback, "given a callback line that breaks the wire" do
+  include Support::ChannelPeer
+
+  it "answers it fatally, so Python's thread returns, and its request's error, after its reply, is Malformed" do
+    subject = channel
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve: ->(*) { { value: 1 } }, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    reply(id: 7, kind: "tool", request: id, tool: "lookup")
+
+    expect(requested_within).to include("id" => 7, "kind" => "raised")
+
+    reply(id:, kind: "failed", error: { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false })
+
+    expect(asking.value.error).to be_a(DSPyRb::Malformed)
+      .and(have_attributes(message: "a callback for request #{id} breaks the wire at args"))
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Callback, "beside a reader that never writes" do
+  include Support::ChannelPeer
+
+  it "answers on its own thread, so replies keep arriving while the pipe to Python is full" do
+    subject = channel(window: 30)
+    small = calling(subject)
+    id = requested["id"]
+    big = quietly { subject.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL, inputs: { q: "x" * 300_000 }) }
+
+    sleep 0.2
+
+    # The big line fills the pipe, and the refusal's write waits behind it; the reader goes on reading.
+    reply(tool(1, 99))
+    reply(id:, kind: "completed", outputs: {})
+
+    expect(small.join(2)&.value&.kind).to eq("completed")
+    big.kill
+  end
+end

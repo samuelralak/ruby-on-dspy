@@ -14,7 +14,9 @@ module DSPyRb
         ::Float => "number",
         ::TrueClass => "boolean",
         ::FalseClass => "boolean",
-        ::Hash => "values"
+        ::Hash => "values",
+        # Types::Value: any one value JSON carries.
+        ::Object => "value"
       }.freeze
 
       # dry-logic's predicates Python's reader checks, by the names wire.json gives them.
@@ -23,6 +25,19 @@ module DSPyRb
         gteq?: "gteq",
         excludes?: "excludes"
       }.freeze
+
+      # What both sides hold alike, written for Python as its constants.
+      CONSTANTS = {
+        "protocol" => PROTOCOL,
+        "package" => VERSION,
+        "requests_fd" => REQUESTS_FD,
+        "replies_fd" => REPLIES_FD,
+        "attach" => ATTACH,
+        "key_like" => Secrets::KEY_LIKE.source
+      }.freeze
+
+      # The unions Python's code names, beside the two its reader reads by.
+      GROUPS = { "Request" => REQUESTS, "Reply" => REPLIES, "Callback" => CALLBACKS }.freeze
 
       class << self
         def files
@@ -40,13 +55,10 @@ module DSPyRb
 
         def to_h
           {
-            "protocol" => PROTOCOL,
-            "package" => VERSION,
-            "requests_fd" => REQUESTS_FD,
-            "replies_fd" => REPLIES_FD,
-            "attach" => ATTACH,
-            "request" => tagged(REQUESTS),
-            "reply" => tagged(REPLIES),
+            **CONSTANTS,
+            "from_ruby" => tagged(FROM_RUBY),
+            "from_python" => tagged(FROM_PYTHON),
+            "groups" => GROUPS.transform_values { |group| group.map { name(_1) } },
             "shapes" => shapes.to_h { [name(_1), keys(_1)] }
           }
         end
@@ -55,7 +67,7 @@ module DSPyRb
 
         def shapes
           found = []
-          pending = [*REQUESTS, *REPLIES]
+          pending = [*FROM_RUBY, *FROM_PYTHON]
 
           until pending.empty?
             shape = pending.shift
@@ -77,13 +89,7 @@ module DSPyRb
           end
         end
 
-        def tagged(shapes)
-          {
-            "type" => "tagged",
-            "tag" => "kind",
-            "shapes" => shapes.to_h { [_1.kind, name(_1)] }
-          }
-        end
+        def tagged(shapes) = { "type" => "tagged", "tag" => "kind", "shapes" => shapes.to_h { [_1.kind, name(_1)] } }
 
         def keys(shape)
           shape.schema.keys.to_h do |key|

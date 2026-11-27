@@ -42,12 +42,12 @@ end
 
 result = DSPyRb::Predict[TriageTicket].call(ticket: "The export button crashes the app.")
 result.category
-result.calls.first.usage
+result.spend.calls.first.usage
 ```
 
 Each output is a reader, `result.category`, and `result[:category]` reads it as DSPy's `result["category"]` does. A
-signature refuses an output named after one of `Prediction`'s own methods (`values`, `calls`, `hash` and the like),
-which would hide it.
+signature, and `Prediction[...]` itself, refuse an output named after one of `Prediction`'s own methods (`values`,
+`spend`, `hash` and the like), which would hide it.
 
 A program is a `DSPyRb::Module`. Its `forward` calls the predictors held in its instance variables and returns a
 `DSPyRb::Prediction`, made as DSPy's is: `DSPyRb::Prediction[answer: "Paris"]`.
@@ -66,10 +66,12 @@ Answer.new.call(question: "Who wrote Hamlet?").answer
 DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) { Answer.new.call(question: "...") }   # another model for one block
 ```
 
-Every reply that carries model calls also counts the ones Python made but could not record (an internal of DSPy's
-that moved, a host's LM of another shape): `result.unrecorded`, and `unrecorded` on `DSPyError` and `Stopped`, is 0
-when every call is in `calls`, and a program's sums its predictors'. When it is not 0, spend is at least what
-`calls` shows.
+A prediction carries its `spend`, and so does each error a request that spent raises (`DSPyError`, `Stopped`,
+`Cancelled`): `calls`, each `Call` as it completed; `unrecorded`, the calls Python made but could not record (an
+internal of DSPy's that moved, a host's LM of another shape), 0 when every call is in `calls`; and `running`, the calls
+still running as Python replied. A program's spend sums its predictors'. When `unrecorded` is not 0, spend is at least
+what `calls` shows. `on_call` sees each `Call` as it completes, a running one too, on the waiting thread and on several
+threads at once; a listener that raises cancels its request.
 
 `named_predictors`, `instructions` and `with_instructions(texts)` give a tuner what it needs, and each `Call` carries
 the raw instruction its predictor held. On a predictor, `instruction` is the text DSPy holds (DSPy's default, read
@@ -87,8 +89,9 @@ to its predictor's `instruction`. A job posted to a thread pool takes the poster
   transaction block it leaves commits. Roll back in an `ensure` where that matters.
 - `with_instructions` copies a program with `dup`: its predictors are replaced, but any other instance variable (a
   cache, a log) is shared by the copies and by trials run at once.
-- A Ruby-side timeout (`Timeout.timeout`, Rack::Timeout) abandons a call Python goes on running and paying for: its
-  facts never reach `on_call`, and Python's pool can hold more than `threads` calls. Give the LM its own `timeout:`.
+- A Ruby-side timeout (`Timeout.timeout`, Rack::Timeout) cancels its request: Python starts no new model call or
+  callback for it, but a call already in flight finishes and is paid for, and still reaches `on_call`. Give the LM its
+  own `timeout:` to bound one call.
 - With a uv newer than 0.9.5 on the PATH, `setup` may install a newer CPython 3.12 patch than the pinned uv would;
   `hello` checks the minor only.
 
@@ -96,9 +99,9 @@ to its predictor's `instruction`. A job posted to a thread pool takes the poster
 
 A spawned Python lives as long as its Ruby process, so it keeps at most `threads` calls of DSPy's history (8 by
 default): in DSPy's global history, and on each of the up to 64 LMs it keeps. Fewer would not do, since DSPy trims a
-history by an unlocked check and pop. A host's own LMs and global history keep the host's settings. Measured on the
-stand-in provider with a 4 KB input, 8 threads and 10,000 calls: about 83 MB resident throughout, where DSPy's own
-bounds (10,000 calls each) grew to 180 MB, about 9 MB more each 1,000 calls.
+history by an unlocked check and pop. A host's own LMs and global history keep the host's settings. Measured as
+resident memory (`ps -o rss`, macOS arm64) on the stand-in provider: 242 MB after `hello`, and about 260 MB, flat,
+over 4,000 calls of about 10 KB on 8 threads.
 
 ## Supported versions
 

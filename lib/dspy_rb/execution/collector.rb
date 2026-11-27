@@ -2,17 +2,16 @@
 
 module DSPyRb
   module Execution
-    # One program call's model calls, predictor names and stop.
+    # One program call's predictor names, its predictors' spend, and its stop.
     class Collector
       extend Dry::Initializer
 
       param :names, Wire::Types::Strict::Hash
       param :parent, Wire::Types.Instance(Collector).optional, default: proc {}, reader: :private
-      option :recorded, default: proc { [] }, reader: :private
+      option :spent, default: proc { Spend.new }, reader: :private
       option :lock, default: proc { Mutex.new }, reader: :private
       option :fiber, default: proc { Fiber.current }, reader: :protected
       option :stops, default: proc { [] }, reader: :private
-      option :missing, default: proc { 0 }, reader: :private
 
       def name(predictor)
         names.fetch(predictor) do
@@ -22,30 +21,23 @@ module DSPyRb
         end
       end
 
-      def add(call)
-        lock.synchronize { recorded << call }
+      # A predictor call's spend, summed into this program's and into every program it runs within.
+      def add(spend)
+        lock.synchronize { @spent += spend }
 
-        parent&.add(call)
+        parent&.add(spend)
       end
 
-      def calls = lock.synchronize { recorded.dup }
-
-      def add_unrecorded(count)
-        lock.synchronize { @missing += count }
-
-        parent&.add_unrecorded(count)
-      end
-
-      def unrecorded = lock.synchronize { missing }
+      def spend = lock.synchronize { spent }
 
       def stopped = root.first_stop
 
       # Thrown on the outermost call's fiber, where no rescue can take it; raised on any other.
-      def stop(reply)
-        root.keep(reply)
-        throw(root, reply) if Fiber.current.equal?(root.fiber)
+      def stop(error)
+        root.keep(error)
+        throw(root, error) if Fiber.current.equal?(root.fiber)
 
-        raise Wire.error_for(reply)
+        raise error
       end
 
       def stop_if_stopped
@@ -56,7 +48,7 @@ module DSPyRb
 
       def root = parent ? parent.root : self
 
-      def keep(reply) = lock.synchronize { stops << reply }
+      def keep(error) = lock.synchronize { stops << error }
 
       def first_stop = lock.synchronize { stops.first }
     end

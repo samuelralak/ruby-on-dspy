@@ -10,7 +10,7 @@ RSpec.describe DSPyRb::Module, "naming its predictors" do
   end
 
   it "gives every model call made under it, in order, each under its predictor's name" do
-    expect(nested_program.call(question: "?").calls.map(&:component)).to eq(%w[first inner.answer.predict])
+    expect(nested_program.call(question: "?").spend.calls.map(&:component)).to eq(%w[first inner.answer.predict])
     expect(Support.calls_asked(completing).map { _1[:component] }).to eq(%w[first inner.answer.predict])
   end
 

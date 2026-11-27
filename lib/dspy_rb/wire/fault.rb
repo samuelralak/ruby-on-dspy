@@ -2,11 +2,20 @@
 
 module DSPyRb
   module Wire
-    # Where a value departs from a type of the wire: a path of keys and indexes, never a value.
-    module Fault
+    # A line of Python's that breaks the wire: why, by where it departs and never by a value, the shape it claims, the
+    # Ruby request it belongs to, and a callback's own id to answer it by.
+    class Fault < Dry::Struct
+      schema schema.strict
+
       TOP = "its top"
 
+      attribute :reason, Types::Text
+      attribute? :shape, Types::Strict::Class
+      attribute? :request, Types::Id
+      attribute? :callback, Types::Id
+
       class << self
+        # Where `value` departs from `type`: a path of keys and indexes, or nil when it fits.
         def at(type, value, path = nil)
           return in_shape(type, value, path) if type.is_a?(::Class) && type < Shape
           return in_either(type, value, path) if type.is_a?(Dry::Types::Sum)

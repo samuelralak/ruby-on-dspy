@@ -3,10 +3,11 @@
 import dataclasses
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, Literal, NoReturn, cast, overload
 
-from dspy_rb.wire.shapes import VIEWS, JsonValue, Refused, Reply, Request
+from dspy_rb.wire.shapes import VIEWS, FromPython, FromRuby, JsonValue, Refused
 
 DEFINITION: Final[dict[str, Any]] = json.loads(Path(__file__).with_name("wire.json").read_text(encoding="utf-8"))
 PRIMITIVES: Final[dict[str, Callable[[object], bool]]] = {
@@ -15,6 +16,8 @@ PRIMITIVES: Final[dict[str, Callable[[object], bool]]] = {
     "number": lambda value: isinstance(value, int | float) and not isinstance(value, bool),
     "boolean": lambda value: isinstance(value, bool),
     "values": lambda value: isinstance(value, dict),
+    # Whatever JSON parsed is a value it carries.
+    "value": lambda _: True,
 }
 
 # The constraints wire.json carries from the Ruby structs, each with how a value breaks it.
@@ -25,13 +28,12 @@ CONSTRAINTS: Final[dict[str, tuple[Callable[[Any, Any], bool], str]]] = {
 }
 
 
-class LineError(Exception):
-    """A line that is not one the wire defines; `reply` refuses it, under the line's id when it has one."""
+@dataclass(frozen=True)
+class Malformed:
+    """A line that is not one the wire defines: `reply` refuses it, under its id when it has one; `kind` it claims."""
 
-    def __init__(self, reply: Refused) -> None:
-        """Hold `reply`, the refusal to write in the line's place."""
-        super().__init__(reply.reason)
-        self.reply = reply
+    reply: Refused
+    kind: str | None = None
 
 
 class RefusedError(Exception):
@@ -39,26 +41,33 @@ class RefusedError(Exception):
 
 
 @overload
-def read(line: bytes | str) -> Request: ...
+def read(line: bytes | str) -> FromRuby | Malformed: ...
 @overload
-def read(line: bytes | str, direction: Literal["reply"]) -> Reply: ...
-def read(line: bytes | str, direction: Literal["request", "reply"] = "request") -> Request | Reply:
-    """Read the request on `line`, or a reply for the tests, checked against the definition."""
-    data = _parse(line)
+def read(line: bytes | str, direction: Literal["from_python"]) -> FromPython | Malformed: ...
+def read(
+    line: bytes | str,
+    direction: Literal["from_ruby", "from_python"] = "from_ruby",
+) -> FromRuby | FromPython | Malformed:
+    """Read Ruby's line, or one of Python's for the tests, checked against the definition; a broken one as Malformed."""
+    try:
+        data = cast("JsonValue", json.loads(line, object_pairs_hook=_distinct, parse_constant=_constant))
+    except ValueError as error:
+        return Malformed(Refused(reason=f"not JSON with distinct keys: {error}"))
 
     try:
-        return cast("Request | Reply", _load(DEFINITION[direction], data, ""))
+        return cast("FromRuby | FromPython", _load(DEFINITION[direction], data, ""))
     except MismatchError as mismatch:
-        request_id = _id(data) if direction == "request" else None
+        request_id = _id(data) if direction == "from_ruby" else None
+        kind = data.get("kind") if isinstance(data, dict) else None
 
-        raise LineError(Refused(id=request_id, reason=str(mismatch))) from None
+        return Malformed(Refused(id=request_id, reason=str(mismatch)), kind if isinstance(kind, str) else None)
 
 
-def line(reply: Reply) -> str:
-    """Write `reply` as one JSON line; a reply the definition refuses, or a value JSON cannot carry, raises."""
-    data = dump(reply)
+def line(message: FromPython) -> str:
+    """Write `message` as one JSON line; one the definition refuses, or a value JSON cannot carry, raises."""
+    data = dump(message)
 
-    _load(DEFINITION["reply"], data, "")
+    _load(DEFINITION["from_python"], data, "")
 
     return json.dumps(data, allow_nan=False, ensure_ascii=False)
 
@@ -83,13 +92,6 @@ class MismatchError(ValueError):
         """Say where, and how."""
         super().__init__(f"{path or 'the line'}: {problem}")
         self.path = path
-
-
-def _parse(line: bytes | str) -> JsonValue:
-    try:
-        return cast("JsonValue", json.loads(line, object_pairs_hook=_distinct, parse_constant=_constant))
-    except ValueError as error:
-        raise LineError(Refused(reason=f"not JSON with distinct keys: {error}")) from None
 
 
 def _distinct(pairs: list[tuple[str, object]]) -> dict[str, object]:

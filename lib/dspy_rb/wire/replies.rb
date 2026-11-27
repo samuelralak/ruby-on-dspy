@@ -3,8 +3,11 @@
 module DSPyRb
   # The replies Python writes.
   module Wire
-    # The model calls Python made but could not record the facts of, beside every reply's calls.
+    # The model calls Python made but could not record the facts of: they never arrive.
     UNRECORDED = Types::Count.default(0)
+
+    # The model calls still running as the reply was written: each one's progress follows it.
+    RUNNING = Types::Count.default(0)
 
     # DSPy's defaults a call's deadline needs, read from DSPy so Ruby copies none.
     class Defaults < Shape
@@ -44,8 +47,8 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("completed")
       attribute :outputs, Types::Values
-      attribute :calls, Types::Strict::Array.of(Call)
       attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
     end
 
     # A request that raised.
@@ -53,8 +56,8 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("failed")
       attribute :error, Failure
-      attribute :calls, Types::Strict::Array.of(Call)
       attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
     end
 
     # A host's stop: its class and public attributes.
@@ -68,8 +71,16 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("stopped")
       attribute :stop, Stop
-      attribute :calls, Types::Strict::Array.of(Call)
       attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
+    end
+
+    # A request cancelled, by Ruby or because the request whose callback it serves was: nothing more starts for it.
+    class Cancelled < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("cancelled")
+      attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
     end
 
     # A request Python would not run.
@@ -86,17 +97,8 @@ module DSPyRb
       Completed,
       Failed,
       Stopped,
+      Cancelled,
       Refused
     ].freeze
-    REPLY = REPLIES.to_h { [_1.kind, _1] }.freeze
-
-    def self.error_for(reply)
-      case reply
-      when Failed then DSPyError.for(reply.error, reply.calls, reply.unrecorded)
-      when Stopped then DSPyRb::Stopped.new(reply.stop, reply.calls, reply.unrecorded)
-      when Refused then DSPyRb::Refused.new(reply.reason)
-      else Error.new("an unexpected #{reply.kind} reply")
-      end
-    end
   end
 end

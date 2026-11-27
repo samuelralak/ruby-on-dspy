@@ -7,8 +7,23 @@ import re
 import pytest
 
 from dspy_rb.wire import lines
-from dspy_rb.wire.lines import DEFINITION, LineError, MismatchError
-from dspy_rb.wire.shapes import LM, VIEWS, Call, CallRequest, Completed, Hello, HostLM, JsonValue, Settings
+from dspy_rb.wire.lines import DEFINITION, Malformed, MismatchError
+from dspy_rb.wire.shapes import (
+    LM,
+    VIEWS,
+    Call,
+    CallRequest,
+    Cancel,
+    Completed,
+    Hello,
+    HostLM,
+    JsonValue,
+    Progress,
+    Raised,
+    Returned,
+    RubyFailure,
+    Settings,
+)
 
 UNNAMED: dict[str, JsonValue] = {"kind": "predict", "fields": [{"name": "", "role": "input"}]}
 BARE: dict[str, JsonValue] = {"kind": "predict", "fields": []}
@@ -87,11 +102,11 @@ def test_read_refuses_a_line_saying_where_and_why_under_its_id(
     reason: str,
 ) -> None:
     """A line that is no request is refused under its id when it has one, saying where and why."""
-    with pytest.raises(LineError) as refused:
-        lines.read(line)
+    refused = lines.read(line)
 
-    assert refused.value.reply.id == request_id
-    assert reason in refused.value.reply.reason
+    assert isinstance(refused, Malformed)
+    assert refused.reply.id == request_id
+    assert reason in refused.reply.reason
 
 
 def test_a_call_with_an_lm_of_neither_form_is_refused() -> None:
@@ -106,27 +121,29 @@ def test_a_call_with_an_lm_of_neither_form_is_refused() -> None:
         },
     )
 
-    with pytest.raises(LineError, match="lm: matches none of its forms"):
-        lines.read(line)
+    refused = lines.read(line)
+
+    assert isinstance(refused, Malformed)
+    assert "lm: matches none of its forms" in refused.reply.reason
 
 
 def test_a_reply_is_read_back_through_the_same_definition() -> None:
     """The tests read each reply the server writes through the definition, as Ruby does."""
-    reply = Completed(id=1, outputs={"answer": "Paris"}, calls=[])
+    reply = Completed(id=1, outputs={"answer": "Paris"}, running=2)
 
-    assert lines.read(lines.line(reply), "reply") == reply
+    assert lines.read(lines.line(reply), "from_python") == reply
 
 
 def test_dump_leaves_absent_keys_out_and_keeps_nulls_inside_values() -> None:
     """Writing a view leaves out its absent keys and keeps a null inside its values."""
-    reply = Completed(id=1, outputs={"answer": None, "nested": {"k": None}}, calls=[])
+    reply = Completed(id=1, outputs={"answer": None, "nested": {"k": None}})
 
     assert lines.dump(reply) == {
         "id": 1,
         "kind": "completed",
         "outputs": {"answer": None, "nested": {"k": None}},
-        "calls": [],
         "unrecorded": 0,
+        "running": 0,
     }
     assert lines.dump(LM(model="m", options={})) == {"model": "m", "options": {}}
 
@@ -148,22 +165,42 @@ def made(*, response_model: str | None = None, duration_ms: int = 1) -> Call:
 @pytest.mark.parametrize(
     ("call", "where"),
     [
-        (made(response_model=""), "calls[0].response_model: shorter than 1"),
-        (made(duration_ms=-5), "calls[0].duration_ms: less than 0"),
+        (made(response_model=""), "call.response_model: shorter than 1"),
+        (made(duration_ms=-5), "call.duration_ms: less than 0"),
     ],
 )
-def test_a_reply_ruby_would_refuse_is_never_written(call: Call, where: str) -> None:
-    """A reply that breaks the definition raises as it is written, naming where, so Ruby never reads it."""
-    reply = Completed(id=7, outputs={}, calls=[call])
+def test_a_line_ruby_would_refuse_is_never_written(call: Call, where: str) -> None:
+    """A line that breaks the definition raises as it is written, naming where, so Ruby never reads it."""
+    progress = Progress(id=7, call=call)
 
     with pytest.raises(MismatchError, match=re.escape(where)):
-        lines.line(reply)
+        lines.line(progress)
 
-    with pytest.raises(LineError, match=r"less than|shorter than"):
-        lines.read(json.dumps(lines.dump(reply)), "reply")
+    broken = lines.read(json.dumps(lines.dump(progress)), "from_python")
+
+    assert isinstance(broken, Malformed)
+    assert re.search(r"less than|shorter than", broken.reply.reason)
 
 
 def test_a_reply_line_refuses_a_value_json_cannot_carry() -> None:
     """A value JSON cannot carry raises rather than writing a line Ruby would refuse."""
     with pytest.raises(ValueError, match="Out of range float"):
-        lines.line(Completed(id=1, outputs={"x": float("nan")}, calls=[]))
+        lines.line(Completed(id=1, outputs={"x": float("nan")}))
+
+
+def test_rubys_own_lines_read_as_their_views_any_json_value_among_them() -> None:
+    """An answer carries any JSON value or a prediction's outputs, an exception names the request it carries back."""
+    returned = b'{"id": 1, "kind": "returned", "value": [1, {"a": null}]}'
+    raised = b'{"id": 2, "kind": "raised", "error": {"ruby_class": "E", "message": "m", "fatal": false, "of": 7}}'
+
+    assert lines.read(returned) == Returned(id=1, value=[1, {"a": None}])
+    assert lines.read(raised) == Raised(id=2, error=RubyFailure(ruby_class="E", message="m", fatal=False, of=7))
+    assert lines.read(b'{"kind": "cancel", "of": 3}') == Cancel(of=3)
+
+
+def test_a_broken_answer_says_its_kind_so_its_id_is_never_taken_for_a_requests() -> None:
+    """An answer's id is Python's own callback's, so a broken one names its kind beside the refusal."""
+    broken = lines.read(b'{"id": 4, "kind": "returned", "note": 1}')
+
+    assert isinstance(broken, Malformed)
+    assert (broken.kind, broken.reply.id) == ("returned", 4)

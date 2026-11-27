@@ -18,6 +18,9 @@ module Support
 
     def stop = @reply_writer.close
 
+    # Whether Ruby ended the host's input within the seconds given.
+    def ended?(seconds = 2) = !@thread.join(seconds).nil?
+
     private
 
     def serve(answer)
@@ -25,17 +28,45 @@ module Support
         request = JSON.parse(line, symbolize_names: true)
 
         @requests << request
-        reply = answer.call(request)
 
-        @reply_writer.puts(JSON.generate(reply)) if reply
+        Support.written(answer.call(request)).each { @reply_writer.puts(JSON.generate(_1)) }
       end
     end
   end
 
+  # How Python answers a request whose callback Ruby answered as fatal.
+  RUBY_ABORT = { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false }.freeze
+
   module_function
+
+  # Python's lines for a reply: each of its model calls as progress, then the reply itself.
+  def written(reply)
+    return [] unless reply
+
+    calls = reply.fetch(:calls, [])
+
+    [*calls.map { { id: reply[:id], kind: "progress", call: _1 } }, reply.except(:calls)]
+  end
 
   # A host that answers every request, each output field "ok", and records what it was asked.
   def completing_host = Host.new { |request| Support.answer(request) }
+
+  # A host whose call asks Ruby's `lookup` first, by callback 100 more than its id, and answers with what Ruby said; a
+  # call made within a callback it answers at once.
+  def calling_back_host = Host.new { |request| Support.calling_back(request) }
+
+  def calling_back(request)
+    id = request[:id]
+
+    case request[:kind]
+    when "returned" then { id: id - 100, kind: "completed", outputs: { answer: request[:value].to_s } }
+    when "raised" then { id: id - 100, kind: "failed", error: RUBY_ABORT }
+    when "call" then request[:within] ? answer(request) : asking(id)
+    else answer(request)
+    end
+  end
+
+  def asking(request) = { id: request + 100, kind: "tool", request:, tool: "lookup", args: {} }
 
   def answer(request)
     id = request[:id]

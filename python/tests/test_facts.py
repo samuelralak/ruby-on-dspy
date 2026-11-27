@@ -1,11 +1,21 @@
-"""What DSPy tells Ruby, checked on its own: scrubbing, outputs, stops, failures and the raw instruction."""
+"""What DSPy tells Ruby, checked on its own: scrubbing, outputs, stops, failures, the raw instruction, the recorder."""
+
+import threading
+import time
+from dataclasses import dataclass, field
 
 import dspy
 import pytest
-from dspy.lm15 import RateLimitError
+from dspy.lm15 import RateLimitError, Request, Response
 
 from dspy_rb.server import build, facts
-from dspy_rb.wire.shapes import Field, Predictor
+from dspy_rb.server.flights import Flight
+from dspy_rb.wire import lines
+from dspy_rb.wire.shapes import KEY_LIKE, Completed, Field, Predictor, Progress
+from tests.support import Engine, Peer, lm
+
+CALLS = 6
+PERMITS = 2
 
 
 class Stop(BaseException):
@@ -75,3 +85,81 @@ def test_the_defaults_are_dspys_and_each_engines_own() -> None:
     defaults = facts.defaults()
 
     assert (defaults.num_retries, defaults.lm15_timeout, defaults.litellm_timeout) == (3, 600.0, 600.0)
+
+
+@dataclass
+class Counting(Engine):
+    """An engine that notes the most calls it was answering at once."""
+
+    most: int = 0
+    _now: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def complete(self, request: Request) -> Response:
+        """Answer after a pause, counting the calls in hand meanwhile."""
+        with self._lock:
+            self._now += 1
+            self.most = max(self.most, self._now)
+
+        try:
+            time.sleep(0.05)
+
+            return super().complete(request)
+        finally:
+            with self._lock:
+                self._now -= 1
+
+
+def answer(engine: Engine, recorder: facts.Recorder) -> None:
+    """Ask one question on `engine`, recorded by `recorder`."""
+    with dspy.context(lm=lm(engine), adapter=dspy.ChatAdapter(), callbacks=[recorder]):
+        dspy.Predict("question -> answer")(question="?")
+
+
+def test_the_key_rule_is_rubys_own_carried_in_the_wire() -> None:
+    """Python redacts by the one rule Ruby's Secrets declares, read from the generated definition."""
+    assert facts.KEYS.pattern == KEY_LIKE
+    assert facts.scrub("bad key AIzaSyD0123456789abcdefghijklmnopqrstu here") == "bad key [redacted] here"
+
+
+def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_follows_it(peer: Peer) -> None:
+    """The counts hold still while the reply is written: a call that ends after it is in `running`, and comes next."""
+    gate = threading.Event()
+    engine = Engine(gate=gate)
+    recorder = facts.Recorder(peer.channel, Flight(3))
+    asking = threading.Thread(target=answer, args=(engine, recorder), daemon=True)
+
+    asking.start()
+
+    while not engine.requests:
+        threading.Event().wait(0.01)
+
+    with recorder.settled() as counts:
+        peer.channel.write(lines.line(Completed(id=3, outputs={}, running=counts[1])))
+
+    gate.set()
+    asking.join(5)
+
+    assert counts == (0, 1)
+    assert [type(peer.line()), type(peer.line())] == [Completed, Progress]
+
+
+def test_permits_keep_the_model_calls_in_flight_to_their_number(peer: Peer) -> None:
+    """In attach mode a model call holds a permit from its start to its end, so no more run at once than there are."""
+    permits = threading.Semaphore(PERMITS)
+    engine = Counting()
+    asking = [
+        threading.Thread(target=answer, args=(engine, facts.Recorder(peer.channel, Flight(n), permits=permits)))
+        for n in range(1, CALLS + 1)
+    ]
+
+    for thread in asking:
+        thread.start()
+
+    for thread in asking:
+        thread.join(5)
+
+    assert (len(engine.requests), engine.most) == (CALLS, PERMITS)
+    assert sorted(each.id for each in (peer.line() for _ in range(CALLS)) if isinstance(each, Progress)) == list(
+        range(1, CALLS + 1),
+    )

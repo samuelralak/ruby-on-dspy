@@ -14,6 +14,9 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("describe")
       attribute :predictor, Predictor
+
+      # The callback being served when Ruby asked: Python serves it on the thread that waits for that callback.
+      attribute? :within, Types::Id
     end
 
     # One predictor call.
@@ -25,6 +28,7 @@ module DSPyRb
       attribute :lm, LM | HostLM
       attribute? :adapter, Adapter
       attribute :inputs, Types::Values
+      attribute? :within, Types::Id
     end
 
     REQUESTS = [
@@ -32,5 +36,8 @@ module DSPyRb
       Describe,
       CallRequest
     ].freeze
+
+    # Served on Python's pool, so Ruby admits at most `threads` of them that serve no callback.
+    POOLED = [CallRequest].freeze
   end
 end

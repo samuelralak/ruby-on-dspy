@@ -56,3 +56,24 @@ ruling or for the reason given.
 - **`Predict.new(signature, **options)` became `Predict[signature, **options]`**, and the same for `ChainOfThought`
   (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for `instructions:` was dropped
   without a word; as strict structs, a misspelled key or an extra argument raises.
+
+### Phase A: callbacks over the channel
+
+These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), each for the reason given.
+
+- **A write is bounded by its window, not masked** (the core review's R1): a masked write blocked for good on a Python
+  that stopped reading. A line is written whole, or a write that runs out of window or is interrupted part-way loses
+  the channel, so Python is ended and never reads half a line. A Timeout mid-write may therefore end that Python, where
+  the design kept the channel working.
+- **`RubyFailure`'s `from` is `of`:** `from` is a Python keyword, which no generated field may be.
+- **The channel is split by concern,** as the design planned before the class-length limit forced it, and one step
+  further: `Runtime::Flights` (the requests in flight, their pool slots and the loss) and `Runtime::Writer` (lines
+  whole, or the channel lost) beside `Listener`, `Flight` and `Callback`.
+- **`runtime/` never names `execution/`** (the layering rule): a request carries a report proc and a serving proc the
+  execution context makes, in place of the design's captured context on the flight.
+- **What a request spent is one value, `DSPyRb::Spend`** (the owner), on predictions and errors alike, and a line that
+  breaks the wire reads as a `Wire::Fault` value, raised to the waiting caller as `DSPyRb::Malformed`.
+- **A start with no end is counted `running`, not `unrecorded`:** DSPy runs every end hook once the recorder's start
+  has run (`utils/callback.py:406-422`), so such a call is one still running as the reply is written.
+- **Nested model calls and counts are added up the chain of flights in the Evaluate slice** (S8), where
+  `EvaluationResult#calls` needs them; slice 1 gives them to the callback's own listeners.

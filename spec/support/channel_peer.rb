@@ -17,19 +17,28 @@ module Support
       inputs: { q: "?" }
     }.freeze
 
+    # Every request's window, whatever it asks.
+    Window = Struct.new(:seconds) do
+      def for(*) = seconds
+    end
+
     def requests = @requests ||= IO.pipe
 
     def replies = @replies ||= IO.pipe
 
     def losses = @losses ||= Queue.new
 
-    def channel(limit: 8)
+    def channel(limit: 8, window: 5)
       on_loss = ->(_) { losses << :lost }
+      windows = Window.new(window)
 
-      DSPyRb::Runtime::Channel.new(reader: replies.first, writer: requests.last, limit:, on_loss:)
+      DSPyRb::Runtime::Channel.new(reader: replies.first, writer: requests.last, limit:, on_loss:, windows:)
     end
 
     def requested = JSON.parse(requests.first.gets)
+
+    # Ruby's next line, or a failure once the seconds pass without one.
+    def requested_within(seconds = 3) = JSON.parse(Timeout.timeout(seconds) { requests.first.gets })
 
     # What reaches the request pipe within the time given, up to the end of a line.
     def drained(seconds)
@@ -52,10 +61,26 @@ module Support
 
     def described(id, text = "d") = { id:, kind: "described", instruction: text }
 
-    def describing(subject, deadline: 5)
-      quietly { subject.ask(DSPyRb::Wire::Describe, deadline:, predictor: PREDICTOR) }
-    end
+    def progress(id, **call) = { id:, kind: "progress", call: Support.model_call({}).merge(call) }
 
-    def calling(subject, deadline: 5) = quietly { subject.ask(DSPyRb::Wire::CallRequest, deadline:, **CALL) }
+    def tool(id, request, **args) = { id:, kind: "tool", request:, tool: "lookup", args: }
+
+    def describing(subject) = quietly { subject.ask(DSPyRb::Wire::Describe, predictor: PREDICTOR).reply }
+
+    def calling(subject, **) = quietly { subject.ask(DSPyRb::Wire::CallRequest, **CALL, **).reply }
+
+    # A call whose callbacks `serve` answers, asked on a thread of its own.
+    def serving(subject, serve) = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
+
+    # What Ruby answered a callback whose code is `serve`, the thread asking its request, and that request's id.
+    def answered(serve)
+      subject = channel
+      asking = serving(subject, serve)
+      id = requested["id"]
+
+      reply(tool(1, id))
+
+      [requested_within["error"], asking, id]
+    end
   end
 end

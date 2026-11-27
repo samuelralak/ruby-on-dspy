@@ -16,7 +16,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its files" do
 end
 
 RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
-  it "holds every shape a request or a reply holds, each key with whether it is required" do
+  it "holds every shape either side's lines hold, each key with whether it is required" do
     shapes = described_class.to_h["shapes"]
 
     expect(shapes.keys).to include("Field", "LM", "HostLM", "Call", "Usage", "Stop")
@@ -27,7 +27,8 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
       "component" => false,
       "lm" => true,
       "adapter" => false,
-      "inputs" => true
+      "inputs" => true,
+      "within" => false
     )
   end
 
@@ -41,6 +42,17 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
           kind: Literal["refused"] = "refused"
           reason: str
     PYTHON
+  end
+end
+
+RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
+  it "names each side's lines, and the unions Python's code names" do
+    data = described_class.to_h
+
+    expect(data["from_ruby"]["shapes"].keys).to eq(%w[hello describe call returned raised cancel])
+    expect(data["from_python"]["shapes"].keys).to include("progress", "tool", "cancelled")
+    expect(data["groups"]).to include("Callback" => ["ToolCall"])
+    expect(data.dig("shapes", "Returned", "value", "value")).to eq("type" => "value")
   end
 end
 

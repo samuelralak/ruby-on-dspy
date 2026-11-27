@@ -25,34 +25,63 @@ RSpec.describe DSPyRb::Runtime::Channel, "matching replies" do
 
     expect(requested["kind"]).to eq("describe")
     expect(requests.first.wait_readable(0.3)).to be_nil
-    reply(id: one["id"], kind: "completed", outputs: {}, calls: [])
-    reply(id: requested["id"], kind: "completed", outputs: {}, calls: [])
+    reply(id: one["id"], kind: "completed", outputs: {})
+    reply(id: requested["id"], kind: "completed", outputs: {})
     expect([first.value, second.value].map(&:kind)).to eq(%w[completed completed])
     waiting.kill
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel, "admitting a request" do
+  include Support::ChannelPeer
+
+  it "lets a request made while serving a callback past a full pool, since Python serves it on the waiting thread" do
+    subject = channel(limit: 1)
+
+    calling(subject)
+    requested
+    nested = calling(subject, within: 4)
+
+    expect(requested).to include("within" => 4)
+    reply(id: 2, kind: "completed", outputs: {})
+    expect(nested.value.kind).to eq("completed")
+  end
+
+  it "waits one window at most for room, then raises Unavailable without losing the channel" do
+    subject = channel(limit: 1, window: 0.3)
+
+    calling(subject)
+    id = requested["id"]
+
+    # The call in Python stays alive, so only the wait for room runs out.
+    alive = quietly { 10.times { sleep(0.1).then { reply(progress(id)) } } }
+
+    expect { calling(subject).join(2) }.to raise_error(DSPyRb::Unavailable, /pool threads stayed busy for a whole/)
+    expect(subject.lost?).to be(false)
+    alive.join(2)
   end
 end
 
 RSpec.describe DSPyRb::Runtime::Channel, "losing itself" do
   include Support::ChannelPeer
 
-  it "is lost when a reply misses its deadline: that request and every later one raise Unavailable" do
-    subject = channel
+  it "is lost when a request's window passes with no line from Python: that request and every later one fail" do
+    subject = channel(window: 0.2)
 
-    expect { subject.ask(DSPyRb::Wire::Describe, deadline: 0.2, predictor: Support::ChannelPeer::PREDICTOR) }
-      .to raise_error(DSPyRb::Unavailable, "no reply within 0.2 s")
-
+    expect { describing(subject).join(2) }.to raise_error(DSPyRb::Unavailable, "no reply within 0.2 s")
     expect { describing(subject).value }.to raise_error(DSPyRb::Unavailable)
     expect(losses.size).to eq(1)
   end
 
   {
-    "the end of the replies" => -> { replies.last.close },
+    "the end of Python's lines" => -> { replies.last.close },
     "a line that is not the wire's" => -> { reply('{"kind":"described"}') },
+    "a line of no kind Python writes" => -> { reply(id: 1, kind: "wave") },
     "a refusal without an id" => -> { reply(kind: "refused", reason: "no request line") }
   }.each do |what, cause|
     it "is lost at #{what}, failing the request in flight at once" do
-      subject = channel
-      asking = describing(subject, deadline: 30)
+      subject = channel(window: 30)
+      asking = describing(subject)
 
       requested
       instance_exec(&cause)
@@ -63,11 +92,41 @@ RSpec.describe DSPyRb::Runtime::Channel, "losing itself" do
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel, "keeping a request's window" do
+  include Support::ChannelPeer
+
+  it "starts the window again with each line Python writes for the request" do
+    subject = channel(window: 0.4)
+    asking = calling(subject)
+    id = requested["id"]
+
+    4.times do
+      sleep 0.25
+      reply(progress(id))
+    end
+
+    reply(id:, kind: "completed", outputs: {})
+    expect(asking.value.kind).to eq("completed")
+  end
+
+  it "suspends the window while Ruby serves one of the request's callbacks" do
+    subject = channel(window: 0.3)
+    serve = ->(_, _) { sleep(0.8).then { { value: "late but fine" } } }
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL).reply }
+    id = requested["id"]
+
+    reply(tool(1, id))
+    expect(JSON.parse(drained(3))).to include("id" => 1, "kind" => "returned", "value" => "late but fine")
+    reply(id:, kind: "completed", outputs: {})
+    expect([asking.value.kind, subject.lost?]).to eq(["completed", false])
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel, "writing and closing" do
   include Support::ChannelPeer
 
   it "refuses inputs JSON cannot carry before anything is written" do
-    expect { channel.ask(DSPyRb::Wire::CallRequest, deadline: 5, **Support::ChannelPeer::CALL, inputs: { q: "\xFF".b }) }
+    expect { channel.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL, inputs: { q: "\xFF".b }) }
       .to raise_error(DSPyRb::Error, /q is not text in UTF-8/)
 
     expect(requests.first.wait_readable(0.2)).to be_nil
@@ -96,8 +155,8 @@ RSpec.describe DSPyRb::Runtime::Channel, "closed with calls in flight" do
   include Support::ChannelPeer
 
   it "fails each of them at once, without calling its loss handler" do
-    subject = channel
-    asking = calling(subject, deadline: 30)
+    subject = channel(window: 30)
+    asking = calling(subject)
 
     requested
     subject.close
@@ -107,12 +166,12 @@ RSpec.describe DSPyRb::Runtime::Channel, "closed with calls in flight" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel, "when its reply reader fails" do
+RSpec.describe DSPyRb::Runtime::Channel, "when its reader fails" do
   include Support::ChannelPeer
 
   it "is lost once, and every caller waiting raises an Unavailable of its own at once" do
-    subject = channel
-    waiting = 2.times.map { calling(subject, deadline: 30).tap { requested } }
+    subject = channel(window: 30)
+    waiting = 2.times.map { calling(subject).tap { requested } }
 
     allow(DSPyRb::Wire).to receive(:read).and_raise(NoMethodError, "a reader's own fault")
     reply(described(1))
@@ -129,37 +188,33 @@ RSpec.describe DSPyRb::Runtime::Channel, "when its reply reader fails" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel, "given a reply that breaks the wire" do
+RSpec.describe DSPyRb::Runtime::Channel, "given a line that breaks the wire" do
   include Support::ChannelPeer
 
-  it "fails only the request it names, at once, and goes on" do
-    subject = channel
-    broken = describing(subject, deadline: 30)
+  it "fails only the request a broken reply names, with Malformed, at once, and goes on" do
+    subject = channel(window: 30)
+    broken = describing(subject)
     id = requested["id"]
 
     reply(id:, kind: "described", instruction: 1)
 
     expect { broken.join(2) }
-      .to raise_error(DSPyRb::Wire::Invalid, "the reply to request #{id} breaks the wire at instruction")
+      .to raise_error(DSPyRb::Malformed, "the reply to request #{id} breaks the wire at instruction")
 
     asking = describing(subject)
 
     reply(described(requested["id"], "fine"))
     expect([asking.value.instruction, subject.lost?, losses.size]).to eq(["fine", false, 0])
   end
-end
 
-RSpec.describe DSPyRb::Runtime::Channel, "interrupted as it writes" do
-  include Support::ChannelPeer
-
-  it "writes a whole line though a Timeout fires mid-write, then raises it" do
+  it "counts a model call it cannot read as unrecorded, and fails nothing for it" do
     subject = channel
-    long = Support::ChannelPeer::PREDICTOR.merge(instructions: "x" * 300_000)
-    asking = quietly { Timeout.timeout(0.2) { subject.ask(DSPyRb::Wire::Describe, deadline: 30, predictor: long) } }
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL).spend }
+    id = requested["id"]
 
-    sleep 0.5
+    reply(id:, kind: "progress", call: { model: "m" })
+    reply(id:, kind: "completed", outputs: {}, unrecorded: 1)
 
-    expect(JSON.parse(drained(5)).dig("predictor", "instructions").size).to eq(300_000)
-    expect { asking.join(5) }.to raise_error(Timeout::Error)
+    expect([asking.value.unrecorded, asking.value.calls]).to eq([2, []])
   end
 end

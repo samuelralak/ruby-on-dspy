@@ -1,19 +1,23 @@
 {
-  "protocol": 1,
+  "protocol": 2,
   "package": "0.1.0",
   "requests_fd": 3,
   "replies_fd": 4,
   "attach": "DSPY_RB_ATTACH",
-  "request": {
+  "key_like": "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}",
+  "from_ruby": {
     "type": "tagged",
     "tag": "kind",
     "shapes": {
       "hello": "Hello",
       "describe": "Describe",
-      "call": "CallRequest"
+      "call": "CallRequest",
+      "returned": "Returned",
+      "raised": "Raised",
+      "cancel": "Cancel"
     }
   },
-  "reply": {
+  "from_python": {
     "type": "tagged",
     "tag": "kind",
     "shapes": {
@@ -22,8 +26,30 @@
       "completed": "Completed",
       "failed": "Failed",
       "stopped": "Stopped",
-      "refused": "Refused"
+      "cancelled": "Cancelled",
+      "refused": "Refused",
+      "progress": "Progress",
+      "tool": "ToolCall"
     }
+  },
+  "groups": {
+    "Request": [
+      "Hello",
+      "Describe",
+      "CallRequest"
+    ],
+    "Reply": [
+      "Welcome",
+      "Described",
+      "Completed",
+      "Failed",
+      "Stopped",
+      "Cancelled",
+      "Refused"
+    ],
+    "Callback": [
+      "ToolCall"
+    ]
   },
   "shapes": {
     "Adapter": {
@@ -200,6 +226,77 @@
         "value": {
           "type": "values"
         }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "cancel"
+          ]
+        },
+        "default": "cancel"
+      },
+      "of": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "cancelled"
+          ]
+        },
+        "default": "cancelled"
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      },
+      "running": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
       }
     },
     "Completed": {
@@ -228,17 +325,17 @@
           "type": "values"
         }
       },
-      "calls": {
+      "unrecorded": {
         "required": true,
         "value": {
-          "type": "array",
-          "items": {
-            "type": "shape",
-            "name": "Call"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
           }
-        }
+        },
+        "default": 0
       },
-      "unrecorded": {
+      "running": {
         "required": true,
         "value": {
           "type": "integer",
@@ -314,6 +411,15 @@
           "type": "shape",
           "name": "Predictor"
         }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
       }
     },
     "Described": {
@@ -370,17 +476,17 @@
           "name": "Failure"
         }
       },
-      "calls": {
+      "unrecorded": {
         "required": true,
         "value": {
-          "type": "array",
-          "items": {
-            "type": "shape",
-            "name": "Call"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
           }
-        }
+        },
+        "default": 0
       },
-      "unrecorded": {
+      "running": {
         "required": true,
         "value": {
           "type": "integer",
@@ -617,6 +723,62 @@
         }
       }
     },
+    "Progress": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "progress"
+          ]
+        },
+        "default": "progress"
+      },
+      "call": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Call"
+        }
+      }
+    },
+    "Raised": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "raised"
+          ]
+        },
+        "default": "raised"
+      },
+      "error": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "RubyFailure"
+        }
+      }
+    },
     "Refused": {
       "id": {
         "required": false,
@@ -641,6 +803,71 @@
         "required": true,
         "value": {
           "type": "string"
+        }
+      }
+    },
+    "Returned": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "returned"
+          ]
+        },
+        "default": "returned"
+      },
+      "value": {
+        "required": false,
+        "value": {
+          "type": "value"
+        }
+      },
+      "prediction": {
+        "required": false,
+        "value": {
+          "type": "values"
+        }
+      }
+    },
+    "RubyFailure": {
+      "ruby_class": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "message": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "fatal": {
+        "required": true,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "of": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       }
     },
@@ -731,16 +958,6 @@
           "name": "Stop"
         }
       },
-      "calls": {
-        "required": true,
-        "value": {
-          "type": "array",
-          "items": {
-            "type": "shape",
-            "name": "Call"
-          }
-        }
-      },
       "unrecorded": {
         "required": true,
         "value": {
@@ -750,6 +967,61 @@
           }
         },
         "default": 0
+      },
+      "running": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      }
+    },
+    "ToolCall": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "tool"
+          ]
+        },
+        "default": "tool"
+      },
+      "request": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "tool": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "args": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
       }
     },
     "Usage": {

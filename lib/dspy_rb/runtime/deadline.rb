@@ -2,7 +2,7 @@
 
 module DSPyRb
   module Runtime
-    # How long Ruby waits for each reply, from DSPy's defaults in the welcome.
+    # Each request's window, how long Python may write nothing for it, from DSPy's defaults in the welcome.
     class Deadline
       extend Dry::Initializer
 
@@ -10,7 +10,11 @@ module DSPyRb
       DESCRIBE = 60
       ATTEMPT_SLACK = 60
 
-      param :welcome, Wire::Types.Instance(Wire::Welcome), reader: :private
+      # An answer to a callback whose request Ruby no longer knows has no window of its own.
+      ANSWER = 60
+
+      # None until the welcome, before which only hello is asked.
+      param :welcome, Wire::Types.Instance(Wire::Welcome).optional, default: proc {}, reader: :private
 
       def for(shape, fields)
         return HELLO if shape == Wire::Hello

@@ -68,6 +68,22 @@ RSpec.describe "A spawned Python lost", :python do
   end
 end
 
+RSpec.describe "A spawned Python and a write cut short", :python do
+  include Support::Owners
+
+  it "never reads half a line: a Timeout mid-write either leaves the line whole or ends that Python for another" do
+    long = DSPyRb::Predict["question -> answer", instructions: "x" * 2_000_000]
+
+    3.times do
+      Timeout.timeout(0.01) { long.call(question: "Who wrote Hamlet?") }
+    rescue Timeout::Error
+      next
+    end
+
+    expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
+  end
+end
+
 RSpec.describe "A spawned Python and fork", :python do
   include Support::Owners
 

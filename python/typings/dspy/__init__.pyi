@@ -72,6 +72,7 @@ class _Settings:
     max_history_size: int
     callbacks: list[BaseCallback]
     caller_modules: list[Module] | None
+    def get(self, key: str, default: object = None) -> object: ...
 
 settings: _Settings
 

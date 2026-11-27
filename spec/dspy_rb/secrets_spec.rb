@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "pp"
+require_relative "../../rakelib/wire/manifest"
 
 RSpec.describe DSPyRb::Secrets, "in the settings" do
   around do |example|
@@ -44,5 +45,21 @@ RSpec.describe DSPyRb::Secrets, "in what travels" do
 
   it "keeps the values themselves, which are the request" do
     expect(lm.options[:extra_headers]["Authorization"]).to eq("Bearer a-bearer-value")
+  end
+end
+
+RSpec.describe DSPyRb::Secrets, "and what looks like a key" do
+  it "hides a key wherever it sits in a value, by the one rule Python's scrub reads too" do
+    lm = DSPyRb::LM["gemini/m", api_base: "https://example.com/v1?key=AIzaSyD0123456789abcdefghijklmnopqrstu"]
+
+    expect(lm.inspect).to include("https://example.com/v1?key=[hidden]")
+    expect(DSPyRb::Wire::Manifest::CONSTANTS["key_like"]).to eq(described_class::KEY_LIKE.source)
+  end
+
+  it "shows a struct's every key, an absent one as nil, a field named attributes among them" do
+    stop = DSPyRb::Wire::Stop.new(python_class: "pilot.Cap", attributes: { code: 75 })
+
+    expect(stop.inspect).to eq('#<DSPyRb::Wire::Stop python_class="pilot.Cap" attributes={code: 75}>')
+    expect(DSPyRb::Wire::Refused.new(reason: "r").inspect).to include("id=nil")
   end
 end

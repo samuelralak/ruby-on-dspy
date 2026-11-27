@@ -4,6 +4,7 @@ import threading
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from typing import cast
 
 import dspy
 import pytest
@@ -14,7 +15,7 @@ from dspy.utils.callback import BaseCallback
 from dspy_rb import current_component, serve
 from dspy_rb.server import build, facts
 from dspy_rb.server.serve import Hosting, Server
-from dspy_rb.wire.shapes import LM, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
+from dspy_rb.wire.shapes import LM, PROTOCOL, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
 from tests.conftest import Start
 from tests.support import Engine, Peer, lm, predictor, text
 
@@ -92,7 +93,7 @@ def test_hello_welcomes_with_versions_and_the_defaults_read_from_dspy(peer: Peer
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
 
     assert isinstance(reply, Welcome)
-    assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, 1, "0.1.0", "3.5.0")
+    assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, PROTOCOL, "0.1.0", "3.5.0")
     assert reply.python.startswith("3.12.")
     assert (reply.defaults.num_retries, reply.defaults.lm15_timeout, reply.defaults.litellm_timeout) == (3, 600, 600)
     assert reply.host is None
@@ -141,14 +142,14 @@ def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, runnin
 
 
 def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:
-    """A call gives its outputs and one Call per model call, with what was sent and what came back."""
+    """A call gives its outputs, after one Call per model call, with what was sent and what came back."""
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))).run)
 
     reply = peer.ask(call(3))
 
     assert isinstance(reply, Completed)
-    assert (reply.outputs, reply.unrecorded) == ({"answer": "Shakespeare"}, 0)
-    [made] = reply.calls
+    assert (reply.outputs, reply.unrecorded, reply.running) == ({"answer": "Shakespeare"}, 0, 0)
+    [made] = peer.calls(3)
 
     assert (made.component, made.model, made.response_model) == ("answer", "standin/model", "standin-1")
     assert made.instruction == "Given the fields `question`, produce the fields `answer`."
@@ -175,7 +176,7 @@ def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running:
     finally:
         dspy.configure_cache()
 
-    hits = [made.cache_hit for reply in replies if isinstance(reply, Completed) for made in reply.calls]
+    hits = [made.cache_hit for reply in replies if isinstance(reply, Completed) for made in peer.calls(reply.id)]
 
     assert hits == [False, True]
     assert len(engine.requests) == 1
@@ -193,7 +194,7 @@ def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Pe
     assert reply.error.ancestry[:4] == ["LMRateLimitError", "LMProviderError", "LMError", "DSPyError"]
     assert reply.error.retryable
     assert "sk-live" not in reply.error.message
-    [made] = reply.calls
+    [made] = peer.calls(4)
 
     assert made.outcome == "failed"
     assert made.error is not None
@@ -209,7 +210,7 @@ def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, runni
     assert isinstance(reply, Stopped)
     assert reply.stop.python_class == "Stop"
     assert reply.stop.attributes == {"reason": "the cap is reached", "code": 75}
-    assert [made.outcome for made in reply.calls] == ["failed"]
+    assert [made.outcome for made in peer.calls(5)] == ["failed"]
 
 
 @pytest.mark.parametrize(
@@ -320,7 +321,7 @@ def test_sixteen_calls_on_eight_threads_each_carry_only_their_own(peer: Peer, ru
 
     for reply in replies:
         assert isinstance(reply, Completed)
-        assert [made.instruction for made in reply.calls] == [f"Answer as number {reply.id}."]
+        assert [made.instruction for made in peer.calls(reply.id)] == [f"Answer as number {reply.id}."]
 
     assert len(engine.requests) == CALLS
 
@@ -336,26 +337,46 @@ def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, runnin
     assert reply.error.message == "output answer cannot be written as JSON"
 
 
-def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
+def test_a_model_call_ruby_would_refuse_is_counted_and_never_written(
     peer: Peer,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A reply that breaks the definition is answered as failed, naming where, and the server goes on."""
+    """A call whose facts break the definition is counted unrecorded, and its request still completes."""
 
     # A count below zero, which lm15 itself never lets through, stands in for any fact Ruby would refuse.
     def broken(**counts: int) -> Usage:
         return Usage(**{**counts, "prompt_tokens": -1})
 
     monkeypatch.setattr(facts, "Usage", broken)
-    running(Server(peer.channel, hosting=hosted(Engine())).run)
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))).run)
 
     reply = peer.ask(call(19))
 
-    assert isinstance(reply, Failed)
-    assert reply.error.message == "calls[0].usage.prompt_tokens: less than 0"
-    assert (reply.calls, reply.unrecorded) == ([], 1)
+    assert isinstance(reply, Completed)
+    assert (reply.outputs, peer.calls(19), reply.unrecorded) == ({"answer": "Paris"}, [], 1)
     assert isinstance(peer.ask({"id": 20, "kind": "hello", "protocol": 1}), Welcome)
+
+
+def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A reply that breaks the definition is answered as failed, naming where, keeping its counts."""
+
+    # Outputs that are no mapping stand in for any reply Ruby would refuse.
+    def broken(_: dspy.Prediction) -> dict[str, JsonValue]:
+        return cast("dict[str, JsonValue]", ["not a mapping"])
+
+    monkeypatch.setattr(facts, "outputs", broken)
+    running(Server(peer.channel, hosting=hosted(Engine())).run)
+
+    reply = peer.ask(call(22))
+
+    assert isinstance(reply, Failed)
+    assert (reply.error.ancestry[0], reply.error.message) == ("MismatchError", "outputs: not values")
+    assert (len(peer.calls(22)), reply.unrecorded) == (1, 0)
 
 
 @pytest.mark.parametrize("internal", ["_leaf", "_settings"])
@@ -378,7 +399,7 @@ def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
     reply = peer.ask(call(21))
 
     assert isinstance(reply, Completed)
-    assert (reply.outputs, reply.calls, reply.unrecorded) == ({"answer": "Paris"}, [], 1)
+    assert (reply.outputs, peer.calls(21), reply.unrecorded) == ({"answer": "Paris"}, [], 1)
 
 
 def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(

@@ -156,7 +156,7 @@ def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(chi
     """On ends left non-blocking, the child idles between requests and writes a reply longer than a pipe holds."""
     time.sleep(1)
     child.send({"id": 1, "kind": "hello", "protocol": 1})
-    assert isinstance(lines.read(child.replies.readline(), "reply"), Welcome)
+    assert isinstance(lines.read(child.replies.readline(), "from_python"), Welcome)
 
     text = "a" * PAST_A_PIPE
     predictor = {
@@ -170,7 +170,7 @@ def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(chi
     line = child.replies.readline()
 
     assert len(line) > PAST_A_PIPE
-    assert lines.read(line, "reply") == Described(id=2, instruction=text)
+    assert lines.read(line, "from_python") == Described(id=2, instruction=text)
 
 
 def test_spawned_python_exits_at_once_at_the_end_of_input_with_a_call_in_flight(child: Child) -> None:

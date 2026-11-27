@@ -1,0 +1,99 @@
+# frozen_string_literal: true
+
+RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
+  let(:host) { Support.calling_back_host }
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  def asked(serve)
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task), inputs: { q: "?" } }
+
+    described_class.current.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
+  end
+
+  it "runs the Ruby code under the context its request was asked in, under that callback, outside any program" do
+    seen = []
+    program = described_class.current.new(collector: DSPyRb::Execution::Collector.new({}))
+    serve = ->(_) { { value: "Paris" }.tap { seen << described_class.current } }
+
+    flight = described_class.within(program) { DSPyRb.context(lm: DSPyRb::LM.host(:special)) { asked(serve) } }
+
+    expect(flight.reply.outputs).to eq(answer: "Paris")
+    expect([seen.first.lm, seen.first.callback.class, seen.first.collector])
+      .to eq([DSPyRb::LM.host(:special), DSPyRb::Runtime::Callback, nil])
+  end
+
+  it "sends a predictor called in the Ruby code on its callback's channel, naming the callback" do
+    serve = ->(_) { { value: DSPyRb::Predict["question -> answer"].call(question: "inner").answer } }
+
+    expect(asked(serve).reply.outputs).to eq(answer: "ok")
+    expect(Support.calls_asked(host).map { _1[:within] }).to eq([nil, 102])
+  end
+end
+
+RSpec.describe DSPyRb::Execution::Context, "forked while serving a callback" do
+  let(:host) { Support.calling_back_host }
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  def asked(serve)
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task), inputs: { q: "?" } }
+
+    described_class.current.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
+  end
+
+  it "leaves a child forked in the Ruby code unable to reach its parent's Python" do
+    reader, writer = IO.pipe
+
+    serve = lambda do |_|
+      child = fork { writer.puts(child_call) }
+
+      Process.kill("KILL", child) unless reader.wait_readable(10)
+      Process.wait(child)
+      { value: "parent" }
+    end
+
+    expect(asked(serve).reply.outputs).to eq(answer: "parent")
+    expect(reader.gets.chomp).to eq("DSPyRb::Unavailable: #{DSPyRb::Runtime::Channel::FORGOTTEN}")
+    expect(Support.calls_asked(host).size).to eq(1)
+  end
+
+  def child_call
+    DSPyRb::Predict["question -> answer"].call(question: "?").answer
+  rescue DSPyRb::Error => e
+    "#{e.class}: #{e.message}"
+  end
+end
+
+RSpec.describe DSPyRb::Execution::Context, "serving a callback of a Python since lost" do
+  include Support::ChannelPeer
+  include Support::Programs
+
+  around { |example| on_completing_host(example) }
+
+  it "raises Unavailable for a request the Ruby code makes, which never reaches the Python serving now" do
+    go = Queue.new
+    met = Queue.new
+
+    handler = lambda do |_|
+      go.pop(timeout: 3)
+      DSPyRb::Predict["question -> answer"].call(question: "?")
+    rescue DSPyRb::Error => e
+      met << e
+      { value: "dropped" }
+    end
+
+    serve = DSPyRb::Execution::Context.current.serving(handler)
+    old = channel
+
+    quietly { old.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL) }
+
+    reply(tool(1, requested["id"]))
+    sleep 0.1
+    replies.last.close
+    go << :go
+
+    expect(met.pop(timeout: 3)).to be_a(DSPyRb::Unavailable)
+    expect(Support.calls_asked(completing)).to be_empty
+  end
+end

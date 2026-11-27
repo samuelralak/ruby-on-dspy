@@ -23,9 +23,12 @@ import inspect
 import json
 import logging
 import re
+import threading
 import time
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, TypedDict, cast
+from typing import Final, TypedDict, cast, override
 
 import dspy
 from dspy.clients import base_lm
@@ -34,14 +37,19 @@ from dspy.clients.lm15_boundary import history_messages
 from dspy.lm15 import Request, Response, Timeouts
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.wire.shapes import Call, Defaults, Failure, JsonValue, Message, Settings, Stop, Usage
+from dspy_rb.server.flights import Flight
+from dspy_rb.wire import lines
+from dspy_rb.wire.channel import Channel
+from dspy_rb.wire.shapes import KEY_LIKE, Call, Defaults, Failure, JsonValue, Message, Progress, Settings, Stop, Usage
 
 MESSAGE_LIMIT: Final = 500
 LOGGER: Final = logging.getLogger(__name__)
 
 # Records must never hold a key, and a provider's message may echo one.
 SECRET_START: Final = re.compile(r"(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie")
-KEY_LIKE: Final = re.compile(r"(?i)\b(?:sk|key|aiza)[-_][\w\-*.]{4,}|[A-Za-z0-9_\-]{24,}")
+
+# Ruby's rule for what looks like a key (DSPyRb::Secrets::KEY_LIKE), carried in the wire's definition.
+KEYS: Final = re.compile(KEY_LIKE)
 
 
 class _Details(TypedDict, total=False):
@@ -90,29 +98,39 @@ class _Start:
 
 @dataclass
 class Recorder(BaseCallback):
-    """One predictor call's model calls, each recorded as it ends, and a count of those it could not record."""
+    """One request's model calls, each written to Ruby as it ends, and counts of those it could not record."""
 
-    component: str | None
-    calls: list[Call] = field(init=False, default_factory=list[Call])
+    channel: Channel
+    flight: Flight
+
+    # In attach mode, one permit for each model call in flight, taken as the last start hook and given back at its end.
+    permits: threading.Semaphore | None = None
 
     # None for a call whose start could not be read.
     _started: dict[str, _Start | None] = field(init=False, default_factory=dict[str, _Start | None])
     _failed: int = field(init=False, default=0)
 
-    @property
-    def unrecorded(self) -> int:
-        """Count the model calls whose facts are missing: those a handler failed on, and those that never ended."""
-        return self._failed + len(self._started)
+    # Held while a call is written and while the reply is: each call is before the reply, or counted running in it.
+    _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
+
+    @contextmanager
+    def settled(self) -> Generator[tuple[int, int]]:
+        """Hold still, for the reply, the counts of the calls not recorded and of those still running."""
+        with self._lock:
+            yield self._failed, len(self._started)
 
     # DSPy only logs a callback's error (utils/callback.py:333-356), so each handler keeps its own and counts the call.
+    @override
     def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
         """Note what a model call was sent, and when; a fault leaves the call to be counted as it ends."""
-        self._started[call_id] = None
+        if self.permits is not None:
+            self.permits.acquire()
+
+        start = None
 
         try:
             prompt = inputs.get("prompt")
-
-            self._started[call_id] = _Start(
+            start = _Start(
                 model=instance.model,
                 leaf=_leaf(),
                 request=prompt if isinstance(prompt, Request) else None,
@@ -121,27 +139,43 @@ class Recorder(BaseCallback):
         except Exception:
             LOGGER.exception("dspy-rb could not read a model call's start; the reply counts it unrecorded")
 
-    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-        """Record the call as it ended: what came back and what it cost, or how it failed; else count it."""
-        start = self._started.pop(call_id, None)
+        with self._lock:
+            self._started[call_id] = start
 
+    @override
+    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
+        """Write the call to Ruby as it ended: what came back and what it cost, or how it failed; else count it."""
+        with self._lock:
+            started = call_id in self._started
+            start = self._started.pop(call_id, None)
+
+            try:
+                self._report(start, outputs, exception)
+            finally:
+                if started and self.permits is not None:
+                    self.permits.release()
+
+    def _report(self, start: _Start | None, outputs: object, exception: BaseException | None) -> None:
         # Its start was never read, and said so as it failed.
         if start is None:
             self._failed += 1
             return
 
         try:
-            self.calls.append(self._call(start, outputs, exception))
+            line = lines.line(Progress(id=self.flight.request, call=self._call(start, outputs, exception)))
         except Exception:
             self._failed += 1
             LOGGER.exception("dspy-rb could not record a model call; the reply counts it unrecorded")
+            return
+
+        self.channel.write(line)
 
     def _call(self, start: _Start, outputs: object, exception: BaseException | None) -> Call:
         entry = None if exception is not None else _entry(start.leaf, outputs)
         sent = [] if start.request is None else _messages(start.request)
 
         return Call(
-            component=self.component,
+            component=self.flight.component,
             instruction=instruction(start.leaf),
             model=start.model,
             response_model=None if entry is None else entry["response_model"],
@@ -232,7 +266,7 @@ def scrub(text: str) -> str:
     if cut is not None:
         line = line[: cut.start()] + "[cut]"
 
-    return KEY_LIKE.sub("[redacted]", line)[:MESSAGE_LIMIT]
+    return KEYS.sub("[redacted]", line)[:MESSAGE_LIMIT]
 
 
 def _leaf() -> dspy.Predict:

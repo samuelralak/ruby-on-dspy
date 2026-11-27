@@ -29,6 +29,6 @@ RSpec.describe DSPyRb::ChainOfThought do
     end.new
 
     expect(program.named_predictors.map(&:first)).to eq(["think.predict"])
-    expect(program.call(question: "?").calls.map(&:component)).to eq(["think.predict"])
+    expect(program.call(question: "?").spend.calls.map(&:component)).to eq(["think.predict"])
   end
 end

@@ -21,6 +21,10 @@ RSpec.describe DSPyRb::Runtime::Deadline do
     expect(call(DSPyRb::LM["openai/m"])).to eq(4 * 2 * 6060)
   end
 
+  it "gives hello its own window before any welcome" do
+    expect(described_class.new.for(DSPyRb::Wire::Hello, {})).to eq(described_class::HELLO)
+  end
+
   it "gives a describe its own short wait, and an attached call the host's deadline" do
     attached = described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1)))
 

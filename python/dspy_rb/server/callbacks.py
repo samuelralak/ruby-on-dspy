@@ -1,0 +1,194 @@
+"""Ruby's callbacks: each one asked by an id of Python's, its thread waiting and serving nested requests meanwhile."""
+
+import itertools
+import queue
+import threading
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from typing import Final
+
+from dspy_rb.server import flights
+from dspy_rb.server.flights import Flight
+from dspy_rb.wire import lines
+from dspy_rb.wire.channel import Channel
+from dspy_rb.wire.shapes import Callback, CallRequest, Raised, Refused, Returned, RubyFailure
+
+type Make = Callable[[int, int], Callback]
+
+# Serves a nested request on the waiting thread, giving the exception it raised, if any.
+type Serve = Callable[[CallRequest, Flight], BaseException | None]
+
+
+class RubyError(Exception):
+    """An exception a Ruby callback raised, which DSPy treats as it treats a Python callable's own."""
+
+
+class RubyAbort(BaseException):
+    """A Ruby callback raised what ends its request (a stop, a signal, an exit), so it escapes DSPy's handlers."""
+
+
+class Cancelled(BaseException):
+    """The request was cancelled or has answered, up its chain: nothing more starts for it."""
+
+
+class Lost(BaseException):
+    """Ruby's requests ended, so no callback will be answered."""
+
+
+@dataclass(frozen=True)
+class _Wake:
+    """A cancel arrived: the waiting thread looks at its flight again."""
+
+
+@dataclass(frozen=True)
+class _Gone:
+    """The end of Ruby's input."""
+
+
+@dataclass(frozen=True)
+class _Broken:
+    """Ruby's answer could not be read."""
+
+    reason: str
+
+
+WAKE: Final = _Wake()
+GONE: Final = _Gone()
+
+type Inbound = Returned | Raised | CallRequest | _Wake | _Gone | _Broken
+
+
+@dataclass
+class _Waiter:
+    """The thread waiting on one callback: its flight, what Ruby sends it, and its nested requests' exceptions."""
+
+    flight: Flight
+    inbox: queue.SimpleQueue[Inbound] = field(default_factory=queue.SimpleQueue[Inbound])
+    kept: dict[int, BaseException] = field(default_factory=dict[int, BaseException])
+
+
+@dataclass
+class Callbacks:
+    """Asks Ruby on the thread whose DSPy code calls back, and delivers what Ruby sends to that thread."""
+
+    channel: Channel
+    serve: Serve
+    _waiting: dict[int, _Waiter] = field(init=False, default_factory=dict[int, _Waiter])
+    _ids: Iterator[int] = field(init=False, default_factory=lambda: itertools.count(1))
+    _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
+    _lost: bool = field(init=False, default=False)
+
+    def ask(self, make: Make) -> Returned | BaseException:
+        """Write the callback `make` builds from its id and request, and wait: the answer, or what to raise."""
+        flight = flights.current()
+
+        if flight is None:
+            message = "a callback is asked only while a request is served"
+
+            raise RuntimeError(message)
+
+        # Once a request has answered or been cancelled, none of its leftover threads reaches Ruby.
+        if flight.stopped():
+            return Cancelled()
+
+        with self._lock:
+            if self._lost:
+                return Lost()
+
+            callback = next(self._ids)
+            waiter = _Waiter(flight)
+
+            self._waiting[callback] = waiter
+
+        try:
+            self.channel.write(lines.line(make(callback, flight.request)))
+
+            return self._wait(waiter)
+        finally:
+            self._leave(callback, waiter)
+
+    def deliver(self, callback: int, message: Returned | Raised | CallRequest) -> bool:
+        """Give Ruby's answer or nested request to the thread waiting on `callback`; whether one waits."""
+        with self._lock:
+            waiter = self._waiting.get(callback)
+
+        if waiter is not None:
+            waiter.inbox.put(message)
+
+        return waiter is not None
+
+    def fail(self, callback: int, reason: str) -> None:
+        """End the wait on `callback`, whose answer could not be read."""
+        with self._lock:
+            waiter = self._waiting.get(callback)
+
+        if waiter is not None:
+            waiter.inbox.put(_Broken(reason))
+
+    def wake(self) -> None:
+        """Have every waiting thread look at its flight again, after a cancel."""
+        self._each(WAKE)
+
+    def lose(self) -> None:
+        """Wake every waiting thread with Lost, at the end of Ruby's input; no reply follows."""
+        with self._lock:
+            self._lost = True
+
+        self._each(GONE)
+
+    def _each(self, message: _Wake | _Gone) -> None:
+        with self._lock:
+            waiters = list(self._waiting.values())
+
+        for waiter in waiters:
+            waiter.inbox.put(message)
+
+    def _wait(self, waiter: _Waiter) -> Returned | BaseException:
+        while True:
+            message = waiter.inbox.get()
+
+            match message:
+                case Returned():
+                    return message
+                case Raised(error=error):
+                    return self._raised(waiter, error)
+                case _Wake():
+                    if waiter.flight.stopped():
+                        return Cancelled()
+                case _Gone():
+                    return Lost()
+                case _Broken(reason=reason):
+                    return RubyAbort(reason)
+                case CallRequest():
+                    # Served here, where DSPy's context and trace for this request already are.
+                    raised = self.serve(message, waiter.flight)
+
+                    if raised is not None:
+                        waiter.kept[message.id] = raised
+
+    def _raised(self, waiter: _Waiter, error: RubyFailure) -> BaseException:
+        if waiter.flight.stopped():
+            return Cancelled()
+
+        # The very exception a nested request raised here, so DSPy's own handlers see their own class.
+        kept = None if error.of is None else waiter.kept.get(error.of)
+
+        if kept is not None:
+            return kept
+
+        described = f"{error.ruby_class}: {error.message}"
+
+        return RubyAbort(described) if error.fatal else RubyError(described)
+
+    def _leave(self, callback: int, waiter: _Waiter) -> None:
+        with self._lock:
+            del self._waiting[callback]
+
+        # A nested request that arrived as the wait ended gets a reply, so its Ruby caller never waits it out.
+        while not waiter.inbox.empty():
+            message = waiter.inbox.get()
+
+            if isinstance(message, CallRequest):
+                reason = f"callback {callback} is no longer waiting"
+
+                self.channel.write(lines.line(Refused(id=message.id, reason=reason)))

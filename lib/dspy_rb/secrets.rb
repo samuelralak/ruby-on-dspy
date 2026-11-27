@@ -10,15 +10,16 @@ module DSPyRb
       /(?:\A|[-_ ])token\z/i
     )
 
-    # A value that looks like a key, whatever it is named.
-    VALUE = /\b(?:sk|key|aiza)[-_][\w\-*.]{4,}/i
+    # Text that looks like a key, whatever holds it: a prefixed key, or a long token. Python's scrub reads this same
+    # rule from the wire's definition.
+    KEY_LIKE = /(?i)\b(?:sk|key|aiza)[-_][A-Za-z0-9_\-*.]{4,}|[A-Za-z0-9_-]{24,}/
     HIDDEN = "[hidden]"
 
     def self.hidden(value)
       case value
       when ::Hash then value.to_h { |name, item| [name, NAME.match?(name.to_s) ? HIDDEN : hidden(item)] }
       when ::Array then value.map { hidden(_1) }
-      when ::String then VALUE.match?(value) ? HIDDEN : value
+      when ::String then value.gsub(KEY_LIKE, HIDDEN)
       else value
       end
     end

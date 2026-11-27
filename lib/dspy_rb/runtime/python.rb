@@ -11,7 +11,6 @@ module DSPyRb
 
       # None when attached: the host owns its process.
       option :child, Wire::Types.Instance(Child).optional, default: proc {}
-      option :deadline, default: proc { Deadline.new(welcome) }, reader: :private
 
       # Python exits at the end of its input; signals follow only if it does not.
       def self.finish(channel, child)
@@ -21,7 +20,7 @@ module DSPyRb
 
       def pid = child&.pid
 
-      def ask(shape, **fields) = channel.ask(shape, deadline: deadline.for(shape, fields), **fields)
+      def ask(shape, **) = channel.ask(shape, **)
 
       def replaceable? = !child.nil? && channel.lost?
 

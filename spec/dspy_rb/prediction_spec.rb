@@ -1,31 +1,40 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Prediction do
-  it "is made as DSPy's is, its values read by name" do
+  it "is made as DSPy's is, its values read by name, having spent nothing" do
     prediction = described_class[answer: "Paris", passages: ["a"]]
 
     expect(prediction.answer).to eq("Paris")
     expect(prediction.to_h).to eq(answer: "Paris", passages: ["a"])
-    expect(prediction.calls).to eq([])
+    expect(prediction.spend).to eq(DSPyRb::Spend.new)
   end
 
   it "refuses a key it does not have" do
-    expect { described_class.new(values: {}, calls: [], extra: 1) }.to raise_error(Dry::Struct::Error, /:extra/)
+    expect { described_class.new(values: {}, spend: DSPyRb::Spend.new, extra: 1) }
+      .to raise_error(Dry::Struct::Error, /:extra/)
   end
 
-  it "takes calls in a copy, leaving the values" do
+  it "takes a spend in a copy, leaving the values" do
     prediction = described_class[answer: "Paris"]
 
-    expect(prediction.with_calls([], 0).answer).to eq("Paris")
+    expect(prediction.with_spend(DSPyRb::Spend.new(unrecorded: 1)).then { [_1.answer, _1.spend.unrecorded] })
+      .to eq(["Paris", 1])
     expect { prediction.missing }.to raise_error(NoMethodError)
+  end
+
+  it "refuses an output one of its own readers would hide, wherever it is made" do
+    expect { described_class[answer: "Paris", spend: 1] }.to raise_error(Dry::Struct::Error, /output named spend/)
+
+    expect { described_class.new(values: { "to_h" => 1 }, spend: DSPyRb::Spend.new) }
+      .to raise_error(Dry::Struct::Error, /output named to_h/)
   end
 end
 
 RSpec.describe DSPyRb::Prediction, "read by name" do
-  it "reads an output by [], as DSPy's pred[\"answer\"] does, whatever the output is named" do
-    prediction = described_class[answer: "Paris", values: [1]]
+  it "reads an output by [], as DSPy's pred[\"answer\"] does" do
+    prediction = described_class[answer: "Paris", passages: [1]]
 
-    expect([prediction[:answer], prediction["answer"], prediction[:values]]).to eq(["Paris", "Paris", [1]])
+    expect([prediction[:answer], prediction["answer"], prediction[:passages]]).to eq(["Paris", "Paris", [1]])
     expect { prediction[:missing] }.to raise_error(KeyError, /missing/)
   end
 

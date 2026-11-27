@@ -7,15 +7,19 @@ require "dry-types"
 require "json"
 
 require_relative "dspy_rb/version"
-require_relative "dspy_rb/errors"
 require_relative "dspy_rb/wire"
+require_relative "dspy_rb/errors"
 require_relative "dspy_rb/secrets"
 require_relative "dspy_rb/setup/uv"
 require_relative "dspy_rb/setup/environment"
-require_relative "dspy_rb/runtime/replies"
-require_relative "dspy_rb/runtime/channel"
-require_relative "dspy_rb/runtime/child"
 require_relative "dspy_rb/runtime/deadline"
+require_relative "dspy_rb/runtime/flight"
+require_relative "dspy_rb/runtime/flights"
+require_relative "dspy_rb/runtime/writer"
+require_relative "dspy_rb/runtime/channel"
+require_relative "dspy_rb/runtime/listener"
+require_relative "dspy_rb/runtime/callback"
+require_relative "dspy_rb/runtime/child"
 require_relative "dspy_rb/runtime/python"
 require_relative "dspy_rb/runtime/attachment"
 require_relative "dspy_rb/runtime/startup"
@@ -24,6 +28,7 @@ require_relative "dspy_rb/types"
 require_relative "dspy_rb/signature"
 require_relative "dspy_rb/execution/collector"
 require_relative "dspy_rb/execution/context"
+require_relative "dspy_rb/spend"
 require_relative "dspy_rb/prediction"
 require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
@@ -46,9 +51,9 @@ module DSPyRb
   setting :env, default: Secrets::Env.of({}), constructor: ->(env) { Secrets::Env.of(env) }
   setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
 
-  # Made from DSPY_RB_ATTACH as the gem loads, so a child forked later knows the ends are its parent's.
+  # Taken from DSPY_RB_ATTACH as the gem loads, so neither a forked child nor a process started here uses the ends.
   setting :attach,
-          default: ENV.fetch(Wire::ATTACH, nil)&.then { Runtime::Attachment.of(_1) },
+          default: Runtime::Attachment.claim(ENV),
           constructor: ->(ends) { ends && Runtime::Attachment.of(ends) }
 
   LM = Wire::LM

@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, Final, Literal
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
-PROTOCOL: Final = 1
+PROTOCOL: Final = 2
 PACKAGE: Final = "0.1.0"
 REQUESTS_FD: Final = 3
 REPLIES_FD: Final = 4
 ATTACH: Final = "DSPY_RB_ATTACH"
+KEY_LIKE: Final = "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}"
 
 type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
 type Values = dict[str, JsonValue]
@@ -54,6 +55,25 @@ class CallRequest:
     lm: LM | HostLM
     adapter: Adapter | None = None
     inputs: Values
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Cancel:
+    """The wire's Cancel, as the struct DSPyRb::Wire::Cancel defines it."""
+
+    kind: Literal["cancel"] = "cancel"
+    of: int
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Cancelled:
+    """The wire's Cancelled, as the struct DSPyRb::Wire::Cancelled defines it."""
+
+    id: int
+    kind: Literal["cancelled"] = "cancelled"
+    unrecorded: int = 0
+    running: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -63,8 +83,8 @@ class Completed:
     id: int
     kind: Literal["completed"] = "completed"
     outputs: Values
-    calls: list[Call]
     unrecorded: int = 0
+    running: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -83,6 +103,7 @@ class Describe:
     id: int
     kind: Literal["describe"] = "describe"
     predictor: Predictor
+    within: int | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -101,8 +122,8 @@ class Failed:
     id: int
     kind: Literal["failed"] = "failed"
     error: Failure
-    calls: list[Call]
     unrecorded: int = 0
+    running: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -178,12 +199,50 @@ class Predictor:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Progress:
+    """The wire's Progress, as the struct DSPyRb::Wire::Progress defines it."""
+
+    id: int
+    kind: Literal["progress"] = "progress"
+    call: Call
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Raised:
+    """The wire's Raised, as the struct DSPyRb::Wire::Raised defines it."""
+
+    id: int
+    kind: Literal["raised"] = "raised"
+    error: RubyFailure
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Refused:
     """The wire's Refused, as the struct DSPyRb::Wire::Refused defines it."""
 
     id: int | None = None
     kind: Literal["refused"] = "refused"
     reason: str
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Returned:
+    """The wire's Returned, as the struct DSPyRb::Wire::Returned defines it."""
+
+    id: int
+    kind: Literal["returned"] = "returned"
+    value: JsonValue | None = None
+    prediction: Values | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class RubyFailure:
+    """The wire's RubyFailure, as the struct DSPyRb::Wire::RubyFailure defines it."""
+
+    ruby_class: str
+    message: str
+    fatal: bool
+    of: int | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -211,8 +270,19 @@ class Stopped:
     id: int
     kind: Literal["stopped"] = "stopped"
     stop: Stop
-    calls: list[Call]
     unrecorded: int = 0
+    running: int = 0
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ToolCall:
+    """The wire's ToolCall, as the struct DSPyRb::Wire::ToolCall defines it."""
+
+    id: int
+    kind: Literal["tool"] = "tool"
+    request: int
+    tool: str
+    args: Values
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -240,13 +310,18 @@ class Welcome:
     host: Host | None = None
 
 
+type FromRuby = Hello | Describe | CallRequest | Returned | Raised | Cancel
+type FromPython = Welcome | Described | Completed | Failed | Stopped | Cancelled | Refused | Progress | ToolCall
 type Request = Hello | Describe | CallRequest
-type Reply = Welcome | Described | Completed | Failed | Stopped | Refused
+type Reply = Welcome | Described | Completed | Failed | Stopped | Cancelled | Refused
+type Callback = ToolCall
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
     "Call": Call,
     "CallRequest": CallRequest,
+    "Cancel": Cancel,
+    "Cancelled": Cancelled,
     "Completed": Completed,
     "Defaults": Defaults,
     "Describe": Describe,
@@ -260,10 +335,15 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "LM": LM,
     "Message": Message,
     "Predictor": Predictor,
+    "Progress": Progress,
+    "Raised": Raised,
     "Refused": Refused,
+    "Returned": Returned,
+    "RubyFailure": RubyFailure,
     "Settings": Settings,
     "Stop": Stop,
     "Stopped": Stopped,
+    "ToolCall": ToolCall,
     "Usage": Usage,
     "Welcome": Welcome,
 }

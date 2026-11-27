@@ -13,6 +13,16 @@ module DSPyRb
 
       def self.of(ends) = ends.is_a?(Attachment) ? ends : new(ends:)
 
+      # The ends this process was started with, taken from `env`: no process started here gets the variable or the ends.
+      def self.claim(env) = env.delete(Wire::ATTACH)&.then { new(ends: _1).tap(&:hide) }
+
+      # Ends this process does not hold are left for `open` to refuse.
+      def hide
+        parsed.compact.each { IO.for_fd(_1, autoclose: false).close_on_exec = true }
+      rescue SystemCallError
+        nil
+      end
+
       # The reply end Ruby reads, then the request end it writes, made close-on-exec.
       def open
         raise SetupError, "attach mode does not survive fork; spawn instead" unless pid == ::Process.pid
@@ -30,10 +40,12 @@ module DSPyRb
 
       private
 
-      def numbers
-        found = ends.split(",").map { Integer(_1, exception: false) }
+      def parsed = ends.split(",").map { Integer(_1, exception: false) }.map { _1&.negative? ? nil : _1 }
 
-        return found if found.size == 2 && found.all? { _1&.>=(0) }
+      def numbers
+        found = parsed
+
+        return found if found.size == 2 && found.all?
 
         raise SetupError,
               "#{Wire::ATTACH} is #{ends.inspect}: it names two file descriptors, as a host's Channel.child_args() " \
