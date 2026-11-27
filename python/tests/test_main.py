@@ -20,6 +20,9 @@ from dspy_rb.wire.shapes import Described, Welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 PAST_A_PIPE = 100_000
+THREADS = 3
+# Seconds within which a child counts as ending at once.
+AT_ONCE = 5
 
 
 @dataclass
@@ -61,12 +64,12 @@ def child() -> Iterator[Child]:
 
 @pytest.fixture
 def escaping_child() -> Iterator[Child]:
-    """The spawned entry whose every call raises a BaseException that is no stop."""
+    """Spawn the entry whose every call raises a BaseException that is no stop."""
     yield from spawned("-c", ESCAPING)
 
 
 def spawned(*arguments: str) -> Iterator[Child]:
-    """A Python child on fds 3 and 4, its ends left non-blocking as Ruby's IO.pipe makes them."""
+    """Spawn a Python child on fds 3 and 4, its ends left non-blocking as Ruby's IO.pipe makes them."""
     reads, requests = os.pipe()
     replies, writes = os.pipe()
 
@@ -129,7 +132,7 @@ def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypa
     monkeypatch.setattr(entry, "Server", Server)
     monkeypatch.setattr(Channel, "spawned", classmethod(no_pipes))
     monkeypatch.setattr(os, "_exit", exit_now)
-    monkeypatch.setattr(sys, "argv", ["python -m dspy_rb", "--threads", "3"])
+    monkeypatch.setattr(sys, "argv", ["python -m dspy_rb", "--threads", str(THREADS)])
     monkeypatch.setenv("LITELLM_OFFLINE_MODE", "false")
     monkeypatch.delenv("LITELLM_LOCAL_MODEL_COST_MAP", raising=False)
     monkeypatch.delenv("LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS", raising=False)
@@ -138,7 +141,7 @@ def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypa
         entry.main()
 
     assert exited.value.code == 0
-    assert seen["threads"] == 3
+    assert seen["threads"] == THREADS
     assert seen["env"] == {
         "LITELLM_OFFLINE_MODE": "false",
         "LITELLM_LOCAL_MODEL_COST_MAP": "True",
@@ -228,4 +231,4 @@ def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_what_is_n
     assert escaping_child.process.stderr is not None
     assert escaping_child.process.returncode == 1
     assert escaping_child.process.stderr.read().decode().splitlines() == ["dspy-rb: Escape: not a stop"]
-    assert time.monotonic() - started < 5
+    assert time.monotonic() - started < AT_ONCE

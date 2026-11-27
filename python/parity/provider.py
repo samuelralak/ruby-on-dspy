@@ -35,24 +35,32 @@ class Rule:
 
     @classmethod
     def of(cls, data: dict[str, Json]) -> "Rule":
-        """The rule `data` gives; an unknown key or a value of the wrong type is refused, never defaulted."""
+        """Make the rule `data` gives; an unknown key or a value of the wrong type is refused, never defaulted."""
         unknown = sorted(set(data) - RULE_KEYS)
 
         if unknown:
-            raise ScriptError(f"a rule has no key {unknown[0]}")
+            message = f"a rule has no key {unknown[0]}"
+
+            raise ScriptError(message)
 
         fields = data.get("fields", {})
         text = data.get("text")
         delay = data.get("delay", 0.0)
 
         if not isinstance(fields, dict):
-            raise ScriptError("a rule's fields are an object")
+            message = "a rule's fields are an object"
+
+            raise ScriptError(message)
 
         if text is not None and not isinstance(text, str):
-            raise ScriptError("a rule's text is a string")
+            message = "a rule's text is a string"
+
+            raise ScriptError(message)
 
         if isinstance(delay, bool) or not isinstance(delay, int | float):
-            raise ScriptError("a rule's delay is a number of seconds")
+            message = "a rule's delay is a number of seconds"
+
+            raise ScriptError(message)
 
         return cls(
             match=_typed(data, "match", str, ""),
@@ -238,7 +246,9 @@ def _typed[T](data: dict[str, Json], key: str, kind: type[T], default: T) -> T:
     value = data.get(key, default)
 
     if not isinstance(value, kind) or isinstance(value, bool) != (kind is bool):
-        raise ScriptError(f"a rule's {key} is not a {kind.__name__}")
+        message = f"a rule's {key} is not a {kind.__name__}"
+
+        raise ScriptError(message)
 
     return value
 

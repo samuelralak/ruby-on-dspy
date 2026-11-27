@@ -55,7 +55,7 @@ class LMs:
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
 
     def get(self, description: LM) -> dspy.LM:
-        """The LM `description` names, built once and kept."""
+        """Give the LM `description` names, built once and kept."""
         key = hashlib.sha256(json.dumps(dump(description), sort_keys=True).encode()).hexdigest()
 
         with self._lock:
@@ -91,13 +91,17 @@ def _lm(description: LM) -> dspy.LM:
     options: dict[str, object] = dict(description.options)
 
     if "api_key" in options:
-        raise RefusedError("an api_key option: a key never travels in a request")
+        reason = "an api_key option: a key never travels in a request"
+
+        raise RefusedError(reason)
 
     if description.api_key_env is not None:
         key = os.environ.get(description.api_key_env)
 
         if key is None:
-            raise RefusedError(f"{description.api_key_env}, which api_key_env names, is not set")
+            reason = f"{description.api_key_env}, which api_key_env names, is not set"
+
+            raise RefusedError(reason)
 
         options["api_key"] = key
 

@@ -34,6 +34,11 @@ Every change keeps to these. `bundle exec rake` checks them on both sides.
   class method (`tests/test_style.py` checks it).
 - ruff format, and ruff with every rule; mypy and pyright strict. DSPy's missing types go in `python/typings/`,
   checked with stubtest.
+- ruff leaves out only what no code can satisfy, each with its reason in `pyproject.toml`: D203 and D213, the
+  halves of pairs ruff cannot enforce together; in `tests/`, S101 (pytest's `assert` is how a test checks) and S603
+  (the tests start their own children); in `typings/`, the library's own names and the `Any` DSPy returns.
+- COM812 runs in a step of its own before formatting, since `ruff format` warns while it is selected: format with
+  `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
 - The wire's definition is generated from the Ruby structs: change a struct, then run `bundle exec rake wire`.
 
 ## Both sides

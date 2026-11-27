@@ -33,12 +33,12 @@ class Channel:
 
     @classmethod
     def opened(cls, requests: int, replies: int, child: tuple[int, int] | None = None) -> Self:
-        """A channel reading requests from the `requests` end and writing replies to the `replies` end."""
+        """Open a channel reading requests from the `requests` end and writing replies to the `replies` end."""
         return cls(os.fdopen(requests, "rb", buffering=0), os.fdopen(replies, "w", encoding="utf-8"), child)
 
     @classmethod
     def spawned(cls) -> Self:
-        """The two ends a spawning Ruby passed, made blocking."""
+        """Open the two ends a spawning Ruby passed, made blocking."""
         os.set_blocking(REQUESTS_FD, True)
         os.set_blocking(REPLIES_FD, True)
 
@@ -55,7 +55,9 @@ class Channel:
     def child_args(self) -> ChildArgs:
         """subprocess.Popen's pass_fds and env, which name the child's two ends."""
         if self.child is None:
-            raise ValueError("this channel has no child's ends: make it with Channel.for_child()")
+            message = "this channel has no child's ends: make it with Channel.for_child()"
+
+            raise ValueError(message)
 
         reads, writes = self.child
 
@@ -68,7 +70,7 @@ class Channel:
         }
 
     def close_child_ends(self) -> None:
-        """Closes this process's copies of the child's ends, so the child's exit reads as the end of input."""
+        """Close this process's copies of the child's ends, so the child's exit reads as the end of input."""
         if self.child is not None:
             for end in self.child:
                 os.close(end)
@@ -92,7 +94,7 @@ class Channel:
             yield from complete
 
     def stop(self) -> None:
-        """Ends lines() at once, whichever thread it is reading on."""
+        """End lines() at once, whichever thread it is reading on."""
         _, waker = self._wake_pipe
 
         os.write(waker, b"\n")

@@ -18,6 +18,7 @@ KINDS = [
     ("chain_of_thought", "written"),
     ("chain_of_thought", None),
 ]
+TEMPERATURE = 0.5
 FIELDS = [
     Field(name="question", role="input", desc="the user's question"),
     Field(name="passages", role="input"),
@@ -26,7 +27,7 @@ FIELDS = [
 
 
 def described(kind: str, reasoning: str | None, instructions: str | None = None) -> Predictor:
-    """A predictor of `kind` over FIELDS."""
+    """Describe a predictor of `kind` over FIELDS."""
     return Predictor(
         kind="predict" if kind == "predict" else "chain_of_thought",
         fields=FIELDS,
@@ -95,10 +96,10 @@ def test_an_lm_is_built_with_its_options_and_the_key_api_key_env_names(monkeypat
     """An LM gets its options whole, and its key from the variable api_key_env names."""
     monkeypatch.setenv("TASK_KEY", "from-the-environment")
 
-    lm = build.LMs().get(LM(model="openai/gpt-4.1-mini", options={"temperature": 0.5}, api_key_env="TASK_KEY"))
+    lm = build.LMs().get(LM(model="openai/gpt-4.1-mini", options={"temperature": TEMPERATURE}, api_key_env="TASK_KEY"))
 
     assert lm.model == "openai/gpt-4.1-mini"
-    assert lm.kwargs["temperature"] == 0.5
+    assert lm.kwargs["temperature"] == TEMPERATURE
     assert lm.kwargs["api_key"] == "from-the-environment"
 
 

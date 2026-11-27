@@ -11,7 +11,7 @@ from dspy_rb.wire.channel import Channel
 
 @pytest.fixture
 def pipes() -> Iterator[tuple[Channel, int, int]]:
-    """A channel with Ruby's request writer and reply reader, closed at the end."""
+    """Open a channel with Ruby's request writer and reply reader, closed at the end."""
     requests, writer = os.pipe()
     reader, replies = os.pipe()
     channel = Channel.opened(requests, replies)

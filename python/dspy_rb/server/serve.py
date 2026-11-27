@@ -38,18 +38,19 @@ COMPONENT: ContextVar[str | None] = ContextVar("dspy_rb_component", default=None
 
 
 def current_component() -> str | None:
-    """The component of the call running on this thread, for a host's own callbacks."""
+    """Name the component of the call running on this thread, for a host's own callbacks."""
     return COMPONENT.get()
 
 
 @dataclass(frozen=True, kw_only=True)
 class Hosting:
-    """A host's side of attach mode."""
+    """A host's side of attach mode: its LMs, its stops, its worst case for one call, and whether clients bring LMs."""
 
     lms: Mapping[str, dspy.BaseLM]
-    stops: tuple[type[BaseException], ...]
-    client_lms: bool
     deadline: float
+    stops: tuple[type[BaseException], ...] = ()
+    # A host holds the money, so a client's own LM runs only when the host says so.
+    client_lms: bool = False
 
 
 @dataclass
@@ -74,7 +75,9 @@ class Server:
     def run(self) -> None:
         """Answer each request until the end of input, raising a BaseException that is no declared stop."""
         if dspy.settings.disable_history or dspy.settings.max_history_size == 0:
-            raise ValueError("DSPy's history is off; each call's facts are read from it")
+            message = "DSPy's history is off; each call's facts are read from it"
+
+            raise ValueError(message)
 
         for line in self.channel.lines():
             try:
@@ -93,7 +96,7 @@ class Server:
             raise self._fatal
 
     def drain(self) -> None:
-        """Waits for the calls in flight, which write their replies."""
+        """Wait for the calls in flight, which write their replies."""
         self._pool.shutdown(wait=True)
 
     def _call(self, request: CallRequest) -> None:
@@ -175,30 +178,25 @@ class Server:
         match description:
             case HostLM(host=name):
                 if hosting is None or name not in hosting.lms:
-                    raise lines.RefusedError(f"no host LM named {name}")
+                    reason = f"no host LM named {name}"
+
+                    raise lines.RefusedError(reason)
 
                 return hosting.lms[name]
             case LM():
                 if hosting is not None and not hosting.client_lms:
-                    raise lines.RefusedError("this host runs only its own LMs")
+                    reason = "this host runs only its own LMs"
+
+                    raise lines.RefusedError(reason)
 
                 return self._lms.get(description)
 
         assert_never(description)
 
 
-def serve(
-    channel: Channel,
-    *,
-    deadline: float,
-    threads: int = DEFAULT_THREADS,
-    lms: Mapping[str, dspy.BaseLM] | None = None,
-    stops: tuple[type[BaseException], ...] = (),
-    client_lms: bool = True,
-) -> None:
+def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:
     """Serve the Ruby process a host started until its requests end, then wait for the calls in flight."""
     channel.close_child_ends()
-    hosting = Hosting(lms=dict(lms or {}), stops=stops, client_lms=client_lms, deadline=deadline)
     server = Server(channel, threads=threads, hosting=hosting)
 
     try:

@@ -124,12 +124,12 @@ class Recorder(BaseCallback):
 
 
 def instruction(leaf: dspy.Predict) -> str:
-    """The raw text `leaf` holds, which DSPy sets to its default when none was given."""
+    """Read the raw text `leaf` holds, which DSPy sets to its default when none was given."""
     return cast("str", leaf.signature.__doc__)
 
 
 def defaults() -> Defaults:
-    """What Ruby's deadline for a call needs from DSPy and its engines, read here so Ruby copies none."""
+    """Read what Ruby's deadline for a call needs from DSPy and its engines, so Ruby copies none."""
     # LiteLLM loads here, not with this module: it takes seconds, and __main__ must set its variables first.
     from litellm.constants import COMPLETION_HTTP_FALLBACK_SECONDS  # noqa: PLC0415
     from litellm.litellm_core_utils.request_timeout_resolver import get_configured_request_timeout  # noqa: PLC0415
@@ -145,7 +145,7 @@ def defaults() -> Defaults:
 
 
 def failure(error: BaseException) -> Failure:
-    """An exception's class and bases, its scrubbed message, and DSPy's retryable verdict."""
+    """Describe an exception: its class and bases, its scrubbed message, and DSPy's retryable verdict."""
     return Failure(
         ancestry=[cls.__name__ for cls in type(error).__mro__[:-1]],
         message=scrub(str(error)),
@@ -154,7 +154,7 @@ def failure(error: BaseException) -> Failure:
 
 
 def stop(error: BaseException) -> Stop:
-    """A host's stop: its class, and its public attributes that JSON can carry, for Ruby to map."""
+    """Describe a host's stop: its class, and its public attributes JSON can carry, for Ruby to map."""
     attributes: dict[str, JsonValue] = {}
 
     for name, value in vars(error).items():
@@ -165,7 +165,7 @@ def stop(error: BaseException) -> Stop:
 
 
 def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
-    """The prediction's fields as JSON values; a field JSON cannot carry fails the call, naming the field."""
+    """Give the prediction's fields as JSON values; a field JSON cannot carry fails the call, naming it."""
     values: dict[str, JsonValue] = {}
 
     # Raw items: toDict() would turn a Reasoning into a dict.
@@ -176,7 +176,9 @@ def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
         try:
             json.dumps(plain, allow_nan=False, ensure_ascii=False).encode()
         except (TypeError, ValueError) as error:
-            raise ValueError(f"output {name} cannot be written as JSON") from error
+            message = f"output {name} cannot be written as JSON"
+
+            raise ValueError(message) from error
 
         values[name] = cast("JsonValue", plain)
 

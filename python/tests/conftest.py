@@ -12,7 +12,7 @@ type Start = Callable[[Callable[[], None]], threading.Thread]
 
 @pytest.fixture
 def peer() -> Iterator[Peer]:
-    """A stand-in Ruby peer, its request end closed at the end."""
+    """Give a stand-in Ruby peer, its request end closed at the end."""
     peer = Peer()
 
     yield peer

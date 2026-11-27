@@ -16,6 +16,7 @@ from tests.conftest import Start
 from tests.support import Engine, Peer, lm, predictor
 
 THREADS = 8
+CALLS = 16
 
 
 class Escape(BaseException):
@@ -33,12 +34,17 @@ class Stop(BaseException):
 
 
 def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
-    """A host serving `engine`'s LM as "standin", with Stop as its stop."""
+    """Host `engine`'s LM as "standin", with Stop as its stop."""
     return Hosting(lms={"standin": lm(engine)}, stops=(Stop,), client_lms=client_lms, deadline=60.0)
 
 
+def test_a_host_runs_only_its_own_lms_unless_it_says_otherwise() -> None:
+    """A host that says nothing of client LMs refuses them, since it holds the money."""
+    assert Hosting(lms={}, deadline=60.0).client_lms is False
+
+
 def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
-    """A call request on the host's LM with the chat adapter."""
+    """Make a call request on the host's LM with the chat adapter."""
     return {
         "id": request_id,
         "kind": "call",
@@ -181,10 +187,11 @@ def test_a_request_the_server_will_not_run_is_refused(
     """A host LM it lacks, a client LM a host refuses, or a key in a request is refused, and nothing runs."""
     running(Server(peer.channel, hosting=hosting).run)
 
-    reply = peer.ask(call(6, **changes))
+    request_id = 6
+    reply = peer.ask(call(request_id, **changes))
 
     assert isinstance(reply, Refused)
-    assert reply.id == 6
+    assert reply.id == request_id
     assert reason in reply.reason
 
 
@@ -261,18 +268,18 @@ def test_sixteen_calls_on_eight_threads_each_carry_only_their_own(peer: Peer, ru
 
     running(Server(peer.channel, threads=THREADS, hosting=hosted(engine)).run)
 
-    for request_id in range(1, 17):
+    for request_id in range(1, CALLS + 1):
         peer.send_json(call(request_id, predictor=predictor(instructions=f"Answer as number {request_id}.")))
 
-    replies = [peer.reply() for _ in range(16)]
+    replies = [peer.reply() for _ in range(CALLS)]
 
-    assert sorted(reply.id for reply in replies if isinstance(reply, Completed)) == list(range(1, 17))
+    assert sorted(reply.id for reply in replies if isinstance(reply, Completed)) == list(range(1, CALLS + 1))
 
     for reply in replies:
         assert isinstance(reply, Completed)
         assert [made.instruction for made in reply.calls] == [f"Answer as number {reply.id}."]
 
-    assert len(engine.requests) == 16
+    assert len(engine.requests) == CALLS
 
 
 def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, running: Start) -> None:
@@ -290,17 +297,7 @@ def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None
     """At the end of input, a host's serve waits for the calls in flight to reply, then returns."""
     gate = threading.Event()
     engine = Engine(gate=gate)
-    hosting = hosted(engine)
-    serving = threading.Thread(
-        target=serve,
-        args=(peer.channel,),
-        kwargs={
-            "deadline": hosting.deadline,
-            "lms": hosting.lms,
-            "stops": hosting.stops,
-        },
-        daemon=True,
-    )
+    serving = threading.Thread(target=serve, args=(peer.channel, hosted(engine)), daemon=True)
 
     serving.start()
     peer.send_json(call(16))
@@ -321,13 +318,7 @@ def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None
 def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_once(peer: Peer) -> None:
     """A BaseException the host did not declare a stop ends serve at once and is raised to the host."""
     with ThreadPoolExecutor(1) as host:
-        hosting = host.submit(
-            serve,
-            peer.channel,
-            deadline=60.0,
-            lms={"standin": lm(Engine(error=Escape("not a stop")))},
-            stops=(Stop,),
-        )
+        hosting = host.submit(serve, peer.channel, hosted(Engine(error=Escape("not a stop"))))
 
         peer.send_json(call(17))
 

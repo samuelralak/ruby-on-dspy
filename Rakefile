@@ -10,6 +10,7 @@ RuboCop::RakeTask.new
 PYTHON_CHECKS = [
   %w[pytest -q],
   %w[ruff check .],
+  %w[ruff check --select COM812 .],
   %w[ruff format --check .],
   %w[mypy],
   %w[pyright],

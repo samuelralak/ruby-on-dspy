@@ -34,16 +34,12 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-    # A docstring says what a function gives, not what it does.
-    "D401",
-    # D211 and D212 are the chosen halves of these pairs.
+    # ruff cannot enforce both halves of these pairs: D211 and D212 are the halves kept.
     "D203",
     "D213",
-    # An exception's message is written where it is raised.
-    "EM101",
-    "EM102",
-    "TRY003",
-    "CPY001",
+    # Checked in a step of its own before formatting (`rake python`), since ruff format warns while it is selected.
+    # Its trailing comma is what keeps the formatter at one item a line.
+    "COM812",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -51,15 +47,11 @@ ignore = [
 # it; its function names, such as InputField; and the Any DSPy itself returns from a field or an attribute.
 "typings/**/*.pyi" = ["A002", "ANN401", "N802"]
 "tests/*" = [
+    # pytest's assert is how a test checks.
     "S101",
-    "PLR2004",
     # The tests start their own Python children, with arguments they write themselves.
     "S603",
 ]
-
-[tool.ruff.lint.pylint]
-# serve() takes a host's five settings by keyword, beside its channel.
-max-args = 6
 
 [tool.mypy]
 strict = true

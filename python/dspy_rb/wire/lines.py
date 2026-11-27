@@ -37,7 +37,7 @@ def read(line: bytes | str) -> Request: ...
 @overload
 def read(line: bytes | str, direction: Literal["reply"]) -> Reply: ...
 def read(line: bytes | str, direction: Literal["request", "reply"] = "request") -> Request | Reply:
-    """The request on `line`, or a reply for the tests, checked against the definition."""
+    """Read the request on `line`, or a reply for the tests, checked against the definition."""
     data = _parse(line)
 
     try:
@@ -54,7 +54,7 @@ def line(reply: Reply) -> str:
 
 
 def dump(view: object) -> JsonValue:
-    """A typed view as JSON values, its absent keys left out."""
+    """Turn a typed view into JSON values, its absent keys left out."""
     if isinstance(view, list):
         return [dump(item) for item in cast("list[object]", view)]
 
@@ -85,7 +85,9 @@ def _distinct(pairs: list[tuple[str, object]]) -> dict[str, object]:
     data = dict(pairs)
 
     if len(data) < len(pairs):
-        raise ValueError("a key is repeated")
+        message = "a key is repeated"
+
+        raise ValueError(message)
 
     return data
 
@@ -111,7 +113,9 @@ def _load(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
 
             return value
         case _:
-            raise ValueError(f"wire.json holds a descriptor this reader does not know: {descriptor}")
+            message = f"wire.json holds a descriptor this reader does not know: {descriptor}"
+
+            raise ValueError(message)
 
 
 def _tagged(tag: str, by_tag: dict[str, str], value: JsonValue, path: str) -> object:

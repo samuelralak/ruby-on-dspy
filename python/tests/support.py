@@ -53,7 +53,7 @@ class Engine:
 
 
 def lm(engine: Engine) -> dspy.LM:
-    """A DSPy LM on `engine`, uncached and without retries."""
+    """Make a DSPy LM on `engine`, uncached and without retries."""
     return dspy.LM("standin/model", engine=engine, cache=False, num_retries=0, temperature=1.0, max_tokens=1000)
 
 
@@ -84,7 +84,7 @@ class Peer:
         return self.reply()
 
     def reply(self) -> Reply:
-        """The next reply, read back through the wire's definition."""
+        """Read the next reply back through the wire's definition."""
         return lines.read(self._reader.readline(), "reply")
 
     def end(self) -> None:
@@ -100,7 +100,7 @@ def predictor(
     reasoning: str | None = None,
     answer_type: str | None = None,
 ) -> dict[str, JsonValue]:
-    """A predictor description with a described question and an answer."""
+    """Describe a predictor with a described question and an answer."""
     answer: dict[str, JsonValue] = {"name": "answer", "role": "output"}
 
     if answer_type is not None:
