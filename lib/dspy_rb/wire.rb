@@ -2,7 +2,7 @@
 
 require_relative "wire/types"
 require_relative "wire/shape"
-require_relative "wire/values"
+require_relative "wire/records"
 require_relative "wire/descriptions"
 require_relative "wire/requests"
 require_relative "wire/facts"
