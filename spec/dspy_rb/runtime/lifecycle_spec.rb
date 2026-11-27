@@ -109,7 +109,10 @@ RSpec.describe "A spawned Python's lifecycle", :python do
     end
 
     writer.close
-    report = JSON.parse(reader.read, symbolize_names: true)
+
+    # A worker stuck on its parent's Python would wait out a call's whole deadline; it is ended by its pid instead.
+    Process.kill("KILL", worker) unless reader.wait_readable(30)
+    report = JSON.parse(reader.read.then { _1.empty? ? "{}" : _1 }, symbolize_names: true)
     _, status = Process.wait2(worker)
 
     expect(status).to be_success
