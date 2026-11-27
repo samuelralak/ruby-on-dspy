@@ -81,8 +81,8 @@ to its predictor's `instruction`. A job posted to a thread pool takes the poster
 
 ## Good to know
 
-- `LM`, `Predict` and `ChainOfThought` are values made with `[]`, as `Prediction[...]` is: their `new` takes the
-  struct's own attributes, not DSPy's arguments.
+- `Predict` and `ChainOfThought` are built with `[]` alone, which takes DSPy's arguments as keywords, so a misspelled
+  option raises; `LM[...]` and `Prediction[...]` are values made the same way.
 - `DSPyRb.context(lm:, adapter:)` overrides the outer context's; one left out, or `nil`, keeps the outer one, so an
   inner block cannot clear back to the configured LM.
 - A host's stop unwinds `forward` by `throw`: every `ensure` runs and no `rescue` does, so a Rails (7.1 or later)

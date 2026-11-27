@@ -2,10 +2,7 @@
 
 RSpec.describe DSPyRb::Predict, "as it is made" do
   it "takes a signature's string form, and its instructions raw" do
-    predictor = described_class["question -> answer", instructions: "Answer.\n"]
-
-    expect(predictor.signature.fields.map(&:name)).to eq(%w[question answer])
-    expect(predictor.instruction).to eq("Answer.\n")
+    expect(described_class["question -> answer", instructions: "Answer.\n"].instruction).to eq("Answer.\n")
   end
 
   it "uses the signature's own instructions when none are given" do
@@ -19,9 +16,17 @@ RSpec.describe DSPyRb::Predict, "as it is made" do
   end
 
   it "refuses a misspelled option or an extra argument rather than dropping it" do
-    expect { described_class["q -> a", instruction: "x"] }.to raise_error(Dry::Struct::Error, /:instruction/)
+    expect { described_class["q -> a", instruction: "x"] }.to raise_error(ArgumentError, /:instruction/)
     expect { described_class["q -> a", "x"] }.to raise_error(ArgumentError)
-    expect { described_class[Object] }.to raise_error(Dry::Struct::Error, /a signature is a DSPyRb::Signature class/)
+    expect { described_class[Object] }.to raise_error(ArgumentError, /a signature is a DSPyRb::Signature class/)
+    expect { described_class["q -> a", instructions: 42] }.to raise_error(Dry::Struct::Error, /instructions/)
+  end
+
+  it "is built only by [], from the description Python builds it from" do
+    expect { described_class.new(DSPyRb::Wire::Predictor.new(kind: "predict", fields: [])) }
+      .to raise_error(NoMethodError, /private method 'new'/)
+
+    expect(described_class["q -> a"]).not_to be_a(Dry::Struct)
   end
 end
 
@@ -35,8 +40,9 @@ RSpec.describe DSPyRb::Predict, "copied and checked" do
     expect(predictor.given_instruction).to be_nil
   end
 
-  it "refuses a reasoning DSPy has no form for" do
-    expect { DSPyRb::ChainOfThought["q -> a", reasoning: :spoken] }.to raise_error(Dry::Struct::Error, /:reasoning/)
+  it "refuses a reasoning DSPy has no form for, or a misspelled option" do
+    expect { DSPyRb::ChainOfThought["q -> a", reasoning: :spoken] }.to raise_error(Dry::Types::ConstraintError)
+    expect { DSPyRb::ChainOfThought["q -> a", reason: :written] }.to raise_error(ArgumentError, /reason/)
   end
 
   it "names the missing LM before it starts any Python" do
