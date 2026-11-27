@@ -10,7 +10,11 @@ Gem::Specification.new do |spec|
   spec.description = "Binds Python DSPy #{DSPyRb::DSPY_VERSION}; it is not DSPy.rb. Ruby describes signatures, " \
                      "predictors and LMs; real DSPy builds and runs them."
   spec.license = "MIT"
+  spec.homepage = "https://github.com/samuelralak/ruby-on-dspy"
   spec.required_ruby_version = ">= 3.2"
+  spec.metadata["homepage_uri"] = spec.homepage
+  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/README.md"
   spec.metadata["rubygems_mfa_required"] = "true"
 
   spec.files = Dir["lib/**/*.rb", "exe/*", "python/{pyproject.toml,uv.lock}", "python/dspy_rb/**/*.{py,json}"]
