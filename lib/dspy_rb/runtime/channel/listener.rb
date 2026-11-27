@@ -76,7 +76,7 @@ module DSPyRb
         def missed(fault)
           return fault.reason unless fault.request
 
-          channel.exchange(fault.request)&.miss
+          channel.exchange(fault.request)&.meter&.miss
           nil
         end
 

@@ -58,6 +58,44 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "refusing a callback" do
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "for a request that has stopped" do
+  include Support::ChannelPeer
+
+  let(:ran) { Queue.new }
+
+  let(:serve) { ->(_, _) { { value: "ran" }.tap { ran << :ran } } }
+
+  it "answers a callback for a request that has answered as fatal, never running its code" do
+    subject = channel
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    reply(id:, kind: "completed", outputs: {}, running: 1)
+    asking.value
+    reply(tool(1, id))
+
+    expect(requested["error"].slice("fatal", "message"))
+      .to eq("fatal" => true, "message" => "no request #{id} waits for this callback")
+    expect(ran).to be_empty
+  end
+
+  it "answers a callback for a request Ruby cancelled as fatal, never running its code" do
+    subject = channel
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    asking.kill
+
+    expect(requested).to eq("kind" => "cancel", "of" => id)
+
+    reply(tool(1, id))
+
+    expect(requested["error"].slice("fatal", "message"))
+      .to eq("fatal" => true, "message" => "no request #{id} waits for this callback")
+    expect(ran).to be_empty
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a Ruby exception" do
   include Support::ChannelPeer
 

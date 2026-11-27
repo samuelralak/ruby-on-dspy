@@ -24,10 +24,13 @@ module DSPyRb
         # The request whose callback it was made within, whose spend takes this one's as it replies.
         option :parent, Wire::Types.Instance(Exchange).optional, default: proc {}, reader: :private
 
+        # What it spent, as Ruby learns it.
+        option :meter, default: proc { Meter.new }
+
         option :queue, default: proc { Thread::Queue.new }, reader: :private
         option :lock, default: proc { Mutex.new }, reader: :private
-        option :meter, default: proc { Meter.new }, reader: :private
         option :written, default: proc { false }, reader: :private
+        option :cancelled, default: proc { false }, reader: :private
         option :answer, default: proc {}, reader: :private
         option :loss, default: proc {}, reader: :private
         option :serving, default: proc { 0 }, reader: :private
@@ -41,7 +44,13 @@ module DSPyRb
 
         def written? = lock.synchronize { written }
 
+        # Its caller stopped waiting: none of its callbacks runs from now on.
+        def cancel! = lock.synchronize { @cancelled = true }
+
         def answered? = lock.synchronize { !answer.nil? }
+
+        # Answered or cancelled: Ruby waits for nothing of it but its late lines.
+        def stopped? = lock.synchronize { cancelled || !answer.nil? }
 
         # Its last line, a reply or the Fault a broken one read as.
         def reply = lock.synchronize { answer }
@@ -65,10 +74,6 @@ module DSPyRb
 
         # The first fatal exception one of its callbacks raised, for its caller to raise after the reply.
         def keep(error) = lock.synchronize { @kept = error unless kept }
-
-        def miss = meter.miss
-
-        def nest(spend) = meter.nest(spend)
 
         # Its last line, giving each model call to `report` as it arrives; a missed window is the block's to answer.
         def wait
@@ -146,7 +151,7 @@ module DSPyRb
           lock.synchronize { item.is_a?(Values::Loss) ? @loss = item : @answer = item }
 
           meter.close
-          parent&.nest(spend)
+          parent&.meter&.nest(spend)
           item
         end
 

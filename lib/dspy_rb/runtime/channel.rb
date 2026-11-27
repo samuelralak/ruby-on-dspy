@@ -119,6 +119,7 @@ module DSPyRb
       end
 
       def cancel(exchange)
+        exchange.cancel!
         follow(exchange)
 
         Thread.handle_interrupt(Object => :immediate) { notify(Wire::Cancel.new(of: exchange.id), exchange.window) }
