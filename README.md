@@ -2,7 +2,7 @@
 
 Use [DSPy](https://dspy.ai) from Ruby. You write Ruby; the real Python DSPy 3.5.0 runs it, in a Python process the gem sets up and manages for you.
 
-(Not to be confused with DSPy.rb, a separate Ruby port.)
+(Not to be confused with [DSPy.rb](https://github.com/vicentereig/dspy.rb), a separate Ruby port.)
 
 ## Install
 
@@ -79,6 +79,7 @@ end
 
 - A Ruby timeout cancels the request, but a model call already running still finishes and is billed. Give the LM a `timeout:` to limit a single call.
 - Jobs on a thread pool keep your settings if you wrap them in `DSPyRb.capture { ... }`.
+- When a host (such as Smith) stops a run, it unwinds your code with `throw`: `ensure` blocks run, `rescue` blocks don't, and a Rails transaction it leaves is committed, not rolled back. Keep model calls out of transactions, or roll back in an `ensure`.
 - The Python process uses about 250 MB of memory.
 
 ## Requirements
