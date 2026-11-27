@@ -173,7 +173,7 @@ RSpec.describe DSPyRb::Runtime::Channel, "when its reader fails" do
     subject = channel(window: 30)
     waiting = 2.times.map { calling(subject).tap { requested } }
 
-    allow(DSPyRb::Wire).to receive(:read).and_raise(NoMethodError, "a reader's own fault")
+    allow(DSPyRb::Wire::Described).to receive(:new).and_raise(NoMethodError, "a reader's own fault")
     reply(described(1))
 
     errors = waiting.map do |thread|

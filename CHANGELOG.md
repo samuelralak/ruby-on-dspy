@@ -75,7 +75,10 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **`runtime/` never names `execution/`** (the layering rule): a request carries a report proc and a serving proc the
   execution context makes, in place of the design's captured context on the exchange.
 - **What a request spent is one value, `DSPyRb::Spend`** (the owner), on predictions and errors alike, and a line that
-  breaks the wire reads as a `Wire::Fault` value, raised to the waiting caller as `DSPyRb::Malformed`.
+  breaks the wire reads as a `Values::Fault` value, raised to the waiting caller as `DSPyRb::Malformed`.
+- **The listener reads Python's lines, not `Wire`** (the owner): the JSON, the kind, the shape, and the `Values::Fault`
+  a broken line reads as. `wire/` keeps its definitions, `KINDS`, `write` and where data departs from a shape, and
+  names nothing above it; a spec checks the layers by the constants each file reads.
 - **A start with no end is counted `running`, not `unrecorded`:** DSPy runs every end hook once the recorder's start
   has run (`utils/callback.py:406-422`), so such a call is one still running as the reply is written.
 - **Nested model calls and counts are added up the chain of exchanges in the Evaluate slice** (S8), where

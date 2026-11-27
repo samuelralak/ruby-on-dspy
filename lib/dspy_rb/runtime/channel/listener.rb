@@ -19,11 +19,22 @@ module DSPyRb
           channel.lose("the reply reader stopped")
         end
 
+        # A line of Python's as its message, or the Values::Fault a line that breaks the wire reads as.
+        def message(line)
+          data = JSON.parse(line, symbolize_names: true, allow_duplicate_key: false)
+          shape = data.is_a?(::Hash) && Wire::KINDS[data[:kind]]
+
+          shape ? built(shape, data) : Values::Fault.new(reason: "a line of no kind Python writes")
+        rescue JSON::ParserError
+          # The parser's own message quotes the line.
+          Values::Fault.new(reason: "a line that is not JSON with distinct keys")
+        end
+
         private
 
         def take_lines
           while (line = reader.gets)
-            reason = take(Wire.read(line))
+            reason = take(message(line))
 
             return reason if reason
           end
@@ -76,6 +87,27 @@ module DSPyRb
           channel.exchange(fault.request)&.keep(fault) if fault.request
           call_back(fault.callback, request: fault.request, refusal: fault.reason)
         end
+
+        def built(shape, data)
+          shape.new(data)
+        rescue Dry::Struct::Error, Error
+          callback = Wire::CALLBACKS.include?(shape)
+          request = id(data, callback ? :request : :id)
+          reason = "#{named(shape, request)} breaks the wire at #{Wire::Departure.at(shape, data)}"
+
+          Values::Fault.new({ reason:, shape:, request:, callback: callback ? id(data, :id) : nil }.compact)
+        end
+
+        def named(shape, request)
+          return "a #{shape.kind} line" unless request
+          return "a callback for request #{request}" if Wire::CALLBACKS.include?(shape)
+          return "a model call of request #{request}" if shape == Wire::Progress
+
+          "the reply to request #{request}"
+        end
+
+        # A callback's own id is Python's, so it names the Ruby request it serves in `request`.
+        def id(data, key) = Wire::Types::Id.valid?(data[key]) ? data[key] : nil
 
         def call_back(id, **)
           Callback.new(id, channel:, **).start
