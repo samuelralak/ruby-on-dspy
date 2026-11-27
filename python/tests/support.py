@@ -87,6 +87,10 @@ class Peer:
         """Read the next reply back through the wire's definition."""
         return lines.read(self._reader.readline(), "reply")
 
+    def rest(self) -> list[Reply]:
+        """Read every reply left, until the server closes its end."""
+        return [lines.read(line, "reply") for line in self._reader]
+
     def end(self) -> None:
         """Close Ruby's request end: the server reads the end of its input."""
         if not self._writer.closed:

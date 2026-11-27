@@ -30,6 +30,8 @@ class Channel:
     child: tuple[int, int] | None = None
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
     _wake_pipe: tuple[int, int] = field(init=False, default_factory=os.pipe)
+    # Once closed, its numbers may belong to a host's own files, so nothing writes to them.
+    _closed: bool = field(init=False, default=False)
 
     @classmethod
     def opened(cls, requests: int, replies: int, child: tuple[int, int] | None = None) -> Self:
@@ -94,14 +96,19 @@ class Channel:
             yield from complete
 
     def stop(self) -> None:
-        """End lines() at once, whichever thread it is reading on."""
+        """End lines() at once, whichever thread it is reading on; a closed channel has nothing to end."""
         _, waker = self._wake_pipe
 
-        os.write(waker, b"\n")
+        with self._lock:
+            if not self._closed:
+                os.write(waker, b"\n")
 
     def write(self, line: str) -> None:
         """Write one reply line, whole, whichever thread it comes from."""
         with self._lock:
+            if self._closed:
+                return
+
             try:
                 self.replies.write(line + "\n")
                 self.replies.flush()
@@ -110,7 +117,13 @@ class Channel:
                 return
 
     def close(self) -> None:
-        """Close both pipes and the wake pipe."""
+        """Close both pipes and the wake pipe, once."""
+        with self._lock:
+            if self._closed:
+                return
+
+            self._closed = True
+
         # A reply left unsent because Ruby has gone has no reader either.
         with contextlib.suppress(BrokenPipeError):
             self.replies.close()

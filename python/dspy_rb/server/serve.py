@@ -63,6 +63,8 @@ class Server:
     hosting: Hosting | None = None
     _lms: build.LMs = field(init=False, default_factory=build.LMs)
     _fatal: BaseException | None = field(init=False, default=None)
+    # Set once the server stops taking requests for a fault: a call still queued then never starts.
+    _closing: bool = field(init=False, default=False)
 
     @cached_property
     def _pool(self) -> ThreadPoolExecutor:
@@ -95,15 +97,20 @@ class Server:
         if self._fatal is not None:
             raise self._fatal
 
-    def drain(self) -> None:
-        """Wait for the calls in flight, which write their replies."""
-        self._pool.shutdown(wait=True)
+    def drain(self, *, cancel: bool = False) -> None:
+        """Wait for the calls running, which write their replies; with `cancel`, the calls queued never start."""
+        self._closing = self._closing or cancel
+        self._pool.shutdown(wait=True, cancel_futures=self._closing)
 
     def _call(self, request: CallRequest) -> None:
+        if self._closing:
+            return
+
         try:
             self._respond(request)
         except BaseException as fatal:  # noqa: BLE001 - not a declared stop, so it ends the server; run raises it.
             self._fatal = self._fatal or fatal
+            self._closing = True
             self.channel.stop()
 
     def _respond(self, request: Request) -> None:
@@ -129,7 +136,10 @@ class Server:
             return Refused(id=request.id, reason=str(refusal))
         except Exception as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
             return Failed(
-                id=request.id, error=facts.failure(error), calls=recorder.calls, unrecorded=recorder.unrecorded
+                id=request.id,
+                error=facts.failure(error),
+                calls=recorder.calls,
+                unrecorded=recorder.unrecorded,
             )
 
     def _handle(self, request: Request, recorder: facts.Recorder) -> Reply:
@@ -225,6 +235,11 @@ def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS)
 
     try:
         server.run()
+    except BaseException:
+        # A fault stops the taking of requests, but no call is left running, and spending, once serve returns.
+        server.drain(cancel=True)
+        raise
+    else:
         server.drain()
     finally:
         channel.close()

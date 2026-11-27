@@ -108,7 +108,11 @@ These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's
   path and never its values. Only a line that names no request loses the channel.
 - **A describe DSPy cannot build is answered `failed`**, through the server's one mapping of errors to replies.
 - **No call is left unanswered** (the owner): a BaseException that is not a declared stop ends the server. A spawned
-  Python exits at once with one line on stderr; an attached `serve()` raises it to the host.
+  Python exits at once with one line on stderr; an attached `serve()` raises it to the host, but first stops taking
+  requests: a queued call never starts, a running one finishes and replies, and nothing is written once `serve()` has
+  returned.
+- **`serve(channel, Hosting(...))`** (the owner's lint rules): the host's settings are one value, `dspy_rb.Hosting(lms=,
+  deadline=, stops=, client_lms=)`, beside `threads`. `client_lms` defaults to False, since a host holds the money.
 - **Attach mode does not survive fork** (the owner): the host's ends are made close-on-exec as Ruby attaches, and a
   forked child refuses on its first call with `SetupError` ("attach mode does not survive fork; spawn instead"),
   never touching its parent's ends. A `DSPY_RB_ATTACH` Ruby cannot use is a `SetupError` too.

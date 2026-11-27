@@ -3,10 +3,11 @@
 import threading
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 
 import dspy
 import pytest
-from dspy.lm15 import RateLimitError
+from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
@@ -14,7 +15,7 @@ from dspy_rb.server import facts
 from dspy_rb.server.serve import Hosting, Server
 from dspy_rb.wire.shapes import Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
 from tests.conftest import Start
-from tests.support import Engine, Peer, lm, predictor
+from tests.support import Engine, Peer, lm, predictor, text
 
 THREADS = 8
 CALLS = 16
@@ -32,6 +33,24 @@ class Stop(BaseException):
         super().__init__(reason)
         self.reason = reason
         self.code = code
+
+
+@dataclass
+class Booming(Engine):
+    """An engine that raises what is no stop for a question holding "boom", and answers the rest."""
+
+    asked: list[str] = field(default_factory=list[str])
+
+    def complete(self, request: Request) -> Response:
+        """Note the question, then raise or answer."""
+        self.asked.append(text(request))
+
+        if "boom" in text(request):
+            message = "not a stop"
+
+            raise Escape(message)
+
+        return super().complete(request)
 
 
 def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
@@ -376,3 +395,30 @@ def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_onc
             raise
 
         assert isinstance(escaped, Escape)
+
+
+def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_writes_nothing_after(peer: Peer) -> None:
+    """A fault ends serve once the call running has replied; a queued call never starts, nor is anything written."""
+    gate = threading.Event()
+    engine = Booming(gate=gate)
+
+    with ThreadPoolExecutor(1) as host:
+        serving = host.submit(serve, peer.channel, hosted(engine), threads=2)
+
+        peer.send_json(call(1, inputs={"question": "slow"}))
+
+        while not engine.asked:
+            threading.Event().wait(0.01)
+
+        peer.send_json(call(2, inputs={"question": "boom"}))
+        peer.send_json(call(3, inputs={"question": "queued"}))
+
+        with pytest.raises(TimeoutError):
+            serving.exception(timeout=0.5)
+
+        gate.set()
+
+        assert isinstance(serving.exception(timeout=5), Escape)
+
+    assert [reply.id for reply in peer.rest()] == [1]
+    assert [("slow" in asked, "boom" in asked) for asked in engine.asked] == [(True, False), (False, True)]

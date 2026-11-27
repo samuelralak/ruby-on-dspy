@@ -55,6 +55,18 @@ def test_a_reply_to_a_ruby_that_has_gone_is_dropped(pipes: tuple[Channel, int, i
     channel.write('{"id": 1}')
 
 
+def test_a_closed_channel_writes_nothing_and_stops_nothing(pipes: tuple[Channel, int, int]) -> None:
+    """Once closed, a write and a stop do nothing, so no reply or wake can land in a file that took their numbers."""
+    channel, writer, reader = pipes
+
+    channel.close()
+    channel.write('{"id": 1}')
+    channel.stop()
+    os.close(writer)
+
+    assert os.read(reader, 100) == b""
+
+
 def test_a_hosts_channel_names_the_childs_ends_and_closes_its_copies() -> None:
     """A host's channel names the child's ends in pass_fds and DSPY_RB_ATTACH, and closes its own copies."""
     channel = Channel.for_child()
