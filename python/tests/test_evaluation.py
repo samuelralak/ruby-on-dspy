@@ -18,13 +18,18 @@ from dspy_rb.wire.shapes import (
     LM,
     Cancelled,
     Completed,
+    Evaluate,
     Evaluated,
+    EvaluateOptions,
+    EvaluateOverrides,
     JsonValue,
     Measured,
     Metric,
     MetricCall,
     ProgramCall,
     Row,
+    RubyMetric,
+    RubyProgram,
     Score,
     Welcome,
 )
@@ -273,8 +278,11 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     running(Server(peer.channel, threads=1))
     devset: list[JsonValue] = [{"record": {"question": f"Q{n}?"}, "input_keys": ["question"]} for n in range(6)]
 
+    lm_named: dict[str, JsonValue] = {"model": "openai/m", "options": {}}
+
+    # Made with one worker and called with more: DSPy runs the call's.
     peer.send_json(
-        evaluate(7, devset=devset, lm={"model": "openai/m", "options": {}}, options={"num_threads": WORKERS}),
+        evaluate(7, devset=devset, lm=lm_named, options={"num_threads": 1}, overrides={"num_threads": WORKERS}),
     )
 
     for _ in devset:
@@ -287,6 +295,26 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     assert isinstance(peer.reply(), Evaluated)
     assert len(kept.history) == WORKERS
     assert [call.usage is not None for call in peer.calls(7)] == [True] * len(devset)
+
+
+def test_an_evaluates_workers_are_counted_as_dspy_counts_them() -> None:
+    """The call's num_threads unless absent, 0 included, else the evaluate's own; 0 or neither is DSPy's setting."""
+
+    def counted(made: int | None, called: int | None) -> int:
+        request = Evaluate(
+            id=1,
+            program=RubyProgram(ruby="Answering"),
+            devset=[],
+            metric=RubyMetric(ruby="exact"),
+            options=EvaluateOptions(num_threads=made),
+            overrides=EvaluateOverrides(num_threads=called),
+        )
+
+        return evaluation.threads(request)
+
+    setting = dspy.settings.num_threads
+
+    assert [counted(2, 0), counted(1, WORKERS), counted(2, None), counted(None, None)] == [setting, WORKERS, 2, setting]
 
 
 # A question answered by a response, the fields DSPy's SemanticF1 reads.

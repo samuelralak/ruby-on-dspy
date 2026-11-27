@@ -89,6 +89,27 @@ RSpec.describe DSPyRb::Evaluate, "on a host" do
   end
 end
 
+RSpec.describe DSPyRb::Evaluate, "on a host, called with its own devset, metric or options" do
+  include Support::EvaluatingHost
+
+  it "sends a call's own devset and metric in place of the evaluate's, as DSPy's call takes them" do
+    other = [DSPyRb::Example[question: "Third?", answer: "ok"].with_inputs(:question)]
+
+    result = described_class[devset:, metric: ->(*) { 0 }].call(predict, devset: other, metric: method(:scored))
+
+    sent = asked("evaluate").first
+
+    expect(sent.slice(:devset, :metric)).to eq(devset: [other[0].wire.to_h], metric: { ruby: "scored" })
+    expect(result.results.map { |example, _, score| [example, score] }).to eq([[other[0], 1]])
+  end
+
+  it "leaves out an option given as nil, made or called, so DSPy's own default holds" do
+    described_class[devset:, metric: method(:scored), num_threads: nil].call(predict, display_progress: nil)
+
+    expect(asked("evaluate").first.slice(:options, :overrides)).to eq(options: {}, overrides: {})
+  end
+end
+
 RSpec.describe DSPyRb::Evaluate, "on a host, given a Module" do
   include Support::EvaluatingHost
 

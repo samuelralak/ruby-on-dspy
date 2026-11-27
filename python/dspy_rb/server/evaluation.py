@@ -93,8 +93,8 @@ def measure(request: Measure, measured: Callable[..., object]) -> Measured:
 
 
 def threads(request: Evaluate) -> int:
-    """Give how many workers DSPy's Evaluate runs: its call's num_threads, else its own, else DSPy's setting.
+    """Give how many workers DSPy's Evaluate runs: its call's num_threads, else its own, else DSPy's setting."""
+    called = request.overrides.num_threads
 
-    As DSPy reads them (evaluate/evaluate.py:151, utils/parallelizer.py:50).
-    """
-    return request.overrides.num_threads or request.options.num_threads or dspy.settings.num_threads
+    # The call's unless None (evaluate/evaluate.py:151), then DSPy's setting for any falsy one (parallelizer.py:50).
+    return (called if called is not None else request.options.num_threads) or dspy.settings.num_threads
