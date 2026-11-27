@@ -14,7 +14,8 @@ module DSPyRb
       context = Execution::Context.current
 
       context.collector&.stop_if_stopped
-      reply = Runtime::Registry.current.ask(Wire::CallRequest, **request(inputs, context))
+      fields = request(inputs, context)
+      reply = Runtime::Registry.current.ask(Wire::CallRequest, **fields)
 
       report(reply, context)
       outcome(reply, context.collector)
