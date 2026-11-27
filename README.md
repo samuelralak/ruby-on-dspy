@@ -6,6 +6,10 @@ Ruby on DSPy (`dspy-rb`) gives you DSPy's API in Ruby: signatures, predictors an
 
 It is not a reimplementation of DSPy, as [DSPy.rb](https://github.com/vicentereig/dspy.rb) is: it runs DSPy itself.
 
+## How it works
+
+The first call starts one Python process, from the environment `dspy-rb setup` built. For each call, Ruby sends the predictor and its inputs over a pipe; Python builds the DSPy predictor, runs it, and sends back the outputs along with every model call it made. Many Ruby threads can call at once, and Python runs up to `threads` calls in parallel. The process stops when your Ruby process exits, and each forked worker starts its own.
+
 ## Install
 
 ```ruby
@@ -14,31 +18,65 @@ gem "dspy-rb"
 
 ```bash
 bundle install
-bundle exec dspy-rb setup    # installs Python 3.12 and DSPy, pinned
-bundle exec dspy-rb doctor   # checks the setup
+bundle exec dspy-rb setup    # installs Python 3.12 and DSPy 3.5.0, every package pinned
+bundle exec dspy-rb doctor   # checks the versions and makes a round trip to Python, with no model call
 ```
 
-You don't need Python installed. In Docker, run `setup` at build time. The environment lives in `~/.cache/dspy-rb`; set `DSPY_RB_ENVIRONMENT` to put it elsewhere.
+You don't need Python installed: `setup` brings its own, and never touches your system Python. In Docker, run `setup` at build time. The environment lives in `~/.cache/dspy-rb`; set `DSPY_RB_ENVIRONMENT` to put it elsewhere.
 
-## Quick start
+## Configure
 
 ```ruby
 DSPyRb.configure do |c|
-  c.lm = DSPyRb::LM["openai/gpt-4.1-mini"]
+  c.lm = DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0]
   c.env = { "OPENAI_API_KEY" => ENV.fetch("OPENAI_API_KEY") }
 end
+```
 
+| Setting | What it does |
+|---|---|
+| `lm` | The model, in LiteLLM's `provider/model` form, with any of DSPy's LM options (`temperature`, `max_tokens`, `timeout`, ...). |
+| `adapter` | How prompts are formatted: `DSPyRb::Adapter.chat`, `.json` or `.xml`. Leave it unset for DSPy's default. |
+| `env` | API keys and other variables for Python. Python reads them once, as it starts; keys never travel in a request. |
+| `threads` | How many calls Python runs at once. Default 8. |
+| `grace` | Seconds that calls in flight get to finish at shutdown. Default 30. |
+
+Python starts on the first call. Call `DSPyRb.start` to start it earlier, at boot for example.
+
+## Signatures
+
+A signature says what goes in and what comes out. Write it as a class, with types and descriptions:
+
+```ruby
 class TriageTicket < DSPyRb::Signature
   instructions "Classify the support ticket."
   input :ticket, String
   output :category, DSPyRb::Types::Literal["billing", "bug", "other"]
+  output :urgent, DSPyRb::Types::Boolean, desc: "Needs a reply today"
 end
+```
 
-result = DSPyRb::Predict[TriageTicket].call(ticket: "The export button crashes the app.")
-result.category # => "bug"
+Or as a string, when the fields are plain text: `"question -> answer"`.
+
+Field types are `String`, `Integer`, `Float`, `Types::Boolean`, and `Types::List[...]`, `Types::Dict[key, value]`, `Types::Optional[...]` and `Types::Literal[...]` of them.
+
+## Predictors
+
+`Predict` asks the model for the outputs directly. `ChainOfThought` has the model reason before it answers, and returns that as a `reasoning` output.
+
+```ruby
+triage = DSPyRb::Predict[TriageTicket]
+result = triage.call(ticket: "The export button crashes the app.")
+
+result.category      # => "bug"
+result[:category]    # the same, as DSPy's result["category"]
+
+DSPyRb::Predict[TriageTicket, instructions: "Classify tickets for the billing team."]   # replaces the instructions
 ```
 
 ## Programs
+
+A program is a `DSPyRb::Module`. Hold predictors in instance variables, and call them in `forward`:
 
 ```ruby
 class Answer < DSPyRb::Module
@@ -53,7 +91,7 @@ end
 Answer.new.call(question: "Who wrote Hamlet?").answer
 ```
 
-Use a different model for one block:
+To use a different model, adapter or listener for one block:
 
 ```ruby
 DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) do
@@ -73,21 +111,48 @@ answer = DSPyRb::Predict["question -> answer", demos: [example]]
 Answer.new.with_demos("answer.predict" => [example])   # a copy, demos set by predictor name
 ```
 
-## Usage and cost
+## Tuning
 
-Each prediction carries what it spent, and so does each error from a request that made model calls:
+An optimizer needs to read and replace each predictor's instructions and demos. A program names its predictors by where it holds them, as DSPy does:
 
 ```ruby
-result.spend.calls.each { |call| puts call.usage }
+program = Answer.new
+program.named_predictors                                  # => [["answer.predict", #<DSPyRb::ChainOfThought ...>]]
+program.instructions                                      # => { "answer.predict" => "Given the fields `question`, ..." }
+program.with_instructions("answer.predict" => "Answer in one word.")   # a copy with new instructions
 ```
 
-To see each call as it finishes:
+The copy shares every instance variable that isn't a predictor (a cache, a log), so keep those free of per-trial state.
+
+## Usage and cost
+
+Each prediction carries what it spent in `spend`, and so does each error from a request that made model calls:
+
+- `calls`: each model call, with its model, messages, usage and duration.
+- `unrecorded`: calls Python made but couldn't record. Normally 0; when it isn't, the real spend is more than `calls` shows.
+- `running`: calls still running when the reply came back. They finish and are billed.
+
+A program's `spend` adds up its predictors'. To see each call as it finishes:
 
 ```ruby
 DSPyRb.context(on_call: ->(call) { puts call.usage }) do
   Answer.new.call(question: "Who wrote Hamlet?")
 end
 ```
+
+A listener that raises cancels its request.
+
+## Errors
+
+Every error is a `DSPyRb::Error`:
+
+| Error | Means |
+|---|---|
+| `SetupError` | The Python environment is missing or doesn't match the gem. Run `dspy-rb setup`. |
+| `DSPyError` | DSPy or the provider raised. Subclasses keep DSPy's names, such as `LMRateLimitError`, `LMAuthError` and `ContextWindowExceededError`; `retryable` says whether trying again may help. |
+| `Refused` | Python refused the request, and nothing ran. |
+| `Unavailable` | The Python process was lost or stopped answering. The next call starts a new one. |
+| `Cancelled` | A request made from inside a tool or metric, after the request around it had already stopped. |
 
 ## Good to know
 
@@ -100,6 +165,7 @@ end
 
 - Ruby 3.2 or later
 - macOS or Linux, on arm64 or x86_64
+- DSPy 3.5.0 on Python 3.12, which `dspy-rb setup` installs
 
 ## Contributing
 
