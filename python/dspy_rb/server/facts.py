@@ -37,7 +37,7 @@ from dspy.clients.lm15_boundary import history_messages
 from dspy.lm15 import Request, Response, Timeouts
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.server.flights import Flight
+from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import KEY_LIKE, Call, Defaults, Failure, JsonValue, Message, Progress, Settings, Stop, Usage
@@ -101,7 +101,7 @@ class Recorder(BaseCallback):
     """One request's model calls, each written to Ruby as it ends, and counts of those it could not record."""
 
     channel: Channel
-    flight: Flight
+    exchange: Exchange
 
     # In attach mode, one permit for each model call in flight, taken as the last start hook and given back at its end.
     permits: threading.Semaphore | None = None
@@ -162,7 +162,7 @@ class Recorder(BaseCallback):
             return
 
         try:
-            line = lines.line(Progress(id=self.flight.request, call=self._call(start, outputs, exception)))
+            line = lines.line(Progress(id=self.exchange.request, call=self._call(start, outputs, exception)))
         except Exception:
             self._failed += 1
             LOGGER.exception("dspy-rb could not record a model call; the reply counts it unrecorded")
@@ -175,7 +175,7 @@ class Recorder(BaseCallback):
         sent = [] if start.request is None else _messages(start.request)
 
         return Call(
-            component=self.flight.component,
+            component=self.exchange.component,
             instruction=instruction(start.leaf),
             model=start.model,
             response_model=None if entry is None else entry["response_model"],

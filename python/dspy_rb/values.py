@@ -30,7 +30,7 @@ class Malformed:
 
 @dataclass(frozen=True)
 class Wake:
-    """A cancel arrived: a thread waiting on Ruby looks at its flight again."""
+    """A cancel arrived: a thread waiting on Ruby looks at its exchange again."""
 
 
 @dataclass(frozen=True)

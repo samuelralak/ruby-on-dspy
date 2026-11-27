@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+module DSPyRb
+  module Runtime
+    class Channel
+      # Each request's window, how long Python may write nothing for it, from DSPy's defaults in the welcome.
+      class Deadline
+        extend Dry::Initializer
+
+        HELLO = 120
+        DESCRIBE = 60
+        ATTEMPT_SLACK = 60
+
+        # An answer to a callback whose request Ruby no longer knows has no window of its own.
+        ANSWER = 60
+
+        # None until the welcome, before which only hello is asked.
+        param :welcome, Wire::Types.Instance(Wire::Welcome).optional, default: proc {}, reader: :private
+
+        def for(shape, fields)
+          return HELLO if shape == Wire::Hello
+          return DESCRIBE unless shape == Wire::CallRequest
+          return welcome.host.deadline if welcome.host
+
+          lm = fields.fetch(:lm)
+          options = lm.is_a?(Wire::LM) ? lm.options : {}
+
+          attempts(options, fields[:adapter]) * (timeout(options) + ATTEMPT_SLACK)
+        end
+
+        private
+
+        def defaults = welcome.defaults
+
+        # A chat or XML adapter retries once as JSON (dspy/adapters/chat_adapter.py:92).
+        def attempts(options, adapter)
+          (options.fetch(:num_retries, defaults.num_retries) + 1) * (falls_back?(adapter) ? 2 : 1)
+        end
+
+        def timeout(options)
+          return options[:timeout] if options[:timeout].is_a?(Numeric)
+
+          case options[:engine]
+          when "lm15" then defaults.lm15_timeout
+          when "litellm" then defaults.litellm_timeout
+          # DSPy's auto engine may pick either (dspy/clients/backend_selection.py:45).
+          else [defaults.lm15_timeout, defaults.litellm_timeout].max
+          end
+        end
+
+        def falls_back?(adapter)
+          adapter.nil? || (adapter.kind != "json" && adapter.options[:use_json_adapter_fallback] != false)
+        end
+      end
+    end
+  end
+end

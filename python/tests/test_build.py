@@ -78,7 +78,7 @@ def test_chain_of_thoughts_reasoning_is_written_or_dspys_default() -> None:
 def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each description's LM is built once and kept, the least recently used dropped past the bound."""
     monkeypatch.setattr(build, "KEPT_LMS", 2)
-    lms = build.LMs()
+    lms = build.LMTable()
     first, second, third = (LM(model=f"openai/m{index}", options={"cache": False}) for index in range(3))
 
     kept = lms.get(first)
@@ -92,7 +92,7 @@ def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(mo
 
 def test_the_lm_table_keys_an_lm_by_every_option_not_its_model_alone() -> None:
     """Two descriptions of one model with other options are two LMs, so none runs with another's options."""
-    lms = build.LMs()
+    lms = build.LMTable()
     cool, warm = (LM(model="openai/m", options={"temperature": temperature}) for temperature in (0.1, 0.9))
 
     assert lms.get(cool) is not lms.get(warm)
@@ -102,8 +102,9 @@ def test_the_lm_table_keys_an_lm_by_every_option_not_its_model_alone() -> None:
 def test_an_lm_is_built_with_its_options_and_the_key_api_key_env_names(monkeypatch: pytest.MonkeyPatch) -> None:
     """An LM gets its options whole, and its key from the variable api_key_env names."""
     monkeypatch.setenv("TASK_KEY", "from-the-environment")
+    described = LM(model="openai/gpt-4.1-mini", options={"temperature": TEMPERATURE}, api_key_env="TASK_KEY")
 
-    lm = build.LMs().get(LM(model="openai/gpt-4.1-mini", options={"temperature": TEMPERATURE}, api_key_env="TASK_KEY"))
+    lm = build.LMTable().get(described)
 
     assert lm.model == "openai/gpt-4.1-mini"
     assert lm.kwargs["temperature"] == TEMPERATURE
@@ -113,7 +114,7 @@ def test_an_lm_is_built_with_its_options_and_the_key_api_key_env_names(monkeypat
 def test_a_variable_api_key_env_names_that_is_not_set_is_refused() -> None:
     """A key variable that is not set is refused, naming the variable."""
     with pytest.raises(RefusedError, match="NOT_SET_ANYWHERE"):
-        build.LMs().get(LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE"))
+        build.LMTable().get(LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE"))
 
 
 def test_an_adapter_is_dspys_own_with_its_options() -> None:

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Runtime::Listener, "reading Python's lines" do
+RSpec.describe DSPyRb::Runtime::Channel::Listener, "reading Python's lines" do
   include Support::ChannelPeer
 
   it "holds no context of the caller whose first request started it" do
@@ -21,7 +21,7 @@ RSpec.describe DSPyRb::Runtime::Listener, "reading Python's lines" do
     subject = channel(window: 30)
 
     allow(Thread).to receive(:new).and_call_original
-    allow(Thread).to receive(:new).with(instance_of(DSPyRb::Runtime::Callback)).and_raise(ThreadError)
+    allow(Thread).to receive(:new).with(instance_of(DSPyRb::Runtime::Channel::Callback)).and_raise(ThreadError)
     asking = calling(subject)
 
     reply(tool(1, requested["id"]))

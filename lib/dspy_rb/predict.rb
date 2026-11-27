@@ -17,9 +17,9 @@ module DSPyRb
       context = Execution::Context.current
 
       context.collector&.stop_if_stopped
-      flight = Execution::Context.ask(Wire::CallRequest, **request(inputs, context))
+      exchange = Execution::Context.ask(Wire::CallRequest, **request(inputs, context))
 
-      outcome(flight, context.collector)
+      outcome(exchange, context.collector)
     end
 
     def with_instructions(text) = new(instructions: text)
@@ -61,14 +61,14 @@ module DSPyRb
     end
 
     # Each model call reached the context's listeners as it completed; a failed or stopped call's spend counts too.
-    def outcome(flight, collector)
-      spend = flight.spend
+    def outcome(exchange, collector)
+      spend = exchange.spend
 
       collector&.add(spend) if spend
 
-      return Prediction.new(values: flight.reply.outputs, spend:) if flight.reply.is_a?(Wire::Completed)
+      return Prediction.new(values: exchange.reply.outputs, spend:) if exchange.reply.is_a?(Wire::Completed)
 
-      error = flight.error
+      error = exchange.error
 
       return collector.stop(error) if collector && error.is_a?(Stopped)
 

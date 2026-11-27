@@ -10,10 +10,10 @@ from typing import Final, assert_never
 
 import dspy
 
-from dspy_rb.server import build, facts, flights
-from dspy_rb.server.callbacks import Callbacks, Cancelled, Lost, RubyAbort
-from dspy_rb.server.flights import Flight, Flights
+from dspy_rb.server import build, facts, traffic
 from dspy_rb.server.gate import Gate
+from dspy_rb.server.ruby import Cancelled, Lost, Ruby, RubyAbort
+from dspy_rb.server.traffic import Exchange, Traffic
 from dspy_rb.values import Hosting, Malformed
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
@@ -50,9 +50,9 @@ ANSWERS: Final = ("returned", "raised")
 
 def current_component() -> str | None:
     """Name the component of the call running on this thread, for a host's own callbacks."""
-    flight = flights.current()
+    exchange = traffic.current()
 
-    return None if flight is None else flight.component
+    return None if exchange is None else exchange.component
 
 
 @dataclass
@@ -63,8 +63,8 @@ class Server:
     _: KW_ONLY
     threads: int = DEFAULT_THREADS
     hosting: Hosting | None = None
-    _lms: build.LMs = field(init=False, default_factory=build.LMs)
-    _flights: Flights = field(init=False, default_factory=Flights)
+    _lms: build.LMTable = field(init=False, default_factory=build.LMTable)
+    _traffic: Traffic = field(init=False, default_factory=Traffic)
     _fatal: BaseException | None = field(init=False, default=None)
 
     # Set once the server stops taking requests for a fault: a call still queued then never starts.
@@ -81,9 +81,9 @@ class Server:
         return Gate(permits=None if self.hosting is None else threading.Semaphore(self.threads))
 
     @cached_property
-    def callbacks(self) -> Callbacks:
-        """Ruby's callbacks, each nested request served on the thread that waits for it."""
-        return Callbacks(self.channel, serve=self._respond)
+    def ruby(self) -> Ruby:
+        """The Ruby side, as DSPy's code calls back to it: each nested request served on the thread that waits."""
+        return Ruby(self.channel, serve=self._respond)
 
     @property
     def _stops(self) -> tuple[type[BaseException], ...]:
@@ -104,7 +104,7 @@ class Server:
             else:
                 self._take(received)
 
-        self.callbacks.lose()
+        self.ruby.lose()
 
         if self._fatal is not None:
             raise self._fatal
@@ -118,12 +118,12 @@ class Server:
         match message:
             case Returned() | Raised():
                 # One whose thread stopped waiting, for a cancel, is dropped.
-                self.callbacks.deliver(message.id, message)
+                self.ruby.deliver(message.id, message)
             case Cancel(of=of):
-                self._flights.cancel(of)
-                self.callbacks.wake()
+                self._traffic.cancel(of)
+                self.ruby.wake()
             case CallRequest(within=int() as callback):
-                if not self.callbacks.deliver(callback, message):
+                if not self.ruby.deliver(callback, message):
                     reason = f"no callback {callback} is waiting"
 
                     self.channel.write(lines.line(Refused(id=message.id, reason=reason)))
@@ -137,7 +137,7 @@ class Server:
     def _refuse(self, invalid: Malformed) -> None:
         # An answer Ruby could not write whole names a callback of Python's, never a request of Ruby's.
         if invalid.kind in ANSWERS and invalid.reply.id is not None:
-            self.callbacks.fail(invalid.reply.id, invalid.reply.reason)
+            self.ruby.fail(invalid.reply.id, invalid.reply.reason)
         elif invalid.kind != "cancel":
             self.channel.write(lines.line(invalid.reply))
 
@@ -152,14 +152,14 @@ class Server:
             self._closing = True
             self.channel.stop()
 
-    def _respond(self, request: Request, parent: Flight | None = None) -> BaseException | None:
+    def _respond(self, request: Request, parent: Exchange | None = None) -> BaseException | None:
         component = request.component if isinstance(request, CallRequest) else None
-        flight = self._flights.open(request.id, component, parent)
-        recorder = facts.Recorder(self.channel, flight, permits=self.gate.permits)
-        reply, raised = self._reply(request, flight, recorder)
+        exchange = self._traffic.open(request.id, component, parent)
+        recorder = facts.Recorder(self.channel, exchange, permits=self.gate.permits)
+        reply, raised = self._reply(request, exchange, recorder)
 
         # Answered before its reply is written: from then on nothing more starts for it.
-        self._flights.finish(flight)
+        self._traffic.finish(exchange)
 
         if reply is not None:
             with recorder.settled() as (unrecorded, running):
@@ -170,11 +170,11 @@ class Server:
     def _reply(
         self,
         request: Request,
-        flight: Flight,
+        exchange: Exchange,
         recorder: facts.Recorder,
     ) -> tuple[Reply | None, BaseException | None]:
         try:
-            return self._handle(request, flight, recorder), None
+            return self._handle(request, exchange, recorder), None
         except Lost as lost:
             # Ruby has gone, so nothing is written.
             return None, lost
@@ -187,14 +187,14 @@ class Server:
         except (RubyAbort, Exception) as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
             return Failed(id=request.id, error=facts.failure(error)), error
 
-    def _handle(self, request: Request, flight: Flight, recorder: facts.Recorder) -> Reply:
+    def _handle(self, request: Request, exchange: Exchange, recorder: facts.Recorder) -> Reply:
         match request:
             case Hello():
                 return self._welcome(request)
             case Describe():
                 return Described(id=request.id, instruction=facts.instruction(build.predictor(request.predictor).leaf))
             case CallRequest():
-                return self._complete(request, flight, recorder)
+                return self._complete(request, exchange, recorder)
 
         assert_never(request)
 
@@ -215,18 +215,18 @@ class Server:
 
         return Host(lms=sorted(self.hosting.lms), threads=self.threads, deadline=self.hosting.deadline)
 
-    def _complete(self, request: CallRequest, flight: Flight, recorder: facts.Recorder) -> Completed:
+    def _complete(self, request: CallRequest, exchange: Exchange, recorder: facts.Recorder) -> Completed:
         built = build.predictor(request.predictor)
         hosts = [each for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)]
         context: dict[str, object] = {
             "lm": self._lm(request.lm),
             # The gate first and this request's own recorder last, with a host's own callbacks between them.
             "callbacks": [self.gate, *hosts, recorder],
-            flights.KEY: flight,
+            traffic.KEY: exchange,
         }
 
         # A nested call keeps the trace of the thread it is served on, which is that request's own.
-        if flight.parent is None:
+        if exchange.parent is None:
             context["trace"] = []
 
         # A kept LM lives as long as the server: its history keeps what the calls running at once need, no fewer, since

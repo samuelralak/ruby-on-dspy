@@ -9,7 +9,7 @@ import pytest
 from dspy.lm15 import RateLimitError, Request, Response
 
 from dspy_rb.server import build, facts
-from dspy_rb.server.flights import Flight
+from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import KEY_LIKE, Completed, Field, Predictor, Progress
 from tests.support import Engine, Peer, lm
@@ -126,7 +126,7 @@ def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_fol
     """The counts hold still while the reply is written: a call that ends after it is in `running`, and comes next."""
     gate = threading.Event()
     engine = Engine(gate=gate)
-    recorder = facts.Recorder(peer.channel, Flight(3))
+    recorder = facts.Recorder(peer.channel, Exchange(3))
     asking = threading.Thread(target=answer, args=(engine, recorder), daemon=True)
 
     asking.start()
@@ -149,7 +149,7 @@ def test_permits_keep_the_model_calls_in_flight_to_their_number(peer: Peer) -> N
     permits = threading.Semaphore(PERMITS)
     engine = Counting()
     asking = [
-        threading.Thread(target=answer, args=(engine, facts.Recorder(peer.channel, Flight(n), permits=permits)))
+        threading.Thread(target=answer, args=(engine, facts.Recorder(peer.channel, Exchange(n), permits=permits)))
         for n in range(1, CALLS + 1)
     ]
 

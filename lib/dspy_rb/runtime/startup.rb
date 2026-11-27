@@ -34,7 +34,7 @@ module DSPyRb
           welcome = channel.ask(Wire::Hello, protocol: Wire::PROTOCOL).reply
 
           check(welcome, child)
-          channel.windows = Deadline.new(welcome)
+          channel.windows = Channel::Deadline.new(welcome)
           channel.limit = welcome.host.threads unless child
           python = Python.new(channel, welcome, child:)
         ensure

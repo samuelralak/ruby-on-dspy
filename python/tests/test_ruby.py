@@ -7,10 +7,10 @@ import dspy
 import pytest
 from dspy.lm15 import RateLimitError
 
-from dspy_rb.server import flights
-from dspy_rb.server.callbacks import Cancelled
-from dspy_rb.server.flights import Flight
+from dspy_rb.server import traffic
+from dspy_rb.server.ruby import Cancelled
 from dspy_rb.server.serve import Server
+from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Cancelled as CancelledReply
 from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Refused, ToolCall, Welcome
@@ -74,7 +74,7 @@ def test_each_callback_is_answered_by_its_own_id_in_any_order(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Two callbacks in flight take distinct ids, and each answer reaches its own thread."""
+    """Two callbacks at once take distinct ids, and each answer reaches its own thread."""
     engine = Engine()
     server = Server(peer.channel, threads=2, hosting=hosting(("standin", engine)))
 
@@ -251,8 +251,8 @@ def test_a_request_that_has_answered_writes_no_callback() -> None:
     peer = Peer()
     server = Server(peer.channel)
 
-    with dspy.context(**{flights.KEY: Flight(9, finished=True)}):
-        outcome = server.callbacks.ask(
+    with dspy.context(**{traffic.KEY: Exchange(9, finished=True)}):
+        outcome = server.ruby.ask(
             lambda callback, request: ToolCall(id=callback, request=request, tool="t", args={}),
         )
 

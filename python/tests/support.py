@@ -13,7 +13,7 @@ import pytest
 from dspy.lm15 import Message, Request, Response, TextPart, Usage
 
 from dspy_rb.server import build
-from dspy_rb.server.callbacks import Callbacks
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
 from dspy_rb.values import Malformed
 from dspy_rb.wire import lines
@@ -207,10 +207,10 @@ def text(request: Request) -> str:
 class AsksRuby(dspy.Module):
     """A program that asks Ruby's `lookup` tool with its question, then answers that question with what Ruby said."""
 
-    def __init__(self, callbacks: Callbacks) -> None:
+    def __init__(self, ruby: Ruby) -> None:
         """Hold the server's callbacks (DSPy reads a module's own `callbacks`), and the predictor that answers."""
         super().__init__()
-        self.ruby = callbacks
+        self.ruby = ruby
         self.answer = dspy.Predict("question -> answer")
         self.threads: list[int] = []
 
@@ -231,7 +231,7 @@ class AsksRuby(dspy.Module):
 
 def asking(monkeypatch: pytest.MonkeyPatch, server: Server) -> AsksRuby:
     """Have each call `server` serves whose instructions are ASKS run one AsksRuby program; the rest are DSPy's own."""
-    program = AsksRuby(server.callbacks)
+    program = AsksRuby(server.ruby)
     original = build.predictor
 
     def built(description: Predictor) -> build.Built:

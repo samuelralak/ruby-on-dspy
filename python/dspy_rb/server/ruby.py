@@ -1,4 +1,4 @@
-"""Ruby's callbacks: each one asked by an id of Python's, its thread waiting and serving nested requests meanwhile."""
+"""Ruby as DSPy's code calls back to it: each callback asked by an id of Python's, its thread waiting meanwhile."""
 
 import itertools
 import queue
@@ -7,8 +7,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Final
 
-from dspy_rb.server import flights
-from dspy_rb.server.flights import Flight
+from dspy_rb.server import traffic
+from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Broken, Gone, Wake
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
@@ -17,7 +17,7 @@ from dspy_rb.wire.shapes import Callback, CallRequest, Raised, Refused, Returned
 type Make = Callable[[int, int], Callback]
 
 # Serves a nested request on the waiting thread, giving the exception it raised, if any.
-type Serve = Callable[[CallRequest, Flight], BaseException | None]
+type Serve = Callable[[CallRequest, Exchange], BaseException | None]
 
 
 class RubyError(Exception):
@@ -44,15 +44,15 @@ type Inbound = Returned | Raised | CallRequest | Wake | Gone | Broken
 
 @dataclass
 class _Waiter:
-    """The thread waiting on one callback: its flight, what Ruby sends it, and its nested requests' exceptions."""
+    """The thread waiting on one callback: its exchange, what Ruby sends it, and its nested requests' exceptions."""
 
-    flight: Flight
+    exchange: Exchange
     inbox: queue.SimpleQueue[Inbound] = field(default_factory=queue.SimpleQueue[Inbound])
     kept: dict[int, BaseException] = field(default_factory=dict[int, BaseException])
 
 
 @dataclass
-class Callbacks:
+class Ruby:
     """Asks Ruby on the thread whose DSPy code calls back, and delivers what Ruby sends to that thread."""
 
     channel: Channel
@@ -64,15 +64,15 @@ class Callbacks:
 
     def ask(self, make: Make) -> Returned | BaseException:
         """Write the callback `make` builds from its id and request, and wait: the answer, or what to raise."""
-        flight = flights.current()
+        exchange = traffic.current()
 
-        if flight is None:
+        if exchange is None:
             message = "a callback is asked only while a request is served"
 
             raise RuntimeError(message)
 
         # Once a request has answered or been cancelled, none of its leftover threads reaches Ruby.
-        if flight.stopped():
+        if exchange.stopped():
             return Cancelled()
 
         with self._lock:
@@ -80,12 +80,12 @@ class Callbacks:
                 return Lost()
 
             callback = next(self._ids)
-            waiter = _Waiter(flight)
+            waiter = _Waiter(exchange)
 
             self._waiting[callback] = waiter
 
         try:
-            self.channel.write(lines.line(make(callback, flight.request)))
+            self.channel.write(lines.line(make(callback, exchange.request)))
 
             return self._wait(waiter)
         finally:
@@ -110,7 +110,7 @@ class Callbacks:
             waiter.inbox.put(Broken(reason))
 
     def wake(self) -> None:
-        """Have every waiting thread look at its flight again, after a cancel."""
+        """Have every waiting thread look at its exchange again, after a cancel."""
         self._each(WAKE)
 
     def lose(self) -> None:
@@ -137,7 +137,7 @@ class Callbacks:
                 case Raised(error=error):
                     return self._raised(waiter, error)
                 case Wake():
-                    if waiter.flight.stopped():
+                    if waiter.exchange.stopped():
                         return Cancelled()
                 case Gone():
                     return Lost()
@@ -145,13 +145,13 @@ class Callbacks:
                     return RubyAbort(reason)
                 case CallRequest():
                     # Served here, where DSPy's context and trace for this request already are.
-                    raised = self.serve(message, waiter.flight)
+                    raised = self.serve(message, waiter.exchange)
 
                     if raised is not None:
                         waiter.kept[message.id] = raised
 
     def _raised(self, waiter: _Waiter, error: RubyFailure) -> BaseException:
-        if waiter.flight.stopped():
+        if waiter.exchange.stopped():
             return Cancelled()
 
         # The very exception a nested request raised here, so DSPy's own handlers see their own class.

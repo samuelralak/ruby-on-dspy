@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Runtime::Writer, "writing a line" do
+RSpec.describe DSPyRb::Runtime::Channel::Writer, "writing a line" do
   include Support::ChannelPeer
 
   let(:lost) { Queue.new }
@@ -29,7 +29,7 @@ RSpec.describe DSPyRb::Runtime::Writer, "writing a line" do
   def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 end
 
-RSpec.describe DSPyRb::Runtime::Writer, "cutting a line short" do
+RSpec.describe DSPyRb::Runtime::Channel::Writer, "cutting a line short" do
   include Support::ChannelPeer
 
   let(:lost) { Queue.new }

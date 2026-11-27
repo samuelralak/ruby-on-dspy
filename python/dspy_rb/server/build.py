@@ -48,7 +48,7 @@ def adapter(description: Adapter) -> dspy.Adapter:
 
 
 @dataclass
-class LMs:
+class LMTable:
     """Built LMs by their description's digest, the least recently used dropped first."""
 
     _built: OrderedDict[str, dspy.LM] = field(init=False, default_factory=OrderedDict[str, dspy.LM])

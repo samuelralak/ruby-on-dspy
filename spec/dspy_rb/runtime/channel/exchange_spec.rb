@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Runtime::Flight, "cancelled" do
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "cancelled" do
   include Support::ChannelPeer
 
   it "writes cancel after its request when its caller stops waiting, and holds its slot until the reply" do
@@ -31,7 +31,7 @@ RSpec.describe DSPyRb::Runtime::Flight, "cancelled" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Flight, "with model calls still running at its reply" do
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with model calls still running at its reply" do
   include Support::ChannelPeer
 
   it "gives each late call to on_call, never to the calls its reply froze" do

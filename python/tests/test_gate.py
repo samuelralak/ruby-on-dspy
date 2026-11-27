@@ -6,10 +6,10 @@ import dspy
 import pytest
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.server import flights
-from dspy_rb.server.callbacks import Cancelled
-from dspy_rb.server.flights import Flight
+from dspy_rb.server import traffic
 from dspy_rb.server.gate import Gate
+from dspy_rb.server.ruby import Cancelled
+from dspy_rb.server.traffic import Exchange
 from tests.support import Engine, lm
 
 
@@ -31,9 +31,9 @@ class Meter(BaseCallback):
         self.ends.append(call_id)
 
 
-def answered(flight: Flight, engine: Engine, meter: Meter) -> str:
-    """Answer a question as the request of `flight`, the gate first and the host's meter after it."""
-    with dspy.context(lm=lm(engine), adapter=dspy.ChatAdapter(), callbacks=[Gate(), meter], **{flights.KEY: flight}):
+def answered(exchange: Exchange, engine: Engine, meter: Meter) -> str:
+    """Answer a question as the request of `exchange`, the gate first and the host's meter after it."""
+    with dspy.context(lm=lm(engine), adapter=dspy.ChatAdapter(), callbacks=[Gate(), meter], **{traffic.KEY: exchange}):
         return str(dspy.Predict("question -> answer")(question="?").answer)
 
 
@@ -43,7 +43,7 @@ def test_a_stopped_request_sends_nothing_and_leaves_no_later_callback_open() -> 
     meter = Meter()
 
     with pytest.raises(Cancelled):
-        answered(Flight(2, parent=Flight(1, cancelled=True)), engine, meter)
+        answered(Exchange(2, parent=Exchange(1, cancelled=True)), engine, meter)
 
     assert (engine.requests, meter.starts, meter.ends) == ([], [], [])
 
@@ -53,5 +53,5 @@ def test_a_live_request_passes_the_gate() -> None:
     engine = Engine(answers={"answer": "Paris"})
     meter = Meter()
 
-    assert answered(Flight(2, parent=Flight(1)), engine, meter) == "Paris"
+    assert answered(Exchange(2, parent=Exchange(1)), engine, meter) == "Paris"
     assert (len(engine.requests), meter.starts) == (1, meter.ends)

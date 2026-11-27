@@ -7,8 +7,8 @@ from typing import override
 import dspy
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.server import flights
-from dspy_rb.server.callbacks import Cancelled
+from dspy_rb.server import traffic
+from dspy_rb.server.ruby import Cancelled
 
 
 @dataclass
@@ -23,7 +23,7 @@ class Gate(BaseCallback):
     @override
     def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
         """Raise Cancelled before the call is sent, when its request has stopped."""
-        flight = flights.current()
+        exchange = traffic.current()
 
-        if flight is not None and flight.stopped():
+        if exchange is not None and exchange.stopped():
             raise Cancelled

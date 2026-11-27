@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Runtime::Callback, "serving a callback" do
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "serving a callback" do
   include Support::ChannelPeer
 
   it "runs each callback on a thread of its own, and answers each by Python's id" do
@@ -35,7 +35,7 @@ RSpec.describe DSPyRb::Runtime::Callback, "serving a callback" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Callback, "refusing a callback" do
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "refusing a callback" do
   include Support::ChannelPeer
 
   it "answers a callback for a request it does not know, or one that takes none, as fatal" do
@@ -58,7 +58,7 @@ RSpec.describe DSPyRb::Runtime::Callback, "refusing a callback" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Callback, "answering a Ruby exception" do
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a Ruby exception" do
   include Support::ChannelPeer
 
   {
@@ -72,7 +72,7 @@ RSpec.describe DSPyRb::Runtime::Callback, "answering a Ruby exception" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Callback, "answering a DSPy error, a value or a fatal exception" do
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a value or a fatal exception" do
   include Support::ChannelPeer
 
   def spent(request) = DSPyRb::Spend.new(request:)
@@ -109,7 +109,7 @@ RSpec.describe DSPyRb::Runtime::Callback, "answering a DSPy error, a value or a 
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Callback, "given a callback line that breaks the wire" do
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "given a callback line that breaks the wire" do
   include Support::ChannelPeer
 
   it "answers it fatally, so Python's thread returns, and its request's error, after its reply, is Malformed" do
@@ -128,7 +128,7 @@ RSpec.describe DSPyRb::Runtime::Callback, "given a callback line that breaks the
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Callback, "beside a reader that never writes" do
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "beside a reader that never writes" do
   include Support::ChannelPeer
 
   it "answers on its own thread, so replies keep arriving while the pipe to Python is full" do

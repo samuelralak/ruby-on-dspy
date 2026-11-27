@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Runtime::Deadline do
+RSpec.describe DSPyRb::Runtime::Channel::Deadline do
   let(:defaults) { { num_retries: 3, lm15_timeout: 600, litellm_timeout: 6000 } }
 
   let(:deadline) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1, defaults:).except(:host))) }

@@ -16,11 +16,11 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
     program = described_class.current.new(collector: DSPyRb::Execution::Collector.new({}))
     serve = ->(_) { { value: "Paris" }.tap { seen << described_class.current } }
 
-    flight = described_class.within(program) { DSPyRb.context(lm: DSPyRb::LM.host(:special)) { asked(serve) } }
+    exchange = described_class.within(program) { DSPyRb.context(lm: DSPyRb::LM.host(:special)) { asked(serve) } }
 
-    expect(flight.reply.outputs).to eq(answer: "Paris")
+    expect(exchange.reply.outputs).to eq(answer: "Paris")
     expect([seen.first.lm, seen.first.callback.class, seen.first.collector])
-      .to eq([DSPyRb::LM.host(:special), DSPyRb::Runtime::Callback, nil])
+      .to eq([DSPyRb::LM.host(:special), DSPyRb::Runtime::Channel::Callback, nil])
   end
 
   it "sends a predictor called in the Ruby code on its callback's channel, naming the callback" do
