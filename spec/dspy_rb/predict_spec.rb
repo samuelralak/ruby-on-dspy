@@ -138,12 +138,16 @@ RSpec.describe DSPyRb::Predict, "given demos" do
     expect([described_class["question -> answer"].demos, predictor.with_demos([]).demos]).to eq([[], []])
   end
 
-  it "refuses demos that are not Examples" do
-    expect { described_class["question -> answer", demos: [{ question: "a secret" }]] }
-      .to raise_error(ArgumentError, "demos are an Array of DSPyRb::Example")
+  it "refuses demos that are not Examples, naming where, however the predictor is made" do
+    wire = DSPyRb::Wire::Predictor.new(kind: "predict", fields: [])
 
-    expect { described_class["question -> answer", demos: demo] }.to raise_error(ArgumentError, /\Ademos are/)
-    expect { described_class["question -> answer"].with_demos([1]) }.to raise_error(ArgumentError, /\Ademos are/)
+    expect { described_class["question -> answer", demos: [demo, { question: "a secret" }]] }
+      .to raise_error(DSPyRb::Error, "examples come as an Array of DSPyRb::Example: item 1 is a Hash")
+
+    expect { described_class["question -> answer", demos: demo] }
+      .to raise_error(DSPyRb::Error, "examples come as an Array of DSPyRb::Example, not a DSPyRb::Values::Example")
+
+    expect { described_class.new(wire).with_demos([1]) }.to raise_error(DSPyRb::Error, /item 0 is a Integer/)
   end
 end
 

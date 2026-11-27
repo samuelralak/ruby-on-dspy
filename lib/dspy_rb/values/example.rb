@@ -6,27 +6,15 @@ module DSPyRb
     class Example < Dry::Struct
       schema schema.strict
 
-      # Copied and frozen through, as JSON carries them, so nothing a reader gives can change them.
-      attribute(:record, Wire::Types::Strict::Hash.constructor { |record| Example.frozen(record) })
+      attribute :record, Types::Record
       attribute?(:input_keys, Wire::Types::Strict::Array.constructor { |names| Example.named(names) })
 
       # DSPy's Example(**fields), as Example[question: "What is 2+2?", answer: "4"].
-      def self.[](**fields) = new(record: fields(fields))
+      def self.[](**fields) = new(record: fields)
 
-      def self.of(wire) = new({ record: fields(wire.record), input_keys: wire.input_keys&.map(&:to_sym) }.compact)
-
-      def self.frozen(record) = Ractor.make_shareable(Wire::Types.values(record), copy: true)
+      def self.of(wire) = new({ record: wire.record, input_keys: wire.input_keys&.map(&:to_sym) }.compact)
 
       def self.named(names) = names.map { Wire::Types::Strict::Symbol[_1] }.freeze
-
-      # Fields by name, each refused, by its name alone, when one of these readers would answer for it instead.
-      def self.fields(record)
-        record.each_key do |name|
-          next unless public_method_defined?(name)
-
-          raise ArgumentError, "a field named #{name} would be hidden by DSPyRb::Example##{name}: name it otherwise"
-        end
-      end
 
       def wire = Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s) }.compact)
 
@@ -61,7 +49,7 @@ module DSPyRb
         Example.new(record: record.except(*inputs.keys))
       end
 
-      def copy(**fields) = new(record: record.merge(Example.fields(fields)))
+      def copy(**fields) = new(record: record.merge(fields))
 
       def without(*names)
         names = names.map(&:to_sym)

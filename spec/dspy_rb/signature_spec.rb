@@ -78,9 +78,9 @@ end
 RSpec.describe DSPyRb::Signature, "naming outputs" do
   it "refuses an output a method of Prediction would hide, naming the field" do
     expect { Class.new(described_class) { output :values } }
-      .to raise_error(ArgumentError, /\Aan output named values would be hidden by DSPyRb::Prediction#values: name it/)
+      .to raise_error(DSPyRb::Error, /\Aan output named values would be hidden by DSPyRb::Prediction#values: name it/)
 
-    expect { described_class.for("question -> spend") }.to raise_error(ArgumentError, /output named spend/)
+    expect { described_class.for("question -> spend") }.to raise_error(DSPyRb::Error, /output named spend/)
     expect { Class.new(described_class) { input :values } }.not_to raise_error
   end
 end

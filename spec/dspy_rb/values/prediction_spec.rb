@@ -22,12 +22,16 @@ RSpec.describe DSPyRb::Prediction do
     expect { prediction.missing }.to raise_error(NoMethodError)
   end
 
-  it "refuses an output one of its own readers would hide, wherever it is made" do
-    expect { described_class[answer: "a secret", spend: 1] }
-      .to raise_error(ArgumentError, /\Aan output named spend would be hidden by DSPyRb::Prediction#spend: name it/)
+  it "refuses an output one of its own readers would hide, however it is made" do
+    hidden = "an output named spend would be hidden by DSPyRb::Prediction#spend: name it otherwise"
+
+    expect { described_class[answer: "a secret", spend: 1] }.to raise_error(DSPyRb::Error, hidden)
+
+    expect { described_class.new(values: { spend: "a secret" }, spend: DSPyRb::Spend.new) }
+      .to raise_error(DSPyRb::Error, hidden)
 
     expect { described_class.of({ "to_h" => "a secret" }, DSPyRb::Spend.new) }
-      .to raise_error(ArgumentError, /\Aan output named to_h would be hidden/)
+      .to raise_error(DSPyRb::Error, /\Aan output named to_h would be hidden/)
   end
 end
 
@@ -43,5 +47,19 @@ RSpec.describe DSPyRb::Prediction, "read by name" do
     prediction = described_class[answer: "Paris"]
 
     expect([prediction.to_h, prediction.to_hash]).to eq([{ answer: "Paris" }, { answer: "Paris" }])
+  end
+end
+
+RSpec.describe DSPyRb::Prediction, "holding what DSPy's own would" do
+  it "keeps any object that is not one of JSON's by reference, as given and unfrozen, freezing only what it owns" do
+    model = Struct.new(:name).new(+"a model")
+    callable = proc { 1 }
+    lock = Mutex.new
+    prediction = described_class[model:, callable:, lock:, steps: [model, +"a step"]]
+    held = [prediction.model, prediction.callable, prediction.lock, prediction.steps.first]
+
+    expect(held.zip([model, callable, lock, model]).map { |kept, given| kept.equal?(given) }).to eq([true] * 4)
+    expect([model.frozen?, model.name.frozen?, prediction.steps.frozen?, prediction.steps.last.frozen?])
+      .to eq([false, false, true, true])
   end
 end

@@ -14,7 +14,7 @@ module DSPyRb
     def self.built(signature, instructions:, demos:, **form)
       signature = Signature.for(signature)
       instructions ||= signature.instructions
-      demos &&= Values::Types.examples(demos, "demos are").map(&:wire)
+      demos &&= Values::Types::Examples[demos].map(&:wire)
 
       new(Wire::Predictor.new({ fields: signature.fields, instructions:, demos:, **form }.compact))
     end
@@ -25,9 +25,7 @@ module DSPyRb
 
     def with_instructions(text) = self.class.new(predictor.new(instructions: text))
 
-    def with_demos(examples)
-      self.class.new(predictor.new(demos: Values::Types.examples(examples, "demos are").map(&:wire)))
-    end
+    def with_demos(examples) = self.class.new(predictor.new(demos: Values::Types::Examples[examples].map(&:wire)))
 
     # The Examples DSPy shows the model before the inputs.
     def demos = (predictor.demos || []).map { Values::Example.of(_1) }

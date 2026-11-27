@@ -69,12 +69,15 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
     expect(->(**fields) { fields }.call(**example.with_inputs(:question).inputs)).to eq(question: "What is 2+2?")
   end
 
-  it "refuses a field one of its readers would hide, and a value JSON cannot carry, naming where" do
-    expect { described_class[question: "a secret", values: 1] }
-      .to raise_error(ArgumentError, /\Aa field named values would be hidden by DSPyRb::Example#values: name it/)
+  it "refuses a field one of its readers would hide, and a value JSON cannot carry, naming where, however made" do
+    hidden = "a field named values would be hidden by DSPyRb::Example#values: name it otherwise"
 
-    expect { example.copy(record: "a secret") }.to raise_error(ArgumentError, /\Aa field named record would be hidden/)
-    expect { described_class[asked: { at: Time.at(0) }] }.to raise_error(DSPyRb::Error, /asked.at is a Time/)
+    expect { described_class[question: "a secret", values: 1] }.to raise_error(DSPyRb::Error, hidden)
+    expect { described_class.new(record: { values: "a secret" }) }.to raise_error(DSPyRb::Error, hidden)
+    expect { example.copy(record: "a secret") }.to raise_error(DSPyRb::Error, /\Aa field named record would be hidden/)
+
+    expect { described_class.new(record: { asked: { at: Time.at(0) } }) }
+      .to raise_error(DSPyRb::Error, /asked.at is a Time/)
   end
 
   it "crosses the wire as its record and its input keys, and comes back the same" do

@@ -8,7 +8,10 @@ RSpec.describe DSPyRb::Evaluate, "as it is made" do
     expect { described_class[devset: [], callback_metadata: {}] }.to raise_error(Dry::Struct::Error, /metadata/)
 
     expect { described_class[devset: [{ question: "a secret" }]] }
-      .to raise_error(ArgumentError, "a devset is an Array of DSPyRb::Example")
+      .to raise_error(DSPyRb::Error, "examples come as an Array of DSPyRb::Example: item 0 is a Hash")
+
+    expect { described_class.new([{}], nil, DSPyRb::Wire::EvaluateOptions.new({})) }
+      .to raise_error(DSPyRb::Error, /item 0/)
   end
 
   it "declares DSPy's own options, for itself and for its call, no more and no fewer" do

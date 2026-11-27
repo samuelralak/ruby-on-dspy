@@ -68,7 +68,7 @@ module DSPyRb
       end
 
       # Refused as it is declared, by the rule every Prediction keeps.
-      def refuse_hidden(name) = Prediction.outputs(name => nil)
+      def refuse_hidden(name) = Values::Types.shown({ name => nil }, Prediction, "an output")
     end
   end
 end
