@@ -8,6 +8,7 @@ RSpec.describe "A spawned Python's lifecycle", :python do
   before do
     script(
       { match: "slow", fields: { answer: "late" }, delay: 30 },
+      { match: "steady", fields: { answer: "in time" }, delay: 1.5 },
       { match: "long", fields: { answer: "x" * 100_000 } },
       { match: "Hamlet", fields: { answer: "Shakespeare" } }
     )
@@ -25,8 +26,9 @@ RSpec.describe "A spawned Python's lifecycle", :python do
     expect(predictor.call(question: "long").answer).to eq("x" * 100_000)
   end
 
-  it "ends at once when its owner is killed, though a call is in flight" do
-    owner = <<~RUBY
+  # A Ruby process of its own, which starts Python and says its pid before the body it is given.
+  let(:owner_prelude) do
+    <<~RUBY
       require "dspy_rb"
       DSPyRb.configure do |config|
         config.lm = DSPyRb::LM["openai/gpt-4.1-mini", api_base: ENV.fetch("SPEC_API_BASE"), model_type: "chat",
@@ -35,20 +37,45 @@ RSpec.describe "A spawned Python's lifecycle", :python do
       end
       $stdout.puts(DSPyRb::Runtime::Registry.current.pid)
       $stdout.flush
-      DSPyRb::Predict["question -> answer"].call(question: "slow")
     RUBY
+  end
+
+  def spawn_owner(body)
     reader, writer = IO.pipe
     environment = { "DSPY_RB_ENVIRONMENT" => Support::ENVIRONMENT, "SPEC_API_BASE" => "#{provider}/v1" }
-    pid = Process.spawn(environment, RbConfig.ruby, "-I", File.join(Support::ROOT, "lib"), "-e", owner, out: writer)
+    lib = File.join(Support::ROOT, "lib")
+    pid = Process.spawn(environment, RbConfig.ruby, "-I", lib, "-e", "#{owner_prelude}#{body}", out: writer)
 
     writer.close
-    python = Integer(reader.gets)
+    [pid, Integer(reader.gets)]
+  end
+
+  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+  it "ends at once when its owner is killed, though a call is in flight" do
+    owner, python = spawn_owner('DSPyRb::Predict["question -> answer"].call(question: "slow")')
 
     wait_until { recorded.any? }
 
-    Process.kill("KILL", pid)
-    Process.wait(pid)
+    Process.kill("KILL", owner)
+    Process.wait(owner)
 
+    expect { wait_until(5) { !running?(python) } }.not_to raise_error
+  end
+
+  it "waits at exit for the calls in flight, then stops its Python" do
+    owner, python = spawn_owner(<<~RUBY)
+      Thread.new { DSPyRb::Predict["question -> answer"].call(question: "steady") }
+      sleep 0.5
+    RUBY
+
+    wait_until { recorded.any? }
+
+    asked = now
+
+    Process.wait(owner)
+
+    expect(now - asked).to be > 1
     expect { wait_until(5) { !running?(python) } }.not_to raise_error
   end
 
@@ -66,6 +93,7 @@ RSpec.describe "A spawned Python's lifecycle", :python do
     expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - killed).to be < 2
     expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
     expect(DSPyRb::Runtime::Registry.current.pid).not_to eq(lost)
+    expect { wait_until(2) { !running?(lost) } }.not_to raise_error
   end
 
   it "gives a forked worker its own Python, and leaves the parent's running" do

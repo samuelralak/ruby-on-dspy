@@ -154,4 +154,99 @@ RSpec.describe DSPyRb::Module do
       expect { DSPyRb::Predict["question -> answer"].call(question: "fail") }.to raise_error(DSPyRb::LMRateLimitError)
     end
   end
+
+  describe "its predictors" do
+    let(:host) { Support.completing_host }
+
+    let(:inner_class) do
+      Class.new(described_class) do
+        def initialize
+          super
+          @answer = DSPyRb::ChainOfThought["question -> answer"]
+        end
+
+        def forward(question:) = @answer.call(question:)
+      end
+    end
+
+    let(:program) do
+      inner = inner_class.new
+
+      Class.new(described_class) do
+        define_method(:initialize) do
+          super()
+          @first = DSPyRb::Predict["question -> answer"]
+          @inner = inner
+          @again = @first
+        end
+
+        def forward(question:)
+          @first.call(question:)
+          @inner.call(question:)
+        end
+      end.new
+    end
+
+    around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+    def program_with(&forward)
+      Class.new(described_class) do
+        def initialize
+          super
+          @answer = DSPyRb::Predict["question -> answer"]
+        end
+
+        define_method(:forward, &forward)
+      end.new
+    end
+
+    it "names them as DSPy does: depth first, a ChainOfThought by its leaf, the first name held winning" do
+      expect(program.named_predictors.map(&:first)).to eq(%w[first inner.answer.predict])
+    end
+
+    it "reads back DSPy's default for one given no text" do
+      expect(program.instructions).to eq(
+        "first" => "Described by the host.",
+        "inner.answer.predict" => "Described by the host."
+      )
+    end
+
+    it "copies itself with new texts, leaving the program as it was" do
+      copy = program.with_instructions("first" => "A.", "inner.answer.predict" => "B.")
+
+      expect(copy.instructions).to eq("first" => "A.", "inner.answer.predict" => "B.")
+      expect(program.named_predictors.map { _2.instructions }).to eq([nil, nil])
+    end
+
+    it "refuses a text for a predictor it does not hold" do
+      expect { program.with_instructions("nope" => "A.") }.to raise_error(ArgumentError, /has no predictor named nope/)
+    end
+
+    it "gives every model call made under it, in order, each under its predictor's name" do
+      expect(program.call(question: "?").calls.map(&:component)).to eq(%w[first inner.answer.predict])
+      expect(Support.calls_asked(host).map { _1[:component] }).to eq(%w[first inner.answer.predict])
+    end
+
+    it "refuses predictors held inside an Array or a Hash, which DSPy would name hops[0]" do
+      held = Class.new(described_class) do
+        def initialize
+          super
+          @hops = [DSPyRb::Predict["question -> answer"]]
+        end
+      end.new
+
+      expect { held.named_predictors }.to raise_error(DSPyRb::Error, /@hops holds predictors inside it/)
+    end
+
+    it "refuses a forward that gives anything but a Prediction" do
+      expect { program_with { |question:| question }.call(question: "?") }
+        .to raise_error(TypeError, /forward returned a String, not a DSPyRb::Prediction/)
+    end
+
+    it "refuses a predictor called in forward that it does not hold" do
+      loose = program_with { |question:| DSPyRb::Predict["question -> answer"].call(question:) }
+
+      expect { loose.call(question: "?") }.to raise_error(DSPyRb::Error, /is not one of its predictors/)
+    end
+  end
 end

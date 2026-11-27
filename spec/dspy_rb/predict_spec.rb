@@ -36,4 +36,38 @@ RSpec.describe DSPyRb::Predict do
   it "refuses a reasoning DSPy has no form for" do
     expect { DSPyRb::ChainOfThought["q -> a", reasoning: :spoken] }.to raise_error(Dry::Struct::Error, /:reasoning/)
   end
+
+  it "names the missing LM before it starts any Python" do
+    DSPyRb::Runtime::Registry.shutdown
+
+    expect { described_class["question -> answer"].call(question: "?") }.to raise_error(DSPyRb::Error, /no LM/)
+    expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
+  end
+
+  describe "on a host" do
+    let(:host) { Support.completing_host }
+
+    around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+    it "sends its fields in order, and its instructions raw only when given" do
+      described_class["question -> answer"].call(question: "?")
+      described_class["question -> answer", instructions: "  Raw.\n"].call(question: "?")
+
+      fields = [{ name: "question", role: "input" }, { name: "answer", role: "output" }]
+
+      expect(Support.calls_asked(host).map { _1[:predictor] }).to eq(
+        [{ kind: "predict", fields: }, { kind: "predict", fields:, instructions: "  Raw.\n" }]
+      )
+    end
+
+    it "reads DSPy's default back when given none" do
+      expect(described_class["question -> answer"].instruction).to eq("Described by the host.")
+    end
+
+    it "gives its outputs and the model calls it made" do
+      prediction = described_class["question -> answer"].call(question: "?")
+
+      expect([prediction.answer, prediction.calls.size]).to eq(["ok", 1])
+    end
+  end
 end

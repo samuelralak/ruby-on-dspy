@@ -34,6 +34,40 @@ module Support
 
   module_function
 
+  # A host that answers every request, each output field "ok", and records what it was asked.
+  def completing_host = Host.new { |request| Support.answer(request) }
+
+  def answer(request)
+    id = request[:id]
+
+    case request[:kind]
+    when "hello" then welcome(id)
+    when "describe" then { id:, kind: "described", instruction: "Described by the host." }
+    else { id:, kind: "completed", outputs: outputs_for(request[:predictor]), calls: [model_call(request)] }
+    end
+  end
+
+  def outputs_for(predictor)
+    outputs = predictor[:fields].select { _1[:role] == "output" }.to_h { [_1[:name].to_sym, "ok"] }
+
+    predictor[:kind] == "chain_of_thought" ? { reasoning: "ok", **outputs } : outputs
+  end
+
+  def model_call(request)
+    {
+      component: request[:component],
+      instruction: request.dig(:predictor, :instructions) || "Described by the host.",
+      model: "task",
+      messages: [],
+      settings: {},
+      cache_hit: false,
+      duration_ms: 1,
+      outcome: "completed"
+    }.compact
+  end
+
+  def calls_asked(host) = host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "call" }
+
   def welcome(id, **changes)
     {
       id:,
