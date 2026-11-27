@@ -58,7 +58,9 @@ module DSPyRb
       attribute :devset, Types::Strict::Array.of(Example)
       attribute :metric, Metric | RubyMetric
       attribute? :component, Types::Name
-      attribute :lm, LM | HostLM
+
+      # Left out when none is configured, as a Ruby program and DSPy's metrics that call no model allow.
+      attribute? :lm, LM | HostLM
       attribute? :adapter, Adapter
       attribute :options, EvaluateOptions
       attribute :overrides, EvaluateOverrides
@@ -72,7 +74,9 @@ module DSPyRb
       attribute :metric, Metric
       attribute :example, Example
       attribute :prediction, Types::Values
-      attribute :lm, LM | HostLM
+
+      # Left out when none is configured, as DSPy's metrics that call no model allow.
+      attribute? :lm, LM | HostLM
       attribute? :adapter, Adapter
       attribute? :within, Types::Id
     end

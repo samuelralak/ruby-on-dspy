@@ -257,11 +257,14 @@ class Server:
     def _context(self, request: Pooled, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
         hosts = [each for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)]
         context: dict[str, object] = {
-            "lm": self._lm(request.lm),
             # The gate first and this request's own recorder last, with a host's own callbacks between them.
             "callbacks": [self.gate, *hosts, recorder],
             traffic.KEY: exchange,
         }
+
+        # Left as it is when none is named, as a metric or a Ruby program that calls no model is run.
+        if request.lm is not None:
+            context["lm"] = self._lm(request.lm)
 
         # A nested call keeps the trace of the thread it is served on, which is that request's own.
         if exchange.parent is None:

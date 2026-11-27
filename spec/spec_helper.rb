@@ -21,4 +21,9 @@ RSpec.configure do |config|
   config.include(Support)
 
   config.around(:each, :python) { |example| Support.fresh_python(lm: Support.openai, &example) }
+
+  # One Python for a whole group, whose examples leave it as they found it.
+  config.before(:context, :one_python) { @replaced = Support.start_python(lm: Support.openai) }
+
+  config.after(:context, :one_python) { Support.stop_python(@replaced) }
 end

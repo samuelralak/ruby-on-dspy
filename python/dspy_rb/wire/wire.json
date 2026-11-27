@@ -529,7 +529,7 @@
         }
       },
       "lm": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "union",
           "of": [
@@ -1027,7 +1027,7 @@
         }
       },
       "lm": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "union",
           "of": [

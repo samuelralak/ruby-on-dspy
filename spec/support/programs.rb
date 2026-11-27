@@ -47,6 +47,22 @@ module Support
       end
     end
 
+    # A query for the question at `query`, then a ChainOfThought's answer from both at `answer`.
+    class Querying < DSPyRb::Module
+      def initialize
+        super
+        @query = DSPyRb::Predict["question -> query"]
+        @answer = DSPyRb::ChainOfThought["question, query -> answer"]
+      end
+
+      def forward(question:) = @answer.call(question:, query: @query.call(question:).query)
+    end
+
+    # Answers with the question, making no model call.
+    class Echoing < DSPyRb::Module
+      def forward(question:) = DSPyRb::Prediction[answer: question]
+    end
+
     # Stops, fails or completes by the question asked.
     def self.reply(request)
       id = request[:id]

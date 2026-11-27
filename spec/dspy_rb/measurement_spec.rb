@@ -66,7 +66,7 @@ RSpec.describe DSPyRb::Evaluate, "with one of DSPy's metrics, on a host" do
   end
 end
 
-RSpec.describe DSPyRb::Metric, "run by DSPy", :python do
+RSpec.describe DSPyRb::Metric, "run by DSPy", :one_python do
   let(:example) { DSPyRb::Example[question: "Capital of France?", response: "Paris"].with_inputs(:question) }
 
   before { script({ fields: { reasoning: "Both say Paris.", recall: 1.0, precision: 0.5, response: "Paris" } }) }
@@ -82,5 +82,13 @@ RSpec.describe DSPyRb::Metric, "run by DSPy", :python do
              .call(DSPyRb::Predict["question -> response"])
 
     expect([result.score, result.spend.calls.map(&:component)]).to eq([66.67, [nil, "SemanticF1.module.predict"]])
+  end
+
+  it "runs one of DSPy's metrics that makes no model call with no LM configured, as DSPy needs none for it" do
+    exact = DSPyRb::Example[question: "Capital of France?", answer: "Paris"]
+
+    score = without_lm { described_class.answer_exact_match.call(exact, DSPyRb::Prediction[answer: "Paris"]) }
+
+    expect(score).to be(true)
   end
 end

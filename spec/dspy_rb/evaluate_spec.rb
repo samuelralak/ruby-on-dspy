@@ -44,6 +44,12 @@ RSpec.describe DSPyRb::Evaluate, "called wrongly" do
 
     expect { evaluate.call(DSPyRb::Predict["q -> a"]) }.to raise_error(DSPyRb::Error, /no metric/)
   end
+
+  it "refuses a predictor to score with no LM configured, as a predictor's own call does" do
+    evaluate = described_class[devset: [DSPyRb::Example[q: "?"].with_inputs(:q)], metric: ->(*) { 1 }]
+
+    expect { evaluate.call(DSPyRb::Predict["q -> a"]) }.to raise_error(DSPyRb::Error, /no LM/)
+  end
 end
 
 RSpec.describe DSPyRb::Evaluate, "on a host" do
@@ -139,7 +145,9 @@ RSpec.describe DSPyRb::Evaluate, "on a host, within a program" do
   end
 end
 
-RSpec.describe DSPyRb::Evaluate, "run by DSPy", :python do
+RSpec.describe DSPyRb::Evaluate, "run by DSPy", :one_python do
+  let(:exact) { ->(example, prediction) { example[:answer] == prediction.answer } }
+
   it "scores a predictor on DSPy's threads, its Ruby metric's judge calls counted in its spend" do
     script({ match: "verdict", fields: { verdict: "yes" } }, { fields: { answer: "Paris" } })
 
@@ -149,34 +157,28 @@ RSpec.describe DSPyRb::Evaluate, "run by DSPy", :python do
 
     judge = DSPyRb::Predict["question, answer -> verdict"]
     metric = ->(example, prediction) { judge.call(**example.inputs.to_h, answer: prediction.answer).verdict == "yes" }
-    exact = ->(example, prediction) { metric.call(example, prediction) && example[:answer] == prediction.answer }
+    judged = ->(example, prediction) { metric.call(example, prediction) && exact.call(example, prediction) }
 
-    result = described_class[devset:, metric: exact, num_threads: 2].call(DSPyRb::Predict["question -> answer"])
+    result = described_class[devset:, metric: judged, num_threads: 2].call(DSPyRb::Predict["question -> answer"])
 
     expect([result.score, result.results.map(&:last)]).to eq([50.0, [true, false, true, false]])
     expect([result.spend.calls.size, result.spend.unrecorded, result.spend.running]).to eq([8, 0, 0])
   end
-end
 
-RSpec.describe DSPyRb::Evaluate, "run by DSPy, over a Module", :python do
   it "scores a Ruby program, called back on each example, its predictors' calls counted in its spend" do
     script({ match: "answer", fields: { reasoning: "It is.", answer: "Paris" } }, { fields: { query: "capital" } })
 
-    program = Class.new(DSPyRb::Module) do
-      define_method(:initialize) do
-        super()
-        @query = DSPyRb::Predict["question -> query"]
-        @answer = DSPyRb::ChainOfThought["question, query -> answer"]
-      end
-
-      define_method(:forward) { |question:| @answer.call(question:, query: @query.call(question:).query) }
-    end
-
     devset = [DSPyRb::Example[question: "Capital of France?", answer: "Paris"].with_inputs(:question)]
-    result = described_class[devset:, metric: ->(example, prediction) { example[:answer] == prediction.answer }]
-             .call(program.new)
+    result = described_class[devset:, metric: exact].call(Support::Programs::Querying.new)
 
     expect([result.score, result.results.first[1].to_h.keys]).to eq([100.0, %i[reasoning answer]])
     expect(result.spend.calls.map(&:component)).to eq(%w[query answer.predict])
+  end
+
+  it "scores a Ruby program that makes no model call with no LM configured, as DSPy needs none for it" do
+    devset = [DSPyRb::Example[question: "Paris", answer: "Paris"].with_inputs(:question)]
+    result = without_lm { described_class[devset:, metric: exact].call(Support::Programs::Echoing.new) }
+
+    expect([result.score, result.spend.calls]).to eq([100.0, []])
   end
 end

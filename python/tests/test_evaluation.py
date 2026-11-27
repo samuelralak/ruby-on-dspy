@@ -223,6 +223,38 @@ def test_a_ruby_program_is_called_back_with_each_examples_inputs_and_its_predict
     assert served.requests == []
 
 
+def test_a_metric_or_a_ruby_program_that_calls_no_model_runs_with_no_lm_named(peer: Peer, served: Engine) -> None:
+    """DSPy's own metric that calls no model, and a Ruby program Ruby scores, run with no LM, as DSPy runs them."""
+    exact: dict[str, JsonValue] = {
+        "id": 12,
+        "kind": "measure",
+        "metric": {"name": "answer_exact_match"},
+        "example": {"record": {"answer": "Paris"}},
+        "prediction": {"answer": "Paris"},
+    }
+    scored = evaluate(13, devset=DEVSET[:1], program={"ruby": "Answering"})
+    answers: list[tuple[type[ProgramCall | MetricCall], dict[str, JsonValue]]] = [
+        (ProgramCall, {"prediction": {"answer": "Paris"}}),
+        (MetricCall, {"value": 1}),
+    ]
+
+    assert peer.ask(exact) == Measured(id=12, score=Score(value=True))
+
+    peer.send_json({key: value for key, value in scored.items() if key != "lm"})
+
+    for kind, answer in answers:
+        callback = peer.reply()
+
+        assert isinstance(callback, kind)
+
+        peer.send_json({"id": callback.id, "kind": "returned", **answer})
+
+    reply = peer.reply()
+
+    assert isinstance(reply, Evaluated)
+    assert (reply.score, served.requests) == (100.0, [])
+
+
 def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     peer: Peer,
     running: Start,

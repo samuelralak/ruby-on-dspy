@@ -80,14 +80,35 @@ module Support
   end
 
   def fresh_python(**settings)
+    saved = start_python(**settings)
+
+    yield
+  ensure
+    stop_python(saved)
+  end
+
+  # The specs' settings for a Python of its own, which the next call starts; gives back the settings they replace.
+  def start_python(**settings)
     DSPyRb::Runtime::Registry.shutdown
     saved = DSPyRb.config.to_h.slice(:lm, :adapter, :env, :threads, :logging, :attach, :environment)
 
     configure(adapter: DSPyRb::Adapter.chat, env: KEYS, **settings)
-    yield
-  ensure
+    saved
+  end
+
+  def stop_python(saved)
     DSPyRb::Runtime::Registry.shutdown(0)
     configure(**saved)
+  end
+
+  # No LM configured for the block, as an app that sets none.
+  def without_lm
+    saved = DSPyRb.config.lm
+
+    DSPyRb.config.lm = nil
+    yield
+  ensure
+    DSPyRb.config.lm = saved
   end
 
   # Polls, since a process's end and a provider's request each come in their own time.

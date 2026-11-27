@@ -124,7 +124,7 @@ class Evaluate:
     devset: list[Example]
     metric: Metric | RubyMetric
     component: str | None = None
-    lm: LM | HostLM
+    lm: LM | HostLM | None = None
     adapter: Adapter | None = None
     options: EvaluateOptions
     overrides: EvaluateOverrides
@@ -250,7 +250,7 @@ class Measure:
     metric: Metric
     example: Example
     prediction: Values
-    lm: LM | HostLM
+    lm: LM | HostLM | None = None
     adapter: Adapter | None = None
     within: int | None = None
 

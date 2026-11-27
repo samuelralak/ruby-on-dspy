@@ -45,16 +45,21 @@ module DSPyRb
       private
 
       def request(fields)
-        lm = context.lm || DSPyRb.config.lm
-
-        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless lm
-
         {
           component: program && context.collector&.name(program),
           lm:,
           adapter: context.adapter || DSPyRb.config.adapter,
           **fields
         }.compact
+      end
+
+      # Needed only where a predictor of Ruby's runs: DSPy's own metrics and a Ruby program run without one.
+      def lm
+        configured = context.lm || DSPyRb.config.lm
+
+        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless configured || program.nil?
+
+        configured
       end
 
       def failed(error, collector)

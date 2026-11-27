@@ -17,6 +17,8 @@ module DSPyRb
         # A request that makes model calls waits as long as one may take: each call's line starts its window again.
         def for(shape, fields)
           return HELLO if shape == Wire::Hello
+
+          # A request with no LM makes no model call of its own: a describe, or a metric or Ruby program needing none.
           return DESCRIBE unless fields.key?(:lm)
           return welcome.host.deadline if welcome.host
 
