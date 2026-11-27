@@ -37,9 +37,7 @@ def value(item: object, path: str) -> JsonValue:
         case set() | frozenset():
             return _sorted(list(cast("set[object] | frozenset[object]", item)), path)
         case dict():
-            fields = {_key(key, path): each for key, each in cast("dict[object, object]", item).items()}
-
-            return {key: value(each, f"{path}.{key}") for key, each in fields.items()}
+            return _fields(cast("dict[object, object]", item), path)
         case _:
             message = f"{path} is a {type(item).__name__}, which JSON cannot carry"
 
@@ -81,6 +79,23 @@ def _sorted(members: list[object], path: str) -> list[JsonValue]:
         ordered = sorted(members, key=lambda member: json.dumps(value(member, path), sort_keys=True))
 
     return [value(member, f"{path}[{index}]") for index, member in enumerate(ordered)]
+
+
+def _fields(item: dict[object, object], path: str) -> dict[str, JsonValue]:
+    fields: dict[str, JsonValue] = {}
+
+    for key, each in item.items():
+        name = _key(key, path)
+
+        # 1 and "1" are one key once written, and neither may be dropped for the other.
+        if name in fields:
+            message = f"{path} has two keys JSON writes as {name}"
+
+            raise ValueError(message)
+
+        fields[name] = value(each, f"{path}.{name}")
+
+    return fields
 
 
 def _key(key: object, path: str) -> str:

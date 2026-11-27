@@ -46,6 +46,7 @@ def test_a_set_crosses_sorted_and_one_whose_items_have_no_order_sorted_by_their_
         (float("nan"), "output answer is nan, which JSON cannot carry"),
         ([1, {"at": b"raw"}], "output answer[1].at is a bytes, which JSON cannot carry"),
         ({(1, 2): "pair"}, "output answer has a key that is a tuple, which JSON cannot carry"),
+        ({"x": {1: "a secret", "1": "another"}}, "output answer.x has two keys JSON writes as 1"),
     ],
 )
 def test_an_output_json_cannot_carry_fails_naming_where(value: object, where: str) -> None:
