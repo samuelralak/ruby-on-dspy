@@ -331,4 +331,11 @@ def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_onc
 
         peer.send_json(call(17))
 
-        assert isinstance(hosting.exception(timeout=5), Escape)
+        try:
+            escaped = hosting.exception(timeout=5)
+        except TimeoutError:
+            # A server still serving would keep this test waiting: it is stopped, so the test fails instead.
+            peer.channel.stop()
+            raise
+
+        assert isinstance(escaped, Escape)

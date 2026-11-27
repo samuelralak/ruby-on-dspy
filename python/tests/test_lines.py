@@ -55,6 +55,7 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
         (b'{"id": 0, "kind": "hello"}', None, "Hello needs protocol"),
         (b'{"id": true, "kind": "hello"}', None, "id: not integer"),
         (b'{"id": 5, "kind": "hello", "protocol": "\xff"}', None, "not JSON"),
+        (b'{"id": 6, "kind": "hello", "protocol": 1, "protocol": 2}', None, "a key is repeated"),
     ],
 )
 def test_read_refuses_a_line_saying_where_and_why_under_its_id(
