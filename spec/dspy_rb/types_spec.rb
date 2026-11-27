@@ -17,8 +17,9 @@ RSpec.describe DSPyRb::Types do
     ).to eq('Literal["bug", "other", -1]')
   end
 
-  it "refuses a Literal of anything but Strings and Integers as it is built" do
+  it "refuses a Literal of anything but Strings and Integers, or of nothing, as it is built" do
     expect { described_class::Literal[:bug] }.to raise_error(Dry::Struct::Error, /:values/)
+    expect { described_class::Literal[] }.to raise_error(Dry::Struct::Error, /:values/)
   end
 
   it "refuses a type outside its vocabulary, naming the vocabulary" do

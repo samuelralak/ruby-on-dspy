@@ -14,6 +14,7 @@ module DSPyRb
 
       def instructions(text = nil)
         return @instructions if text.nil?
+        raise ArgumentError, "instructions are text, not #{text.inspect}" unless text.is_a?(::String)
 
         @instructions = text
       end

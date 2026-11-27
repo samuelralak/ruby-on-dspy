@@ -63,6 +63,11 @@ RSpec.describe DSPyRb::Signature, "refusing" do
     expect { described_class.for(Object) }.to raise_error(ArgumentError, /a DSPyRb::Signature class or its string form/)
   end
 
+  it "refuses instructions that are not text, as they are written" do
+    expect { Class.new(described_class) { instructions 42 } }
+      .to raise_error(ArgumentError, "instructions are text, not 42")
+  end
+
   it "takes a signature class as it is" do
     signature = Class.new(described_class) { input :question }
 
