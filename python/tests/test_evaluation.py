@@ -6,12 +6,24 @@ from pathlib import Path
 import dspy
 import pytest
 from dspy.clients import base_lm
+from dspy.evaluate import SemanticF1, answer_exact_match
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.server import build, facts
+from dspy_rb.server import build, evaluation, facts
 from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
-from dspy_rb.wire.shapes import LM, Completed, Evaluated, JsonValue, MetricCall, ProgramCall, Row, Score
+from dspy_rb.wire.shapes import (
+    LM,
+    Completed,
+    Evaluated,
+    JsonValue,
+    Measured,
+    Metric,
+    MetricCall,
+    ProgramCall,
+    Row,
+    Score,
+)
 from tests.conftest import Start
 from tests.support import Engine, Peer, lm, predictor
 
@@ -238,3 +250,83 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
 
     assert isinstance(peer.reply(), Evaluated)
     assert len(kept.history) == WORKERS
+
+
+# A question answered by a response, the fields DSPy's SemanticF1 reads.
+RESPONDING: dict[str, JsonValue] = {
+    "kind": "predict",
+    "fields": [{"name": "question", "role": "input"}, {"name": "response", "role": "output"}],
+}
+JUDGED: dict[str, str] = {"response": "Paris", "reasoning": "Both name Paris.", "recall": "1.0", "precision": "0.5"}
+
+
+def test_dspys_own_metrics_are_built_as_a_python_user_builds_them() -> None:
+    """A function bare, or a partial when given options, which DSPy names `partial`; a module with its options."""
+    exact = evaluation.builtin(Metric(name="answer_exact_match"))
+    fractional = evaluation.builtin(Metric(name="answer_exact_match", frac=0.5))
+    semantic = evaluation.builtin(Metric(name="semantic_f1", threshold=0.5, decompositional=True))
+
+    assert exact is answer_exact_match
+    assert (type(fractional).__name__, getattr(fractional, "keywords", None)) == ("partial", {"frac": 0.5})
+    assert isinstance(semantic, SemanticF1)
+    assert vars(semantic)["threshold"] == 0.5  # noqa: PLR2004 - the threshold given.
+
+
+def test_a_metric_modules_judges_are_named_by_its_class_and_dspys_path() -> None:
+    """A judge's calls go apart from the program's, under the metric's class and the judge's own path."""
+    semantic = evaluation.builtin(Metric(name="complete_and_grounded"))
+    named = evaluation.judges(semantic)
+
+    assert [name for _, name in named] == [
+        "CompleteAndGrounded.completeness_module.predict",
+        "CompleteAndGrounded.groundedness_module.predict",
+    ]
+    assert evaluation.judges(evaluation.builtin(Metric(name="gsm8k_metric"))) == ()
+
+
+def test_an_evaluate_with_dspys_own_metric_asks_ruby_nothing_and_names_the_judges_calls_apart(
+    peer: Peer,
+    running: Start,
+) -> None:
+    """SemanticF1 runs in Python: the program's calls go by its component, the judge's by its own."""
+    running(Server(peer.channel, hosting=hosting(Engine(answers=JUDGED))).run)
+
+    devset: list[JsonValue] = [
+        {"record": {"question": "Capital of France?", "response": "Paris"}, "input_keys": ["question"]},
+    ]
+    reply = peer.ask(
+        evaluate(9, program=RESPONDING, devset=devset, metric={"name": "semantic_f1"}, component="answer"),
+    )
+
+    assert reply == Evaluated(
+        id=9,
+        score=66.67,
+        rows=[Row(prediction={"response": "Paris"}, score=Score(prediction={"score": 2 / 3}))],
+    )
+    assert [call.component for call in peer.calls(9)] == ["answer", "SemanticF1.module.predict"]
+
+
+def test_a_measure_calls_dspys_own_metric_once_its_judges_calls_named_apart(peer: Peer, running: Start) -> None:
+    """A metric called on its own gives its score, and its judge's call goes by the metric's own component."""
+    running(Server(peer.channel, hosting=hosting(Engine(answers=JUDGED))).run)
+
+    measure: dict[str, JsonValue] = {
+        "id": 10,
+        "kind": "measure",
+        "metric": {"name": "semantic_f1"},
+        "example": {"record": {"question": "Capital of France?", "response": "Paris"}},
+        "prediction": {"response": "Paris"},
+        "lm": {"host": "standin"},
+        "adapter": {"kind": "chat", "options": {}},
+    }
+    exact: dict[str, JsonValue] = {
+        **measure,
+        "id": 11,
+        "metric": {"name": "answer_exact_match", "frac": 0.5},
+        "example": {"record": {"answer": "Paris"}},
+        "prediction": {"answer": "Paris"},
+    }
+
+    assert peer.ask(measure) == Measured(id=10, score=Score(prediction={"score": 2 / 3}))
+    assert [call.component for call in peer.calls(10)] == ["SemanticF1.module.predict"]
+    assert peer.ask(exact) == Measured(id=11, score=Score(value=True))

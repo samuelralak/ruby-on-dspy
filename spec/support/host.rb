@@ -37,8 +37,9 @@ module Support
   # How DSPy's Evaluate fails for an empty devset.
   EMPTY = { ancestry: %w[ValueError Exception BaseException], message: "devset is empty", retryable: false }.freeze
 
-  # The outputs a host's evaluate gives for every example.
+  # The outputs a host's evaluate gives for every example, and the row a built-in metric scores for each.
   OK = { answer: "ok" }.freeze
+  ROW = { prediction: OK, score: { value: true } }.freeze
 
   # How Python answers a request whose callback Ruby answered as fatal.
   RUBY_ABORT = { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false }.freeze
@@ -95,6 +96,7 @@ module Support
     id = request[:id]
 
     return { id:, kind: "failed", error: EMPTY } if request[:devset].empty?
+    return { id:, kind: "evaluated", score: 100.0, rows: request[:devset].map { ROW } } if request.dig(:metric, :name)
 
     answers[:evaluate] = request
 
@@ -135,6 +137,7 @@ module Support
     case request[:kind]
     when "hello" then welcome(id)
     when "describe" then { id:, kind: "described", instruction: "Described by the host." }
+    when "measure" then { id:, kind: "measured", score: { prediction: { score: 0.5 } }, calls: [model_call(request)] }
     else { id:, kind: "completed", outputs: outputs_for(request[:predictor]), calls: [model_call(request)] }
     end
   end

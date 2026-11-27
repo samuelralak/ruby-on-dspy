@@ -44,3 +44,12 @@ def test_dspys_worker_threads_see_the_exchange_of_the_request_they_serve() -> No
 
     assert seen == [exchange, exchange, exchange]
     assert traffic.current() is None
+
+
+def test_a_call_goes_by_its_leafs_own_component_when_named_apart_else_by_its_requests() -> None:
+    """A judge of one of DSPy's metrics names its calls apart; any other predictor's go by the request's component."""
+    judge = dspy.Predict("question -> verdict")
+    exchange = Exchange(1, "answer", named=((judge, "SemanticF1.module.predict"),))
+
+    assert exchange.component_of(judge) == "SemanticF1.module.predict"
+    assert exchange.component_of(dspy.Predict("question -> answer")) == "answer"

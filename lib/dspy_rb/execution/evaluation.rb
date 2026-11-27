@@ -2,14 +2,19 @@
 
 module DSPyRb
   module Execution
-    # DSPy's Evaluate, asked from the context in force: DSPy scores each example in Python, calling back a Ruby metric
-    # and a Ruby program.
+    # DSPy's Evaluate and its metrics, asked from the context in force: DSPy scores in Python, calling back a Ruby
+    # metric and a Ruby program.
     class Evaluation
       extend Dry::Initializer
 
-      # A Ruby metric: a method, a Proc, or any object that takes `call`.
+      # One of DSPy's own metrics, or a Ruby one: a method, a Proc, or any object that takes `call`.
       param :metric, Wire::Types.Interface(:call).optional, reader: :private
-      param :devset, Wire::Types::Strict::Array.of(Wire::Types.Instance(Values::Example)), reader: :private
+
+      # The Examples an evaluate scores, which its rows go with in order.
+      option :devset,
+             Wire::Types::Strict::Array.of(Wire::Types.Instance(Values::Example)),
+             default: proc { [] },
+             reader: :private
 
       # Scores `program`: a predictor Python builds from `predictor`, else a Ruby program it calls back.
       def evaluate(program, predictor, options, overrides)
@@ -23,11 +28,23 @@ module DSPyRb
         end
       end
 
+      # One call of one of DSPy's own metrics on an Example and a Prediction, made in Python.
+      def measure(example, prediction)
+        example = Wire::Types.Instance(Values::Example)[example]
+        prediction = Wire::Types.Instance(Values::Prediction)[prediction]
+        fields = { metric:, example: example.wire, prediction: prediction.to_h }
+
+        Step.new.ask(Wire::Measure, Wire::Measured, **fields) { |reply, spend| score(reply.score, spend) }
+      end
+
       private
 
-      # The request's description of what DSPy runs: the program, the devset as it crosses, and the metric by its name.
+      # The request's description of what DSPy runs: the program, the devset as it crosses, and the metric, a Ruby one
+      # by its name.
       def described(program, **)
-        { program:, devset: devset.map(&:wire), metric: Wire::RubyMetric.new(ruby: name(metric)), ** }
+        described = metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
+
+        { program:, devset: devset.map(&:wire), metric: described, ** }
       end
 
       # The name Python gives its counterpart of a Ruby callable: a method's, `<lambda>` for a Proc, else its class's
@@ -59,7 +76,10 @@ module DSPyRb
         devset.zip(rows).map { |example, row| [example, Values::Prediction[**row.prediction], score(row.score)].freeze }
       end
 
-      def score(score) = score.prediction ? Values::Prediction[**score.prediction] : score.value
+      # A Score as Ruby's value, a prediction's outputs as a Prediction with what was spent for it.
+      def score(score, spend = Values::Spend.new)
+        score.prediction ? Values::Prediction.new(values: score.prediction, spend:) : score.value
+      end
     end
   end
 end

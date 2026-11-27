@@ -13,6 +13,7 @@
       "describe": "Describe",
       "call": "CallRequest",
       "evaluate": "Evaluate",
+      "measure": "Measure",
       "returned": "Returned",
       "raised": "Raised",
       "cancel": "Cancel"
@@ -26,6 +27,7 @@
       "described": "Described",
       "completed": "Completed",
       "evaluated": "Evaluated",
+      "measured": "Measured",
       "failed": "Failed",
       "stopped": "Stopped",
       "cancelled": "Cancelled",
@@ -41,13 +43,15 @@
       "Hello",
       "Describe",
       "CallRequest",
-      "Evaluate"
+      "Evaluate",
+      "Measure"
     ],
     "Reply": [
       "Welcome",
       "Described",
       "Completed",
       "Evaluated",
+      "Measured",
       "Failed",
       "Stopped",
       "Cancelled",
@@ -60,7 +64,8 @@
     ],
     "Pooled": [
       "CallRequest",
-      "Evaluate"
+      "Evaluate",
+      "Measure"
     ]
   },
   "shapes": {
@@ -510,8 +515,17 @@
       "metric": {
         "required": true,
         "value": {
-          "type": "shape",
-          "name": "RubyMetric"
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
         }
       },
       "component": {
@@ -981,6 +995,127 @@
         }
       }
     },
+    "Measure": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "measure"
+          ]
+        },
+        "default": "measure"
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Metric"
+        }
+      },
+      "example": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Example"
+        }
+      },
+      "prediction": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "lm": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "HostLM"
+            }
+          ]
+        }
+      },
+      "adapter": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Adapter"
+        }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
+    "Measured": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "measured"
+          ]
+        },
+        "default": "measured"
+      },
+      "score": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Score"
+        }
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      },
+      "running": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      }
+    },
     "Message": {
       "role": {
         "required": true,
@@ -1001,6 +1136,55 @@
         "required": false,
         "value": {
           "type": "string"
+        }
+      }
+    },
+    "Metric": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "answer_exact_match",
+            "answer_passage_match",
+            "semantic_f1",
+            "complete_and_grounded",
+            "gsm8k_metric"
+          ]
+        }
+      },
+      "frac": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "threshold": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "decompositional": {
+        "required": false,
+        "value": {
+          "type": "boolean"
         }
       }
     },

@@ -14,7 +14,7 @@ module DSPyRb
 
     # DSPy's EvaluationResult for a DSPyRb::Predict, ChainOfThought or Module; DSPy applies the call's overrides.
     def call(program, metric: nil, devset: nil, **overrides)
-      evaluation = Execution::Evaluation.new(metric || self.metric, devset || self.devset)
+      evaluation = Execution::Evaluation.new(metric || self.metric, devset: devset || self.devset)
 
       evaluation.evaluate(program, predictor(program), options, Wire::EvaluateOverrides.new(overrides.compact))
     end

@@ -12,7 +12,7 @@ from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Broken, Gone, Wake
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import Callback, CallRequest, Evaluate, Pooled, Raised, Refused, Returned, RubyFailure
+from dspy_rb.wire.shapes import Callback, CallRequest, Evaluate, Measure, Pooled, Raised, Refused, Returned, RubyFailure
 
 type Make = Callable[[int, int], Callback]
 
@@ -143,7 +143,7 @@ class Ruby:
                     return Lost()
                 case Broken(reason=reason):
                     return RubyAbort(reason)
-                case CallRequest() | Evaluate():
+                case CallRequest() | Evaluate() | Measure():
                     # Served here, where DSPy's context and trace for this request already are.
                     raised = self.serve(message, waiter.exchange)
 
@@ -172,7 +172,7 @@ class Ruby:
         while not waiter.inbox.empty():
             message = waiter.inbox.get()
 
-            if isinstance(message, CallRequest | Evaluate):
+            if isinstance(message, CallRequest | Evaluate | Measure):
                 reason = f"callback {callback} is no longer waiting"
 
                 self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))

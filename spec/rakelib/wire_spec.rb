@@ -49,17 +49,17 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
   it "names each side's lines, and the unions Python's code names" do
     data = described_class.to_h
 
-    expect(data["from_ruby"]["shapes"].keys).to eq(%w[hello describe call evaluate returned raised cancel])
+    expect(data["from_ruby"]["shapes"].keys).to eq(%w[hello describe call evaluate measure returned raised cancel])
     expect(data["from_python"]["shapes"].keys).to include("progress", "tool", "metric", "program", "cancelled")
     expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall])
-    expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate])
+    expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate Measure])
     expect(data.dig("shapes", "Returned", "value", "value")).to eq("type" => "value")
   end
 
   it "renders a union on one line when it fits, else one member a line, as ruff format writes it" do
     rendered = DSPyRb::Wire::PythonViews.render(described_class.to_h)
 
-    expect(rendered).to include("type Pooled = CallRequest | Evaluate\n")
+    expect(rendered).to include("type Callback = ToolCall | MetricCall | ProgramCall\n")
     expect(rendered).to include("type FromPython = (\n    Welcome\n    | Described\n")
     expect(rendered.lines.map { _1.chomp.size }.max).to be <= 120
   end

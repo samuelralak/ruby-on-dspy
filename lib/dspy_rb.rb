@@ -47,6 +47,7 @@ require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
 require_relative "dspy_rb/module"
 require_relative "dspy_rb/evaluate"
+require_relative "dspy_rb/measurement"
 
 # Python DSPy from Ruby, in a Python process the gem manages.
 module DSPyRb
@@ -71,6 +72,7 @@ module DSPyRb
           constructor: ->(ends) { ends && Runtime::Attachment.of(ends) }
 
   LM = Wire::LM
+  Metric = Wire::Metric.include(Measurement)
   Adapter = Wire::Adapter
   Call = Wire::Call
   Prediction = Values::Prediction

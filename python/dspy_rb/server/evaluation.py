@@ -1,14 +1,32 @@
-"""DSPy's Evaluate, run as DSPy runs it, over a predictor or a Ruby program and a metric."""
+"""DSPy's Evaluate and its metrics, run as DSPy runs them, over a predictor or a Ruby program."""
 
 from collections.abc import Callable
-from typing import cast
+from functools import partial
+from typing import Final, cast
 
 import dspy
+from dspy.datasets.gsm8k import gsm8k_metric
+from dspy.evaluate import CompleteAndGrounded, SemanticF1, answer_exact_match, answer_passage_match
 
 from dspy_rb.server import build, conversion, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire import lines
-from dspy_rb.wire.shapes import Evaluate, Evaluated, Predictor, Row, RubyProgram
+from dspy_rb.wire.shapes import Evaluate, Evaluated, Measure, Measured, Metric, Predictor, Row, RubyMetric, RubyProgram
+
+# DSPy's metric functions, by the names Ruby's factories give them.
+FUNCTIONS: Final[dict[str, Callable[..., object]]] = {
+    "answer_exact_match": answer_exact_match,
+    "answer_passage_match": answer_passage_match,
+    "gsm8k_metric": gsm8k_metric,
+}
+
+# DSPy's metric modules, whose judges are predictors of their own.
+MODULES: Final[dict[str, type[dspy.Module]]] = {
+    "semantic_f1": SemanticF1,
+    "complete_and_grounded": CompleteAndGrounded,
+}
+
+type Judges = tuple[tuple[dspy.Predict, str], ...]
 
 
 def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
@@ -18,6 +36,38 @@ def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
             return standins.program(ruby, name)
         case Predictor():
             return build.predictor(description).module
+
+
+def metric(description: Metric | RubyMetric, ruby: Ruby) -> Callable[..., object]:
+    """Give one of DSPy's own metrics, or the stand-in that asks Ruby's."""
+    match description:
+        case RubyMetric(ruby=name):
+            return standins.metric(ruby, name)
+        case Metric():
+            return builtin(description)
+
+
+def builtin(description: Metric) -> Callable[..., object]:
+    """Give DSPy's own metric, its options passed as a Python user passes them, for DSPy to check."""
+    options = cast("dict[str, object]", lines.dump(description))
+
+    del options["name"]
+
+    if description.name in MODULES:
+        return MODULES[description.name](**options)
+
+    # A function with options is a partial, so DSPy names its column `partial`, as it does a Python user's.
+    function = FUNCTIONS[description.name]
+
+    return partial(function, **options) if options else function
+
+
+def judges(measured: Callable[..., object]) -> Judges:
+    """Name each judge of one of DSPy's metric modules by the module's class and DSPy's path to it."""
+    if not isinstance(measured, dspy.Module):
+        return ()
+
+    return tuple((leaf, f"{type(measured).__name__}.{name}") for name, leaf in measured.named_predictors())
 
 
 def evaluate(request: Evaluate, scored: dspy.Module, metric: Callable[..., object]) -> Evaluated:
@@ -33,6 +83,13 @@ def evaluate(request: Evaluate, scored: dspy.Module, metric: Callable[..., objec
     ]
 
     return Evaluated(id=request.id, score=cast("float", result.score), rows=rows)
+
+
+def measure(request: Measure, measured: Callable[..., object]) -> Measured:
+    """Call one of DSPy's metrics once, on the example and the outputs given."""
+    score = measured(conversion.example(request.example), dspy.Prediction(**request.prediction))
+
+    return Measured(id=request.id, score=conversion.score(score))
 
 
 def threads(request: Evaluate) -> int:

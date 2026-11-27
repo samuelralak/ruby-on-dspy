@@ -1,0 +1,86 @@
+# frozen_string_literal: true
+
+require "open3"
+
+RSpec.describe DSPyRb::Metric, "as it is made" do
+  it "is one of DSPy's metrics by its own name, each of its options a keyword, a misspelled one refused" do
+    expect(described_class.semantic_f1(decompositional: true).to_h).to eq(name: "semantic_f1", decompositional: true)
+    expect(described_class.answer_exact_match.to_h).to eq(name: "answer_exact_match")
+    expect { described_class.semantic_f1(threshhold: 0.5) }.to raise_error(ArgumentError, /threshhold/)
+    expect { described_class.gsm8k_metric(frac: 0.5) }.to raise_error(ArgumentError)
+  end
+end
+
+RSpec.describe DSPyRb::Metric, "and DSPy's own" do
+  it "takes DSPy's own options for each metric, no more and no fewer" do
+    signatures = <<~PYTHON
+      import inspect, json
+      from dspy.datasets.gsm8k import gsm8k_metric
+      from dspy.evaluate import CompleteAndGrounded, SemanticF1, answer_exact_match, answer_passage_match
+      taken = {"self", "example", "gold", "pred", "trace"}
+      metrics = {
+          "answer_exact_match": answer_exact_match,
+          "answer_passage_match": answer_passage_match,
+          "semantic_f1": SemanticF1.__init__,
+          "complete_and_grounded": CompleteAndGrounded.__init__,
+          "gsm8k_metric": gsm8k_metric,
+      }
+      print(json.dumps({name: [p for p in inspect.signature(m).parameters if p not in taken] for name, m in metrics.items()}))
+    PYTHON
+    python, status = Open3.capture2(DSPyRb::Setup::Environment.python, "-I", "-c", signatures)
+    ruby = JSON.parse(python).keys.to_h { [_1, described_class.method(_1).parameters.map { |_, name| name.to_s }] }
+
+    expect(status).to be_success
+    expect(ruby).to eq(JSON.parse(python))
+  end
+end
+
+RSpec.describe DSPyRb::Metric, "called on a host" do
+  include Support::Programs
+
+  around { |example| on_completing_host(example) }
+
+  let(:example) { DSPyRb::Example[question: "?", response: "Paris"].with_inputs(:question) }
+
+  it "measures in Python, sending the metric, the example and the outputs, and gives its score and spend" do
+    score = described_class.semantic_f1(threshold: 0.5).call(example, DSPyRb::Prediction[response: "Paris."])
+    measure = completing.requests.size.times.map { completing.requests.pop }.find { _1[:kind] == "measure" }
+
+    expect(measure.slice(:metric, :example, :prediction)).to eq(
+      metric: { name: "semantic_f1", threshold: 0.5 },
+      example: example.wire.to_h,
+      prediction: { response: "Paris." }
+    )
+    expect([score.score, score.spend.calls.size]).to eq([0.5, 1])
+  end
+end
+
+RSpec.describe DSPyRb::Evaluate, "with one of DSPy's metrics, on a host" do
+  include Support::EvaluatingHost
+
+  it "sends the metric by its name and options, and calls no Ruby back for it" do
+    result = described_class[devset:, metric: DSPyRb::Metric.answer_exact_match(frac: 0.5)].call(predict)
+
+    expect(result.results.map(&:last)).to eq([true, true])
+    expect(asked("evaluate").first[:metric]).to eq(name: "answer_exact_match", frac: 0.5)
+  end
+end
+
+RSpec.describe DSPyRb::Metric, "run by DSPy", :python do
+  let(:example) { DSPyRb::Example[question: "Capital of France?", response: "Paris"].with_inputs(:question) }
+
+  before { script({ fields: { reasoning: "Both say Paris.", recall: 1.0, precision: 0.5, response: "Paris" } }) }
+
+  it "gives a judge's score, its call under the metric's own component" do
+    score = described_class.semantic_f1.call(example, DSPyRb::Prediction[response: "Paris"])
+
+    expect([score.score.round(4), score.spend.calls.map(&:component)]).to eq([0.6667, ["SemanticF1.module.predict"]])
+  end
+
+  it "scores an evaluate, its judge's calls apart from the program's" do
+    result = DSPyRb::Evaluate[devset: [example], metric: described_class.semantic_f1]
+             .call(DSPyRb::Predict["question -> response"])
+
+    expect([result.score, result.spend.calls.map(&:component)]).to eq([66.67, [nil, "SemanticF1.module.predict"]])
+  end
+end

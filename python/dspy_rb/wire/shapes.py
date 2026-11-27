@@ -123,7 +123,7 @@ class Evaluate:
     kind: Literal["evaluate"] = "evaluate"
     program: Predictor | RubyProgram
     devset: list[Example]
-    metric: RubyMetric
+    metric: Metric | RubyMetric
     component: str | None = None
     lm: LM | HostLM
     adapter: Adapter | None = None
@@ -243,12 +243,47 @@ class LM:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Measure:
+    """The wire's Measure, as the struct DSPyRb::Wire::Measure defines it."""
+
+    id: int
+    kind: Literal["measure"] = "measure"
+    metric: Metric
+    example: Example
+    prediction: Values
+    lm: LM | HostLM
+    adapter: Adapter | None = None
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Measured:
+    """The wire's Measured, as the struct DSPyRb::Wire::Measured defines it."""
+
+    id: int
+    kind: Literal["measured"] = "measured"
+    score: Score
+    unrecorded: int = 0
+    running: int = 0
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Message:
     """The wire's Message, as the struct DSPyRb::Wire::Message defines it."""
 
     role: str
     text: str
     thinking: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Metric:
+    """The wire's Metric, as the struct DSPyRb::Wire::Metric defines it."""
+
+    name: Literal["answer_exact_match", "answer_passage_match", "semantic_f1", "complete_and_grounded", "gsm8k_metric"]
+    frac: float | None = None
+    threshold: float | None = None
+    decompositional: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -425,12 +460,13 @@ class Welcome:
     host: Host | None = None
 
 
-type FromRuby = Hello | Describe | CallRequest | Evaluate | Returned | Raised | Cancel
+type FromRuby = Hello | Describe | CallRequest | Evaluate | Measure | Returned | Raised | Cancel
 type FromPython = (
     Welcome
     | Described
     | Completed
     | Evaluated
+    | Measured
     | Failed
     | Stopped
     | Cancelled
@@ -440,10 +476,10 @@ type FromPython = (
     | MetricCall
     | ProgramCall
 )
-type Request = Hello | Describe | CallRequest | Evaluate
-type Reply = Welcome | Described | Completed | Evaluated | Failed | Stopped | Cancelled | Refused
+type Request = Hello | Describe | CallRequest | Evaluate | Measure
+type Reply = Welcome | Described | Completed | Evaluated | Measured | Failed | Stopped | Cancelled | Refused
 type Callback = ToolCall | MetricCall | ProgramCall
-type Pooled = CallRequest | Evaluate
+type Pooled = CallRequest | Evaluate | Measure
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
@@ -467,7 +503,10 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Host": Host,
     "HostLM": HostLM,
     "LM": LM,
+    "Measure": Measure,
+    "Measured": Measured,
     "Message": Message,
+    "Metric": Metric,
     "MetricCall": MetricCall,
     "Predictor": Predictor,
     "ProgramCall": ProgramCall,

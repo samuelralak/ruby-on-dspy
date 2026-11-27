@@ -61,7 +61,7 @@ module DSPyRb
       attribute :kind, kind_type("evaluate")
       attribute :program, Predictor | RubyProgram
       attribute :devset, Types::Strict::Array.of(Example)
-      attribute :metric, RubyMetric
+      attribute :metric, Metric | RubyMetric
       attribute? :component, Types::Name
       attribute :lm, LM | HostLM
       attribute? :adapter, Adapter
@@ -70,17 +70,31 @@ module DSPyRb
       attribute? :within, Types::Id
     end
 
+    # One call of one of DSPy's metrics, on an example and a prediction's outputs.
+    class Measure < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("measure")
+      attribute :metric, Metric
+      attribute :example, Example
+      attribute :prediction, Types::Values
+      attribute :lm, LM | HostLM
+      attribute? :adapter, Adapter
+      attribute? :within, Types::Id
+    end
+
     REQUESTS = [
       Hello,
       Describe,
       CallRequest,
-      Evaluate
+      Evaluate,
+      Measure
     ].freeze
 
     # Served on Python's pool, so Ruby admits at most `threads` of them that serve no callback.
     POOLED = [
       CallRequest,
-      Evaluate
+      Evaluate,
+      Measure
     ].freeze
   end
 end

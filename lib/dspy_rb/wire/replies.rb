@@ -61,6 +61,15 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
+    # A metric's score, from one call.
+    class Measured < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("measured")
+      attribute :score, Score
+      attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
+    end
+
     # A request that raised.
     class Failed < Shape
       attribute :id, Types::Id
@@ -106,6 +115,7 @@ module DSPyRb
       Described,
       Completed,
       Evaluated,
+      Measured,
       Failed,
       Stopped,
       Cancelled,

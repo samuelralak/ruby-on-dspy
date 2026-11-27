@@ -19,6 +19,33 @@ module DSPyRb
       attribute? :demos, Types::Strict::Array.of(Example)
     end
 
+    # DSPyRb::Metric: one of DSPy's own metrics, run in Python, with the options DSPy takes for it.
+    class Metric < Shape
+      attribute :name,
+                Types::Strict::String.enum(
+                  "answer_exact_match",
+                  "answer_passage_match",
+                  "semantic_f1",
+                  "complete_and_grounded",
+                  "gsm8k_metric"
+                )
+      attribute? :frac, Types::Number
+      attribute? :threshold, Types::Number
+      attribute? :decompositional, Types::Strict::Bool
+
+      # Each by DSPy's own name and options (dspy/evaluate/metrics.py:285, 320; evaluate/auto_evaluation.py:50, 109;
+      # datasets/gsm8k.py:79); nil leaves DSPy's default.
+      def self.answer_exact_match(frac: nil) = built("answer_exact_match", frac:)
+      def self.answer_passage_match = built("answer_passage_match")
+      def self.semantic_f1(threshold: nil, decompositional: nil) = built("semantic_f1", threshold:, decompositional:)
+      def self.complete_and_grounded(threshold: nil) = built("complete_and_grounded", threshold:)
+      def self.gsm8k_metric = built("gsm8k_metric")
+
+      def self.built(name, **options) = new(name:, **options.compact)
+
+      private_class_method :built
+    end
+
     # A Ruby metric, by the name DSPy shows for it.
     class RubyMetric < Shape
       attribute :ruby, Types::Name

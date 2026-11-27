@@ -25,6 +25,13 @@ class Exchange:
     # Set before its reply is written: from then on nothing more starts for it, nor for what it was made within.
     finished: bool = False
 
+    # Predictors whose calls go by a component of their own, as the judges of one of DSPy's metrics do.
+    named: tuple[tuple[dspy.Predict, str], ...] = ()
+
+    def component_of(self, leaf: dspy.Predict) -> str | None:
+        """Give the component a call `leaf` makes goes by: its own when named apart, else its request's."""
+        return next((name for each, name in self.named if each is leaf), self.component)
+
     def stopped(self) -> bool:
         """Whether this request, or one it was made within, was cancelled or has answered."""
         return self.cancelled or self.finished or (self.parent is not None and self.parent.stopped())

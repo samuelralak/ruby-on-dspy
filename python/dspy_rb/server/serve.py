@@ -10,7 +10,7 @@ from typing import Final, assert_never
 
 import dspy
 
-from dspy_rb.server import build, conversion, evaluation, facts, standins, traffic
+from dspy_rb.server import build, conversion, evaluation, facts, traffic
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.ruby import Cancelled, Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Traffic
@@ -33,6 +33,8 @@ from dspy_rb.wire.shapes import (
     Hello,
     Host,
     HostLM,
+    Measure,
+    Measured,
     Pooled,
     Raised,
     Refused,
@@ -125,12 +127,16 @@ class Server:
             case Cancel(of=of):
                 self._traffic.cancel(of)
                 self.ruby.wake()
-            case CallRequest(within=int() as callback) | Evaluate(within=int() as callback):
+            case (
+                CallRequest(within=int() as callback)
+                | Evaluate(within=int() as callback)
+                | Measure(within=int() as callback)
+            ):
                 if not self.ruby.deliver(callback, message):
                     reason = f"no callback {callback} is waiting"
 
                     self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
-            case CallRequest() | Evaluate():
+            case CallRequest() | Evaluate() | Measure():
                 self._pool.submit(self._call, message)
             case Hello() | Describe():
                 self._respond(message)
@@ -200,6 +206,8 @@ class Server:
                 return self._complete(request, exchange, recorder)
             case Evaluate():
                 return self._evaluate(request, exchange, recorder)
+            case Measure():
+                return self._measure(request, exchange, recorder)
 
         assert_never(request)
 
@@ -230,10 +238,21 @@ class Server:
 
     def _evaluate(self, request: Evaluate, exchange: Exchange, recorder: facts.Recorder) -> Evaluated:
         program = evaluation.program(request.program, self.ruby)
-        metric = standins.metric(self.ruby, request.metric.ruby)
+        metric = evaluation.metric(request.metric, self.ruby)
+
+        # Set before any call starts, so each judge's calls go apart from the program's.
+        exchange.named = evaluation.judges(metric)
 
         with dspy.context(**self._context(request, exchange, recorder)):
             return evaluation.evaluate(request, program, metric)
+
+    def _measure(self, request: Measure, exchange: Exchange, recorder: facts.Recorder) -> Measured:
+        metric = evaluation.builtin(request.metric)
+
+        exchange.named = evaluation.judges(metric)
+
+        with dspy.context(**self._context(request, exchange, recorder)):
+            return evaluation.measure(request, metric)
 
     def _context(self, request: Pooled, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
         hosts = [each for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)]
@@ -288,7 +307,7 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
     # A reply that spends carries the counts beside the calls written before it.
     counted = reply
 
-    if isinstance(reply, Completed | Evaluated | Failed | Stopped | CancelledReply):
+    if isinstance(reply, Completed | Evaluated | Measured | Failed | Stopped | CancelledReply):
         counted = dataclasses.replace(reply, unrecorded=unrecorded, running=running)
 
     written = lines.line(counted)
