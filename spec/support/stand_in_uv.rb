@@ -65,11 +65,11 @@ module Support
       pid = Process.spawn(DSPyRb::Setup::Environment.python, *server, root, out: writer, err: File::NULL)
 
       writer.close
-      yield "http://127.0.0.1:#{reader.gets[/port (\d+)/, 1]}"
+      yield "http://127.0.0.1:#{Support.line(reader)[/port (\d+)/, 1]}"
     ensure
       if pid
         Process.kill("TERM", pid)
-        Process.wait(pid)
+        Support.exited(pid)
       end
     end
   end

@@ -145,7 +145,7 @@ RSpec.describe DSPyRb::Runtime::Channel, "writing and closing" do
     subject.drain(5)
     expect(asking.value.instruction).to eq("d")
     subject.close
-    expect(requests.first.gets).to be_nil
+    expect(Support.line(requests.first)).to be_nil
     expect { describing(subject).value }.to raise_error(DSPyRb::Unavailable)
     expect(losses).to be_empty
   end

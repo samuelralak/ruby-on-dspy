@@ -18,7 +18,7 @@ from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import LM, PROTOCOL, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
 from tests.conftest import Start
-from tests.support import Engine, Peer, lm, predictor, text
+from tests.support import Engine, Peer, lm, predictor, text, wait_until
 
 THREADS = 8
 CALLS = 16
@@ -89,7 +89,7 @@ def host_config() -> Iterator[None]:
 
 def test_hello_welcomes_with_versions_and_the_defaults_read_from_dspy(peer: Peer, running: Start) -> None:
     """A spawned server's welcome names its versions and DSPy's own defaults, and no host."""
-    running(Server(peer.channel).run)
+    running(Server(peer.channel))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
 
@@ -102,7 +102,7 @@ def test_hello_welcomes_with_versions_and_the_defaults_read_from_dspy(peer: Peer
 
 def test_hello_in_attach_mode_names_the_hosts_lms_threads_and_deadline(peer: Peer, running: Start) -> None:
     """An attached server's welcome gives Ruby the host's LMs, threads and deadline."""
-    running(Server(peer.channel, threads=THREADS, hosting=hosted(Engine())).run)
+    running(Server(peer.channel, threads=THREADS, hosting=hosted(Engine())))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
 
@@ -113,7 +113,7 @@ def test_hello_in_attach_mode_names_the_hosts_lms_threads_and_deadline(peer: Pee
 
 def test_describe_reads_back_dspys_default_instruction(peer: Peer, running: Start) -> None:
     """A described predictor with no instructions gives DSPy's own default, read from DSPy."""
-    running(Server(peer.channel).run)
+    running(Server(peer.channel))
 
     reply = peer.ask({"id": 2, "kind": "describe", "predictor": predictor(kind="chain_of_thought")})
 
@@ -125,11 +125,10 @@ def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, runnin
     gate = threading.Event()
     engine = Engine(gate=gate)
 
-    running(Server(peer.channel, threads=1, hosting=hosted(engine)).run)
+    running(Server(peer.channel, threads=1, hosting=hosted(engine)))
     peer.send_json(call(1))
 
-    while not engine.requests:
-        threading.Event().wait(0.01)
+    wait_until(lambda: engine.requests)
 
     peer.send_json({"id": 2, "kind": "describe", "predictor": predictor()})
 
@@ -144,7 +143,7 @@ def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, runnin
 
 def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:
     """A call gives its outputs, after one Call per model call, with what was sent and what came back."""
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))).run)
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))))
 
     reply = peer.ask(call(3))
 
@@ -172,7 +171,7 @@ def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running:
     dspy.configure_cache(enable_disk_cache=False, enable_memory_cache=True)
 
     try:
-        running(Server(peer.channel, hosting=hosting).run)
+        running(Server(peer.channel, hosting=hosting))
         replies = [peer.ask(call(1)), peer.ask(call(2))]
     finally:
         dspy.configure_cache()
@@ -187,7 +186,7 @@ def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Pe
     """A provider's error comes back as failed, with DSPy's class and bases, scrubbed, and the failed call."""
     error = RateLimitError("slow down, Authorization: Bearer sk-live-0123456789abcdef", provider="standin")
 
-    running(Server(peer.channel, hosting=hosted(Engine(error=error))).run)
+    running(Server(peer.channel, hosting=hosted(Engine(error=error))))
 
     reply = peer.ask(call(4))
 
@@ -204,7 +203,7 @@ def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Pe
 
 def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, running: Start) -> None:
     """A declared stop comes back as stopped, never failed, with the calls made before it."""
-    running(Server(peer.channel, hosting=hosted(Engine(error=Stop("the cap is reached", 75)))).run)
+    running(Server(peer.channel, hosting=hosted(Engine(error=Stop("the cap is reached", 75)))))
 
     reply = peer.ask(call(5))
 
@@ -230,7 +229,7 @@ def test_a_request_the_server_will_not_run_is_refused(
     reason: str,
 ) -> None:
     """A host LM it lacks, a client LM a host refuses, or a key in a request is refused, and nothing runs."""
-    running(Server(peer.channel, hosting=hosting).run)
+    running(Server(peer.channel, hosting=hosting))
 
     request_id = 6
     reply = peer.ask(call(request_id, **changes))
@@ -259,7 +258,7 @@ def test_a_line_that_is_no_request_is_refused_without_quoting_it(
     reason: str,
 ) -> None:
     """A bad line gets one refusal, under its id when it has one, saying where and why but never the value."""
-    running(Server(peer.channel).run)
+    running(Server(peer.channel))
 
     peer.send(line)
     reply = peer.reply()
@@ -284,7 +283,7 @@ def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, runnin
             seen.append((current_component(), bool(call_id) and outputs is not None, exception))
 
     dspy.configure(callbacks=[HostCallback()])
-    running(Server(peer.channel, hosting=hosted(Engine())).run)
+    running(Server(peer.channel, hosting=hosted(Engine())))
 
     reply = peer.ask(call(13))
 
@@ -296,7 +295,7 @@ def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, runnin
 def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Start) -> None:
     """A call naming no adapter runs under the host's configured one, not DSPy's implicit XML adapter."""
     dspy.configure(adapter=dspy.ChatAdapter())
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))).run)
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
     request = call(14)
 
     del request["adapter"]
@@ -311,7 +310,7 @@ def test_sixteen_calls_on_eight_threads_each_carry_only_their_own(peer: Peer, ru
     """Concurrent calls with their own instructions each get only their own model call and raw text."""
     engine = Engine()
 
-    running(Server(peer.channel, threads=THREADS, hosting=hosted(engine)).run)
+    running(Server(peer.channel, threads=THREADS, hosting=hosted(engine)))
 
     for request_id in range(1, CALLS + 1):
         peer.send_json(call(request_id, predictor=predictor(instructions=f"Answer as number {request_id}.")))
@@ -329,7 +328,7 @@ def test_sixteen_calls_on_eight_threads_each_carry_only_their_own(peer: Peer, ru
 
 def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, running: Start) -> None:
     """An output JSON cannot carry fails the call, naming the field, rather than spoiling the reply line."""
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "nan"}))).run)
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "nan"}))))
 
     reply = peer.ask(call(15, predictor=predictor(answer_type="float")))
 
@@ -350,7 +349,7 @@ def test_a_model_call_ruby_would_refuse_is_counted_and_never_written(
         return Usage(**{**counts, "prompt_tokens": -1})
 
     monkeypatch.setattr(facts, "Usage", broken)
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))).run)
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
 
     reply = peer.ask(call(19))
 
@@ -371,7 +370,7 @@ def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
         return cast("dict[str, JsonValue]", ["not a mapping"])
 
     monkeypatch.setattr(conversion, "outputs", broken)
-    running(Server(peer.channel, hosting=hosted(Engine())).run)
+    running(Server(peer.channel, hosting=hosted(Engine())))
 
     reply = peer.ask(call(22))
 
@@ -395,7 +394,7 @@ def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
         raise KeyError(message)
 
     monkeypatch.setattr(facts, internal, moved)
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))).run)
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
 
     reply = peer.ask(call(21))
 
@@ -419,7 +418,7 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
     monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
     facts.keep_history(threads)
-    running(Server(peer.channel, threads=threads).run)
+    running(Server(peer.channel, threads=threads))
 
     for request_id in range(1, 4 * threads):
         assert isinstance(peer.ask(call(request_id, lm={"model": "openai/m", "options": {}})), Completed)
@@ -436,8 +435,7 @@ def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None
     serving.start()
     peer.send_json(call(16))
 
-    while not engine.requests:
-        threading.Event().wait(0.01)
+    wait_until(lambda: engine.requests)
 
     peer.end()
     serving.join(0.5)
@@ -477,8 +475,7 @@ def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_write
         try:
             peer.send_json(call(1, inputs={"question": "slow"}))
 
-            while not engine.asked:
-                threading.Event().wait(0.01)
+            wait_until(lambda: engine.asked)
 
             peer.send_json(call(2, inputs={"question": "boom"}))
             peer.send_json(call(3, inputs={"question": "queued"}))

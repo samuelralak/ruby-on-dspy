@@ -1,13 +1,14 @@
-"""The tests' fixtures: a stand-in Ruby peer, and a server's reading thread joined at the end."""
+"""The tests' fixtures: a stand-in Ruby peer, and a server run on its own thread, ended within a bound."""
 
 import threading
 from collections.abc import Callable, Iterator
 
 import pytest
 
-from tests.support import Peer
+from dspy_rb.server.serve import Server
+from tests.support import WAIT, Peer, shut
 
-type Start = Callable[[Callable[[], None]], threading.Thread]
+type Start = Callable[[Server], threading.Thread]
 
 
 @pytest.fixture
@@ -21,20 +22,21 @@ def peer() -> Iterator[Peer]:
 
 @pytest.fixture
 def running(peer: Peer) -> Iterator[Start]:
-    """Start a server's run on its own thread, as the reading thread of a real one, and join it at the end."""
-    threads: list[threading.Thread] = []
+    """Start a server's run on its own thread, as the reading thread of a real one, and end it within a bound."""
+    started: list[tuple[Server, threading.Thread]] = []
 
-    def start(run: Callable[[], None]) -> threading.Thread:
-        thread = threading.Thread(target=run, daemon=True)
+    def start(server: Server) -> threading.Thread:
+        thread = threading.Thread(target=server.run, daemon=True)
 
         thread.start()
-        threads.append(thread)
+        started.append((server, thread))
         return thread
 
     yield start
     peer.end()
 
-    for thread in threads:
-        thread.join(5)
+    for server, thread in started:
+        thread.join(WAIT)
+        shut(server)
 
     peer.channel.close()

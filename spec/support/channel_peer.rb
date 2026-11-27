@@ -22,6 +22,9 @@ module Support
       def for(*) = seconds
     end
 
+    # Each example's pipes end with it, so no thread it left writing to Python or reading from it outlives it.
+    def self.included(group) = group.after { [@requests&.first, @replies&.last].compact.each(&:close) }
+
     def requests = @requests ||= IO.pipe
 
     def replies = @replies ||= IO.pipe
@@ -35,10 +38,8 @@ module Support
       DSPyRb::Runtime::Channel.new(reader: replies.first, writer: requests.last, limit:, on_loss:, windows:)
     end
 
-    def requested = JSON.parse(requests.first.gets)
-
     # Ruby's next line, or a failure once the seconds pass without one.
-    def requested_within(seconds = 3) = JSON.parse(Timeout.timeout(seconds) { requests.first.gets })
+    def requested(seconds = 3) = JSON.parse(Support.line(requests.first, seconds))
 
     # What reaches the request pipe within the time given, up to the end of a line.
     def drained(seconds)
@@ -82,7 +83,7 @@ module Support
       reply(progress(outer, model: "program"))
       reply(tool(1, outer))
 
-      [asking, outer, requested_within["id"]]
+      [asking, outer, requested["id"]]
     end
 
     # Python's lines for a nested request: one model call, then its reply with the counts given.
@@ -110,7 +111,7 @@ module Support
 
       reply(tool(1, id))
 
-      [requested_within["error"], asking, id]
+      [requested["error"], asking, id]
     end
   end
 end

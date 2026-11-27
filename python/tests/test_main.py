@@ -2,6 +2,7 @@
 
 import json
 import os
+import select
 import socket
 import subprocess
 import sys
@@ -18,6 +19,7 @@ import dspy_rb.__main__ as entry
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import Described, Welcome
+from tests.support import WAIT
 
 ROOT = Path(__file__).resolve().parents[1]
 PREDICTOR = {"kind": "predict", "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}]}
@@ -40,6 +42,17 @@ class Child:
         """Write one request line."""
         self.requests.write(json.dumps(request) + "\n")
         self.requests.flush()
+
+    def line(self, seconds: float = WAIT) -> str:
+        """Read the child's next line; a test fails rather than waits for good."""
+        ready, _, _ = select.select([self.replies], [], [], seconds)
+
+        if not ready:
+            message = f"the child wrote no line within {seconds} s"
+
+            raise TimeoutError(message)
+
+        return self.replies.readline()
 
 
 ESCAPING = """
@@ -182,7 +195,7 @@ def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(chi
     """On ends left non-blocking, the child idles between requests and writes a reply longer than a pipe holds."""
     time.sleep(1)
     child.send({"id": 1, "kind": "hello", "protocol": 1})
-    assert isinstance(lines.read(child.replies.readline(), "from_python"), Welcome)
+    assert isinstance(lines.read(child.line(), "from_python"), Welcome)
 
     text = "a" * PAST_A_PIPE
     predictor = {
@@ -193,7 +206,7 @@ def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(chi
 
     child.send({"id": 2, "kind": "describe", "predictor": predictor})
     time.sleep(1)
-    line = child.replies.readline()
+    line = child.line()
 
     assert len(line) > PAST_A_PIPE
     assert lines.read(line, "from_python") == Described(id=2, instruction=text)
@@ -204,7 +217,7 @@ def test_spawned_python_exits_at_once_at_the_end_of_input_with_a_call_in_flight(
     silent = socket.create_server(("127.0.0.1", 0))
 
     child.send({"id": 1, "kind": "hello", "protocol": 1})
-    child.replies.readline()
+    child.line()
     child.send(
         {
             "id": 2,
@@ -267,7 +280,7 @@ def test_spawned_python_that_drew_a_progress_bar_exits_at_once_leaving_nothing_t
     """Exiting at once skips multiprocessing's cleanup, so no lock of tqdm's may be left for the tracker to report."""
     drawing_child.send({"id": 1, "kind": "describe", "predictor": PREDICTOR})
 
-    assert isinstance(lines.read(drawing_child.replies.readline(), "from_python"), Described)
+    assert isinstance(lines.read(drawing_child.line(), "from_python"), Described)
 
     drawing_child.requests.close()
     _, stderr = drawing_child.process.communicate(timeout=AT_ONCE)

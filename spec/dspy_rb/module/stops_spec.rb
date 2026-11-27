@@ -87,7 +87,7 @@ RSpec.describe DSPyRb::Module, "stopped on another thread" do
           @answer.call(question:)
         rescue DSPyRb::Stopped
           log << :thread_rescued
-        end.join
+        end.join(Support::WAIT)
 
         @answer.call(question: "after")
       end

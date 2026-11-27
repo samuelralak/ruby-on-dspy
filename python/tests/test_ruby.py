@@ -15,7 +15,7 @@ from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Cancelled as CancelledReply
 from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Refused, ToolCall, Welcome
 from tests.conftest import Start
-from tests.support import ASKS, Engine, Peer, asking, lm, predictor, text
+from tests.support import ASKS, WAIT, Engine, Peer, asking, lm, predictor, shut, text, wait_until
 
 HELLO: dict[str, JsonValue] = {"id": 99, "kind": "hello", "protocol": 2}
 
@@ -56,7 +56,7 @@ def test_a_callback_carries_pythons_own_id_and_the_request_it_serves_and_takes_r
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(5, "capital?"))
 
     assert peer.reply() == ToolCall(id=1, request=5, tool="lookup", args={"question": "capital?"})
@@ -79,7 +79,7 @@ def test_each_callback_is_answered_by_its_own_id_in_any_order(
     server = Server(peer.channel, threads=2, hosting=hosting(("standin", engine)))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(1, "one"))
     peer.send_json(call(2, "two"))
     asked = [peer.reply(), peer.reply()]
@@ -118,7 +118,7 @@ def test_a_ruby_exception_fails_the_request_as_dspy_would_or_escapes_it_when_fat
     server = Server(peer.channel, hosting=hosting(("standin", Engine())))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(1))
     peer.reply()
     error: dict[str, JsonValue] = {"ruby_class": "ArgumentError", "message": "no such city", "fatal": fatal}
@@ -141,7 +141,7 @@ def test_a_nested_request_is_served_on_the_thread_waiting_for_its_callback_befor
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
     program = asking(monkeypatch, server)
 
-    running(server.run)
+    running(server)
     peer.send_json(call(1))
     peer.reply()
     peer.send_json(nested(2, 1))
@@ -166,7 +166,7 @@ def test_a_ruby_exception_naming_a_nested_requests_own_is_raised_as_that_very_ex
     server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("failing", failing)))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(1))
     peer.reply()
     peer.send_json(nested(2, 1, lm={"host": "failing"}))
@@ -189,7 +189,7 @@ def test_a_ruby_exception_naming_a_nested_requests_own_is_raised_as_that_very_ex
 
 def test_a_nested_request_for_no_waiting_callback_is_refused(peer: Peer, running: Start) -> None:
     """A request naming a callback no thread waits on is refused, never served elsewhere."""
-    running(Server(peer.channel, hosting=hosting(("standin", Engine()))).run)
+    running(Server(peer.channel, hosting=hosting(("standin", Engine()))))
 
     reply = peer.ask(nested(3, 9))
 
@@ -206,7 +206,7 @@ def test_a_cancel_wakes_the_waiting_thread_at_once_and_nothing_more_runs(
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(1))
     peer.reply()
     peer.send_json({"kind": "cancel", "of": 1})
@@ -227,13 +227,12 @@ def test_a_cancel_during_a_nested_call_stops_its_next_model_call_at_the_gate(
     server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("slow", slow)))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(1))
     peer.reply()
     peer.send_json(nested(2, 1, lm={"host": "slow"}))
 
-    while not slow.requests:
-        threading.Event().wait(0.01)
+    wait_until(lambda: slow.requests)
 
     peer.send_json({"kind": "cancel", "of": 1})
 
@@ -246,19 +245,24 @@ def test_a_cancel_during_a_nested_call_stops_its_next_model_call_at_the_gate(
     assert len(slow.requests) == 1
 
 
-def test_a_request_that_has_answered_writes_no_callback() -> None:
+def test_a_request_that_has_answered_writes_no_callback(peer: Peer) -> None:
     """A thread left over from an answered request gets Cancelled, and Ruby is never asked."""
-    peer = Peer()
     server = Server(peer.channel)
+    outcomes: list[object] = []
 
-    with dspy.context(**{traffic.KEY: Exchange(9, finished=True)}):
-        outcome = server.ruby.ask(
-            lambda callback, request: ToolCall(id=callback, request=request, tool="t", args={}),
-        )
+    def ask() -> None:
+        with dspy.context(**{traffic.KEY: Exchange(9, finished=True)}):
+            outcomes.append(
+                server.ruby.ask(lambda callback, request: ToolCall(id=callback, request=request, tool="t", args={})),
+            )
 
-    assert isinstance(outcome, Cancelled)
+    asking = threading.Thread(target=ask, daemon=True)
+
+    asking.start()
+    asking.join(WAIT)
+
+    assert [type(each) for each in outcomes] == [Cancelled]
     assert peer.reply_within(0.3) is None
-    peer.end()
     peer.channel.close()
 
 
@@ -280,15 +284,19 @@ def test_the_end_of_input_wakes_the_waiting_thread_writes_nothing_and_serving_re
     thread = threading.Thread(target=serving, daemon=True)
 
     thread.start()
-    peer.send_json(call(1))
 
-    assert isinstance(peer.reply(), ToolCall)
+    try:
+        peer.send_json(call(1))
 
-    peer.end()
-    thread.join(5)
+        assert isinstance(peer.reply(), ToolCall)
 
-    assert not thread.is_alive()
-    assert peer.rest() == []
+        peer.end()
+        thread.join(WAIT)
+
+        assert not thread.is_alive()
+        assert peer.rest() == []
+    finally:
+        shut(server)
 
 
 def test_an_answer_ruby_could_not_write_whole_ends_its_wait_as_fatal(
@@ -300,7 +308,7 @@ def test_an_answer_ruby_could_not_write_whole_ends_its_wait_as_fatal(
     server = Server(peer.channel, hosting=hosting(("standin", Engine())))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(1))
     peer.reply()
     peer.send_json({"id": 1, "kind": "returned", "value": 1, "note": "a secret"})
@@ -320,7 +328,7 @@ def test_a_nested_request_arriving_as_its_wait_ends_is_refused_never_left_unansw
     server = Server(peer.channel, hosting=hosting(("standin", Engine())))
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
     peer.send_json(call(1))
     peer.reply()
     peer.send(json.dumps({"kind": "cancel", "of": 1}) + "\n" + json.dumps(nested(2, 1)))
@@ -342,7 +350,7 @@ def test_callbacks_that_hold_every_pool_thread_still_finish_their_nested_request
     finished: list[int] = []
 
     asking(monkeypatch, server)
-    running(server.run)
+    running(server)
 
     for request in range(1, 5):
         peer.send_json(call(request, f"question {request}"))

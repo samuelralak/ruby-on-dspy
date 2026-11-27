@@ -12,7 +12,7 @@ RSpec.describe DSPyRb, ".context" do
   it "sends a context's LM and adapter inside it and in the threads started there, the configured ones after" do
     described_class.context(lm: DSPyRb::LM.host(:other), adapter: DSPyRb::Adapter.json) do
       predictor.call(question: "?")
-      Thread.new { predictor.call(question: "?") }.join
+      Thread.new { predictor.call(question: "?") }.join(Support::WAIT)
     end
 
     predictor.call(question: "?")
@@ -44,7 +44,7 @@ RSpec.describe DSPyRb, ".capture" do
   it "runs a job on a pool thread started earlier under its poster's context" do
     predictor = DSPyRb::Predict["question -> answer"]
     jobs = Queue.new
-    worker = Thread.new { while (job = jobs.pop) do job.call end }
+    worker = Thread.new { while (job = jobs.pop(timeout: Support::WAIT)) do job.call end }
 
     described_class.context(lm: DSPyRb::LM.host(:other)) do
       jobs << described_class.capture { predictor.call(question: "?") }
@@ -52,7 +52,7 @@ RSpec.describe DSPyRb, ".capture" do
     end
 
     jobs << nil
-    worker.join
+    worker.join(Support::WAIT)
 
     expect(Support.calls_asked(completing).map { _1[:lm] }).to eq([{ host: "other" }, { host: "task" }])
   end

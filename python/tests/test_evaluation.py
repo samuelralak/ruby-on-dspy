@@ -71,7 +71,7 @@ def served(peer: Peer, running: Start) -> Engine:
     """Serve on a host whose model answers "Paris"."""
     engine = Engine(answers={"answer": "Paris"})
 
-    running(Server(peer.channel, hosting=hosting(engine)).run)
+    running(Server(peer.channel, hosting=hosting(engine)))
 
     return engine
 
@@ -180,7 +180,7 @@ def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_call
     dspy.configure(callbacks=[Probe()])
 
     try:
-        running(Server(peer.channel, hosting=hosting(Engine())).run)
+        running(Server(peer.channel, hosting=hosting(Engine())))
         peer.send_json(evaluate(6, overrides={"num_threads": 1, "callback_metadata": {"run": "nightly"}}))
 
         for _ in DEVSET:
@@ -234,7 +234,7 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
     monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
     facts.keep_history(1)
-    running(Server(peer.channel, threads=1).run)
+    running(Server(peer.channel, threads=1))
     devset: list[JsonValue] = [{"record": {"question": f"Q{n}?"}, "input_keys": ["question"]} for n in range(6)]
 
     peer.send_json(
@@ -290,7 +290,7 @@ def test_an_evaluate_with_dspys_own_metric_asks_ruby_nothing_and_names_the_judge
     running: Start,
 ) -> None:
     """SemanticF1 runs in Python: the program's calls go by its component, the judge's by its own."""
-    running(Server(peer.channel, hosting=hosting(Engine(answers=JUDGED))).run)
+    running(Server(peer.channel, hosting=hosting(Engine(answers=JUDGED))))
 
     devset: list[JsonValue] = [
         {"record": {"question": "Capital of France?", "response": "Paris"}, "input_keys": ["question"]},
@@ -309,7 +309,7 @@ def test_an_evaluate_with_dspys_own_metric_asks_ruby_nothing_and_names_the_judge
 
 def test_a_measure_calls_dspys_own_metric_once_its_judges_calls_named_apart(peer: Peer, running: Start) -> None:
     """A metric called on its own gives its score, and its judge's call goes by the metric's own component."""
-    running(Server(peer.channel, hosting=hosting(Engine(answers=JUDGED))).run)
+    running(Server(peer.channel, hosting=hosting(Engine(answers=JUDGED))))
 
     measure: dict[str, JsonValue] = {
         "id": 10,

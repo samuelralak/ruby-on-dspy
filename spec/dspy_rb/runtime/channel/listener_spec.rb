@@ -129,7 +129,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Listener, "placing a line that breaks t
     reply(id:, kind: "progress", call: {})
     reply(id: 99, kind: "tool", request: id)
 
-    expect(requested_within).to include("id" => 99, "kind" => "raised")
+    expect(requested).to include("id" => 99, "kind" => "raised")
 
     reply(id:, kind: "failed", error: Support::RUBY_ABORT)
 

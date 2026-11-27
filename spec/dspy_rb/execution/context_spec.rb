@@ -54,7 +54,7 @@ RSpec.describe DSPyRb::Execution::Context, "forked while serving a callback" do
     end
 
     expect(asked(serve).reply.outputs).to eq(answer: "parent")
-    expect(reader.gets.chomp).to eq("DSPyRb::Unavailable: #{DSPyRb::Runtime::Channel::FORGOTTEN}")
+    expect(Support.line(reader).chomp).to eq("DSPyRb::Unavailable: #{DSPyRb::Runtime::Channel::FORGOTTEN}")
     expect(Support.calls_asked(host).size).to eq(1)
   end
 

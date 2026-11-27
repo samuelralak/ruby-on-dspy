@@ -11,7 +11,7 @@ from dspy_rb.server import build, facts
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import KEY_LIKE, Completed, Field, Predictor, Progress
-from tests.support import Engine, Peer, lm
+from tests.support import WAIT, Engine, Peer, lm, wait_until
 
 CALLS = 6
 PERMITS = 2
@@ -117,8 +117,7 @@ def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_fol
 
     asking.start()
 
-    while not engine.requests:
-        threading.Event().wait(0.01)
+    wait_until(lambda: engine.requests)
 
     with recorder.settled() as counts:
         peer.channel.write(lines.line_or_raise(Completed(id=3, outputs={}, running=counts[1])))
@@ -135,15 +134,21 @@ def test_permits_keep_the_model_calls_in_flight_to_their_number(peer: Peer) -> N
     permits = threading.Semaphore(PERMITS)
     engine = Counting()
     asking = [
-        threading.Thread(target=answer, args=(engine, facts.Recorder(peer.channel, Exchange(n), permits=permits)))
+        threading.Thread(
+            target=answer,
+            args=(engine, facts.Recorder(peer.channel, Exchange(n), permits=permits)),
+            daemon=True,
+        )
         for n in range(1, CALLS + 1)
     ]
 
     for thread in asking:
         thread.start()
 
+    ends = time.monotonic() + WAIT
+
     for thread in asking:
-        thread.join(5)
+        thread.join(max(0, ends - time.monotonic()))
 
     assert (len(engine.requests), engine.most) == (CALLS, PERMITS)
     assert sorted(each.id for each in (peer.line() for _ in range(CALLS)) if isinstance(each, Progress)) == list(

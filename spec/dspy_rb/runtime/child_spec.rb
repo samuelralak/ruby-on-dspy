@@ -11,7 +11,7 @@ RSpec.describe DSPyRb::Runtime::Child, "stopped" do
     pid = Process.spawn(RbConfig.ruby, "-e", body, out: writer, err: File::NULL)
 
     writer.close
-    reader.gets
+    Support.line(reader)
     pid
   end
 

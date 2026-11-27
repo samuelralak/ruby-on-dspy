@@ -10,13 +10,13 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "cancelled" do
 
     asking.kill
 
-    expect(requested_within).to eq("kind" => "cancel", "of" => id)
+    expect(requested).to eq("kind" => "cancel", "of" => id)
 
     waiting = calling(subject)
 
     expect(requests.first.wait_readable(0.3)).to be_nil
     reply(id:, kind: "cancelled")
-    reply(id: requested_within["id"], kind: "completed", outputs: {})
+    reply(id: requested["id"], kind: "completed", outputs: {})
     expect(waiting.join(2)&.value&.kind).to eq("completed")
   end
 
@@ -85,7 +85,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with requests made within it
 
     judged(nested, unrecorded: 1, running: 2)
 
-    expect(requested_within).to include("id" => 1, "kind" => "returned")
+    expect(requested).to include("id" => 1, "kind" => "returned")
 
     reply(id: outer, kind: "completed", outputs: {}, unrecorded: 3, running: 4)
     spend = asking.value.spend
@@ -101,7 +101,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with requests made within it
 
     judged(nested, unrecorded: 1)
 
-    expect(requested_within).to include("id" => 1, "kind" => "returned")
+    expect(requested).to include("id" => 1, "kind" => "returned")
     expect([exchange.spend.calls.map(&:model), exchange.spend.unrecorded]).to eq([["program"], 0])
   end
 end

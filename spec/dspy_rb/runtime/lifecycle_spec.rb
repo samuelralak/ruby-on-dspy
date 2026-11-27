@@ -25,7 +25,7 @@ RSpec.describe "A spawned Python's owner", :python do
     wait_until { recorded.any? }
 
     Process.kill("KILL", owner)
-    Process.wait(owner)
+    Support.exited(owner)
 
     expect { wait_until(5) { !running?(python) } }.not_to raise_error
   end
@@ -40,7 +40,7 @@ RSpec.describe "A spawned Python's owner", :python do
 
     asked = now
 
-    Process.wait(owner)
+    Support.exited(owner, 30)
 
     expect(now - asked).to be > 1
     expect { wait_until(5) { !running?(python) } }.not_to raise_error
@@ -105,7 +105,7 @@ RSpec.describe "A spawned Python and fork", :python do
     Process.kill("KILL", worker) unless reader.wait_readable(30)
     report = JSON.parse(reader.read.then { _1.empty? ? "{}" : _1 }, symbolize_names: true)
 
-    expect(Process.wait2(worker).last).to be_success
+    expect(Support.exited(worker)).to be_success
     expect([report[:answer], report[:pid] == parent]).to eq(["Shakespeare", false])
     expect(DSPyRb::Runtime::Registry.current.pid).to eq(parent)
     expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")

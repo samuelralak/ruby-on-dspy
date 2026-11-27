@@ -13,11 +13,11 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "serving a callback" do
 
     reply(tool(1, id))
     reply(tool(2, id))
-    second = requested_within
+    second = requested
 
     second_done << :done
 
-    expect([second, requested_within].map { _1.values_at("id", "kind", "value") }).to eq(
+    expect([second, requested].map { _1.values_at("id", "kind", "value") }).to eq(
       [[2, "returned", "two"], [1, "returned", "one"]]
     )
   end
@@ -30,7 +30,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "serving a callback" do
     reply(tool(1, requested["id"]))
     threads.pop(timeout: 3).kill
 
-    expect(requested_within["error"].values_at("ruby_class", "message", "fatal"))
+    expect(requested["error"].values_at("ruby_class", "message", "fatal"))
       .to eq(["Thread", "the callback's thread was killed", true])
   end
 end
@@ -47,7 +47,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "refusing a callback" do
     reply(tool(1, id))
     reply(tool(2, 99))
 
-    answers = [requested_within, requested_within].sort_by { _1["id"] }
+    answers = [requested, requested].sort_by { _1["id"] }
 
     expect(answers.map { _1["error"].slice("fatal", "message") }).to eq(
       [
@@ -119,7 +119,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "given a callback line that b
 
     reply(id: 7, kind: "tool", request: id, tool: "lookup")
 
-    expect(requested_within).to include("id" => 7, "kind" => "raised")
+    expect(requested).to include("id" => 7, "kind" => "raised")
 
     reply(id:, kind: "failed", error: { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false })
 

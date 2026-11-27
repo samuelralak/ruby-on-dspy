@@ -34,7 +34,7 @@ module Support
       pid = Process.spawn(environment, RbConfig.ruby, "-I", lib, "-e", "#{PRELUDE}#{body}", out: writer)
 
       writer.close
-      [pid, Integer(reader.gets)]
+      [pid, Integer(Support.line(reader, 60))]
     end
 
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

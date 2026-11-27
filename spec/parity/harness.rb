@@ -36,7 +36,7 @@ module Parity
 
         Support.script(*kase.script)
         @reference.puts(JSON.generate(line(kase, control, runs)))
-        answer = JSON.parse(@reference.gets)
+        answer = JSON.parse(Support.line(@reference, 120))
 
         { outcomes: answer.fetch("outcomes"), warnings: answer.fetch("warnings"), requests: requests(kase, runs) }
       end
@@ -83,7 +83,7 @@ module Parity
         Support.configure(lm: lm(kase), adapter: kase.adapter)
 
         program = kase.program.call
-        results = kase.runs.map { |run| Thread.new { outcome(program, run) } }.map(&:value)
+        results = kase.runs.map { |run| Support::Bounded.new { outcome(program, run) } }.map(&:value)
 
         { outcomes: results.map(&:first), calls: results.map(&:last), requests: requests(kase, kase.runs) }
       end

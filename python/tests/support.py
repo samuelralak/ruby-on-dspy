@@ -5,6 +5,8 @@ import os
 import queue
 import re
 import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final, TextIO
 
@@ -48,8 +50,9 @@ class Engine:
         self.requests.append(request)
         self.threads.append(threading.get_ident())
 
+        # Bounded, so a test that fails before opening the gate leaves no thread waiting for good.
         if self.gate is not None:
-            self.gate.wait()
+            self.gate.wait(WAIT)
 
         if self.error is not None:
             raise self.error
@@ -167,6 +170,37 @@ class Peer:
         """Close Ruby's request end: the server reads the end of its input."""
         if not self._writer.closed:
             self._writer.close()
+
+
+def wait_until(condition: Callable[[], object], seconds: float = WAIT) -> None:
+    """Return once `condition` holds; a test fails rather than waits for good."""
+    ends = time.monotonic() + seconds
+
+    while not condition():
+        if time.monotonic() > ends:
+            message = f"not within {seconds} s"
+
+            raise TimeoutError(message)
+
+        time.sleep(0.01)
+
+
+def shut(server: Server) -> None:
+    """End a server's pool within a bound: what a failing test left waiting is woken, and nothing queued starts."""
+    draining = threading.Thread(target=server.drain, kwargs={"cancel": True}, daemon=True)
+    ends = time.monotonic() + WAIT
+
+    server.ruby.lose()
+    draining.start()
+
+    while draining.is_alive() and time.monotonic() < ends:
+        # A permit never given back would keep a pool thread waiting for good.
+        if server.gate.permits is not None:
+            server.gate.permits.release()
+
+        draining.join(0.01)
+
+    assert not draining.is_alive(), f"the server's pool did not end within {WAIT} s"
 
 
 def predictor(
