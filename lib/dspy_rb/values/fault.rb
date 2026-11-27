@@ -2,8 +2,7 @@
 
 module DSPyRb
   module Values
-    # A line of Python's that breaks the wire: why, by where it departs and never by a value, the shape it claims, the
-    # Ruby request it belongs to, and a callback's own id to answer it by.
+    # A line of Python's that breaks the wire: why, by where and never by a value, and what it claims to answer.
     class Fault < Dry::Struct
       schema schema.strict
 

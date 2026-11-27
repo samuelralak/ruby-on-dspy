@@ -2,8 +2,7 @@
 
 module DSPyRb
   module Values
-    # What the requests made in one place go by: the LM, adapter and listeners, the program collecting them, and the
-    # callback whose Ruby code runs there.
+    # What the requests made in one place go by: LM, adapter, listeners, collecting program and callback served.
     class Context < Dry::Struct
       schema schema.strict
 

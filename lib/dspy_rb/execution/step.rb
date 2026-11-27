@@ -2,8 +2,7 @@
 
 module DSPyRb
   module Execution
-    # A request made from the context in force: on its LM and adapter, within the program collecting it, which takes
-    # its spend and its stop.
+    # A request made from the context in force, its spend and stop taken by the program collecting it.
     class Step
       extend Dry::Initializer
 

@@ -2,8 +2,7 @@
 
 module DSPyRb
   module Values
-    # DSPy's EvaluationResult: its score, a percentage; each example with its prediction and score, in devset order; and
-    # what the evaluate's model calls spent, those its Ruby metric or program made included.
+    # DSPy's EvaluationResult: its percentage, each example's prediction and score in order, and what it spent.
     class EvaluationResult < Dry::Struct
       schema schema.strict
 

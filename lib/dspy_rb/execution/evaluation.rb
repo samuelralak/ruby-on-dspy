@@ -2,8 +2,7 @@
 
 module DSPyRb
   module Execution
-    # DSPy's Evaluate and its metrics, asked from the context in force: DSPy scores in Python, calling back a Ruby
-    # metric and a Ruby program.
+    # DSPy's Evaluate and metrics, asked from the context in force: DSPy scores, calling back Ruby's metric and program.
     class Evaluation
       extend Dry::Initializer
 

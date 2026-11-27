@@ -31,8 +31,7 @@ module DSPyRb
       attribute? :within, Types::Id
     end
 
-    # What DSPy's Evaluate is made with beside its devset and metric (dspy/evaluate/evaluate.py:71-85); DSPy's defaults
-    # stand for those left out.
+    # DSPy's Evaluate options beside devset and metric (dspy/evaluate/evaluate.py:71-85); left out, DSPy's defaults.
     class EvaluateOptions < Shape
       attribute? :num_threads, Types::Strict::Integer
       attribute? :display_progress, Types::Strict::Bool
@@ -44,8 +43,7 @@ module DSPyRb
       attribute? :save_as_json, Types::Path
     end
 
-    # What one call of DSPy's Evaluate overrides beside its program, metric and devset
-    # (dspy/evaluate/evaluate.py:117-128).
+    # What one call of DSPy's Evaluate overrides beside program, metric and devset (dspy/evaluate/evaluate.py:117-128).
     class EvaluateOverrides < Shape
       attribute? :num_threads, Types::Strict::Integer
       attribute? :display_progress, Types::Strict::Bool

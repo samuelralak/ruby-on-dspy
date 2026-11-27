@@ -75,6 +75,8 @@ result[:category]    # the same, as DSPy's result["category"]
 DSPyRb::Predict[TriageTicket, instructions: "Classify tickets for the billing team."]   # replaces the instructions
 ```
 
+Make predictors, LMs and examples with `[]`, as shown: `new` takes their stored form, not DSPy's arguments.
+
 ## Programs
 
 A program is a `DSPyRb::Module`. Hold predictors in instance variables, and call them in `forward`:
@@ -99,6 +101,8 @@ DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) do
   Answer.new.call(question: "Who wrote Hamlet?")
 end
 ```
+
+A setting left out keeps the outer one, so an inner block cannot set the LM or adapter back to none.
 
 ## Examples and demos
 
@@ -141,7 +145,7 @@ program.instructions                                      # => { "answer.predict
 program.with_instructions("answer.predict" => "Answer in one word.")   # a copy with new instructions
 ```
 
-The copy shares every instance variable that isn't a predictor (a cache, a log), so keep those free of per-trial state.
+Copies made by `with_instructions` and `with_demos` share every instance variable that isn't a predictor (a cache, a log), so keep those free of per-trial state.
 
 ## Usage and cost
 
@@ -149,7 +153,7 @@ Each prediction carries what it spent in `spend`, and so does each error from a 
 
 - `calls`: each model call, with its model, messages, usage and duration.
 - `unrecorded`: calls Python made but couldn't record. Normally 0; when it isn't, the real spend is more than `calls` shows.
-- `running`: calls still running when the reply came back. They finish and are billed.
+- `running`: calls still running when the reply came back. They finish and are billed, and each reaches your listener as it ends, unless Python cannot record it.
 
 A program's `spend` adds up its predictors'. To see each call as it finishes:
 
@@ -159,7 +163,7 @@ DSPyRb.context(on_call: ->(call) { puts call.usage }) do
 end
 ```
 
-A listener that raises cancels its request.
+Listeners run as calls arrive, on several threads at once. A listener that raises cancels its request.
 
 ## Errors
 
@@ -177,7 +181,7 @@ Every error is a `DSPyRb::Error`:
 
 - A Ruby timeout cancels the request, but a model call already running still finishes and is billed. Give the LM a `timeout:` to limit a single call.
 - Jobs on a thread pool keep your settings if you wrap them in `DSPyRb.capture { ... }`.
-- When a host (such as Smith) stops a run, it unwinds your code with `throw`: `ensure` blocks run, `rescue` blocks don't, and a Rails transaction it leaves is committed, not rolled back. Keep model calls out of transactions, or roll back in an `ensure`.
+- When a host stops a run, it unwinds your code with `throw`: `ensure` blocks run, `rescue` blocks don't, and a Rails transaction it leaves is committed, not rolled back. Keep model calls out of transactions, or roll back in an `ensure`.
 - The Python process uses about 250 MB of memory.
 
 ## Requirements
