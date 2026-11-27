@@ -1,0 +1,70 @@
+"""Every rule for a value crossing the wire: Python's values as JSON, outputs included."""
+
+import json
+import math
+from typing import Any, cast
+
+import dspy
+import pydantic
+
+from dspy_rb.wire.shapes import JsonValue
+
+
+def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
+    """Give the prediction's fields as JSON values; one JSON cannot carry fails the call, naming where."""
+    # Raw items: toDict() would turn a Reasoning into a dict.
+    return {name: value(item, f"output {name}") for name, item in prediction.items()}
+
+
+def value(item: object, path: str) -> JsonValue:
+    """Give `item` as the JSON value Ruby reads; anything JSON cannot carry raises ValueError, naming `path`."""
+    match item:
+        # Reasoning is str-like: adapters treat it as its text (dspy/adapters/types/reasoning.py:14-22).
+        case dspy.Reasoning():
+            return item.content
+        case pydantic.BaseModel():
+            return value(item.model_dump(mode="json"), path)
+        case float() if not math.isfinite(item):
+            message = f"{path} is {item}, which JSON cannot carry"
+
+            raise ValueError(message)
+        case str() | int() | float() | None:
+            return item
+        case list() | tuple():
+            members = cast("list[object] | tuple[object, ...]", item)
+
+            return [value(member, f"{path}[{index}]") for index, member in enumerate(members)]
+        case set() | frozenset():
+            return _sorted(list(cast("set[object] | frozenset[object]", item)), path)
+        case dict():
+            fields = {_key(key, path): each for key, each in cast("dict[object, object]", item).items()}
+
+            return {key: value(each, f"{path}.{key}") for key, each in fields.items()}
+        case _:
+            message = f"{path} is a {type(item).__name__}, which JSON cannot carry"
+
+            raise ValueError(message)
+
+
+# A set's order changes with the hash seed, as HotPotQA's gold_titles do (dspy/datasets/hotpotqa.py:39, 63).
+def _sorted(members: list[object], path: str) -> list[JsonValue]:
+    try:
+        ordered = sorted(cast("list[Any]", members))
+    except TypeError:
+        # Items of more than one type have no order of their own; their JSON texts do.
+        ordered = sorted(members, key=lambda member: json.dumps(value(member, path), sort_keys=True))
+
+    return [value(member, f"{path}[{index}]") for index, member in enumerate(ordered)]
+
+
+def _key(key: object, path: str) -> str:
+    if isinstance(key, str):
+        return key
+
+    # JSON writes these keys as their own text, and has no text for any other.
+    if key is None or isinstance(key, int | float):
+        return json.dumps(key)
+
+    message = f"{path} has a key that is a {type(key).__name__}, which JSON cannot carry"
+
+    raise ValueError(message)

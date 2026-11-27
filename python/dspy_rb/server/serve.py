@@ -10,7 +10,7 @@ from typing import Final, assert_never
 
 import dspy
 
-from dspy_rb.server import build, facts, traffic
+from dspy_rb.server import build, conversion, facts, traffic
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.ruby import Cancelled, Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Traffic
@@ -241,7 +241,7 @@ class Server:
         with dspy.context(**context):
             prediction = built.module(**request.inputs)
 
-        return Completed(id=request.id, outputs=facts.outputs(prediction))
+        return Completed(id=request.id, outputs=conversion.outputs(prediction))
 
     def _lm(self, description: LM | HostLM) -> dspy.BaseLM:
         hosting = self.hosting

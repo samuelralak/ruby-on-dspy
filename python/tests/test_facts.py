@@ -1,11 +1,10 @@
-"""What DSPy tells Ruby, checked on its own: scrubbing, outputs, stops, failures, the raw instruction, the recorder."""
+"""What DSPy tells Ruby, checked on its own: scrubbing, stops, failures, the raw instruction, the recorder."""
 
 import threading
 import time
 from dataclasses import dataclass, field
 
 import dspy
-import pytest
 from dspy.lm15 import RateLimitError, Request, Response
 
 from dspy_rb.server import build, facts
@@ -36,19 +35,6 @@ def test_scrub_keeps_the_first_line_cut_where_a_key_may_start_and_short() -> Non
     assert facts.scrub("refused, x-api-key: sk-0123456789abcdef") == "refused, [cut]"
     assert facts.scrub("token AIza0123456789abcdef0123456789") == "token [redacted]"
     assert len(facts.scrub("a " * 1000)) == facts.MESSAGE_LIMIT
-
-
-def test_outputs_give_each_field_as_json_and_a_reasoning_as_its_text() -> None:
-    """Outputs come as JSON values, a Reasoning as its text."""
-    prediction = dspy.Prediction(answer="Paris", reasoning=dspy.Reasoning(content="It is the capital."), score=0.9)
-
-    assert facts.outputs(prediction) == {"answer": "Paris", "reasoning": "It is the capital.", "score": 0.9}
-
-
-def test_an_output_json_cannot_carry_fails_naming_its_field() -> None:
-    """An output JSON cannot carry raises, naming the field."""
-    with pytest.raises(ValueError, match="output score cannot be written as JSON"):
-        facts.outputs(dspy.Prediction(score=float("nan")))
 
 
 def test_a_stop_gives_its_class_and_its_public_attributes_json_can_carry_scrubbed() -> None:

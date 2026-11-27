@@ -6,7 +6,7 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - request.config and history_messages (_vendor/lm15/types.py:2000-2040, clients/lm15_boundary.py:160-170);
 - on_lm_end firing for a failed call (utils/callback.py:107-135, 395-420);
 - a cached result's empty usage (clients/call_result.py:69-87, 97, 113-117);
-- toDict and Reasoning (primitives/example.py:330-358, adapters/types/reasoning.py:10-17);
+- toDict and Reasoning, read in conversion.py (primitives/example.py:330-358, adapters/types/reasoning.py:10-17);
 - raw and cleandoc instructions (signatures/signature.py:196, 223-225, 277-305, 359, 507; gepa_utils.py:219-221);
 - make_signature and Predict's signature (signatures/signature.py:41-52, predict/predict.py:63);
 - ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55);
@@ -20,7 +20,6 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 """
 
 import inspect
-import json
 import logging
 import re
 import threading
@@ -248,27 +247,6 @@ def stop(error: BaseException) -> Stop:
             attributes[name] = scrub(value) if isinstance(value, str) else value
 
     return Stop(python_class=type(error).__name__, attributes=attributes)
-
-
-def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
-    """Give the prediction's fields as JSON values; a field JSON cannot carry fails the call, naming it."""
-    values: dict[str, JsonValue] = {}
-
-    # Raw items: toDict() would turn a Reasoning into a dict.
-    for name, value in prediction.items():
-        # Reasoning is str-like: adapters treat it as its text.
-        plain = value.content if isinstance(value, dspy.Reasoning) else value
-
-        try:
-            json.dumps(plain, allow_nan=False, ensure_ascii=False).encode()
-        except (TypeError, ValueError) as error:
-            message = f"output {name} cannot be written as JSON"
-
-            raise ValueError(message) from error
-
-        values[name] = cast("JsonValue", plain)
-
-    return values
 
 
 def scrub(text: str) -> str:

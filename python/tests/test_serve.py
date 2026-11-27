@@ -13,7 +13,7 @@ from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
-from dspy_rb.server import build, facts
+from dspy_rb.server import build, conversion, facts
 from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import LM, PROTOCOL, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
@@ -335,7 +335,7 @@ def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, runnin
 
     assert isinstance(reply, Failed)
     assert reply.error.ancestry[0] == "ValueError"
-    assert reply.error.message == "output answer cannot be written as JSON"
+    assert reply.error.message == "output answer is nan, which JSON cannot carry"
 
 
 def test_a_model_call_ruby_would_refuse_is_counted_and_never_written(
@@ -370,7 +370,7 @@ def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
     def broken(_: dspy.Prediction) -> dict[str, JsonValue]:
         return cast("dict[str, JsonValue]", ["not a mapping"])
 
-    monkeypatch.setattr(facts, "outputs", broken)
+    monkeypatch.setattr(conversion, "outputs", broken)
     running(Server(peer.channel, hosting=hosted(Engine())).run)
 
     reply = peer.ask(call(22))
