@@ -3,11 +3,12 @@
 require "rbconfig"
 
 RSpec.describe DSPyRb::Runtime::Child, "stopped" do
-  # A process that says it is ready, then sleeps; with `stubborn`, it ignores TERM.
+  # A process that says it is ready, then sleeps; with `stubborn`, it ignores TERM. It holds none of the spec's own
+  # outputs, so a stop that fails leaves the run able to end.
   def sleeper(stubborn:)
     reader, writer = IO.pipe
     body = "#{'trap("TERM") {}; ' if stubborn}$stdout.puts(:ready); $stdout.flush; sleep"
-    pid = Process.spawn(RbConfig.ruby, "-e", body, out: writer)
+    pid = Process.spawn(RbConfig.ruby, "-e", body, out: writer, err: File::NULL)
 
     writer.close
     reader.gets
@@ -20,6 +21,9 @@ RSpec.describe DSPyRb::Runtime::Child, "stopped" do
     pids.each { described_class.new(_1, stop_wait: 0.2).stop }
 
     expect(pids.map { running?(_1) }).to eq([false, false])
+  ensure
+    # Stopped here by pid when the stop under test left one running.
+    pids&.select { running?(_1) }&.each { Process.kill("KILL", _1) }
   end
 end
 
