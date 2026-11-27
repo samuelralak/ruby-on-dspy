@@ -102,7 +102,7 @@ def hand_written_inits(source: str) -> list[str]:
     found: list[str] = []
 
     for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.ClassDef) and not _exception(node):
+        if isinstance(node, ast.ClassDef) and not _exempt(node):
             inits = [item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__"]
 
             found.extend(f"line {init.lineno}: {node.name} writes __init__" for init in inits)
@@ -110,15 +110,17 @@ def hand_written_inits(source: str) -> list[str]:
     return found
 
 
-# Python's exceptions take their message as they are made.
-def _exception(node: ast.ClassDef) -> bool:
+# An exception takes its message as it is made, and a DSPy program makes its predictors in __init__, as DSPy's
+# docs write it.
+def _exempt(node: ast.ClassDef) -> bool:
     names = [
         base.id if isinstance(base, ast.Name) else base.attr
         for base in node.bases
         if isinstance(base, ast.Name | ast.Attribute)
     ]
+    program = any(isinstance(base, ast.Attribute) and ast.unparse(base) == "dspy.Module" for base in node.bases)
 
-    return any(name.endswith(("Error", "Exception")) for name in names)
+    return program or any(name.endswith(("Error", "Exception")) for name in names)
 
 
 CASES: list[tuple[str, list[str]]] = [
@@ -148,6 +150,7 @@ INITS: list[tuple[str, list[str]]] = [
     ("class Plain:\n    def __init__(self):\n        self.x = 1\n", ["line 2: Plain writes __init__"]),
     ("class Refused(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n", []),
     ("@dataclass\nclass Value:\n    x: int = 0\n", []),
+    ("class Program(dspy.Module):\n    def __init__(self):\n        self.answer = dspy.Predict('q -> a')\n", []),
 ]
 
 

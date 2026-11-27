@@ -1,0 +1,39 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `answer` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"answer\": \"{answer}\"\n}\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nWho wrote Hamlet?\n\nRespond with a JSON object in the following order of fields: `answer`."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "answer": {
+                "title": "Answer",
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  }
+]

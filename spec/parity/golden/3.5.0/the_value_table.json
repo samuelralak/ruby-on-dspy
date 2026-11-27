@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `text` (str): \n2. `empty` (str): \n3. `count` (int): \n4. `big` (int): \n5. `ratio` (float): \n6. `tiny` (float): \n7. `flag` (bool): \n8. `off` (bool): \n9. `missing` (Union[str, NoneType]): \n10. `items` (list[str]): \n11. `nested` (dict[str, list[int]]):\nYour output fields are:\n1. `echo` (str):\nOutput format (replace placeholders):\n<echo>\n{echo}\n</echo>\nIn adhering to this structure, your objective is: \n        Given the fields `text`, `empty`, `count`, `big`, `ratio`, `tiny`, `flag`, `off`, `missing`, `items`, `nested`, produce the fields `echo`."
+        },
+        {
+          "role": "user",
+          "content": "<text>\nnaïve café ☕ 日本 \"quoted\" \\ back\n</text>\n\n<empty>\n\n</empty>\n\n<count>\n0\n</count>\n\n<big>\n9007199254740993\n</big>\n\n<ratio>\n1.0\n</ratio>\n\n<tiny>\n1e-09\n</tiny>\n\n<flag>\nTrue\n</flag>\n\n<off>\nFalse\n</off>\n\n<missing>\nNone\n</missing>\n\n<items>\n[]\n</items>\n\n<nested>\n{\"a\": [1, 2], \"b\": []}\n</nested>\n\nOutput format (replace placeholders):\n<echo>\n{echo}\n</echo>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  }
+]

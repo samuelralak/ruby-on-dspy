@@ -3,7 +3,7 @@
 
 from collections.abc import Iterable
 from contextlib import AbstractContextManager
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from dspy.utils.callback import BaseCallback
 from pydantic.fields import FieldInfo
@@ -18,6 +18,8 @@ class Signature:
     def with_updated_fields(cls, name: str, type_: type | None = None, **kwargs: object) -> type[Signature]: ...
 
 def make_signature(signature: str, instructions: str | None = None) -> type[Signature]: ...
+def InputField(**kwargs: object) -> Any: ...
+def OutputField(**kwargs: object) -> Any: ...
 
 class BaseLM:
     model: str
@@ -28,22 +30,25 @@ class LM(BaseLM):
 
 class Prediction:
     def __init__(self, **kwargs: object) -> None: ...
+    def __getattr__(self, key: str) -> Any: ...
     def items(self) -> Iterable[tuple[str, object]]: ...
 
 class Module:
     history: list[dict[str, object]]
+    def __init__(self) -> None: ...
     def __call__(self, **kwargs: object) -> Prediction: ...
+    def named_predictors(self) -> list[tuple[str, Predict]]: ...
 
 class Predict(Module):
     # Built from a signature, a Predict always holds one.
     signature: type[Signature]
-    def __init__(self, signature: type[Signature]) -> None: ...
+    def __init__(self, signature: str | type[Signature]) -> None: ...
 
 class ChainOfThought(Module):
     predict: Predict
     def __init__(
         self,
-        signature: type[Signature],
+        signature: str | type[Signature],
         rationale_field: FieldInfo | None = None,
         rationale_field_type: type | None = None,
     ) -> None: ...

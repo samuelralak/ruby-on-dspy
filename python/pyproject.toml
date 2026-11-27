@@ -47,8 +47,9 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# A stub keeps the library's own parameter names, builtins included, so keyword calls match it.
-"typings/**/*.pyi" = ["A002"]
+# A stub keeps the library's own names and types: its parameter names, builtins included, so keyword calls match
+# it; its function names, such as InputField; and the Any DSPy itself returns from a field or an attribute.
+"typings/**/*.pyi" = ["A002", "ANN401", "N802"]
 "tests/*" = [
     "S101",
     "PLR2004",

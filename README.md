@@ -55,6 +55,11 @@ the raw instruction its predictor held.
 linter and type checker on both sides: rspec, RuboCop, pytest, ruff, mypy, pyright and stubtest. `CONTRIBUTING.md` holds
 the standards, and `bundle exec rake wire` writes the wire's definition for Python after a struct changes.
 
+The parity harness (`spec/parity/`, `python/parity/`) runs each case twice on a stand-in provider: the Ruby program
+through dspy-rb, and the same program written by hand in Python DSPy, its texts applied as GEPA applies them. The
+requests must match byte for byte, with the outputs and every raw instruction, and each rule has a mistake it must
+catch. After a DSPy bump, `bundle exec rake parity:golden` rewrites the golden bodies; their diff is the release note.
+
 ## Changes during the build
 
 These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's ruling or for the reason given.

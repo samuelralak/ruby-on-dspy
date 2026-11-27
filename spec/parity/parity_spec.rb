@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+require_relative "case"
+require_relative "programs"
+require_relative "cases"
+require_relative "harness"
+
+RSpec.describe "Parity with DSPy written by hand" do
+  before(:all) { Parity::Harness.start }
+
+  after(:all) { Parity::Harness.stop }
+
+  Parity::CASES.each do |kase|
+    describe kase.name do
+      let(:ruby) { Parity::Harness.ruby(kase) }
+
+      it "sends DSPy's own requests byte for byte, with its outputs and raw instructions" do
+        python = Parity::Harness.python(kase)
+
+        expect(ruby[:requests]).to eq(python[:requests])
+        expect(ruby[:outcomes]).to eq(python[:outcomes])
+        expect(Parity::Harness.misreported(ruby)).to eq([])
+        expect(Parity::Harness.bodies(ruby[:requests])).to eq(Parity::Harness.golden(kase, ruby[:requests]))
+      end
+
+      kase.controls.each do |control|
+        it "catches #{control.name}" do
+          python = Parity::Harness.python(kase, control)
+
+          expect([python[:requests], python[:outcomes]]).not_to eq([ruby[:requests], ruby[:outcomes]])
+        end
+      end
+    end
+  end
+end

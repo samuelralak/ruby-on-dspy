@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str): The customer's own words.\nYour output fields are:\n1. `category` (str): \n2. `urgency` (str): low, medium or high\nOutput format (replace placeholders):\n<category>\n{category}\n</category>\n\n<urgency>\n{urgency}\n</urgency>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `category`, `urgency`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe export button crashes the app.\n</ticket>\n\nOutput format (replace placeholders):\n<category>\n{category}\n</category>\n\n<urgency>\n{urgency}\n</urgency>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  }
+]

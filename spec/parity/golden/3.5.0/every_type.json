@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `text` (str): \n2. `count` (int): \n3. `ratio` (float): \n4. `urgent` (bool): \n5. `tags` (list[str]): \n6. `scores` (dict[str, int]): \n7. `note` (Union[str, NoneType]):\nYour output fields are:\n1. `label` (Literal['billing', 'bug', 'other']): \n2. `confidence` (float):\nOutput format (replace placeholders):\n<label>\n{label}        # note: the value you produce must exactly match (no extra characters) one of: billing; bug; other\n</label>\n\n<confidence>\n{confidence}\n</confidence>\nIn adhering to this structure, your objective is: \n        Given the fields `text`, `count`, `ratio`, `urgent`, `tags`, `scores`, `note`, produce the fields `label`, `confidence`."
+        },
+        {
+          "role": "user",
+          "content": "<text>\nThe export crashes.\n</text>\n\n<count>\n3\n</count>\n\n<ratio>\n0.5\n</ratio>\n\n<urgent>\nTrue\n</urgent>\n\n<tags>\n[\"export\"]\n</tags>\n\n<scores>\n{\"severity\": 2}\n</scores>\n\n<note>\nNone\n</note>\n\nOutput format (replace placeholders):\n<label>\n{label}        # note: the value you produce must exactly match (no extra characters) one of: billing; bug; other\n</label>\n\n<confidence>\n{confidence}\n</confidence>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  }
+]
