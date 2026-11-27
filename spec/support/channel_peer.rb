@@ -66,9 +66,12 @@ module Support
 
     def tool(id, request, **args) = { id:, kind: "tool", request:, tool: "lookup", args: }
 
-    def describing(subject) = quietly { subject.ask(DSPyRb::Wire::Describe, predictor: PREDICTOR).reply }
+    def describing(subject) = quietly { replied(subject.ask(DSPyRb::Wire::Describe, predictor: PREDICTOR)) }
 
-    def calling(subject, **) = quietly { subject.ask(DSPyRb::Wire::CallRequest, **CALL, **).reply }
+    def calling(subject, **) = quietly { replied(subject.ask(DSPyRb::Wire::CallRequest, **CALL, **)) }
+
+    # An exchange's reply, or the error of an end that is none: a loss, or a reply that breaks the wire.
+    def replied(exchange) = exchange.reply.is_a?(DSPyRb::Wire::Shape) ? exchange.reply : raise(exchange.error)
 
     # A call whose callbacks `serve` answers, asked on a thread of its own.
     def serving(subject, serve) = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }

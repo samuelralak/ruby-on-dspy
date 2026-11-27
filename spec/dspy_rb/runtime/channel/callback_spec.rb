@@ -49,10 +49,10 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "refusing a callback" do
 
     answers = [requested, requested].sort_by { _1["id"] }
 
-    expect(answers.map { _1["error"].slice("fatal", "message") }).to eq(
+    expect(answers.map { _1["error"].slice("ruby_class", "fatal", "message") }).to eq(
       [
-        { "fatal" => true, "message" => "request #{id} takes no callbacks" },
-        { "fatal" => true, "message" => "no request 99 waits for this callback" }
+        { "ruby_class" => "DSPyRb::Error", "fatal" => true, "message" => "request #{id} takes no callbacks" },
+        { "ruby_class" => "DSPyRb::Error", "fatal" => true, "message" => "no request 99 waits for this callback" }
       ]
     )
   end
@@ -75,11 +75,9 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a value or a fatal exception" do
   include Support::ChannelPeer
 
-  def spent(request) = DSPyRb::Spend.new(request:)
-
   it "names the nested request whose own Python exception a DSPy error carries back" do
     failure = DSPyRb::Wire::Failure.new(ancestry: %w[LMRateLimitError], message: "slow", retryable: true)
-    error = DSPyRb::LMRateLimitError.new(failure, spent(5))
+    error = DSPyRb::LMRateLimitError.new(failure, DSPyRb::Spend.new, 5)
 
     expect(answered(->(_, _) { raise error }).first).to include("fatal" => false, "of" => 5)
   end
@@ -89,16 +87,6 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a va
       .to include("ruby_class" => "DSPyRb::Error", "message" => "value is a Time, which JSON cannot carry")
   end
 
-  it "answers a stop as fatal, and its request's error, after the reply, is that very stop" do
-    stop = DSPyRb::Stopped.new(DSPyRb::Wire::Stop.new(python_class: "Cap", attributes: {}), spent(6))
-    error, asking, id = answered(->(_, _) { raise stop })
-
-    reply(id:, kind: "failed", error: { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false })
-
-    expect(error).to include("fatal" => true, "of" => 6)
-    expect(asking.value.error).to equal(stop)
-  end
-
   it "answers an interrupt as fatal, and its request's error, after the reply, is that interrupt" do
     error, asking, id = answered(->(_, _) { raise Interrupt })
 
@@ -106,6 +94,24 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a va
 
     expect(error).to include("ruby_class" => "Interrupt", "fatal" => true)
     expect(asking.value.error).to be_an(Interrupt)
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a host's stop" do
+  include Support::ChannelPeer
+
+  it "answers a stop as fatal, and its request's error, after the reply, is that stop with what it spent itself" do
+    stop = DSPyRb::Stopped.new(DSPyRb::Wire::Stop.new(python_class: "Cap", attributes: {}), DSPyRb::Spend.new, 6)
+    error, asking, id = answered(->(_, _) { raise stop })
+
+    2.times { reply(progress(id)) }
+
+    reply(id:, kind: "failed", error: { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false })
+    raised = asking.value.error
+
+    expect(error).to include("fatal" => true, "of" => 6)
+    expect([raised.class, raised.stop, raised.request, raised.spend.calls.size])
+      .to eq([DSPyRb::Stopped, stop.stop, id, 2])
   end
 end
 

@@ -36,7 +36,7 @@ module DSPyRb
         exchange = Context.ask(shape, serve:, **request(fields))
         spend = exchange.spend
 
-        collector&.add(spend) if spend
+        collector&.add(spend)
 
         return yield(exchange.reply, spend) if exchange.reply.is_a?(answer)
 

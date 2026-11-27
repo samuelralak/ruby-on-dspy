@@ -65,15 +65,44 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "answered other than as asked
     exchange
   end
 
-  it "raises the error each reply stands for, with what its request spent" do
+  it "raises the error each reply stands for, with its request and what it spent" do
     error = { ancestry: %w[LMAuthError Exception], message: "no", retryable: false }
     failed = answered(DSPyRb::Wire::Failed.new(id: 3, error:, running: 2)).error
 
-    expect([failed.class, failed.spend.running, failed.spend.request]).to eq([DSPyRb::LMAuthError, 2, 3])
+    expect([failed.class, failed.spend.running, failed.request]).to eq([DSPyRb::LMAuthError, 2, 3])
     expect(answered(DSPyRb::Wire::Cancelled.new(id: 3)).error).to be_a(DSPyRb::Cancelled)
     expect(answered(DSPyRb::Wire::Refused.new(id: 3, reason: "no")).error).to be_a(DSPyRb::Refused)
     expect(answered(DSPyRb::Wire::Described.new(id: 3, instruction: "d")).error)
-      .to be_instance_of(DSPyRb::Error).and(have_attributes(message: "an unexpected described reply"))
+      .to be_a(DSPyRb::Malformed).and(have_attributes(message: "an unexpected described reply", request: 3))
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "ended with no reply Ruby can read" do
+  include Support::ChannelPeer
+
+  def ended(subject)
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    reply(progress(id))
+    reply(id:, kind: "progress", call: {})
+    yield id
+
+    [asking.value.error, id]
+  end
+
+  it "raises Malformed for a broken reply, with the calls that arrived and those Ruby could not read" do
+    error, id = ended(channel) { reply(id: _1, kind: "completed", outputs: 1) }
+
+    expect([error.class, error.spend.calls.size, error.spend.unrecorded, error.request])
+      .to eq([DSPyRb::Malformed, 1, 1, id])
+  end
+
+  it "raises Unavailable for a lost Python, with the calls that arrived and those Ruby could not read" do
+    error, id = ended(channel) { replies.last.close }
+
+    expect([error.class, error.spend.calls.size, error.spend.unrecorded, error.request])
+      .to eq([DSPyRb::Unavailable, 1, 1, id])
   end
 end
 

@@ -35,7 +35,7 @@ module DSPyRb
         def admit(exchange)
           lock.synchronize do
             room(exchange) if exchange.pooled
-            standing
+            standing(exchange)
 
             pool << exchange.id if exchange.pooled
             open[exchange.id] = exchange
@@ -89,12 +89,17 @@ module DSPyRb
 
           return unless full?
 
-          raise Unavailable, "Python's #{limit} pool threads stayed busy for a whole window (#{exchange.window} s)"
+          reason = "Python's #{limit} pool threads stayed busy for a whole window (#{exchange.window} s)"
+
+          raise unavailable(exchange, reason)
         end
 
-        def standing
-          raise Unavailable, losses.first.reason if losses.any?
+        def standing(exchange)
+          raise unavailable(exchange, losses.first.reason) if losses.any?
         end
+
+        # Raised before the request is sent, so it spent nothing.
+        def unavailable(exchange, reason) = Unavailable.new(reason, Values::Spend.new, exchange.id)
 
         # A loss ends the wait for room.
         def full? = pool.size >= limit && losses.empty?

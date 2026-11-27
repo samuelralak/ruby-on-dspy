@@ -77,6 +77,11 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   execution context makes, in place of the design's captured context on the exchange.
 - **What a request spent is one value, `DSPyRb::Spend`** (the owner), on predictions and errors alike, and a line that
   breaks the wire reads as a `Values::Fault` value, raised to the waiting caller as `DSPyRb::Malformed`.
+- **Every error raised for a request is a `DSPyRb::RequestError`**, carrying what the request spent, as far as Ruby
+  knows, and its id (the review's S6 and nit 7): `Malformed` and `Unavailable` too, with the calls that arrived before
+  the line broke or the channel was lost, and a program adds them to its spend. The id is the error's, not the
+  `Spend`'s. A reply of a kind not asked for is `Malformed`, and a nested request's stop kept from a callback is raised
+  as a `Stopped` with its own request's spend.
 - **The listener reads Python's lines, not `Wire`** (the owner): the JSON, the kind, the shape, and the `Values::Fault`
   a broken line reads as. `wire/` keeps its definitions, `KINDS`, `write` and where data departs from a shape, and
   names nothing above it; a spec checks the layers by the constants each file reads. The shared files (`errors.rb`,

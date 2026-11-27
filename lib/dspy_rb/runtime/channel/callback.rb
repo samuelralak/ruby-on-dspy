@@ -51,7 +51,7 @@ module DSPyRb
           Wire::Returned.new(id:, **exchange.serving_callback { exchange.serve.call(self, message) })
         end
 
-        def refused(reason) = raised(self.class.name, reason, fatal: true)
+        def refused(reason) = raised(Error.name, reason, fatal: true)
 
         def failed(exchange, error)
           return raised("Thread", "the callback's thread was killed", fatal: true) unless error
@@ -65,7 +65,7 @@ module DSPyRb
         # The nested request whose own Python exception Python raises in this one's place.
         def of(error)
           case error
-          when Stopped, Cancelled, DSPyError then error.spend&.request
+          when Stopped, Cancelled, DSPyError then error.request
           end
         end
 

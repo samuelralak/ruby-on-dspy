@@ -26,14 +26,13 @@ module DSPyRb
 
         option :queue, default: proc { Thread::Queue.new }, reader: :private
         option :lock, default: proc { Mutex.new }, reader: :private
-        option :recorded, default: proc { [] }, reader: :private
+        option :meter, default: proc { Meter.new }, reader: :private
         option :written, default: proc { false }, reader: :private
         option :answer, default: proc {}, reader: :private
+        option :loss, default: proc {}, reader: :private
         option :serving, default: proc { 0 }, reader: :private
         option :touched, default: proc { now }, reader: :private
-        option :missed, default: proc { 0 }, reader: :private
         option :kept, default: proc {}, reader: :private
-        option :nested, default: proc { Values::Spend.new }, reader: :private
 
         def id = request.id
 
@@ -67,18 +66,16 @@ module DSPyRb
         # The first fatal exception one of its callbacks raised, for its caller to raise after the reply.
         def keep(error) = lock.synchronize { @kept = error unless kept }
 
-        # A model call of its that Ruby could not read, counted beside those Python could not record.
-        def miss = lock.synchronize { @missed += 1 }
+        def miss = meter.miss
 
-        # What a request made within one of its callbacks spent, counted in its own until its reply.
-        def nest(spend) = lock.synchronize { @nested += spend unless recorded.frozen? }
+        def nest(spend) = meter.nest(spend)
 
         # Its last line, giving each model call to `report` as it arrives; a missed window is the block's to answer.
         def wait
           loop do
             item = queue.pop(timeout: remaining)
 
-            return yield if item.nil? && !alive?
+            return answered(yield) if item.nil? && !alive?
             next if item.nil?
             next add(item.call) if item.is_a?(Wire::Progress)
 
@@ -99,62 +96,57 @@ module DSPyRb
 
         def late? = late.positive?
 
-        # The model calls that arrived before its reply.
-        def calls = lock.synchronize { recorded.dup.freeze }
-
-        # Its own calls, then those of the requests made within its callbacks, which also sum into its counts.
+        # What it spent as far as Ruby knows, with Python's counts once a reply carries them.
         def spend
           reply = self.reply
+          counts = reply.respond_to?(:running) ? [reply.unrecorded, reply.running] : [0, 0]
 
-          return unless reply.respond_to?(:running)
-
-          nested, missed = lock.synchronize { [self.nested, self.missed] }
-          own = Values::Spend.new(calls:, unrecorded: reply.unrecorded + missed, running: reply.running)
-
-          (own + nested).new(request: id)
+          meter.spend(*counts)
         end
 
-        # What its caller raises for a reply other than the one asked for, with what its request spent.
+        # What its caller raises for any end but the reply asked for, with what it spent.
         def error
-          kept = lock.synchronize { self.kept }
+          kept, ended = lock.synchronize { [self.kept, loss || answer] }
+          spend = self.spend
 
-          return Malformed.new(kept.reason) if kept.is_a?(Values::Fault)
-
-          kept || error_of(reply)
+          case kept
+          when nil then error_of(ended, spend)
+          when Values::Fault then Malformed.new(kept.reason, spend, id)
+          # A stop met within one of its callbacks ends it too, with what it spent itself.
+          when Stopped then Stopped.new(kept.stop, spend, id)
+          else kept
+          end
         end
 
         private
 
-        def error_of(reply)
-          case reply
-          when Wire::Failed then DSPyError.for(reply.error, spend)
-          when Wire::Stopped then Stopped.new(reply.stop, spend)
-          when Wire::Cancelled then Cancelled.new(spend)
-          when Wire::Refused then Refused.new(reply.reason)
-          else Error.new("an unexpected #{reply.kind} reply")
+        def error_of(ended, spend)
+          request = id
+
+          case ended
+          when Values::Loss then Unavailable.new(ended.reason, spend, request)
+          when Values::Fault then Malformed.new(ended.reason, spend, request)
+          when Wire::Failed then DSPyError.for(ended.error, spend, request)
+          when Wire::Stopped then Stopped.new(ended.stop, spend, request)
+          when Wire::Cancelled then Cancelled.new(spend, request)
+          when Wire::Refused then Refused.new(ended.reason, spend, request)
+          else Malformed.new("an unexpected #{ended.kind} reply", spend, request)
           end
         end
 
         def touch = lock.synchronize { @touched = now }
 
         def add(call)
-          lock.synchronize { recorded << call unless recorded.frozen? }
-
+          meter.add(call)
           report&.call(call)
         end
 
-        # Its reply freezes its calls: a late one reaches `report` alone.
+        # Its end, a reply or the loss of its channel, holds its spend still: a late call reaches `report` alone.
         def answered(item)
-          return item if item.is_a?(Values::Loss)
+          lock.synchronize { item.is_a?(Values::Loss) ? @loss = item : @answer = item }
 
-          lock.synchronize do
-            @answer = item
-            recorded.freeze
-          end
-
-          spend = self.spend
-
-          parent&.nest(spend) if spend
+          meter.close
+          parent&.nest(spend)
           item
         end
 

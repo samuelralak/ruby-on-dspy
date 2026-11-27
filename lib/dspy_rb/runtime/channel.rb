@@ -39,13 +39,16 @@ module DSPyRb
       # A missed window loses the channel: the request may still be running in Python. `parent` is the exchange whose
       # callback it is made within.
       def ask(shape, report: nil, serve: nil, parent: nil, **fields)
-        raise Unavailable, FORGOTTEN if forgotten
+        raise Unavailable.new(FORGOTTEN, Values::Spend.new) if forgotten
 
         exchange = exchange_for(shape, fields, report:, serve:, parent:)
 
         traffic.admit(exchange)
         post(exchange)
-        received(exchange.wait { lose("no reply within #{exchange.window} s") }, exchange)
+
+        exchange.wait { lose("no reply within #{exchange.window} s") }
+
+        exchange
       ensure
         settle(exchange) if exchange
       end
@@ -98,18 +101,8 @@ module DSPyRb
       # A request made while serving a callback takes no pool thread: Python serves it on the thread that waits.
       def pooled?(shape, fields) = !fields.key?(:within) && Wire::POOLED.include?(shape)
 
-      def post(exchange)
-        loss = pipe.put(Wire.write(exchange.request), exchange.window) { exchange.written! }
-
-        raise Unavailable, loss.reason if loss
-      end
-
-      def received(item, exchange)
-        raise Unavailable, item.reason if item.is_a?(Values::Loss)
-        raise Malformed, item.reason if item.is_a?(Values::Fault)
-
-        exchange
-      end
+      # A loss in the write reaches the exchange, admitted already, as its last line.
+      def post(exchange) = pipe.put(Wire.write(exchange.request), exchange.window) { exchange.written! }
 
       # Its reply frees its slot; a request left without one is cancelled, its slot held until the reply.
       def settle(exchange)
