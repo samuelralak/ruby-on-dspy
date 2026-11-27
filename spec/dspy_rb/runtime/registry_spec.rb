@@ -31,6 +31,14 @@ RSpec.describe DSPyRb::Runtime::Registry, "refusing" do
     end
   end
 
+  it "refuses a Python of another minor, naming setup" do
+    host = Support::Host.new { |request| Support.welcome(request[:id], python: "3.11.9") }
+
+    fresh_python(attach: host.attach) do
+      expect { described_class.current }.to raise_error(DSPyRb::SetupError, /on Python 3\.11, but .*`dspy-rb setup`/)
+    end
+  end
+
   it "refuses to spawn without an environment, naming setup" do
     Dir.mktmpdir do |empty|
       fresh_python(environment: empty) do

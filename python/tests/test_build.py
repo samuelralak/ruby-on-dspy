@@ -22,7 +22,7 @@ TEMPERATURE = 0.5
 FIELDS = [
     Field(name="question", role="input", desc="the user's question"),
     Field(name="passages", role="input"),
-    Field(name="answer", role="output", type="int"),
+    Field(name="answer", role="output", type="int", desc="how many passages hold it"),
 ]
 
 
@@ -59,13 +59,11 @@ def test_fields_keep_their_order_type_and_description_only_when_given() -> None:
 
     assert list(signature.fields) == ["question", "passages", "answer"]
     assert signature.fields["answer"].annotation is int
-    question = signature.fields["question"].json_schema_extra
-    passages = signature.fields["passages"].json_schema_extra
 
-    assert isinstance(question, dict)
-    assert isinstance(passages, dict)
-    assert question["desc"] == "the user's question"
-    assert passages["desc"] == "${passages}"
+    extras = [signature.fields[name].json_schema_extra for name in ("question", "passages", "answer")]
+    descriptions: list[object] = [extra["desc"] if isinstance(extra, dict) else None for extra in extras]
+
+    assert descriptions == ["the user's question", "${passages}", "how many passages hold it"]
 
 
 def test_chain_of_thoughts_reasoning_is_written_or_dspys_default() -> None:
@@ -90,6 +88,15 @@ def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(mo
     lms.get(third)
 
     assert lms.get(first) is not kept
+
+
+def test_the_lm_table_keys_an_lm_by_every_option_not_its_model_alone() -> None:
+    """Two descriptions of one model with other options are two LMs, so none runs with another's options."""
+    lms = build.LMs()
+    cool, warm = (LM(model="openai/m", options={"temperature": temperature}) for temperature in (0.1, 0.9))
+
+    assert lms.get(cool) is not lms.get(warm)
+    assert [lms.get(cool).kwargs["temperature"], lms.get(warm).kwargs["temperature"]] == [0.1, 0.9]
 
 
 def test_an_lm_is_built_with_its_options_and_the_key_api_key_env_names(monkeypatch: pytest.MonkeyPatch) -> None:

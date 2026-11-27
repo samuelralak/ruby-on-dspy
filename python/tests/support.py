@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import select
 import threading
 from dataclasses import dataclass, field
 from typing import Final
@@ -86,6 +87,12 @@ class Peer:
     def reply(self) -> Reply:
         """Read the next reply back through the wire's definition."""
         return lines.read(self._reader.readline(), "reply")
+
+    def reply_within(self, seconds: float) -> Reply | None:
+        """Read the next reply, or None when none comes within `seconds`."""
+        ready, _, _ = select.select([self._reader], [], [], seconds)
+
+        return self.reply() if ready else None
 
     def rest(self) -> list[Reply]:
         """Read every reply left, until the server closes its end."""

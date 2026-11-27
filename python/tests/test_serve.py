@@ -118,6 +118,28 @@ def test_describe_reads_back_dspys_default_instruction(peer: Peer, running: Star
     assert reply == Described(id=2, instruction="Given the fields `question`, produce the fields `answer`.")
 
 
+def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, running: Start) -> None:
+    """A describe never waits behind the calls that fill the pool."""
+    gate = threading.Event()
+    engine = Engine(gate=gate)
+
+    running(Server(peer.channel, threads=1, hosting=hosted(engine)).run)
+    peer.send_json(call(1))
+
+    while not engine.requests:
+        threading.Event().wait(0.01)
+
+    peer.send_json({"id": 2, "kind": "describe", "predictor": predictor()})
+
+    try:
+        described = peer.reply_within(2)
+    finally:
+        gate.set()
+
+    assert isinstance(described, Described)
+    assert isinstance(peer.reply(), Completed)
+
+
 def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:
     """A call gives its outputs and one Call per model call, with what was sent and what came back."""
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))).run)

@@ -121,3 +121,39 @@ RSpec.describe DSPyRb::Module, "beside other failures" do
     expect { DSPyRb::Predict["question -> answer"].call(question: "fail") }.to raise_error(DSPyRb::LMRateLimitError)
   end
 end
+
+RSpec.describe DSPyRb::Module, "keeping the spend of a call that failed or stopped" do
+  include Support::Programs
+
+  around { |example| on_stopping_host(example) }
+
+  def seen_by_on_call(&) = [].tap { |seen| DSPyRb.context(on_call: ->(call) { seen << call }, &) }
+
+  it "gives a failed call's model calls to on_call and to the program's calls" do
+    rescued = program do
+      def forward(question:)
+        @answer.call(question:)
+      rescue DSPyRb::LMRateLimitError
+        DSPyRb::Prediction[answer: "later"]
+      end
+    end
+
+    calls = nil
+    seen = seen_by_on_call { calls = rescued.call(question: "fail").calls }
+
+    expect([seen.size, calls.size]).to eq([1, 1])
+  end
+
+  it "gives a stopped call's model calls to on_call, and to the stop" do
+    stopped = program { def forward(question:) = @answer.call(question:) }
+    raised = nil
+
+    seen = seen_by_on_call do
+      stopped.call(question: "stop")
+    rescue DSPyRb::Stopped => e
+      raised = e
+    end
+
+    expect([seen.size, raised.calls.size]).to eq([1, 1])
+  end
+end

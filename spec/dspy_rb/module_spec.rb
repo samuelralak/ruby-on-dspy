@@ -19,6 +19,17 @@ RSpec.describe DSPyRb::Module, "naming its predictors" do
 
     expect { held.named_predictors }.to raise_error(DSPyRb::Error, /@hops holds predictors inside it/)
   end
+
+  it "refuses one held as a Hash's value, too" do
+    held = program do
+      def initialize
+        super
+        @hops = { first: DSPyRb::Predict["question -> answer"] }
+      end
+    end
+
+    expect { held.named_predictors }.to raise_error(DSPyRb::Error, /@hops holds predictors inside it/)
+  end
 end
 
 RSpec.describe DSPyRb::Module, "its instructions" do

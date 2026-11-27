@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+require "rbconfig"
+
+RSpec.describe DSPyRb::Runtime::Child, "stopped" do
+  # A process that says it is ready, then sleeps; with `stubborn`, it ignores TERM.
+  def sleeper(stubborn:)
+    reader, writer = IO.pipe
+    body = "#{'trap("TERM") {}; ' if stubborn}$stdout.puts(:ready); $stdout.flush; sleep"
+    pid = Process.spawn(RbConfig.ruby, "-e", body, out: writer)
+
+    writer.close
+    reader.gets
+    pid
+  end
+
+  it "TERMs one still running after its wait, KILLs one that ignores TERM, and reaps both" do
+    pids = [sleeper(stubborn: false), sleeper(stubborn: true)]
+
+    pids.each { described_class.new(_1, stop_wait: 0.2).stop }
+
+    expect(pids.map { running?(_1) }).to eq([false, false])
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Child, "spawned" do
+  it "runs Python isolated, so no module on PYTHONPATH or in the working folder loads" do
+    Dir.mktmpdir do |folder|
+      marker = File.join(folder, "loaded")
+
+      File.write(File.join(folder, "sitecustomize.py"), "open(#{marker.inspect}, 'w').close()\n")
+
+      fresh_python(env: Support::KEYS.merge("PYTHONPATH" => folder)) do
+        Dir.chdir(folder) { DSPyRb::Runtime::Registry.current }
+      end
+
+      expect(File.exist?(marker)).to be(false)
+    end
+  end
+end
