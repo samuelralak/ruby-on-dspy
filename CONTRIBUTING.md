@@ -23,8 +23,8 @@ Every change keeps to these. `bundle exec rake` checks them on both sides.
 - **Values** are `Dry::Struct` with a strict schema. Settings are declared once, with dry-configurable.
 - **Public classes that take options** are strict structs with a `Type[...]` constructor, since dry-initializer
   ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`).
-- **Directories by concern:** one class per file, its path its namespace (`runtime/channel.rb` holds
-  `DSPyRb::Runtime::Channel`). No single-file directories, no pass-through files.
+- **Directories by concern:** one concern per file, its path its namespace (`runtime/channel.rb` holds
+  `DSPyRb::Runtime::Channel`; `errors.rb` the whole error tree). No single-file directories, no pass-through files.
 - **One property per line** in a multi-line array, hash, argument list or parameter list (RuboCop's Layout cops).
 
 ## Python

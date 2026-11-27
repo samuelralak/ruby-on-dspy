@@ -8,7 +8,6 @@ require "json"
 
 require_relative "dspy_rb/version"
 require_relative "dspy_rb/errors"
-require_relative "dspy_rb/errors/dspy"
 require_relative "dspy_rb/wire"
 require_relative "dspy_rb/secrets"
 require_relative "dspy_rb/setup/uv"
