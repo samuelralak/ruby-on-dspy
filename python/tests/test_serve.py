@@ -452,20 +452,25 @@ def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_write
     with ThreadPoolExecutor(1) as host:
         serving = host.submit(serve, peer.channel, hosted(engine), threads=2)
 
-        peer.send_json(call(1, inputs={"question": "slow"}))
+        try:
+            peer.send_json(call(1, inputs={"question": "slow"}))
 
-        while not engine.asked:
-            threading.Event().wait(0.01)
+            while not engine.asked:
+                threading.Event().wait(0.01)
 
-        peer.send_json(call(2, inputs={"question": "boom"}))
-        peer.send_json(call(3, inputs={"question": "queued"}))
+            peer.send_json(call(2, inputs={"question": "boom"}))
+            peer.send_json(call(3, inputs={"question": "queued"}))
 
-        with pytest.raises(TimeoutError):
-            serving.exception(timeout=0.5)
+            with pytest.raises(TimeoutError):
+                serving.exception(timeout=0.5)
 
-        gate.set()
+            gate.set()
 
-        assert isinstance(serving.exception(timeout=5), Escape)
+            assert isinstance(serving.exception(timeout=5), Escape)
+        finally:
+            # A server still serving would keep this test waiting: its input ends, so the test fails instead.
+            gate.set()
+            peer.end()
 
     assert [reply.id for reply in peer.rest()] == [1]
     assert [("slow" in asked, "boom" in asked) for asked in engine.asked] == [(True, False), (False, True)]
