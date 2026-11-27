@@ -17,6 +17,7 @@ RSpec.describe "Parity with DSPy written by hand" do
       it "sends DSPy's own requests byte for byte, with its outputs and raw instructions" do
         python = Parity::Harness.python(kase)
 
+        expect(python[:warnings]).to eq([])
         expect(ruby[:requests]).to eq(python[:requests])
         expect(ruby[:outcomes]).to eq(python[:outcomes])
         expect(Parity::Harness.misreported(ruby)).to eq([])
@@ -28,6 +29,7 @@ RSpec.describe "Parity with DSPy written by hand" do
           python = Parity::Harness.python(kase, control)
 
           expect(Parity::Harness.difference(ruby, python)).to eq(control.differs)
+          expect(python[:warnings]).to match(control.warns ? [start_with(control.warns)] : [])
         end
       end
     end

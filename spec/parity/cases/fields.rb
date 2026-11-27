@@ -52,7 +52,9 @@ module Parity
           )
         ],
         script: [{ fields: { label: "bug", confidence: 0.9 } }],
-        controls: [Control.new(name: "a count typed as text", reference: "types.loose")]
+        controls: [
+          Control.new(name: "a count typed as text", reference: "types.loose", warns: "Type mismatch for field 'count'")
+        ]
       ),
       Case.new(
         name: "the value table",
@@ -60,7 +62,13 @@ module Parity
         program: -> { DSPyRb::Predict[Programs::Values] },
         runs: [Run.new(inputs: VALUES)],
         script: [{ fields: { echo: "seen" } }],
-        controls: [Control.new(name: "a whole number for a float", runs: [Run.new(inputs: VALUES.merge(ratio: 1))])]
+        controls: [
+          Control.new(
+            name: "a whole number for a float",
+            runs: [Run.new(inputs: VALUES.merge(ratio: 1))],
+            warns: "Type mismatch for field 'ratio'"
+          )
+        ]
       )
     ].freeze
   end

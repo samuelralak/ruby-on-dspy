@@ -36,8 +36,9 @@ module Parity
 
         Support.script(*kase.script)
         @reference.puts(JSON.generate(line(kase, control, runs)))
+        answer = JSON.parse(@reference.gets)
 
-        { outcomes: JSON.parse(@reference.gets).fetch("outcomes"), requests: requests(runs) }
+        { outcomes: answer.fetch("outcomes"), warnings: answer.fetch("warnings"), requests: requests(runs) }
       end
 
       # A control's first departure from its case: what it raised, its requests' count, bodies or headers, its outcomes.

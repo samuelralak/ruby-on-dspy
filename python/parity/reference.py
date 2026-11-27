@@ -1,14 +1,17 @@
 """DSPy written by hand in Python for each parity case, its texts applied as GEPA applies a candidate.
 
-`python reference.py` reads one case a line on stdin and writes that case's outcomes a line on stdout.
+`python reference.py` reads one case a line on stdin and writes that case's outcomes, and the warnings DSPy logged
+running it, a line on stdout.
 """
 
 import json
+import logging
 import os
 import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
+from logging.handlers import BufferingHandler
 from typing import Final, Literal, NotRequired, TypedDict, cast
 
 import dspy
@@ -186,17 +189,27 @@ class _TwoStep(dspy.Module):
 
 
 def main() -> None:
-    """Answer each case on stdin with its outcomes, one line each, on stdout."""
+    """Answer each case on stdin with its outcomes and DSPy's warnings, one line each, on stdout."""
     for name, value in LITELLM_OFFLINE.items():
         os.environ.setdefault(name, value)
+
+    # DSPy's warnings are kept for the controls to check, never printed.
+    logged = BufferingHandler(capacity=sys.maxsize)
+
+    dspy.disable_logging()
+    logging.getLogger("dspy").addHandler(logged)
 
     for line in sys.stdin:
         case = cast("Case", json.loads(line))
 
+        logged.flush()
+
         with ThreadPoolExecutor(THREADS) as pool:
             outcomes = list(pool.map(partial(_outcome, case), case["runs"]))
 
-        sys.stdout.write(json.dumps({"outcomes": outcomes}) + "\n")
+        warnings = sorted(record.getMessage() for record in logged.buffer if record.levelno >= logging.WARNING)
+
+        sys.stdout.write(json.dumps({"outcomes": outcomes, "warnings": warnings}) + "\n")
         sys.stdout.flush()
 
 

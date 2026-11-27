@@ -24,6 +24,9 @@ module Parity
     attribute? :options, Types::Hash
     attribute? :api_key_env, Types::String.optional
     attribute? :runs, Types::Array.of(Run)
+
+    # The start of the warning DSPy logs running its reference, which it checks; none is logged otherwise.
+    attribute? :warns, Types::String
   end
 
   # A Ruby program, the name of its reference in python/parity/reference.py, and how to run both.
