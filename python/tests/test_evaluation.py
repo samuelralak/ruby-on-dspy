@@ -224,7 +224,7 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Workers share one predictor, whose history must keep each call's entry until it is read."""
+    """Workers share one predictor, whose history keeps each call's entry until it is read: no call loses its facts."""
     kept = lm(Engine(answers={"answer": "Paris"}))
 
     def built(_: LM) -> dspy.LM:
@@ -250,6 +250,7 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
 
     assert isinstance(peer.reply(), Evaluated)
     assert len(kept.history) == WORKERS
+    assert [call.usage is not None for call in peer.calls(7)] == [True] * len(devset)
 
 
 # A question answered by a response, the fields DSPy's SemanticF1 reads.
