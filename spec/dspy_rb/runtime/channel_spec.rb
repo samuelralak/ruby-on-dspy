@@ -128,3 +128,23 @@ RSpec.describe DSPyRb::Runtime::Channel, "when its reply reader fails" do
     expect([losses.size, errors.first.message]).to eq([1, "the reply reader failed (NoMethodError)"])
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel, "given a reply that breaks the wire" do
+  include Support::ChannelPeer
+
+  it "fails only the request it names, at once, and goes on" do
+    subject = channel
+    broken = describing(subject, deadline: 30)
+    id = requested["id"]
+
+    reply(id:, kind: "described", instruction: 1)
+
+    expect { broken.join(2) }
+      .to raise_error(DSPyRb::Wire::Invalid, "the reply to request #{id} breaks the wire at instruction")
+
+    asking = describing(subject)
+
+    reply(described(requested["id"], "fine"))
+    expect([asking.value.instruction, subject.lost?, losses.size]).to eq(["fine", false, 0])
+  end
+end

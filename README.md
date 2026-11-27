@@ -91,6 +91,10 @@ These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's
   sync was checked against a read-only project folder.
 - **The wire's definition reaches Python twice, both generated** (the owner): `wire.json`, which the one reader
   checks every request against, and `shapes.py`, its typed views.
+- **The constraints cross too** (the owner): `wire.json` carries each struct's constraints (a name's `min_size`, a
+  count's `gteq`), Python's reader checks them, and Python checks each reply before writing it. A reply that would
+  break the definition fails only its own request, naming the key; so does one Ruby's read refuses, named by its key
+  path and never its values. Only a line that names no request loses the channel.
 - **A describe DSPy cannot build is answered `failed`**, through the server's one mapping of errors to replies.
 - **No call is left unanswered** (the owner): a BaseException that is not a declared stop ends the server. A spawned
   Python exits at once with one line on stderr; an attached `serve()` raises it to the host.

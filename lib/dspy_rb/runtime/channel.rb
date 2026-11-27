@@ -23,7 +23,9 @@ module DSPyRb
       option :losses, default: proc { [] }, reader: :private
 
       # Declared last, so everything it reads exists when it starts.
-      option :listener, default: proc { Thread.new { read } }, reader: :private
+      option :listener,
+             default: proc { Thread.new { Replies.new(reader, deliver: method(:deliver), lose: method(:lose)).read } },
+             reader: :private
 
       def limit=(limit)
         lock.synchronize do
@@ -46,6 +48,7 @@ module DSPyRb
 
         # Each waiting thread raises a loss of its own, so its backtrace is its own.
         raise Unavailable, reply.message if reply.is_a?(Unavailable)
+        raise reply if reply.is_a?(Wire::Invalid)
 
         reply
       ensure
@@ -109,32 +112,7 @@ module DSPyRb
         raise lose("the request pipe is closed (#{e.class})")
       end
 
-      def read
-        lose(take_replies)
-      rescue StandardError => e
-        lose("the reply reader failed (#{e.class})")
-      ensure
-        # Whatever ended the reader, no caller waits for a reply it will never deliver.
-        lose("the reply reader stopped")
-      end
-
-      # Each reply to its caller, until a line that ends the channel: then why it ends.
-      def take_replies
-        while (line = reader.gets)
-          reply = Wire.read(line)
-
-          # Python could not read a request line at all: the two sides no longer agree.
-          return "Python could not read a request: #{reply.reason}" if reply.id.nil?
-
-          deliver(reply)
-        end
-
-        "the Python process ended; its stderr says why"
-      rescue Wire::Invalid => e
-        e.message
-      end
-
-      def deliver(reply) = lock.synchronize { waiting[reply.id]&.first&.push(reply) }
+      def deliver(id, reply) = lock.synchronize { waiting[id]&.first&.push(reply) }
 
       def lose(reason)
         on_loss&.call(self) if declare(reason)

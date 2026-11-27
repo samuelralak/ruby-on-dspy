@@ -43,3 +43,20 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
     PYTHON
   end
 end
+
+RSpec.describe DSPyRb::Wire::Manifest, "its constraints" do
+  def value(shape, key) = described_class.to_h["shapes"].fetch(shape).fetch(key).fetch("value")
+
+  it "carries each struct's constraints, so Python's reader refuses what Ruby's would" do
+    expect(value("Call", "model")).to eq("type" => "string", "constraints" => { "min_size" => 1 })
+    expect(value("Completed", "id")).to eq("type" => "integer", "constraints" => { "gteq" => 1 })
+    expect(value("Usage", "prompt_tokens")).to eq("type" => "integer", "constraints" => { "gteq" => 0 })
+    expect(value("Message", "text")).to eq("type" => "string")
+  end
+
+  it "refuses a constraint it cannot write, rather than dropping it" do
+    odd = DSPyRb::Wire::Types::Strict::String.constrained(format: /x/)
+
+    expect { described_class.send(:descriptor, odd) }.to raise_error(KeyError, /format/)
+  end
+end

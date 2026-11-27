@@ -17,6 +17,13 @@ module DSPyRb
         ::Hash => "values"
       }.freeze
 
+      # dry-logic's predicates Python's reader checks, by the names wire.json gives them.
+      CONSTRAINTS = {
+        min_size?: "min_size",
+        gteq?: "gteq",
+        excludes?: "excludes"
+      }.freeze
+
       class << self
         def files
           data = to_h
@@ -94,9 +101,26 @@ module DSPyRb
           elsif type.is_a?(Dry::Types::Enum) then { "type" => "enum", "values" => type.values }
           elsif type.is_a?(Dry::Types::Sum) then union(type)
           elsif type.primitive == ::Array then { "type" => "array", "items" => descriptor(type.member) }
-          else { "type" => PRIMITIVES.fetch(type.primitive) }
+          else primitive(type)
           end
         end
+
+        def primitive(type)
+          rules = type.respond_to?(:rule) ? predicates(type.rule.to_ast) : {}
+
+          { "type" => PRIMITIVES.fetch(type.primitive), "constraints" => rules.compact }.reject { _2 == {} }
+        end
+
+        # Each predicate's name and first argument; the type check itself is the descriptor's type.
+        def predicates(ast)
+          case ast
+          in [:and, rules] then rules.map { predicates(_1) }.reduce(:merge)
+          in [:predicate, [:type?, _]] then {}
+          in [:predicate, [name, [[_, argument], *]]] then { CONSTRAINTS.fetch(name) => json(argument) }
+          end
+        end
+
+        def json(argument) = argument.is_a?(::Symbol) ? argument.to_s : argument
 
         def union(type)
           forms = [descriptor(type.left), descriptor(type.right)].uniq

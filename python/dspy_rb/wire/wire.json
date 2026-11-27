@@ -49,7 +49,10 @@
       "component": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "instruction": {
@@ -61,13 +64,19 @@
       "model": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "response_model": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "messages": {
@@ -103,7 +112,10 @@
       "duration_ms": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       },
       "outcome": {
@@ -128,7 +140,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -151,7 +166,10 @@
       "component": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "lm": {
@@ -188,7 +206,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -222,7 +243,10 @@
       "num_retries": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       },
       "lm15_timeout": {
@@ -258,7 +282,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -283,7 +310,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -307,7 +337,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -344,7 +377,10 @@
         "value": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "constraints": {
+              "min_size": 1
+            }
           }
         }
       },
@@ -365,7 +401,10 @@
       "name": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "role": {
@@ -381,7 +420,10 @@
       "type": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "desc": {
@@ -395,7 +437,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -421,14 +466,20 @@
         "value": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "constraints": {
+              "min_size": 1
+            }
           }
         }
       },
       "threads": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "deadline": {
@@ -450,7 +501,10 @@
       "host": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       }
     },
@@ -458,7 +512,10 @@
       "model": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "options": {
@@ -470,7 +527,10 @@
       "api_key_env": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       }
     },
@@ -478,7 +538,10 @@
       "role": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "text": {
@@ -535,7 +598,10 @@
       "id": {
         "required": false,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -573,19 +639,28 @@
       "max_tokens": {
         "required": false,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       },
       "reasoning_effort": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "thinking_budget": {
         "required": false,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       }
     },
@@ -593,7 +668,10 @@
       "python_class": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "attributes": {
@@ -607,7 +685,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -642,31 +723,46 @@
       "prompt_tokens": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       },
       "completion_tokens": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       },
       "cached_tokens": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       },
       "cache_creation_tokens": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       },
       "reasoning_tokens": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
         }
       }
     },
@@ -674,7 +770,10 @@
       "id": {
         "required": true,
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       },
       "kind": {
@@ -696,19 +795,28 @@
       "package": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "dspy": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "python": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "defaults": {

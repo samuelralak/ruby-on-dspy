@@ -61,3 +61,26 @@ RSpec.describe DSPyRb::Adapter do
     expect([described_class.json.kind, described_class.xml.kind]).to eq(%w[json xml])
   end
 end
+
+RSpec.describe DSPyRb::Wire, ".read of a reply that breaks the wire" do
+  def call(**changes) = Support.model_call({}).merge(changes)
+
+  def completed(**changes)
+    JSON.generate({ id: 7, kind: "completed", outputs: { a: "a secret" }, calls: [] }.merge(changes))
+  end
+
+  {
+    "an empty response model" => [{ calls: [{ response_model: "" }] }, "calls[0].response_model"],
+    "a negative duration" => [{ calls: [{ duration_ms: -5 }] }, "calls[0].duration_ms"],
+    "outputs that are not a Hash" => [{ outputs: [1] }, "outputs"],
+    "a key it does not have" => [{ note: "a secret" }, "note"]
+  }.each do |what, (changes, path)|
+    it "names where #{what} departs, never a value, and keeps the request's id" do
+      line = completed(**changes, calls: (changes[:calls] || []).map { call(**_1) })
+
+      expect { described_class.read(line) }.to raise_error(DSPyRb::Wire::Invalid) do |error|
+        expect([error.message, error.id]).to eq(["the reply to request 7 breaks the wire at #{path}", 7])
+      end
+    end
+  end
+end

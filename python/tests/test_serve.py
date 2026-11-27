@@ -10,8 +10,9 @@ from dspy.lm15 import RateLimitError
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
+from dspy_rb.server import facts
 from dspy_rb.server.serve import Hosting, Server
-from dspy_rb.wire.shapes import Completed, Described, Failed, JsonValue, Refused, Stopped, Welcome
+from dspy_rb.wire.shapes import Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
 from tests.conftest import Start
 from tests.support import Engine, Peer, lm, predictor
 
@@ -291,6 +292,27 @@ def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, runnin
     assert isinstance(reply, Failed)
     assert reply.error.ancestry[0] == "ValueError"
     assert reply.error.message == "output answer cannot be written as JSON"
+
+
+def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A reply that breaks the definition is answered as failed, naming where, and the server goes on."""
+
+    # A count below zero, which lm15 itself never lets through, stands in for any fact Ruby would refuse.
+    def broken(**counts: int) -> Usage:
+        return Usage(**{**counts, "prompt_tokens": -1})
+
+    monkeypatch.setattr(facts, "Usage", broken)
+    running(Server(peer.channel, hosting=hosted(Engine())).run)
+
+    reply = peer.ask(call(19))
+
+    assert isinstance(reply, Failed)
+    assert reply.error.message == "calls[0].usage.prompt_tokens: less than 0"
+    assert isinstance(peer.ask({"id": 20, "kind": "hello", "protocol": 1}), Welcome)
 
 
 def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None:

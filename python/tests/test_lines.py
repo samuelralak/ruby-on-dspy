@@ -2,12 +2,16 @@
 
 import dataclasses
 import json
+import re
 
 import pytest
 
 from dspy_rb.wire import lines
-from dspy_rb.wire.lines import DEFINITION, LineError
-from dspy_rb.wire.shapes import LM, VIEWS, CallRequest, Completed, Hello, HostLM
+from dspy_rb.wire.lines import DEFINITION, LineError, MismatchError
+from dspy_rb.wire.shapes import LM, VIEWS, Call, CallRequest, Completed, Hello, HostLM, JsonValue, Settings
+
+UNNAMED: dict[str, JsonValue] = {"kind": "predict", "fields": [{"name": "", "role": "input"}]}
+BARE: dict[str, JsonValue] = {"kind": "predict", "fields": []}
 
 
 def test_the_generated_table_has_a_view_for_every_shape_with_its_keys() -> None:
@@ -52,14 +56,25 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
         (b'{"id": 2, "kind": "describe", "predictor": {"kind": "predict", "fields": "x"}}', 2, "fields: not an array"),
         (b'{"id": 3, "kind": "hello", "protocol": true}', 3, "protocol: not integer"),
         (b'{"id": 4, "kind": "call", "predictor": {"kind": "guess", "fields": []}}', 4, "predictor.kind: not one of"),
-        (b'{"id": 0, "kind": "hello"}', None, "Hello needs protocol"),
+        (b'{"id": 0, "kind": "hello"}', None, "id: less than 1"),
         (b'{"id": true, "kind": "hello"}', None, "id: not integer"),
         (b'{"id": 5, "kind": "hello", "protocol": "\xff"}', None, "not JSON"),
         (b'{"id": 6, "kind": "hello", "protocol": 1, "protocol": 2}', None, "a key is repeated"),
+        (b'{"id": 7, "kind": "hello", "protocol": NaN}', None, "not JSON"),
+        (
+            json.dumps({"id": 8, "kind": "describe", "predictor": UNNAMED}),
+            8,
+            "predictor.fields[0].name: shorter than 1",
+        ),
+        (
+            json.dumps({"id": 9, "kind": "call", "predictor": BARE, "lm": {"model": "", "options": {}}, "inputs": {}}),
+            9,
+            "lm.model: shorter than 1",
+        ),
     ],
 )
 def test_read_refuses_a_line_saying_where_and_why_under_its_id(
-    line: bytes,
+    line: bytes | str,
     request_id: int | None,
     reason: str,
 ) -> None:
@@ -105,6 +120,38 @@ def test_dump_leaves_absent_keys_out_and_keeps_nulls_inside_values() -> None:
         "calls": [],
     }
     assert lines.dump(LM(model="m", options={})) == {"model": "m", "options": {}}
+
+
+def made(*, response_model: str | None = None, duration_ms: int = 1) -> Call:
+    """Make a model call's facts, with the response model and duration given."""
+    return Call(
+        instruction="x",
+        model="m",
+        response_model=response_model,
+        messages=[],
+        settings=Settings(),
+        cache_hit=False,
+        duration_ms=duration_ms,
+        outcome="completed",
+    )
+
+
+@pytest.mark.parametrize(
+    ("call", "where"),
+    [
+        (made(response_model=""), "calls[0].response_model: shorter than 1"),
+        (made(duration_ms=-5), "calls[0].duration_ms: less than 0"),
+    ],
+)
+def test_a_reply_ruby_would_refuse_is_never_written(call: Call, where: str) -> None:
+    """A reply that breaks the definition raises as it is written, naming where, so Ruby never reads it."""
+    reply = Completed(id=7, outputs={}, calls=[call])
+
+    with pytest.raises(MismatchError, match=re.escape(where)):
+        lines.line(reply)
+
+    with pytest.raises(LineError, match=r"less than|shorter than"):
+        lines.read(json.dumps(lines.dump(reply)), "reply")
 
 
 def test_a_reply_line_refuses_a_value_json_cannot_carry() -> None:

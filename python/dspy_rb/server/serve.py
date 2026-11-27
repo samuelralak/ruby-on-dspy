@@ -107,7 +107,15 @@ class Server:
             self.channel.stop()
 
     def _respond(self, request: Request) -> None:
-        self.channel.write(lines.line(self._reply(request)))
+        reply = self._reply(request)
+
+        try:
+            written = lines.line(reply)
+        except ValueError as broken:
+            # A reply Ruby would refuse fails only its own request, naming where it broke.
+            written = lines.line(Failed(id=request.id, error=facts.failure(broken), calls=[]))
+
+        self.channel.write(written)
 
     def _reply(self, request: Request) -> Reply:
         recorder = facts.Recorder(request.component if isinstance(request, CallRequest) else None)
