@@ -15,9 +15,10 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 
 ## Architecture and organisation
 
-- **Layers,** each depending only downward, with no cycles: the public API at the top of `lib/dspy_rb/`; `execution/` (a program call's context and collector); `runtime/` (the Python process, its channel, deadlines); `setup/` (the managed environment, uv, the command); `wire/` (the messages). Tooling (`rakelib/`, `rubocop/`) stays outside what ships.
+- **Layers,** each depending only downward, with no cycles: the public API at the top of `lib/dspy_rb/`; `execution/` (a program call's context and collector); `runtime/` (the Python process, its channel, deadlines); `setup/` (the managed environment, uv, the command); `values/` (the gem's data); `wire/` (the messages). Tooling (`rakelib/`, `rubocop/`) stays outside what ships.
 - **Module directories by concern:** a file's path is its namespace (`runtime/channel.rb` holds `DSPyRb::Runtime::Channel`). A directory only where it holds more than one file of one concern: no single-file directories, no deep trees, no pass-through files.
 - **One concern per file, and cohesion over smallness:** a file splits only when it holds two concerns. No scattered helpers, and no one-method classes made for their own sake.
+- **Structs have two homes, and only two:** `Wire` for the messages that cross the pipe (generated for Python), and `Values` (`lib/dspy_rb/values/`, one per file) for every other value, the field types' descriptors included. A value is data: immutable, its methods only derive from its own fields, no I/O; logic about a value lives in its concern. A class that does I/O or holds process state is an object (dry-initializer) in its concern, never a struct. Public values are also named at the top level (`DSPyRb::Prediction`, `DSPyRb::Example`), and the field types under `DSPyRb::Types`.
 - **Shared types have their own home:** `DSPyRb::Types` for the public field types, `Wire::Types` for the wire's.
 - **One source of truth:** the wire is defined once, as the Ruby structs, and generated for Python (`bundle exec rake wire`). Generated files say so, a spec fails when they are stale, and another when a file the gem needs is missing from its file list.
 - **Settings declared once on each side:** dry-configurable in Ruby, one typed settings dataclass in Python.
@@ -40,11 +41,11 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
   ```
 
 - **Never write `initialize` or override `new`;** the `DSPyRb/HandWrittenInitialize` cop refuses `initialize` outside an exception class, which keeps it only to set its message. Construction logic beyond declared defaults means a class's responsibilities are wrong: split it. A later write to a declared option carries a one-line reason.
-- **Values** are `Dry::Struct` with a strict schema, so an unknown or missing key raises.
-- **Public classes that take options** are strict structs with a `Type[...]` constructor (`Predict[signature, instructions: ...]`, `LM["openai/gpt-4.1-mini", temperature: 1.0]`), since dry-initializer ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`).
+- **Values** are `Dry::Struct` with a strict schema, so an unknown or missing key raises, and live in `values/` or `wire/`.
+- **Public classes that take options** are strict structs with a `Type[...]` constructor (`Predict[signature, instructions: ...]`, `LM["openai/gpt-4.1-mini", temperature: 1.0]`), since dry-initializer ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`). They are programs, not data: the one kind of struct outside `values/` and `wire/`.
 - **Control flow that user code must not rescue** (a host's stop) is `throw` and `catch`, converted to an ordinary error at the outermost program call; never an `Exception` subclass.
 - **Errors** are `DSPyRb::Error` subclasses with plain messages assigned before raising; DSPy's own errors keep DSPy's names. The whole error tree lives in `errors.rb`. An error carries its facts as one typed value (a strict struct, such as what a failed call spent), set in the one `initialize` Ruby needs for the message: no mixins, no helpers setting instance variables.
-- **An expected outcome is a value, never an exception used to carry data:** a malformed line from Python is a `Wire::Fault` the reader routes to its request; only the waiting caller is raised an error.
+- **An expected outcome is a value, never an exception used to carry data:** a malformed line from Python is a `Values::Fault` the reader routes to its request; only the waiting caller is raised an error.
 - **One property per line** in a multi-line array, hash, argument list or parameter list.
 - **No `eval` of any kind,** and nothing written to dodge a cop.
 
