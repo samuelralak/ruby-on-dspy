@@ -3,6 +3,7 @@
 import ast
 import itertools
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -97,12 +98,12 @@ def _local(target: ast.expr) -> bool:
             return False
 
 
-def hand_written_inits(source: str) -> list[str]:
-    """Each __init__ written outside an exception class: dataclass fields and default factories build the rest."""
+def hand_written_inits(source: str, *, programs: bool = False) -> list[str]:
+    """Each __init__ written outside an exception class, or a DSPy program where `programs` allows one."""
     found: list[str] = []
 
     for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.ClassDef) and not _exempt(node):
+        if isinstance(node, ast.ClassDef) and not _exempt(node, programs=programs):
             inits = [item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__"]
 
             found.extend(f"line {init.lineno}: {node.name} writes __init__" for init in inits)
@@ -110,15 +111,15 @@ def hand_written_inits(source: str) -> list[str]:
     return found
 
 
-# An exception takes its message as it is made, and a DSPy program makes its predictors in __init__, as DSPy's
-# docs write it.
-def _exempt(node: ast.ClassDef) -> bool:
+# An exception takes its message as it is made. A DSPy program makes its predictors in __init__, as DSPy's docs
+# write it, which only the parity references and the tests may do, never the gem's own code.
+def _exempt(node: ast.ClassDef, *, programs: bool) -> bool:
     names = [
         base.id if isinstance(base, ast.Name) else base.attr
         for base in node.bases
         if isinstance(base, ast.Name | ast.Attribute)
     ]
-    program = any(isinstance(base, ast.Attribute) and ast.unparse(base) == "dspy.Module" for base in node.bases)
+    program = programs and any(ast.unparse(base) == "dspy.Module" for base in node.bases)
 
     return program or any(name.endswith(("Error", "Exception")) for name in names)
 
@@ -146,21 +147,23 @@ def test_every_body_separates_its_steps(path: Path) -> None:
     assert [problem for _, problem in offenses(path.read_text())] == []
 
 
-INITS: list[tuple[str, list[str]]] = [
-    ("class Plain:\n    def __init__(self):\n        self.x = 1\n", ["line 2: Plain writes __init__"]),
-    ("class Refused(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n", []),
-    ("@dataclass\nclass Value:\n    x: int = 0\n", []),
-    ("class Program(dspy.Module):\n    def __init__(self):\n        self.answer = dspy.Predict('q -> a')\n", []),
+PROGRAM: Final = "class Program(dspy.Module):\n    def __init__(self):\n        self.answer = dspy.Predict('q -> a')\n"
+INITS: list[tuple[str, bool, list[str]]] = [
+    ("class Plain:\n    def __init__(self):\n        self.x = 1\n", False, ["line 2: Plain writes __init__"]),
+    ("class Refused(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n", False, []),
+    ("@dataclass\nclass Value:\n    x: int = 0\n", False, []),
+    (PROGRAM, True, []),
+    (PROGRAM, False, ["line 2: Program writes __init__"]),
 ]
 
 
-@pytest.mark.parametrize(("source", "expected"), INITS)
-def test_the_check_finds_each_hand_written_init(source: str, expected: list[str]) -> None:
-    """Only an exception class may write __init__."""
-    assert hand_written_inits(source) == expected
+@pytest.mark.parametrize(("source", "programs", "expected"), INITS)
+def test_the_check_finds_each_hand_written_init(source: str, *, programs: bool, expected: list[str]) -> None:
+    """Only an exception class may write __init__, and a DSPy program only where programs are allowed."""
+    assert hand_written_inits(source, programs=programs) == expected
 
 
 @pytest.mark.parametrize("path", BUILT, ids=lambda path: str(path.relative_to(ROOT)))
 def test_no_class_writes_its_own_init(path: Path) -> None:
-    """Every class the gem builds is a dataclass or an exception, never a hand-written __init__."""
-    assert hand_written_inits(path.read_text()) == []
+    """Every class the gem builds is a dataclass or an exception; DSPy programs are written only in parity/."""
+    assert hand_written_inits(path.read_text(), programs=path.is_relative_to(ROOT / "parity")) == []
