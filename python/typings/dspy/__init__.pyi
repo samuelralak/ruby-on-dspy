@@ -1,0 +1,74 @@
+# The DSPy 3.5.0 surface dspy-rb and its tests use, typed for pyright and mypy, since DSPy ships no types. Check it
+# with stubtest at every DSPy version bump, with the list in dspy_rb/facts.py.
+
+from collections.abc import Iterable
+from contextlib import AbstractContextManager
+from typing import ClassVar
+
+from dspy.utils.callback import BaseCallback
+from pydantic.fields import FieldInfo
+
+__version__: str
+
+class Signature:
+    fields: ClassVar[dict[str, FieldInfo]]
+    @classmethod
+    def with_instructions(cls, instructions: str) -> type[Signature]: ...
+    @classmethod
+    def with_updated_fields(cls, name: str, type_: type | None = None, **kwargs: object) -> type[Signature]: ...
+
+def make_signature(signature: str, instructions: str | None = None) -> type[Signature]: ...
+
+class BaseLM:
+    model: str
+    kwargs: dict[str, object]
+
+class LM(BaseLM):
+    def __init__(self, model: str, **kwargs: object) -> None: ...
+
+class Prediction:
+    def __init__(self, **kwargs: object) -> None: ...
+    def items(self) -> Iterable[tuple[str, object]]: ...
+
+class Module:
+    history: list[dict[str, object]]
+    def __call__(self, **kwargs: object) -> Prediction: ...
+
+class Predict(Module):
+    # Built from a signature, a Predict always holds one.
+    signature: type[Signature]
+    def __init__(self, signature: type[Signature]) -> None: ...
+
+class ChainOfThought(Module):
+    predict: Predict
+    def __init__(
+        self,
+        signature: type[Signature],
+        rationale_field: FieldInfo | None = None,
+        rationale_field_type: type | None = None,
+    ) -> None: ...
+
+class Reasoning:
+    content: str
+    def __init__(self, *, content: str) -> None: ...
+
+class Adapter:
+    def __init__(self, **options: object) -> None: ...
+
+class ChatAdapter(Adapter):
+    use_json_adapter_fallback: bool
+
+class JSONAdapter(Adapter): ...
+class XMLAdapter(ChatAdapter): ...
+
+class _Settings:
+    disable_history: bool
+    max_history_size: int
+    callbacks: list[BaseCallback]
+    caller_modules: list[Module] | None
+
+settings: _Settings
+
+def configure(**kwargs: object) -> None: ...
+def context(**kwargs: object) -> AbstractContextManager[None]: ...
+def is_retryable_lm_error(error: Exception) -> bool: ...

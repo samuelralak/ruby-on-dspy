@@ -1,0 +1,3 @@
+from dspy.lm15 import Request
+
+def history_messages(request: Request) -> list[dict[str, object]]: ...

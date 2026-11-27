@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+module DSPyRb
+  module Wire
+    # The wire's dry-types, and the check of what JSON can carry.
+    module Types
+      include Dry.Types(default: :strict)
+
+      Text = Strict::String
+      Name = Strict::String.constrained(min_size: 1)
+      Id = Strict::Integer.constrained(gteq: 1)
+      Count = Strict::Integer.constrained(gteq: 0)
+      Number = Strict::Integer | Strict::Float
+      Values = Strict::Hash.constructor { |hash| Types.values(hash) }
+
+      class << self
+        def values(hash)
+          raise Error, "values come as a Hash, not a #{hash.class}" unless hash.is_a?(::Hash)
+
+          hash.to_h { |key, value| [key.to_sym, json(value, key.to_s)] }
+        end
+
+        private
+
+        def json(value, path)
+          case value
+          when ::Array then value.each_with_index.map { |item, index| json(item, "#{path}[#{index}]") }
+          when ::Hash then value.to_h { |key, item| [key.to_s, json(item, "#{path}.#{key}")] }
+          else scalar(value, path)
+          end
+        end
+
+        def scalar(value, path)
+          case value
+          when ::String then utf8(value, path)
+          when ::Integer, true, false, nil then value
+          when ::Float then value.finite? ? value : raise(Error, "#{path} is #{value}, which JSON cannot carry")
+          else raise Error, "#{path} is a #{value.class}, which JSON cannot carry"
+          end
+        end
+
+        def utf8(string, path)
+          return string if [Encoding::UTF_8, Encoding::US_ASCII].include?(string.encoding) && string.valid_encoding?
+
+          raise Error, "#{path} is not text in UTF-8 (#{string.encoding})"
+        end
+      end
+    end
+  end
+end

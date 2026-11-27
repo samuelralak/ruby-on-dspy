@@ -1,0 +1,119 @@
+"""The two pipes between this server and one Ruby process: request lines in on one, reply lines out on the other."""
+
+import contextlib
+import os
+import select
+import threading
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from io import FileIO
+from typing import Final, Self, TextIO, TypedDict
+
+from dspy_rb.wire.shapes import ATTACH, REPLIES_FD, REQUESTS_FD
+
+READ_SIZE: Final = 65_536
+
+
+class ChildArgs(TypedDict):
+    """What subprocess.Popen takes to pass a child its two ends."""
+
+    pass_fds: tuple[int, int]
+    env: dict[str, str]
+
+
+@dataclass
+class Channel:
+    """One Ruby process's two pipes, and a way to stop reading them from any thread."""
+
+    requests: FileIO
+    replies: TextIO
+    child: tuple[int, int] | None = None
+    _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
+    _wake_pipe: tuple[int, int] = field(init=False, default_factory=os.pipe)
+
+    @classmethod
+    def opened(cls, requests: int, replies: int, child: tuple[int, int] | None = None) -> Self:
+        """A channel reading requests from the `requests` end and writing replies to the `replies` end."""
+        return cls(os.fdopen(requests, "rb", buffering=0), os.fdopen(replies, "w", encoding="utf-8"), child)
+
+    @classmethod
+    def spawned(cls) -> Self:
+        """The two ends a spawning Ruby passed, made blocking."""
+        os.set_blocking(REQUESTS_FD, True)
+        os.set_blocking(REPLIES_FD, True)
+
+        return cls.opened(REQUESTS_FD, REPLIES_FD)
+
+    @classmethod
+    def for_child(cls) -> Self:
+        """Two new pipes for a host, whose child's ends go to a Ruby process through child_args()."""
+        requests, child_requests = os.pipe()
+        child_replies, replies = os.pipe()
+
+        return cls.opened(requests, replies, child=(child_replies, child_requests))
+
+    def child_args(self) -> ChildArgs:
+        """subprocess.Popen's pass_fds and env, which name the child's two ends."""
+        if self.child is None:
+            raise ValueError("this channel has no child's ends: make it with Channel.for_child()")
+
+        reads, writes = self.child
+
+        return {
+            "pass_fds": (reads, writes),
+            "env": {
+                **os.environ,
+                ATTACH: f"{reads},{writes}",
+            },
+        }
+
+    def close_child_ends(self) -> None:
+        """Closes this process's copies of the child's ends, so the child's exit reads as the end of input."""
+        if self.child is not None:
+            for end in self.child:
+                os.close(end)
+
+            self.child = None
+
+    def lines(self) -> Iterator[bytes]:
+        """Each request line, until the end of input or until stop() is called."""
+        pending = b""
+        wake, _ = self._wake_pipe
+        reading = self.requests.fileno()
+
+        while wake not in select.select([reading, wake], [], [])[0]:
+            chunk = self.requests.read(READ_SIZE)
+
+            if not chunk:
+                return
+
+            *complete, pending = (pending + chunk).split(b"\n")
+
+            yield from complete
+
+    def stop(self) -> None:
+        """Ends lines() at once, whichever thread it is reading on."""
+        _, waker = self._wake_pipe
+
+        os.write(waker, b"\n")
+
+    def write(self, line: str) -> None:
+        """Write one reply line, whole, whichever thread it comes from."""
+        with self._lock:
+            try:
+                self.replies.write(line + "\n")
+                self.replies.flush()
+            except BrokenPipeError:
+                # Ruby has gone, so the reply has no reader.
+                return
+
+    def close(self) -> None:
+        """Close both pipes and the wake pipe."""
+        # A reply left unsent because Ruby has gone has no reader either.
+        with contextlib.suppress(BrokenPipeError):
+            self.replies.close()
+
+        self.requests.close()
+
+        for end in self._wake_pipe:
+            os.close(end)

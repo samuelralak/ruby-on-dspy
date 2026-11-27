@@ -1,0 +1,231 @@
+"""The spawned entry: LiteLLM's variables, a real child on fds 3 and 4, and how it ends."""
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from typing import IO
+
+import pytest
+
+import dspy_rb.__main__ as entry
+from dspy_rb.wire import lines
+from dspy_rb.wire.channel import Channel
+from dspy_rb.wire.shapes import Described, Welcome
+
+ROOT = Path(__file__).resolve().parents[1]
+PAST_A_PIPE = 100_000
+
+
+@dataclass
+class Child:
+    """A spawned Python child and Ruby's two ends of its pipes."""
+
+    process: subprocess.Popen[bytes]
+    requests: IO[str]
+    replies: IO[str]
+
+    def send(self, request: dict[str, object]) -> None:
+        """Write one request line."""
+        self.requests.write(json.dumps(request) + "\n")
+        self.requests.flush()
+
+
+ESCAPING = """
+import sys
+from dspy_rb.server import build
+from dspy_rb.__main__ import main
+
+class Escape(BaseException):
+    pass
+
+def escape(description):
+    raise Escape("not a stop")
+
+build.predictor = escape
+sys.argv = ["python -m dspy_rb", "--threads", "2"]
+main()
+"""
+
+
+@pytest.fixture
+def child() -> Iterator[Child]:
+    """`python -m dspy_rb` as Ruby spawns it."""
+    yield from spawned("-m", "dspy_rb", "--threads", "2")
+
+
+@pytest.fixture
+def escaping_child() -> Iterator[Child]:
+    """The spawned entry whose every call raises a BaseException that is no stop."""
+    yield from spawned("-c", ESCAPING)
+
+
+def spawned(*arguments: str) -> Iterator[Child]:
+    """A Python child on fds 3 and 4, its ends left non-blocking as Ruby's IO.pipe makes them."""
+    reads, requests = os.pipe()
+    replies, writes = os.pipe()
+
+    os.set_blocking(reads, False)
+    os.set_blocking(writes, False)
+    process = subprocess.Popen(
+        ["/bin/sh", "-c", f'exec "$0" "$@" 3<&{reads} 4>&{writes}', sys.executable, *arguments],
+        cwd=ROOT,
+        pass_fds=(reads, writes),
+        stdin=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        env={**os.environ, "OPENAI_API_KEY": "test-key"},
+    )
+
+    os.close(reads)
+    os.close(writes)
+    spawned = Child(process, os.fdopen(requests, "w", encoding="utf-8"), os.fdopen(replies, "r", encoding="utf-8"))
+
+    yield spawned
+
+    if not spawned.requests.closed:
+        spawned.requests.close()
+
+    process.wait(10)
+
+    if process.stderr is not None:
+        process.stderr.close()
+
+
+def test_importing_dspy_rb_leaves_litellm_unloaded_for_main_to_set_its_variables_first() -> None:
+    """Importing the package, as `python -m` does first, leaves LiteLLM unloaded for main to set its variables."""
+    probe = "import sys, dspy_rb.__main__; print('litellm' in sys.modules)"
+
+    loaded = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, check=True)
+
+    assert loaded.stdout.strip() == "False"
+
+
+def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Main sets LiteLLM's variables unless set, serves with its --threads, and exits at once."""
+    seen: dict[str, object] = {}
+
+    class Server:
+        """A server that notes what it was given."""
+
+        def __init__(self, _channel: object, *, threads: int) -> None:
+            """Note the threads."""
+            seen["threads"] = threads
+
+        def run(self) -> None:
+            """Note LiteLLM's variables as the server starts."""
+            seen["env"] = {name: os.environ.get(name) for name in entry.LITELLM_OFFLINE}
+
+    def exit_now(code: int) -> None:
+        raise SystemExit(code)
+
+    def no_pipes(_: type[Channel]) -> None:
+        return None
+
+    monkeypatch.setattr(entry, "Server", Server)
+    monkeypatch.setattr(Channel, "spawned", classmethod(no_pipes))
+    monkeypatch.setattr(os, "_exit", exit_now)
+    monkeypatch.setattr(sys, "argv", ["python -m dspy_rb", "--threads", "3"])
+    monkeypatch.setenv("LITELLM_OFFLINE_MODE", "false")
+    monkeypatch.delenv("LITELLM_LOCAL_MODEL_COST_MAP", raising=False)
+    monkeypatch.delenv("LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS", raising=False)
+
+    with pytest.raises(SystemExit) as exited:
+        entry.main()
+
+    assert exited.value.code == 0
+    assert seen["threads"] == 3
+    assert seen["env"] == {
+        "LITELLM_OFFLINE_MODE": "false",
+        "LITELLM_LOCAL_MODEL_COST_MAP": "True",
+        "LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS": "True",
+    }
+
+
+def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(child: Child) -> None:
+    """On ends left non-blocking, the child idles between requests and writes a reply longer than a pipe holds."""
+    time.sleep(1)
+    child.send({"id": 1, "kind": "hello", "protocol": 1})
+    assert isinstance(lines.read(child.replies.readline(), "reply"), Welcome)
+
+    text = "a" * PAST_A_PIPE
+    predictor = {
+        "kind": "predict",
+        "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}],
+        "instructions": text,
+    }
+
+    child.send({"id": 2, "kind": "describe", "predictor": predictor})
+    time.sleep(1)
+    line = child.replies.readline()
+
+    assert len(line) > PAST_A_PIPE
+    assert lines.read(line, "reply") == Described(id=2, instruction=text)
+
+
+def test_spawned_python_exits_at_once_at_the_end_of_input_with_a_call_in_flight(child: Child) -> None:
+    """At the end of input the child exits at once, though a call waits on a model that never answers."""
+    silent = socket.create_server(("127.0.0.1", 0))
+
+    child.send({"id": 1, "kind": "hello", "protocol": 1})
+    child.replies.readline()
+    child.send(
+        {
+            "id": 2,
+            "kind": "call",
+            "predictor": {
+                "kind": "predict",
+                "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}],
+            },
+            "lm": {
+                "model": "openai/gpt-4.1-mini",
+                "options": {
+                    "api_base": f"http://127.0.0.1:{silent.getsockname()[1]}/v1",
+                    "model_type": "chat",
+                    "num_retries": 0,
+                    "cache": False,
+                },
+            },
+            "inputs": {"q": "Is anyone there?"},
+        },
+    )
+    silent.settimeout(30)
+    connection, _ = silent.accept()
+
+    started = time.monotonic()
+
+    child.requests.close()
+    child.process.wait(5)
+
+    assert child.process.returncode == 0
+    assert time.monotonic() - started < 1
+    connection.close()
+    silent.close()
+
+
+def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_what_is_no_stop(escaping_child: Child) -> None:
+    """A call raising a BaseException that is no stop ends the child at once, with one line on stderr."""
+    started = time.monotonic()
+
+    escaping_child.send(
+        {
+            "id": 1,
+            "kind": "call",
+            "predictor": {
+                "kind": "predict",
+                "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}],
+            },
+            "lm": {"model": "openai/gpt-4.1-mini", "options": {}},
+            "inputs": {"q": "?"},
+        },
+    )
+    escaping_child.process.wait(10)
+
+    assert escaping_child.process.stderr is not None
+    assert escaping_child.process.returncode == 1
+    assert escaping_child.process.stderr.read().decode().splitlines() == ["dspy-rb: Escape: not a stop"]
+    assert time.monotonic() - started < 5

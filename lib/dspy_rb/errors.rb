@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+module DSPyRb
+  # Every error dspy-rb raises.
+  class Error < StandardError; end
+
+  # The Python environment is missing or does not match this gem.
+  class SetupError < Error; end
+
+  # Python refused a request; nothing ran.
+  class Refused < Error; end
+
+  # The Python process was lost, or missed a reply's deadline.
+  class Unavailable < Error; end
+
+  # A host's stop, raised by the outermost program call.
+  class Stopped < Error
+    attr_reader :stop, :calls
+
+    # Exception takes its message as it is made.
+    def initialize(stop, calls)
+      @stop = stop
+      @calls = calls.freeze
+      super("stopped by the host: #{stop.python_class}")
+    end
+
+    def python_class = stop.python_class
+
+    def attributes = stop.attributes
+  end
+end

@@ -1,0 +1,313 @@
+"""The server: every request kind, every outcome, a host's own setup, concurrency, and the end of serving."""
+
+import threading
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+
+import dspy
+import pytest
+from dspy.lm15 import RateLimitError
+from dspy.utils.callback import BaseCallback
+
+from dspy_rb import current_component, serve
+from dspy_rb.server.serve import Hosting, Server
+from dspy_rb.wire.shapes import Completed, Described, Failed, JsonValue, Refused, Stopped, Welcome
+from tests.conftest import Start
+from tests.support import Engine, Peer, lm, predictor
+
+THREADS = 8
+
+
+class Escape(BaseException):
+    """A BaseException the host did not declare a stop."""
+
+
+class Stop(BaseException):
+    """A host's stop, a BaseException as the pilot's RunStop is."""
+
+    def __init__(self, reason: str, code: int) -> None:
+        """Carry the stop's reason and code."""
+        super().__init__(reason)
+        self.reason = reason
+        self.code = code
+
+
+def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
+    """A host serving `engine`'s LM as "standin", with Stop as its stop."""
+    return Hosting(lms={"standin": lm(engine)}, stops=(Stop,), client_lms=client_lms, deadline=60.0)
+
+
+def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
+    """A call request on the host's LM with the chat adapter."""
+    return {
+        "id": request_id,
+        "kind": "call",
+        "predictor": predictor(),
+        "component": "answer",
+        "lm": {"host": "standin"},
+        "adapter": {"kind": "chat", "options": {}},
+        "inputs": {"question": "Who wrote Hamlet?"},
+        **changes,
+    }
+
+
+@pytest.fixture
+def host_config() -> Iterator[None]:
+    """Clear what a test configured as a host, after it."""
+    yield
+    dspy.configure(adapter=None, callbacks=[])
+
+
+def test_hello_welcomes_with_versions_and_the_defaults_read_from_dspy(peer: Peer, running: Start) -> None:
+    """A spawned server's welcome names its versions and DSPy's own defaults, and no host."""
+    running(Server(peer.channel).run)
+
+    reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
+
+    assert isinstance(reply, Welcome)
+    assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, 1, "0.1.0", "3.5.0")
+    assert reply.python.startswith("3.12.")
+    assert (reply.defaults.num_retries, reply.defaults.lm15_timeout, reply.defaults.litellm_timeout) == (3, 600, 600)
+    assert reply.host is None
+
+
+def test_hello_in_attach_mode_names_the_hosts_lms_threads_and_deadline(peer: Peer, running: Start) -> None:
+    """An attached server's welcome gives Ruby the host's LMs, threads and deadline."""
+    running(Server(peer.channel, threads=THREADS, hosting=hosted(Engine())).run)
+
+    reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
+
+    assert isinstance(reply, Welcome)
+    assert reply.host is not None
+    assert (reply.host.lms, reply.host.threads, reply.host.deadline) == (["standin"], THREADS, 60.0)
+
+
+def test_describe_reads_back_dspys_default_instruction(peer: Peer, running: Start) -> None:
+    """A described predictor with no instructions gives DSPy's own default, read from DSPy."""
+    running(Server(peer.channel).run)
+
+    reply = peer.ask({"id": 2, "kind": "describe", "predictor": predictor(kind="chain_of_thought")})
+
+    assert reply == Described(id=2, instruction="Given the fields `question`, produce the fields `answer`.")
+
+
+def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:
+    """A call gives its outputs and one Call per model call, with what was sent and what came back."""
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))).run)
+
+    reply = peer.ask(call(3))
+
+    assert isinstance(reply, Completed)
+    assert reply.outputs == {"answer": "Shakespeare"}
+    [made] = reply.calls
+
+    assert (made.component, made.model, made.response_model) == ("answer", "standin/model", "standin-1")
+    assert made.instruction == "Given the fields `question`, produce the fields `answer`."
+    assert [message.role for message in made.messages] == ["system", "user", "assistant"]
+    assert "Shakespeare" in made.messages[-1].text
+    assert made.usage is not None
+    assert (made.usage.prompt_tokens, made.usage.completion_tokens, made.usage.cached_tokens) == (40, 8, 3)
+    assert (made.settings.temperature, made.settings.max_tokens) == (1.0, 1000)
+    assert (made.outcome, made.cache_hit, made.error) == ("completed", False, None)
+
+
+def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Peer, running: Start) -> None:
+    """A provider's error comes back as failed, with DSPy's class and bases, scrubbed, and the failed call."""
+    error = RateLimitError("slow down, Authorization: Bearer sk-live-0123456789abcdef", provider="standin")
+
+    running(Server(peer.channel, hosting=hosted(Engine(error=error))).run)
+
+    reply = peer.ask(call(4))
+
+    assert isinstance(reply, Failed)
+    assert reply.error.ancestry[:4] == ["LMRateLimitError", "LMProviderError", "LMError", "DSPyError"]
+    assert reply.error.retryable
+    assert "sk-live" not in reply.error.message
+    [made] = reply.calls
+
+    assert made.outcome == "failed"
+    assert made.error is not None
+    assert made.error.ancestry[0] == "LMRateLimitError"
+
+
+def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, running: Start) -> None:
+    """A declared stop comes back as stopped, never failed, with the calls made before it."""
+    running(Server(peer.channel, hosting=hosted(Engine(error=Stop("the cap is reached", 75)))).run)
+
+    reply = peer.ask(call(5))
+
+    assert isinstance(reply, Stopped)
+    assert reply.stop.python_class == "Stop"
+    assert reply.stop.attributes == {"reason": "the cap is reached", "code": 75}
+    assert [made.outcome for made in reply.calls] == ["failed"]
+
+
+@pytest.mark.parametrize(
+    ("hosting", "changes", "reason"),
+    [
+        (None, {}, "no host LM named standin"),
+        (hosted(Engine(), client_lms=False), {"lm": {"model": "openai/m", "options": {}}}, "only its own LMs"),
+        (None, {"lm": {"model": "openai/m", "options": {"api_key": "k"}}}, "an api_key option"),
+    ],
+)
+def test_a_request_the_server_will_not_run_is_refused(
+    peer: Peer,
+    running: Start,
+    hosting: Hosting | None,
+    changes: dict[str, JsonValue],
+    reason: str,
+) -> None:
+    """A host LM it lacks, a client LM a host refuses, or a key in a request is refused, and nothing runs."""
+    running(Server(peer.channel, hosting=hosting).run)
+
+    reply = peer.ask(call(6, **changes))
+
+    assert isinstance(reply, Refused)
+    assert reply.id == 6
+    assert reason in reply.reason
+
+
+@pytest.mark.parametrize(
+    ("line", "request_id", "reason"),
+    [
+        ("not json", None, "not JSON"),
+        ('{"id": 7, "kind": "hello", "id": 7, "protocol": 1}', None, "a key is repeated"),
+        ('{"id": 8, "kind": "wave"}', 8, "no kind the wire has"),
+        ('{"id": 9, "kind": "hello"}', 9, "Hello needs protocol"),
+        ('{"id": 10, "kind": "hello", "protocol": 1, "note": "a secret value"}', 10, "Hello has no key note"),
+        ('{"id": 11, "kind": "hello", "protocol": "a secret value"}', 11, "protocol: not integer"),
+    ],
+)
+def test_a_line_that_is_no_request_is_refused_without_quoting_it(
+    peer: Peer,
+    running: Start,
+    line: str,
+    request_id: int | None,
+    reason: str,
+) -> None:
+    """A bad line gets one refusal, under its id when it has one, saying where and why but never the value."""
+    running(Server(peer.channel).run)
+
+    peer.send(line)
+    reply = peer.reply()
+
+    assert isinstance(reply, Refused)
+    assert reply.id == request_id
+    assert reason in reply.reason
+    assert "secret" not in reply.reason
+    assert isinstance(peer.ask({"id": 12, "kind": "hello", "protocol": 1}), Welcome)
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, running: Start) -> None:
+    """A host's configured callbacks still see each call, and its component through current_component."""
+    seen: list[tuple[str | None, bool, BaseException | None]] = []
+
+    class HostCallback(BaseCallback):
+        """A host's own callback."""
+
+        def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
+            """Note the call's component, whether it gave outputs, and its error."""
+            seen.append((current_component(), bool(call_id) and outputs is not None, exception))
+
+    dspy.configure(callbacks=[HostCallback()])
+    running(Server(peer.channel, hosting=hosted(Engine())).run)
+
+    reply = peer.ask(call(13))
+
+    assert isinstance(reply, Completed)
+    assert seen == [("answer", True, None)]
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Start) -> None:
+    """A call naming no adapter runs under the host's configured one, not DSPy's implicit XML adapter."""
+    dspy.configure(adapter=dspy.ChatAdapter())
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))).run)
+    request = call(14)
+
+    del request["adapter"]
+
+    reply = peer.ask(request)
+
+    assert isinstance(reply, Completed)
+    assert reply.outputs == {"answer": "Paris"}
+
+
+def test_sixteen_calls_on_eight_threads_each_carry_only_their_own(peer: Peer, running: Start) -> None:
+    """Concurrent calls with their own instructions each get only their own model call and raw text."""
+    engine = Engine()
+
+    running(Server(peer.channel, threads=THREADS, hosting=hosted(engine)).run)
+
+    for request_id in range(1, 17):
+        peer.send_json(call(request_id, predictor=predictor(instructions=f"Answer as number {request_id}.")))
+
+    replies = [peer.reply() for _ in range(16)]
+
+    assert sorted(reply.id for reply in replies if isinstance(reply, Completed)) == list(range(1, 17))
+
+    for reply in replies:
+        assert isinstance(reply, Completed)
+        assert [made.instruction for made in reply.calls] == [f"Answer as number {reply.id}."]
+
+    assert len(engine.requests) == 16
+
+
+def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, running: Start) -> None:
+    """An output JSON cannot carry fails the call, naming the field, rather than spoiling the reply line."""
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "nan"}))).run)
+
+    reply = peer.ask(call(15, predictor=predictor(answer_type="float")))
+
+    assert isinstance(reply, Failed)
+    assert reply.error.ancestry[0] == "ValueError"
+    assert reply.error.message == "output answer cannot be written as JSON"
+
+
+def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None:
+    """At the end of input, a host's serve waits for the calls in flight to reply, then returns."""
+    gate = threading.Event()
+    engine = Engine(gate=gate)
+    hosting = hosted(engine)
+    serving = threading.Thread(
+        target=serve,
+        args=(peer.channel,),
+        kwargs={
+            "deadline": hosting.deadline,
+            "lms": hosting.lms,
+            "stops": hosting.stops,
+        },
+        daemon=True,
+    )
+
+    serving.start()
+    peer.send_json(call(16))
+
+    while not engine.requests:
+        threading.Event().wait(0.01)
+
+    peer.end()
+    serving.join(0.5)
+    assert serving.is_alive()
+    gate.set()
+    serving.join(5)
+
+    assert not serving.is_alive()
+    assert isinstance(peer.reply(), Completed)
+
+
+def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_once(peer: Peer) -> None:
+    """A BaseException the host did not declare a stop ends serve at once and is raised to the host."""
+    with ThreadPoolExecutor(1) as host:
+        hosting = host.submit(
+            serve,
+            peer.channel,
+            deadline=60.0,
+            lms={"standin": lm(Engine(error=Escape("not a stop")))},
+            stops=(Stop,),
+        )
+
+        peer.send_json(call(17))
+
+        assert isinstance(hosting.exception(timeout=5), Escape)

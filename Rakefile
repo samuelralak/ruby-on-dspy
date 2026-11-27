@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+require "rspec/core/rake_task"
+require "rubocop/rake_task"
+require_relative "spec/support/support"
+
+RSpec::Core::RakeTask.new(:spec)
+RuboCop::RakeTask.new
+
+PYTHON_CHECKS = [
+  %w[pytest -q],
+  %w[ruff check .],
+  %w[ruff format --check .],
+  %w[mypy],
+  %w[pyright],
+  %w[
+    python
+    -m
+    mypy.stubtest
+    dspy
+    litellm.litellm_core_utils.request_timeout_resolver
+    --mypy-config-file
+    stubtest.ini
+    --ignore-missing-stub
+    --allowlist
+    stubtest_allowlist.txt
+  ]
+].freeze
+
+desc "Run the Python side's tests, ruff, mypy, pyright and stubtest"
+
+task :python do
+  environment = {
+    "UV_PYTHON_INSTALL_DIR" => File.join(Support::ENVIRONMENT, "python"),
+    "UV_PYTHON_PREFERENCE" => "only-managed"
+  }
+
+  PYTHON_CHECKS.each { sh(environment, "uv", "run", "--locked", *_1, chdir: "python") }
+end
+
+desc "Build the specs' Python environment (Support::ENVIRONMENT)"
+
+task :setup do
+  require_relative "lib/dspy_rb"
+  DSPyRb.config.environment = Support::ENVIRONMENT
+  DSPyRb::Setup::Environment.setup
+end
+
+task default: %i[spec rubocop python]

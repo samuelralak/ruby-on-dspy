@@ -1,0 +1,3 @@
+from dspy.lm15 import Response
+
+def usage_dict(response: Response, provider: object = None) -> dict[str, object]: ...

@@ -1,0 +1,730 @@
+{
+  "protocol": 1,
+  "package": "0.1.0",
+  "requests_fd": 3,
+  "replies_fd": 4,
+  "attach": "DSPY_RB_ATTACH",
+  "request": {
+    "type": "tagged",
+    "tag": "kind",
+    "shapes": {
+      "hello": "Hello",
+      "describe": "Describe",
+      "call": "CallRequest"
+    }
+  },
+  "reply": {
+    "type": "tagged",
+    "tag": "kind",
+    "shapes": {
+      "welcome": "Welcome",
+      "described": "Described",
+      "completed": "Completed",
+      "failed": "Failed",
+      "stopped": "Stopped",
+      "refused": "Refused"
+    }
+  },
+  "shapes": {
+    "Adapter": {
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "chat",
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "options": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      }
+    },
+    "Call": {
+      "component": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "instruction": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "model": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "response_model": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "messages": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Message"
+          }
+        }
+      },
+      "usage": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Usage"
+        }
+      },
+      "settings": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Settings"
+        }
+      },
+      "cache_hit": {
+        "required": true,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "duration_ms": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "outcome": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "completed",
+            "failed"
+          ]
+        }
+      },
+      "error": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Failure"
+        }
+      }
+    },
+    "CallRequest": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "call"
+          ]
+        },
+        "default": "call"
+      },
+      "predictor": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Predictor"
+        }
+      },
+      "component": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "lm": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "HostLM"
+            }
+          ]
+        }
+      },
+      "adapter": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Adapter"
+        }
+      },
+      "inputs": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      }
+    },
+    "Completed": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "completed"
+          ]
+        },
+        "default": "completed"
+      },
+      "outputs": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "calls": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Call"
+          }
+        }
+      }
+    },
+    "Defaults": {
+      "num_retries": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "lm15_timeout": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "litellm_timeout": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    "Describe": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "describe"
+          ]
+        },
+        "default": "describe"
+      },
+      "predictor": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Predictor"
+        }
+      }
+    },
+    "Described": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "described"
+          ]
+        },
+        "default": "described"
+      },
+      "instruction": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Failed": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "failed"
+          ]
+        },
+        "default": "failed"
+      },
+      "error": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Failure"
+        }
+      },
+      "calls": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Call"
+          }
+        }
+      }
+    },
+    "Failure": {
+      "ancestry": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "message": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "retryable": {
+        "required": true,
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Field": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "role": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "input",
+            "output"
+          ]
+        }
+      },
+      "type": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "desc": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Hello": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "hello"
+          ]
+        },
+        "default": "hello"
+      },
+      "protocol": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "Host": {
+      "lms": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "threads": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "deadline": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    "HostLM": {
+      "host": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "LM": {
+      "model": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "options": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "api_key_env": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Message": {
+      "role": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "text": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "thinking": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Predictor": {
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "predict",
+            "chain_of_thought"
+          ]
+        }
+      },
+      "fields": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Field"
+          }
+        }
+      },
+      "reasoning": {
+        "required": false,
+        "value": {
+          "type": "enum",
+          "values": [
+            "written"
+          ]
+        }
+      },
+      "instructions": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Refused": {
+      "id": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "refused"
+          ]
+        },
+        "default": "refused"
+      },
+      "reason": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Settings": {
+      "temperature": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "max_tokens": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "reasoning_effort": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "thinking_budget": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "Stop": {
+      "python_class": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "attributes": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      }
+    },
+    "Stopped": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "stopped"
+          ]
+        },
+        "default": "stopped"
+      },
+      "stop": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Stop"
+        }
+      },
+      "calls": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Call"
+          }
+        }
+      }
+    },
+    "Usage": {
+      "prompt_tokens": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "completion_tokens": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "cached_tokens": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "cache_creation_tokens": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "reasoning_tokens": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "Welcome": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "welcome"
+          ]
+        },
+        "default": "welcome"
+      },
+      "protocol": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "package": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "dspy": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "python": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "defaults": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Defaults"
+        }
+      },
+      "host": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Host"
+        }
+      }
+    }
+  }
+}

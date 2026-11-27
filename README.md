@@ -1,0 +1,98 @@
+dspy-rb binds Python DSPy 3.5.0 for Ruby; it is not DSPy.rb, which is a separate Ruby port.
+
+You write only Ruby. Real Python DSPy builds and runs each predictor, in a Python process the gem manages.
+
+## Install
+
+```ruby
+# Gemfile
+gem "dspy-rb"
+```
+
+```bash
+bundle install
+bundle exec dspy-rb setup    # CPython 3.12, DSPy 3.5.0 and every package pinned, in one locked environment
+bundle exec dspy-rb doctor   # uv, the folders, the versions Python serves, and a round trip with no model call
+```
+
+`setup` uses the uv on the PATH when it is 0.9.5 or later. Otherwise it fetches the pinned uv release for this
+machine from uv's GitHub releases, checks it against its published checksum, and keeps it in the environment, never
+touching your own install. It then installs CPython 3.12 into the environment's shared folder and syncs the locked
+packages. In a Docker image, run `setup` at build time.
+
+The environment lives in `~/.cache/dspy-rb`, or wherever `DSPY_RB_ENVIRONMENT` names, so the command and the app
+agree. To set up offline, place a uv binary at `<environment>/uv/0.9.5/uv` (or have one on the PATH), and let uv find
+CPython and the packages in its own caches (`UV_PYTHON_CACHE_DIR`, `UV_OFFLINE`).
+
+## Use
+
+```ruby
+DSPyRb.configure do |c|
+  c.lm = DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0, max_tokens: 16_384]
+  c.adapter = DSPyRb::Adapter.chat
+  c.env = { "OPENAI_API_KEY" => Rails.application.credentials.openai_api_key }   # read once, as Python starts
+end
+
+class TriageTicket < DSPyRb::Signature
+  instructions "Classify the support ticket."
+  input :ticket, String
+  output :category, DSPyRb::Types::Literal["billing", "bug", "other"]
+end
+
+result = DSPyRb::Predict[TriageTicket].call(ticket: "The export button crashes the app.")
+result.category
+result.calls.first.usage
+```
+
+A program is a `DSPyRb::Module` whose `forward` calls predictors held in its instance variables and returns a
+`DSPyRb::Prediction`, made as DSPy's is: `DSPyRb::Prediction[answer: "Paris"]`. Its
+`named_predictors`, `instructions` and `with_instructions(texts)` give a tuner what it needs, and each `Call` carries
+the raw instruction its predictor held.
+
+## Develop
+
+`bundle exec rake setup` builds the specs' environment in `tmp/environment`. `bundle exec rake` runs every suite,
+linter and type checker on both sides: rspec, RuboCop, pytest, ruff, mypy, pyright and stubtest. `CONTRIBUTING.md` holds
+the standards, and `bundle exec rake wire` writes the wire's definition for Python after a struct changes.
+
+## Changes during the build
+
+These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's ruling or for the reason given.
+
+- **uv is no longer a prerequisite** (the owner): `setup` fetches the pinned uv 0.9.5 when none on the PATH will do,
+  checking its published `.sha256`.
+- **LiteLLM's default timeout is 600 s, not 6,000 s.** `welcome` reads it from LiteLLM's own resolver
+  (`completion_timeout.py`): 6,000 is only the unset sentinel, which `completion()` replaces with 600.
+- **LiteLLM's offline variables are set before LiteLLM loads, not before DSPy loads.** `python -m dspy_rb` imports
+  the package, and so DSPy, before `__main__.py` runs; importing DSPy does not load LiteLLM, and a test pins that.
+- **uv details:** `uv python install --no-bin`, since uv otherwise adds a `python3.12` link to `~/.local/bin`;
+  a placeholder `version = "0"` in `pyproject.toml`, since a dynamic version makes uv build metadata; the locked
+  sync was checked against a read-only project folder.
+- **The wire's definition reaches Python twice, both generated** (the owner): `wire.json`, which the one reader
+  checks every request against, and `shapes.py`, its typed views.
+- **A describe DSPy cannot build is answered `failed`**, through the server's one mapping of errors to replies.
+- **No call is left unanswered** (the owner): a BaseException that is not a declared stop ends the server. A spawned
+  Python exits at once with one line on stderr; an attached `serve()` raises it to the host.
+- **`Stopped` is an ordinary `DSPyRb::Error`** (the owner): inside a program a stop unwinds by `throw`, which no
+  `rescue` intercepts, and the outermost `Module#call` raises it once user code is unwound.
+- **Typing stubs for DSPy** (`python/typings/`), which ships no types, so mypy and pyright check strictly. stubtest
+  checks them against DSPy in the default `rake`, with each deliberate narrowing allowed in a group with its reason.
+- **The string form of a signature names fields only.** Typed or described fields take the class form, so no
+  Python annotation is ever written by hand.
+- **The structure review** (the owner): the generators moved to `rakelib/`; the parity harness is split into
+  `python/parity/` and `spec/parity/`.
+- **Directories by concern** (the owner): `execution/`, `runtime/` and `setup/` on the Ruby side, `wire/` and
+  `server/` on the Python side. The Python channel sits in `wire/`, since it carries the wire's lines and nothing else.
+- **dry-rb throughout** (the owner): dry-initializer for every object with dependencies, its state declared as
+  defaults and never set in a hand-written `initialize` (the `DSPyRb/HandWrittenInitialize` cop), and `Dry::Struct`
+  for values. The runtime is split by concern: `Runtime::Registry` (this process's one Python, the fork hook
+  and exit), `Runtime::Startup` (spawn or attach, greet, check), `Runtime::Python` (a running one) and
+  `Runtime::Child` (the spawned OS process).
+- **ruff's COM812 stays on.** Without it the formatter joins a long call's arguments onto one line.
+- **`DSPyRb::LM.new(model, **options)` became `DSPyRb::LM[model, **options]`** (the owner). An LM is a value, so it is
+  a strict `Dry::Struct`: an unknown or missing key raises, and nothing is dropped. `[]` is its named constructor, as
+  `Prediction[**values]` mirrors DSPy's `Prediction(**values)`, so no `new` is overridden. `api_key:` is refused in
+  the one type that holds the options.
+- **`Predict.new(signature, **options)` became `Predict[signature, **options]`**, and the same for `ChainOfThought`
+  (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for `instructions:` was dropped
+  without a word; as strict structs, a misspelled key or an extra argument raises.

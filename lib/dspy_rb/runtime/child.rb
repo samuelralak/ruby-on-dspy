@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+require "io/nonblock"
+
+module DSPyRb
+  module Runtime
+    # The spawned Python's operating-system process.
+    class Child
+      extend Dry::Initializer
+
+      STOP_WAIT = 5
+
+      param :pid, Wire::Types::Strict::Integer
+      # Nothing else would reap it when it dies.
+      option :reaper, default: proc { ::Process.detach(pid) }, reader: :private
+      # A forked worker never stops its parent's Python.
+      option :owner, default: proc { ::Process.pid }, reader: :private
+
+      def self.spawn(env, threads, requests, replies)
+        # IO.pipe's ends are non-blocking: the child would read an idle pipe as its end and cut a long reply.
+        requests.nonblock = false
+        replies.nonblock = false
+        command = [Setup::Environment.python, "-I", "-m", "dspy_rb", "--threads", threads.to_s]
+        ends = { Wire::REQUESTS_FD => requests, Wire::REPLIES_FD => replies, in: File::NULL, out: :err }
+
+        new(::Process.spawn(env, *command, ends))
+      end
+
+      def stop
+        return unless owner == ::Process.pid
+
+        ::Process.kill("TERM", pid) unless reaper.join(STOP_WAIT)
+        ::Process.kill("KILL", pid) unless reaper.join(STOP_WAIT)
+        reaper.join
+      rescue Errno::ESRCH
+        nil
+      end
+    end
+  end
+end

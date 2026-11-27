@@ -1,0 +1,282 @@
+"""What DSPy tells Ruby, read from DSPy's own objects and records.
+
+The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (stubtest covers python/typings/):
+- caller_modules' innermost Predict (primitives/module.py:92-101);
+- a history entry's keys (clients/base_lm.py:19-31, clients/execution.py:558-573);
+- request.config and history_messages (_vendor/lm15/types.py:2000-2040, clients/lm15_boundary.py:160-170);
+- on_lm_end firing for a failed call (utils/callback.py:107-135, 395-420);
+- a cached result's empty usage (clients/call_result.py:69-87, 97, 113-117);
+- toDict and Reasoning (primitives/example.py:330-358, adapters/types/reasoning.py:10-17);
+- raw and cleandoc instructions (signatures/signature.py:196, 223-225, 277-305, 359, 507; gepa_utils.py:219-221);
+- make_signature and Predict's signature (signatures/signature.py:41-52, predict/predict.py:63);
+- ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55);
+- the timeouts (clients/lm.py:165, lm15 Timeouts().read, completion_timeout.py:123-150, constants.py:675-678);
+- history settings and num_threads (dsp/utils/settings.py:15-39);
+- named_predictors (primitives/base_module.py:24-64), mirrored in Ruby's DSPyRb::Module;
+- the exception tree and is_retryable_lm_error (utils/exceptions.py:9-302), mirrored in errors/dspy.rb.
+"""
+
+import inspect
+import json
+import re
+import time
+from dataclasses import dataclass, field
+from typing import Final, TypedDict, cast
+
+import dspy
+from dspy.clients.call_result import usage_dict
+from dspy.clients.lm15_boundary import history_messages
+from dspy.lm15 import Request, Response, Timeouts
+from dspy.utils.callback import BaseCallback
+
+from dspy_rb.wire.shapes import Call, Defaults, Failure, JsonValue, Message, Settings, Stop, Usage
+
+MESSAGE_LIMIT: Final = 500
+# Records must never hold a key, and a provider's message may echo one.
+SECRET_START: Final = re.compile(r"(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie")
+KEY_LIKE: Final = re.compile(r"(?i)\b(?:sk|key|aiza)[-_][\w\-*.]{4,}|[A-Za-z0-9_\-]{24,}")
+
+
+class _Details(TypedDict, total=False):
+    cached_tokens: int
+    cache_creation_tokens: int
+    reasoning_tokens: int
+
+
+class _Usage(TypedDict, total=False):
+    """A cached reply's counts are empty."""
+
+    prompt_tokens: int
+    completion_tokens: int
+    prompt_tokens_details: _Details | None
+    completion_tokens_details: _Details | None
+
+
+class _Output(TypedDict, total=False):
+    text: str | None
+    reasoning_content: str
+
+
+class _Entry(TypedDict):
+    response: Response | tuple[Response, ...]
+    outputs: list[str | _Output]
+    usage: _Usage
+    response_model: str | None
+
+
+class _Part(TypedDict, total=False):
+    text: str
+
+
+class _Record(TypedDict):
+    role: str
+    content: str | list[_Part]
+
+
+@dataclass(frozen=True)
+class _Start:
+    model: str
+    leaf: dspy.Predict
+    request: Request | None
+    at: float
+
+
+@dataclass
+class Recorder(BaseCallback):
+    """One predictor call's model calls, each recorded as it ends, under the call's component."""
+
+    component: str | None
+    calls: list[Call] = field(init=False, default_factory=list[Call])
+    _started: dict[str, _Start] = field(init=False, default_factory=dict[str, _Start])
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Note what a model call was sent, and when."""
+        prompt = inputs.get("prompt")
+
+        self._started[call_id] = _Start(
+            model=instance.model,
+            leaf=_leaf(),
+            request=prompt if isinstance(prompt, Request) else None,
+            at=time.monotonic(),
+        )
+
+    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
+        """Record the call as it ended: what came back and what it cost, or how it failed."""
+        start = self._started.pop(call_id)
+        entry = None if exception is not None else _entry(start.leaf, outputs)
+        sent = [] if start.request is None else _messages(start.request)
+
+        self.calls.append(
+            Call(
+                component=self.component,
+                instruction=instruction(start.leaf),
+                model=start.model,
+                response_model=None if entry is None else entry["response_model"],
+                messages=sent if entry is None else [*sent, *_reply(entry["outputs"])],
+                usage=None if entry is None else _usage(entry["usage"]),
+                settings=_settings(start.request),
+                cache_hit=entry is not None and _cache_hit(entry),
+                duration_ms=round((time.monotonic() - start.at) * 1000),
+                outcome="completed" if exception is None else "failed",
+                error=None if exception is None else failure(exception),
+            ),
+        )
+
+
+def instruction(leaf: dspy.Predict) -> str:
+    """The raw text `leaf` holds, which DSPy sets to its default when none was given."""
+    return cast("str", leaf.signature.__doc__)
+
+
+def defaults() -> Defaults:
+    """What Ruby's deadline for a call needs from DSPy and its engines, read here so Ruby copies none."""
+    # LiteLLM loads here, not with this module: it takes seconds, and __main__ must set its variables first.
+    from litellm.constants import COMPLETION_HTTP_FALLBACK_SECONDS  # noqa: PLC0415
+    from litellm.litellm_core_utils.request_timeout_resolver import get_configured_request_timeout  # noqa: PLC0415
+
+    # completion() waits the configured request timeout, else the fallback.
+    litellm_timeout = get_configured_request_timeout() or COMPLETION_HTTP_FALLBACK_SECONDS
+
+    return Defaults(
+        num_retries=inspect.signature(dspy.LM).parameters["num_retries"].default,
+        lm15_timeout=Timeouts().read,
+        litellm_timeout=litellm_timeout,
+    )
+
+
+def failure(error: BaseException) -> Failure:
+    """An exception's class and bases, its scrubbed message, and DSPy's retryable verdict."""
+    return Failure(
+        ancestry=[cls.__name__ for cls in type(error).__mro__[:-1]],
+        message=scrub(str(error)),
+        retryable=isinstance(error, Exception) and dspy.is_retryable_lm_error(error),
+    )
+
+
+def stop(error: BaseException) -> Stop:
+    """A host's stop: its class, and its public attributes that JSON can carry, for Ruby to map."""
+    attributes: dict[str, JsonValue] = {}
+
+    for name, value in vars(error).items():
+        if not name.startswith("_") and isinstance(value, str | int | float | bool | None):
+            attributes[name] = scrub(value) if isinstance(value, str) else value
+
+    return Stop(python_class=type(error).__name__, attributes=attributes)
+
+
+def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
+    """The prediction's fields as JSON values; a field JSON cannot carry fails the call, naming the field."""
+    values: dict[str, JsonValue] = {}
+
+    # Raw items: toDict() would turn a Reasoning into a dict.
+    for name, value in prediction.items():
+        # Reasoning is str-like: adapters treat it as its text.
+        plain = value.content if isinstance(value, dspy.Reasoning) else value
+
+        try:
+            json.dumps(plain, allow_nan=False, ensure_ascii=False).encode()
+        except (TypeError, ValueError) as error:
+            raise ValueError(f"output {name} cannot be written as JSON") from error
+
+        values[name] = cast("JsonValue", plain)
+
+    return values
+
+
+def scrub(text: str) -> str:
+    """`text`'s first line, cut where a header or key may start, key-like words redacted, and kept short."""
+    line = _utf8(text).split("\n", 1)[0]
+    cut = SECRET_START.search(line)
+
+    if cut is not None:
+        line = line[: cut.start()] + "[cut]"
+
+    return KEY_LIKE.sub("[redacted]", line)[:MESSAGE_LIMIT]
+
+
+def _leaf() -> dspy.Predict:
+    # The innermost Predict on the call path makes the model call; a ChainOfThought holds one.
+    return next(module for module in reversed(dspy.settings.caller_modules or []) if isinstance(module, dspy.Predict))
+
+
+def _entry(leaf: dspy.Predict, outputs: object) -> _Entry | None:
+    # A call returns its entry's response for a Request, and its outputs for a prompt string.
+    history = cast("list[_Entry]", leaf.history)
+
+    return next(
+        (entry for entry in reversed(history) if outputs is entry["response"] or outputs is entry["outputs"]),
+        None,
+    )
+
+
+def _messages(request: Request) -> list[Message]:
+    records = cast("list[_Record]", history_messages(request))
+
+    return [Message(role=record["role"], text=_text(record["content"])) for record in records]
+
+
+def _reply(outputs: list[str | _Output]) -> list[Message]:
+    if not outputs:
+        return []
+
+    output = outputs[0]
+
+    if isinstance(output, str):
+        return [Message(role="assistant", text=_utf8(output))]
+
+    thinking = output.get("reasoning_content")
+
+    return [
+        Message(
+            role="assistant",
+            text=_utf8(output.get("text") or ""),
+            thinking=None if thinking is None else _utf8(thinking),
+        ),
+    ]
+
+
+def _text(content: str | list[_Part]) -> str:
+    return _utf8(content if isinstance(content, str) else "".join(part.get("text", "") for part in content))
+
+
+def _usage(usage: _Usage) -> Usage | None:
+    if "prompt_tokens" not in usage or "completion_tokens" not in usage:
+        return None
+
+    prompt = usage.get("prompt_tokens_details") or _Details()
+    completion = usage.get("completion_tokens_details") or _Details()
+
+    return Usage(
+        prompt_tokens=usage["prompt_tokens"],
+        completion_tokens=usage["completion_tokens"],
+        cached_tokens=prompt.get("cached_tokens", 0),
+        cache_creation_tokens=prompt.get("cache_creation_tokens", 0),
+        reasoning_tokens=completion.get("reasoning_tokens", 0),
+    )
+
+
+def _settings(request: Request | None) -> Settings:
+    if request is None:
+        return Settings()
+
+    config = request.config
+    reasoning = config.reasoning
+
+    return Settings(
+        temperature=config.temperature,
+        max_tokens=config.max_tokens,
+        reasoning_effort=None if reasoning is None else reasoning.effort,
+        thinking_budget=None if reasoning is None else reasoning.thinking_budget,
+    )
+
+
+def _cache_hit(entry: _Entry) -> bool:
+    response = entry["response"]
+    first = response[0] if isinstance(response, tuple) else response
+
+    return not entry["usage"] and bool(usage_dict(first))
+
+
+def _utf8(text: str) -> str:
+    # A lone surrogate cannot be written as UTF-8, and one would spoil the whole reply line.
+    return text.encode("utf-8", "replace").decode("utf-8")

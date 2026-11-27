@@ -1,0 +1,65 @@
+require:
+  - ./rubocop/cop/dspy_rb/hand_written_initialize
+  - ./rubocop/cop/dspy_rb/empty_lines_between_steps
+
+inherit_mode:
+  merge:
+    - AllowedNames
+
+AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - "python/**/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+Layout/LineLength:
+  Max: 120
+
+Metrics/BlockLength:
+  Exclude:
+    - "spec/**/*"
+
+# A wrapped hash, argument list or array puts one element on each line.
+Layout/FirstHashElementLineBreak:
+  Enabled: true
+
+Layout/MultilineHashKeyLineBreaks:
+  Enabled: true
+
+Layout/FirstMethodArgumentLineBreak:
+  Enabled: true
+
+Layout/MultilineMethodArgumentLineBreaks:
+  Enabled: true
+
+Layout/FirstArrayElementLineBreak:
+  Enabled: true
+
+Layout/MultilineArrayLineBreaks:
+  Enabled: true
+
+# DSPy's `lm`, which the public API takes as DSPy does, beside RuboCop's own short names.
+Naming/MethodParameterName:
+  AllowedNames:
+    - lm
+
+DSPyRb/HandWrittenInitialize:
+  Enabled: true
+
+DSPyRb/EmptyLinesBetweenSteps:
+  Enabled: true
+
+Layout/EmptyLineAfterGuardClause:
+  Enabled: true
+
+Layout/EmptyLineAfterMultilineCondition:
+  Enabled: true

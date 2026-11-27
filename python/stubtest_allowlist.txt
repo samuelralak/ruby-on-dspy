@@ -1,0 +1,22 @@
+# The stubs declare only what dspy-rb calls or reads; each group below is one such narrowing.
+
+# An adapter's options pass whole, for DSPy to check, so its stub takes **options.
+dspy\.(Adapter|ChatAdapter|JSONAdapter)\.__init__
+
+# An LM's options pass whole, as DSPy's open set; a BaseLM is only ever read, never built.
+dspy\.(BaseLM|LM)\.__init__
+
+# A predictor is built from its signature alone, and a program is called with keywords only.
+dspy\.(Module|Predict)\.(__init__|__call__)
+
+# A Prediction is made and read with keywords only.
+dspy\.Prediction\.(__init__|items)
+
+# A signature is made from its string form only.
+dspy\.make_signature
+
+# DSPy's and pydantic's metaclasses add nothing the type checkers read.
+dspy\.(ChainOfThought|Module|Predict|Reasoning|Signature)
+
+# lm15's records are read for their fields; the stub builds only the few the tests make.
+dspy\.lm15\.(Config|Message|Reasoning|Request|Response|TextPart|Timeouts|Usage)\.__init__

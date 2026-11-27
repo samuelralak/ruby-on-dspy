@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+require_relative "../../rakelib/wire/manifest"
+
+RSpec.describe DSPyRb::Wire::Manifest do
+  it "keeps both files Python reads as the structs define them now" do
+    expect(described_class.stale).to be_empty
+  end
+
+  it "ships every file it writes" do
+    gem = Gem::Specification.load(File.join(Support::ROOT, "dspy-rb.gemspec"))
+    written = described_class.files.keys.map { _1.delete_prefix("#{Support::ROOT}/") }
+
+    expect(gem.files).to include(*written)
+  end
+
+  it "holds every shape a request or a reply holds, each key with whether it is required" do
+    shapes = described_class.to_h["shapes"]
+
+    expect(shapes.keys).to include("Field", "LM", "HostLM", "Call", "Usage", "Stop")
+    expect(shapes["CallRequest"].transform_values { _1["required"] }).to eq(
+      "id" => true,
+      "kind" => true,
+      "predictor" => true,
+      "component" => false,
+      "lm" => true,
+      "adapter" => false,
+      "inputs" => true
+    )
+  end
+
+  it "renders each shape as a frozen dataclass, its omittable keys None and its kind fixed" do
+    python = DSPyRb::Wire::PythonViews.render(described_class.to_h)
+
+    expect(python).to include(<<~PYTHON)
+      @dataclass(frozen=True, kw_only=True, slots=True)
+      class Refused:
+          """The wire's Refused, as the struct DSPyRb::Wire::Refused defines it."""
+
+          id: int | None = None
+          kind: Literal["refused"] = "refused"
+          reason: str
+    PYTHON
+  end
+end

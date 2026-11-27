@@ -1,0 +1,83 @@
+# dspy-rb's Python side. Never built or installed as a package (`package = false`): `dspy-rb setup` installs only
+# the locked dependencies and names this folder in the environment's dspy_rb.pth, so a read-only gem folder works.
+[project]
+name = "dspy-rb"
+# A placeholder uv requires. The version is DSPyRb::VERSION; a dynamic one would make uv build metadata.
+version = "0"
+requires-python = "==3.12.*"
+# The exact versions whose source the code cites; the lock pins everything else.
+dependencies = [
+    "dspy[litellm]==3.5.0",
+    "gepa==0.1.4",
+    "litellm==1.111.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "ruff==0.14.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # A docstring says what a function gives, not what it does.
+    "D401",
+    # D211 and D212 are the chosen halves of these pairs.
+    "D203",
+    "D213",
+    # An exception's message is written where it is raised.
+    "EM101",
+    "EM102",
+    "TRY003",
+    "CPY001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A stub keeps the library's own parameter names, builtins included, so keyword calls match it.
+"typings/**/*.pyi" = ["A002"]
+"tests/*" = [
+    "S101",
+    "PLR2004",
+    # The tests start their own Python children, with arguments they write themselves.
+    "S603",
+]
+
+[tool.ruff.lint.pylint]
+# serve() takes a host's five settings by keyword, beside its channel.
+max-args = 6
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = [
+    "dspy_rb",
+    "tests",
+    "parity",
+]
+# DSPy ships no types, nor does one LiteLLM module this reads; typings/ declares that surface for mypy and pyright.
+mypy_path = "typings"
+
+[tool.pyright]
+include = [
+    "dspy_rb",
+    "tests",
+    "parity",
+]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"

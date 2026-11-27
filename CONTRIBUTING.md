@@ -1,0 +1,47 @@
+# Contributing
+
+Every change keeps to these. `bundle exec rake` checks them on both sides.
+
+## Ruby
+
+- **Objects with dependencies** `extend Dry::Initializer`: typed `param` and `option`, private readers, and the state an
+  instance needs from birth as a default. Derive what can be derived with a method. Never write `initialize`; the
+  `DSPyRb/HandWrittenInitialize` cop refuses one outside an exception class, which keeps it only to set its message.
+
+  ```ruby
+  class Collector
+    extend Dry::Initializer
+
+    param :names, Wire::Types::Strict::Hash
+    param :parent, Wire::Types.Instance(Collector).optional, default: proc {}, reader: :private
+    option :lock, default: proc { Mutex.new }, reader: :private
+
+    def root = parent ? parent.root : self
+  end
+  ```
+
+- **Values** are `Dry::Struct` with a strict schema. Settings are declared once, with dry-configurable.
+- **Public classes that take options** are strict structs with a `Type[...]` constructor, since dry-initializer
+  ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`).
+- **Directories by concern:** one class per file, its path its namespace (`runtime/channel.rb` holds
+  `DSPyRb::Runtime::Channel`). No single-file directories, no pass-through files.
+- **One property per line** in a multi-line array, hash, argument list or parameter list (RuboCop's Layout cops).
+
+## Python
+
+- The same rules: one concern per module, dataclasses for values and objects alike, full type hints. No class
+  writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named
+  class method (`tests/test_style.py` checks it).
+- ruff format, and ruff with every rule; mypy and pyright strict. DSPy's missing types go in `python/typings/`,
+  checked with stubtest.
+- The wire's definition is generated from the Ruby structs: change a struct, then run `bundle exec rake wire`.
+
+## Both sides
+
+- **Docs:** one short line for each class and module, and in Python each public function.
+- **Comments** only for a reason the code cannot show, a DSPy quirk with its file and line, or a safety rule: one
+  short line each.
+- **Empty lines** around each block statement, after each group of local assignments, and between a method's
+  logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/test_style.py` for Python).
+- **Zero offenses,** with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its
+  reason.

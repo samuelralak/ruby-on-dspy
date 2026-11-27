@@ -1,0 +1,208 @@
+"""The server: hello and describe answered as each arrives, each call run on a pool thread under its own context."""
+
+import platform
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
+from dataclasses import KW_ONLY, dataclass, field
+from functools import cached_property
+from typing import Final, assert_never
+
+import dspy
+
+from dspy_rb.server import build, facts
+from dspy_rb.wire import lines
+from dspy_rb.wire.channel import Channel
+from dspy_rb.wire.shapes import (
+    LM,
+    PACKAGE,
+    PROTOCOL,
+    CallRequest,
+    Completed,
+    Describe,
+    Described,
+    Failed,
+    Hello,
+    Host,
+    HostLM,
+    Refused,
+    Reply,
+    Request,
+    Stopped,
+    Welcome,
+)
+
+# DSPy's own num_threads (dspy/dsp/utils/settings.py:31).
+DEFAULT_THREADS: Final = 8
+COMPONENT: ContextVar[str | None] = ContextVar("dspy_rb_component", default=None)
+
+
+def current_component() -> str | None:
+    """The component of the call running on this thread, for a host's own callbacks."""
+    return COMPONENT.get()
+
+
+@dataclass(frozen=True, kw_only=True)
+class Hosting:
+    """A host's side of attach mode."""
+
+    lms: Mapping[str, dspy.BaseLM]
+    stops: tuple[type[BaseException], ...]
+    client_lms: bool
+    deadline: float
+
+
+@dataclass
+class Server:
+    """Answers one channel's requests until the end of its input."""
+
+    channel: Channel
+    _: KW_ONLY
+    threads: int = DEFAULT_THREADS
+    hosting: Hosting | None = None
+    _lms: build.LMs = field(init=False, default_factory=build.LMs)
+    _fatal: BaseException | None = field(init=False, default=None)
+
+    @cached_property
+    def _pool(self) -> ThreadPoolExecutor:
+        return ThreadPoolExecutor(self.threads, thread_name_prefix="dspy_rb")
+
+    @property
+    def _stops(self) -> tuple[type[BaseException], ...]:
+        return () if self.hosting is None else self.hosting.stops
+
+    def run(self) -> None:
+        """Answer each request until the end of input, raising a BaseException that is no declared stop."""
+        if dspy.settings.disable_history or dspy.settings.max_history_size == 0:
+            raise ValueError("DSPy's history is off; each call's facts are read from it")
+
+        for line in self.channel.lines():
+            try:
+                request = lines.read(line)
+            except lines.LineError as invalid:
+                self.channel.write(lines.line(invalid.reply))
+                continue
+
+            # Only calls reach a model; hello and describe never wait behind one.
+            if isinstance(request, CallRequest):
+                self._pool.submit(self._call, request)
+            else:
+                self._respond(request)
+
+        if self._fatal is not None:
+            raise self._fatal
+
+    def drain(self) -> None:
+        """Waits for the calls in flight, which write their replies."""
+        self._pool.shutdown(wait=True)
+
+    def _call(self, request: CallRequest) -> None:
+        try:
+            self._respond(request)
+        except BaseException as fatal:  # noqa: BLE001 - not a declared stop, so it ends the server; run raises it.
+            self._fatal = self._fatal or fatal
+            self.channel.stop()
+
+    def _respond(self, request: Request) -> None:
+        self.channel.write(lines.line(self._reply(request)))
+
+    def _reply(self, request: Request) -> Reply:
+        recorder = facts.Recorder(request.component if isinstance(request, CallRequest) else None)
+
+        try:
+            return self._handle(request, recorder)
+        except self._stops as stop:
+            return Stopped(id=request.id, stop=facts.stop(stop), calls=recorder.calls)
+        except lines.RefusedError as refusal:
+            return Refused(id=request.id, reason=str(refusal))
+        except Exception as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
+            return Failed(id=request.id, error=facts.failure(error), calls=recorder.calls)
+
+    def _handle(self, request: Request, recorder: facts.Recorder) -> Reply:
+        match request:
+            case Hello():
+                return self._welcome(request)
+            case Describe():
+                return Described(id=request.id, instruction=facts.instruction(build.predictor(request.predictor).leaf))
+            case CallRequest():
+                return self._complete(request, recorder)
+
+        assert_never(request)
+
+    def _welcome(self, request: Hello) -> Welcome:
+        return Welcome(
+            id=request.id,
+            protocol=PROTOCOL,
+            package=PACKAGE,
+            dspy=dspy.__version__,
+            python=platform.python_version(),
+            defaults=facts.defaults(),
+            host=self._host(),
+        )
+
+    def _host(self) -> Host | None:
+        if self.hosting is None:
+            return None
+
+        return Host(lms=sorted(self.hosting.lms), threads=self.threads, deadline=self.hosting.deadline)
+
+    def _complete(self, request: CallRequest, recorder: facts.Recorder) -> Completed:
+        built = build.predictor(request.predictor)
+        context: dict[str, object] = {
+            "lm": self._lm(request.lm),
+            "trace": [],
+            # Appended to the configured ones, so a host's own callbacks keep firing.
+            "callbacks": [*dspy.settings.callbacks, recorder],
+        }
+
+        # Left out when absent: passing None would override a host's configured adapter with DSPy's implicit one.
+        if request.adapter is not None:
+            context["adapter"] = build.adapter(request.adapter)
+
+        component = COMPONENT.set(request.component)
+
+        try:
+            with dspy.context(**context):
+                prediction = built.module(**request.inputs)
+        finally:
+            COMPONENT.reset(component)
+
+        return Completed(id=request.id, outputs=facts.outputs(prediction), calls=recorder.calls)
+
+    def _lm(self, description: LM | HostLM) -> dspy.BaseLM:
+        hosting = self.hosting
+
+        match description:
+            case HostLM(host=name):
+                if hosting is None or name not in hosting.lms:
+                    raise lines.RefusedError(f"no host LM named {name}")
+
+                return hosting.lms[name]
+            case LM():
+                if hosting is not None and not hosting.client_lms:
+                    raise lines.RefusedError("this host runs only its own LMs")
+
+                return self._lms.get(description)
+
+        assert_never(description)
+
+
+def serve(
+    channel: Channel,
+    *,
+    deadline: float,
+    threads: int = DEFAULT_THREADS,
+    lms: Mapping[str, dspy.BaseLM] | None = None,
+    stops: tuple[type[BaseException], ...] = (),
+    client_lms: bool = True,
+) -> None:
+    """Serve the Ruby process a host started until its requests end, then wait for the calls in flight."""
+    channel.close_child_ends()
+    hosting = Hosting(lms=dict(lms or {}), stops=stops, client_lms=client_lms, deadline=deadline)
+    server = Server(channel, threads=threads, hosting=hosting)
+
+    try:
+        server.run()
+        server.drain()
+    finally:
+        channel.close()

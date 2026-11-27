@@ -1,0 +1,121 @@
+"""Descriptions into DSPy's own objects: a fresh predictor for every call, and a table of built LMs."""
+
+import hashlib
+import json
+import os
+import threading
+from collections import OrderedDict
+from dataclasses import dataclass, field
+from typing import Final, assert_never
+
+import dspy
+
+from dspy_rb.wire.lines import RefusedError, dump
+from dspy_rb.wire.shapes import LM, Adapter, Field, Predictor
+
+# A new lm15 LM opens a new connection for every call, so built LMs are kept.
+KEPT_LMS: Final = 64
+
+ADAPTERS: Final[dict[str, type[dspy.Adapter]]] = {
+    "chat": dspy.ChatAdapter,
+    "json": dspy.JSONAdapter,
+    "xml": dspy.XMLAdapter,
+}
+
+
+@dataclass(frozen=True)
+class Built:
+    """A DSPy predictor and its leaf Predict, which holds the instructions and makes the model call."""
+
+    module: dspy.Module
+    leaf: dspy.Predict
+
+
+def predictor(description: Predictor) -> Built:
+    """DSPy's own predictor for `description`, its instructions applied last, on the leaf, as GEPA applies them."""
+    built = _kind(description, _signature(description.fields))
+
+    if description.instructions is not None:
+        # Applied earlier, a signature rebuild would reshape the raw text (dspy/signatures/signature.py:225).
+        built.leaf.signature = built.leaf.signature.with_instructions(description.instructions)
+
+    return built
+
+
+def adapter(description: Adapter) -> dspy.Adapter:
+    """DSPy's own adapter of `description`'s kind, its options passed whole for DSPy to check."""
+    return ADAPTERS[description.kind](**description.options)
+
+
+@dataclass
+class LMs:
+    """Built LMs by their description's digest, the least recently used dropped first."""
+
+    _built: OrderedDict[str, dspy.LM] = field(init=False, default_factory=OrderedDict[str, dspy.LM])
+    _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
+
+    def get(self, description: LM) -> dspy.LM:
+        """The LM `description` names, built once and kept."""
+        key = hashlib.sha256(json.dumps(dump(description), sort_keys=True).encode()).hexdigest()
+
+        with self._lock:
+            lm = self._built.pop(key, None)
+
+            if lm is None:
+                lm = _lm(description)
+
+            self._built[key] = lm
+
+            if len(self._built) > KEPT_LMS:
+                self._built.popitem(last=False)
+
+            return lm
+
+
+def _kind(description: Predictor, signature: type[dspy.Signature]) -> Built:
+    match description.kind:
+        case "predict":
+            leaf = dspy.Predict(signature)
+
+            return Built(module=leaf, leaf=leaf)
+        case "chain_of_thought":
+            written = str if description.reasoning == "written" else None
+            module = dspy.ChainOfThought(signature, rationale_field_type=written)
+
+            return Built(module=module, leaf=module.predict)
+
+    assert_never(description.kind)
+
+
+def _lm(description: LM) -> dspy.LM:
+    options: dict[str, object] = dict(description.options)
+
+    if "api_key" in options:
+        raise RefusedError("an api_key option: a key never travels in a request")
+
+    if description.api_key_env is not None:
+        key = os.environ.get(description.api_key_env)
+
+        if key is None:
+            raise RefusedError(f"{description.api_key_env}, which api_key_env names, is not set")
+
+        options["api_key"] = key
+
+    return dspy.LM(description.model, **options)
+
+
+def _signature(fields: list[Field]) -> type[dspy.Signature]:
+    inputs = ", ".join(_declared(each) for each in fields if each.role == "input")
+    outputs = ", ".join(_declared(each) for each in fields if each.role == "output")
+    signature = dspy.make_signature(f"{inputs} -> {outputs}")
+
+    for each in fields:
+        # A description only when given: desc=None would show the model the word None.
+        if each.desc is not None:
+            signature = signature.with_updated_fields(each.name, desc=each.desc)
+
+    return signature
+
+
+def _declared(declared: Field) -> str:
+    return declared.name if declared.type is None else f"{declared.name}: {declared.type}"

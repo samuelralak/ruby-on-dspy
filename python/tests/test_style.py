@@ -1,0 +1,163 @@
+"""The empty lines between a body's steps, and no hand-written __init__: rules ruff cannot check."""
+
+import ast
+import itertools
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECKED = sorted(path for folder in ("dspy_rb", "parity", "tests") for path in (ROOT / folder).rglob("*.py"))
+# The tests' fakes may write __init__, to stand in for what they fake.
+BUILT = sorted(path for folder in ("dspy_rb", "parity") for path in (ROOT / folder).rglob("*.py"))
+BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Match)
+BEFORE = "add an empty line before this block statement"
+AFTER = "add an empty line after this block statement"
+ASSIGNED = "add an empty line after these assignments"
+
+
+def offenses(source: str) -> list[tuple[int, str]]:
+    """Each missing empty line: the line it goes after, and the offense on the line it names."""
+    lines = source.splitlines()
+    found: list[tuple[int, str]] = []
+
+    for node in ast.walk(ast.parse(source)):
+        for body in _bodies(node):
+            for first, second in itertools.pairwise(body):
+                end = first.end_lineno or first.lineno
+
+                if _start(second, lines) - end != 1:
+                    continue
+
+                if isinstance(second, BLOCKS):
+                    found.append((end, f"line {second.lineno}: {BEFORE}"))
+                elif isinstance(first, BLOCKS):
+                    found.append((end, f"line {end}: {AFTER}"))
+                elif _assignment(first) and not _assignment(second):
+                    found.append((end, f"line {first.lineno}: {ASSIGNED}"))
+
+    return sorted(found)
+
+
+def _bodies(node: ast.AST) -> list[list[ast.stmt]]:
+    if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and ast.get_docstring(node):
+        # A docstring is no step, and ruff's D202 wants none after it.
+        return [node.body[1:]]
+
+    match node:
+        case ast.If() | ast.For() | ast.AsyncFor() | ast.While():
+            return [node.body, node.orelse]
+        case ast.Try() | ast.TryStar():
+            return [node.body, node.orelse, node.finalbody]
+        case (
+            ast.Module()
+            | ast.ClassDef()
+            | ast.FunctionDef()
+            | ast.AsyncFunctionDef()
+            | ast.With()
+            | ast.AsyncWith()
+            | ast.ExceptHandler()
+            | ast.match_case()
+        ):
+            return [node.body]
+        case _:
+            return []
+
+
+# A comment directly above a statement goes with it, so the empty line goes above the comment.
+def _start(statement: ast.stmt, lines: list[str]) -> int:
+    decorators = statement.decorator_list if isinstance(statement, ast.FunctionDef | ast.ClassDef) else []
+    line = min([statement.lineno, *(decorator.lineno for decorator in decorators)])
+
+    while line > 1 and lines[line - 2].strip().startswith("#"):
+        line -= 1
+
+    return line
+
+
+def _assignment(statement: ast.stmt) -> bool:
+    match statement:
+        case ast.Assign(targets=targets):
+            return all(_local(target) for target in targets)
+        case ast.AnnAssign(target=target) | ast.AugAssign(target=target):
+            return _local(target)
+        case _:
+            return False
+
+
+def _local(target: ast.expr) -> bool:
+    match target:
+        case ast.Name():
+            return True
+        case ast.Tuple(elts=items) | ast.List(elts=items):
+            return all(_local(item) for item in items)
+        case ast.Starred(value=value):
+            return _local(value)
+        case _:
+            return False
+
+
+def hand_written_inits(source: str) -> list[str]:
+    """Each __init__ written outside an exception class: dataclass fields and default factories build the rest."""
+    found: list[str] = []
+
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ClassDef) and not _exception(node):
+            inits = [item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__"]
+
+            found.extend(f"line {init.lineno}: {node.name} writes __init__" for init in inits)
+
+    return found
+
+
+# Python's exceptions take their message as they are made.
+def _exception(node: ast.ClassDef) -> bool:
+    names = [
+        base.id if isinstance(base, ast.Name) else base.attr
+        for base in node.bases
+        if isinstance(base, ast.Name | ast.Attribute)
+    ]
+
+    return any(name.endswith(("Error", "Exception")) for name in names)
+
+
+CASES: list[tuple[str, list[str]]] = [
+    ("def f():\n    prepare()\n    if ready:\n        go()\n    finish()\n", [BEFORE, AFTER]),
+    ("def f():\n    first = 1\n    second, third = pair\n    use(first, second, third)\n", [ASSIGNED]),
+    ("def f():\n    prepare()\n    # Why it waits.\n    with lock:\n        work()\n", [BEFORE]),
+    ("def f():\n    for item in items:\n        item()\n\n    value = 1\n    self.value = value\n", [ASSIGNED]),
+    ("def f():\n    if ready:\n        go()\n\n    value = items[0]\n    count = len(items)\n", []),
+    ("def f():\n    try:\n        go()\n    except Error:\n        stop()\n        raise\n", []),
+    ('def f():\n    """Go."""\n    if ready:\n        go()\n', []),
+]
+
+
+@pytest.mark.parametrize(("source", "expected"), CASES)
+def test_the_check_finds_each_missing_empty_line(source: str, expected: list[str]) -> None:
+    """Block statements need an empty line on each side, and assignment groups one after."""
+    assert [problem.split(": ", 1)[1] for _, problem in offenses(source)] == expected
+
+
+@pytest.mark.parametrize("path", CHECKED, ids=lambda path: str(path.relative_to(ROOT)))
+def test_every_body_separates_its_steps(path: Path) -> None:
+    """Every Python file the gem holds keeps the empty lines between its steps."""
+    assert [problem for _, problem in offenses(path.read_text())] == []
+
+
+INITS: list[tuple[str, list[str]]] = [
+    ("class Plain:\n    def __init__(self):\n        self.x = 1\n", ["line 2: Plain writes __init__"]),
+    ("class Refused(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n", []),
+    ("@dataclass\nclass Value:\n    x: int = 0\n", []),
+]
+
+
+@pytest.mark.parametrize(("source", "expected"), INITS)
+def test_the_check_finds_each_hand_written_init(source: str, expected: list[str]) -> None:
+    """Only an exception class may write __init__."""
+    assert hand_written_inits(source) == expected
+
+
+@pytest.mark.parametrize("path", BUILT, ids=lambda path: str(path.relative_to(ROOT)))
+def test_no_class_writes_its_own_init(path: Path) -> None:
+    """Every class the gem builds is a dataclass or an exception, never a hand-written __init__."""
+    assert hand_written_inits(path.read_text()) == []

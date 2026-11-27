@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+module DSPyRb
+  module Execution
+    # The LM, adapter, listeners and collector the predictor calls made here go by.
+    class Context < Dry::Struct
+      schema schema.strict
+
+      KEY = :dspy_rb_context
+
+      attribute :lm, (LM | Wire::HostLM).optional
+      attribute :adapter, Wire::Adapter.optional
+      attribute :on_call, Wire::Types::Strict::Array.of(Wire::Types.Interface(:call))
+      attribute :collector, Wire::Types.Instance(Collector).optional
+
+      NONE = new(lm: nil, adapter: nil, on_call: [], collector: nil)
+
+      class << self
+        def current = Fiber[KEY] || NONE
+
+        def within(context)
+          outer = Fiber[KEY]
+
+          Fiber[KEY] = context
+          yield
+        ensure
+          Fiber[KEY] = outer
+        end
+
+        def capture(&block)
+          captured = current
+
+          proc { |*arguments| within(captured) { block.call(*arguments) } }
+        end
+      end
+    end
+  end
+end
