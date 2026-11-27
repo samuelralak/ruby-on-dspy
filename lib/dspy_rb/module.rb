@@ -73,7 +73,7 @@ module DSPyRb
         next [variable, value] if part?(value)
         next unless holds_parts?(value)
 
-        raise Error, "#{self.class}'s #{variable} holds predictors in a #{value.class}: hold each in its own variable"
+        raise Error, "#{self.class}'s #{variable} holds predictors inside it: hold each in its own variable"
       end
     end
 
