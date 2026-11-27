@@ -68,19 +68,58 @@ RSpec.describe "A spawned Python lost", :python do
   end
 end
 
-RSpec.describe "A spawned Python and a write cut short", :python do
+RSpec.describe "A spawned Python and a Timeout landing mid-write", :python do
   include Support::Owners
 
-  it "never reads half a line: a Timeout mid-write either leaves the line whole or ends that Python for another" do
+  it "writes the line whole first, then lets the Timeout through, and the same Python goes on" do
+    python = DSPyRb::Runtime::Registry.current.pid
+    long = DSPyRb::Predict["question -> answer", instructions: "x" * 2_000_000]
+    started = now
+
+    # Stopped, it reads nothing, so the Timeout lands while the line is part-written; it reads on once continued.
+    Process.kill("STOP", python)
+
+    quietly { sleep(0.5).then { Process.kill("CONT", python) } }
+
+    expect { Timeout.timeout(0.1) { long.call(question: "Who wrote Hamlet?") } }.to raise_error(Timeout::Error)
+    expect(now - started).to be > 0.4
+    expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
+    expect(DSPyRb::Runtime::Registry.current.pid).to eq(python)
+  ensure
+    Process.kill("CONT", python) if python
+  end
+end
+
+RSpec.describe "An attached host and a Timeout landing mid-write" do
+  let(:held) { Queue.new }
+
+  # A host that stops reading while it answers a call asking "hold", until the spec lets it go on.
+  let(:host) do
+    Support::Host.new do |request|
+      held.pop(timeout: 5) if request.dig(:inputs, :question) == "hold"
+
+      case request[:kind]
+      when "hello" then Support.welcome(request[:id], host: { lms: ["task"], threads: 2, deadline: 30 })
+      when "cancel" then nil
+      else Support.answer(request)
+      end
+    end
+  end
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  it "writes the line whole first, then lets the Timeout through, and the host's channel goes on" do
+    predictor = DSPyRb::Predict["question -> answer"]
+    holding = quietly { predictor.call(question: "hold") }
+
+    wait_until { host.requests.size >= 2 }
+
+    quietly { sleep(0.5).then { held << :go } }
+
     long = DSPyRb::Predict["question -> answer", instructions: "x" * 2_000_000]
 
-    3.times do
-      Timeout.timeout(0.01) { long.call(question: "Who wrote Hamlet?") }
-    rescue Timeout::Error
-      next
-    end
-
-    expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
+    expect { Timeout.timeout(0.1) { long.call(question: "?") } }.to raise_error(Timeout::Error)
+    expect([holding.value.answer, predictor.call(question: "?").answer]).to eq(%w[ok ok])
   end
 end
 

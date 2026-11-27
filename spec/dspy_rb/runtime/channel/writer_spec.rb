@@ -11,53 +11,94 @@ RSpec.describe DSPyRb::Runtime::Channel::Writer, "writing a line" do
     after = []
     reading = quietly { drained(5) }
 
-    expect(writer.put("x" * 300_000, 5) { after << :whole }).to be_nil
+    expect(quietly { writer.put("x" * 300_000, 5) { after << :whole } }.value).to be_nil
     expect([reading.value.bytesize, after]).to eq([300_001, [:whole]])
   end
 
-  it "loses nothing when it is interrupted before its first byte" do
-    blocking = quietly { writer.put("y" * 300_000, 30) }
+  it "keeps writing to a Python that reads slowly, each byte it takes starting the window again" do
+    reading = quietly { slowly }
 
-    sleep 0.2
-
-    expect { Timeout.timeout(0.2) { writer.put("z", 30) } }.to raise_error(Timeout::Error)
-    blocking.kill
-    expect(lost.pop(timeout: 1)).to eq("a line was cut part-way")
-    expect(lost).to be_empty
+    expect(quietly { writer.put("x" * 300_000, 0.4) }.value).to be_nil
+    expect([reading.value, lost.empty?]).to eq([300_001, true])
   end
 
-  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  # Reads a line in small pieces, a pause before each, so the whole line takes longer than one window.
+  def slowly
+    text = +""
+
+    text << sleep(0.1).then { requests.first.readpartial(16_384) } until text.end_with?("\n")
+    text.bytesize
+  end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel::Writer, "cutting a line short" do
+RSpec.describe DSPyRb::Runtime::Channel::Writer, "interrupted" do
   include Support::ChannelPeer
 
   let(:lost) { Queue.new }
 
   let(:writer) { described_class.new(requests.last, lose: ->(reason) { reason.tap { lost << _1 } }) }
 
-  it "loses the channel when a Timeout cuts the line part-way, then lets the Timeout through" do
-    started = now
+  it "finishes a line a Timeout lands in, then lets the Timeout through, losing nothing" do
+    after = []
+    reading = quietly { sleep(0.5).then { drained(5) } }
 
-    expect { Timeout.timeout(0.3) { writer.put("x" * 300_000, 30) } }.to raise_error(Timeout::Error)
-    expect([lost.pop(timeout: 1), now - started < 2]).to eq(["a line was cut part-way", true])
+    expect { quietly { Timeout.timeout(0.1) { writer.put("x" * 300_000, 30) { after << :whole } } }.value }
+      .to raise_error(Timeout::Error)
+
+    expect([reading.value.bytesize, after, lost.empty?]).to eq([300_001, [:whole], true])
   end
 
-  it "gives up, losing the channel, when Python reads nothing for a whole window" do
-    started = now
-
-    expect(writer.put("x" * 300_000, 0.3)).to eq("Python read no line within 0.3 s")
-    expect([lost.pop(timeout: 1), now - started < 2]).to eq(["Python read no line within 0.3 s", true])
-  end
-
-  it "lets Thread#kill end a write waiting on a full pipe" do
+  it "finishes a line when its thread is killed, then ends the thread, losing nothing" do
     writing = quietly { writer.put("x" * 300_000, 30) }
 
     sleep 0.2
     writing.kill
 
-    expect(writing.join(2)).to equal(writing)
-    expect(lost.pop(timeout: 1)).to eq("a line was cut part-way")
+    expect(writing.join(0.3)).to be_nil
+    expect([drained(5).bytesize, writing.join(2)]).to eq([300_001, writing])
+    expect(lost).to be_empty
+  end
+
+  it "lets a Timeout end the wait for another thread's line, which nothing cuts" do
+    blocking = quietly { writer.put("y" * 300_000, 30) }
+
+    sleep 0.2
+
+    expect { quietly { Timeout.timeout(0.2) { writer.put("z", 30) } }.value }.to raise_error(Timeout::Error)
+    expect([drained(5).bytesize, blocking.value, requests.first.wait_readable(0.3)]).to eq([300_001, nil, nil])
+    expect(lost).to be_empty
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Writer, "given a Python that stops reading" do
+  include Support::ChannelPeer
+
+  let(:lost) { Queue.new }
+
+  let(:writer) { described_class.new(requests.last, lose: ->(reason) { reason.tap { lost << _1 } }) }
+
+  it "loses the channel once Python takes nothing for a whole window" do
+    started = now
+
+    expect(quietly { writer.put("x" * 300_000, 0.3) }.value).to eq("Python read nothing for 0.3 s")
+    expect([lost.pop(timeout: 1), now - started < 2]).to eq(["Python read nothing for 0.3 s", true])
+  end
+
+  it "lets a Timeout through once the window has passed, the channel lost" do
+    started = now
+
+    expect { quietly { Timeout.timeout(0.1) { writer.put("x" * 300_000, 0.5) } }.value }.to raise_error(Timeout::Error)
+    expect([lost.pop(timeout: 1), (0.4..2).cover?(now - started)]).to eq(["Python read nothing for 0.5 s", true])
+  end
+
+  it "ends a write waiting on the pipe within a pause when the pipe closes" do
+    writing = quietly { writer.put("x" * 300_000, 30) }
+
+    sleep 0.2
+    started = now
+    closing = quietly { writer.close }
+
+    expect([writing.value, closing.value, now - started < 2]).to eq(["the request pipe is closed (IOError)", nil, true])
   end
 
   def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

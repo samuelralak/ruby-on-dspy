@@ -62,10 +62,11 @@ ruling or for the reason given.
 
 These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), each for the reason given.
 
-- **A write is bounded by its window, not masked** (the core review's R1): a masked write blocked for good on a Python
-  that stopped reading. A line is written whole, or a write that runs out of window or is interrupted part-way loses
-  the channel, so Python is ended and never reads half a line. A Timeout mid-write may therefore end that Python, where
-  the design kept the channel working.
+- **A masked write is bounded by a stall** (the owner, on the core review's R1, which found a masked write blocked for
+  good on a Python that stopped reading). A line is always written whole, as M1 has it: a Timeout or Thread#kill that
+  lands mid-line takes effect once the line is whole, and only the wait for another thread's line can be interrupted.
+  A write that makes no progress for its request's window loses the channel, in attach mode too, since Python's reader
+  never stops reading while it lives: only a stuck Python is lost.
 - **`RubyFailure`'s `from` is `of`:** `from` is a Python keyword, which no generated field may be.
 - **The channel has a module directory, `runtime/channel/`** (the owner), split as the design planned before the
   class-length limit forced it, and one step further: `Channel::Exchange` (the design's `Flight`: one request and every

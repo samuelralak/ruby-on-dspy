@@ -92,6 +92,18 @@ RSpec.describe DSPyRb::Runtime::Channel, "losing itself" do
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel, "given a Python that stops reading" do
+  include Support::ChannelPeer
+
+  it "is lost once Python reads nothing of a request for a whole window, its loss handler ending that Python" do
+    subject = channel(window: 0.3)
+    big = calling(subject, inputs: { q: "x" * 300_000 })
+
+    expect { big.join(3) }.to raise_error(DSPyRb::Unavailable, "Python read nothing for 0.3 s")
+    expect([losses.pop(timeout: 3), subject.lost?]).to eq([:lost, true])
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel, "keeping a request's window" do
   include Support::ChannelPeer
 
