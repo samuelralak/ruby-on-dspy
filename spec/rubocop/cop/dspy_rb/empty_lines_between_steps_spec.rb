@@ -4,10 +4,8 @@ require "rubocop"
 require "rubocop/rspec/support"
 require_relative "../../../../rubocop/cop/dspy_rb/empty_lines_between_steps"
 
-RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, :config do
-  include RuboCop::RSpec::ExpectOffense
-
-  it "wants an empty line before and after a multi-line control statement" do
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "around a control statement", :config do
+  it "wants an empty line before and after a multi-line one" do
     expect_offense(<<~RUBY)
       def run
         prepare
@@ -32,8 +30,10 @@ RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, :config do
       end
     RUBY
   end
+end
 
-  it "counts a call with a block, one line or many, as a block statement" do
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "around a call with a block", :config do
+  it "counts one, on one line or many, as a block statement" do
     expect_offense(<<~RUBY)
       def run
         prepare
@@ -50,8 +50,10 @@ RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, :config do
       end
     RUBY
   end
+end
 
-  it "wants an empty line after a group of local assignments, which stay together" do
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "after local assignments", :config do
+  it "wants an empty line after a group of them, which stay together" do
     expect_offense(<<~RUBY)
       def run
         first = 1
@@ -70,7 +72,9 @@ RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, :config do
       end
     RUBY
   end
+end
 
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "beside a comment", :config do
   it "puts the empty line above a comment that goes with the next statement" do
     expect_offense(<<~RUBY)
       def run
@@ -94,7 +98,9 @@ RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, :config do
       end
     RUBY
   end
+end
 
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "after a heredoc", :config do
   it "ends a statement at the end of its heredoc" do
     expect_offense(<<~RUBY)
       def run
@@ -116,7 +122,9 @@ RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, :config do
       end
     RUBY
   end
+end
 
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "on spaced steps", :config do
   it "leaves spaced steps, one-line assignments with a block, and modifier conditions" do
     expect_no_offenses(<<~RUBY)
       def run

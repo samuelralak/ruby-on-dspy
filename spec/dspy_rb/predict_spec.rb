@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Predict do
+RSpec.describe DSPyRb::Predict, "as it is made" do
   it "takes a signature's string form, and its instructions raw" do
     predictor = described_class["question -> answer", instructions: "Answer.\n"]
 
@@ -23,7 +23,9 @@ RSpec.describe DSPyRb::Predict do
     expect { described_class["q -> a", "x"] }.to raise_error(ArgumentError)
     expect { described_class[Object] }.to raise_error(Dry::Struct::Error, /a signature is a DSPyRb::Signature class/)
   end
+end
 
+RSpec.describe DSPyRb::Predict, "copied and checked" do
   it "copies itself with new instructions, keeping the rest" do
     predictor = DSPyRb::ChainOfThought["q -> a", reasoning: :written]
     copy = predictor.with_instructions("New.")
@@ -43,31 +45,31 @@ RSpec.describe DSPyRb::Predict do
     expect { described_class["question -> answer"].call(question: "?") }.to raise_error(DSPyRb::Error, /no LM/)
     expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
   end
+end
 
-  describe "on a host" do
-    let(:host) { Support.completing_host }
+RSpec.describe DSPyRb::Predict, "on a host" do
+  include Support::Programs
 
-    around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| on_completing_host(example) }
 
-    it "sends its fields in order, and its instructions raw only when given" do
-      described_class["question -> answer"].call(question: "?")
-      described_class["question -> answer", instructions: "  Raw.\n"].call(question: "?")
+  it "sends its fields in order, and its instructions raw only when given" do
+    described_class["question -> answer"].call(question: "?")
+    described_class["question -> answer", instructions: "  Raw.\n"].call(question: "?")
 
-      fields = [{ name: "question", role: "input" }, { name: "answer", role: "output" }]
+    fields = [{ name: "question", role: "input" }, { name: "answer", role: "output" }]
 
-      expect(Support.calls_asked(host).map { _1[:predictor] }).to eq(
-        [{ kind: "predict", fields: }, { kind: "predict", fields:, instructions: "  Raw.\n" }]
-      )
-    end
+    expect(Support.calls_asked(completing).map { _1[:predictor] }).to eq(
+      [{ kind: "predict", fields: }, { kind: "predict", fields:, instructions: "  Raw.\n" }]
+    )
+  end
 
-    it "reads DSPy's default back when given none" do
-      expect(described_class["question -> answer"].instruction).to eq("Described by the host.")
-    end
+  it "reads DSPy's default back when given none" do
+    expect(described_class["question -> answer"].instruction).to eq("Described by the host.")
+  end
 
-    it "gives its outputs and the model calls it made" do
-      prediction = described_class["question -> answer"].call(question: "?")
+  it "gives its outputs and the model calls it made" do
+    prediction = described_class["question -> answer"].call(question: "?")
 
-      expect([prediction.answer, prediction.calls.size]).to eq(["ok", 1])
-    end
+    expect([prediction.answer, prediction.calls.size]).to eq(["ok", 1])
   end
 end

@@ -4,9 +4,7 @@ require "rubocop"
 require "rubocop/rspec/support"
 require_relative "../../../../rubocop/cop/dspy_rb/hand_written_initialize"
 
-RSpec.describe RuboCop::Cop::DSPyRb::HandWrittenInitialize, :config do
-  include RuboCop::RSpec::ExpectOffense
-
+RSpec.describe RuboCop::Cop::DSPyRb::HandWrittenInitialize, "where it flags", :config do
   it "flags an initialize in a class that extends Dry::Initializer, wherever it is" do
     expect_offense(<<~RUBY, "/gem/spec/collector.rb")
       class Collector
@@ -31,7 +29,9 @@ RSpec.describe RuboCop::Cop::DSPyRb::HandWrittenInitialize, :config do
       end
     RUBY
   end
+end
 
+RSpec.describe RuboCop::Cop::DSPyRb::HandWrittenInitialize, "where it leaves one", :config do
   it "leaves an exception class's initialize, which sets Ruby's message" do
     expect_no_offenses(<<~RUBY, "/gem/lib/dspy_rb/errors.rb")
       class Stopped < Error

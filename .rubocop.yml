@@ -24,10 +24,6 @@ Style/StringLiteralsInInterpolation:
 Layout/LineLength:
   Max: 120
 
-Metrics/BlockLength:
-  Exclude:
-    - "spec/**/*"
-
 # A wrapped hash, argument list or array puts one element on each line.
 Layout/FirstHashElementLineBreak:
   Enabled: true

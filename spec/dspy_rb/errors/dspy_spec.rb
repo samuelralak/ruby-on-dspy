@@ -2,7 +2,7 @@
 
 require "open3"
 
-RSpec.describe DSPyRb::DSPyError do
+RSpec.describe DSPyRb::DSPyError, "for a failure" do
   def failure(*ancestry, retryable: false) = DSPyRb::Wire::Failure.new(ancestry:, message: "it broke", retryable:)
 
   it "is the most specific class declared for the failure's ancestry, with DSPy's own account" do
@@ -21,9 +21,11 @@ RSpec.describe DSPyRb::DSPyError do
   it "is a DSPyError for an exception outside DSPy's tree" do
     expect(described_class.for(failure("KeyError", "LookupError", "Exception"), [])).to be_instance_of(described_class)
   end
+end
 
-  it "tags as Permanent the errors that would recur on every call" do
-    permanent = DSPyRb.constants.map { DSPyRb.const_get(_1) }.select { _1.is_a?(Class) && _1 < DSPyRb::Permanent }
+RSpec.describe DSPyRb::Permanent do
+  it "tags the errors that would recur on every call" do
+    permanent = DSPyRb.constants.map { DSPyRb.const_get(_1) }.select { _1.is_a?(Class) && _1 < described_class }
 
     expect(permanent.map(&:name).sort).to eq(
       %w[
@@ -36,7 +38,9 @@ RSpec.describe DSPyRb::DSPyError do
       ]
     )
   end
+end
 
+RSpec.describe DSPyRb::DSPyError, "and DSPy's tree" do
   it "mirrors DSPy's own tree, each class under the parent it has there" do
     tree = <<~PYTHON
       import inspect, json

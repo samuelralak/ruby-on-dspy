@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Signature do
+RSpec.describe DSPyRb::Signature, "declared as a class" do
   let(:ticket) do
     Class.new(described_class) do
       instructions "Classify the ticket."
@@ -25,11 +25,12 @@ RSpec.describe DSPyRb::Signature do
     urgent = Class.new(ticket) { output :urgency }
 
     expect(urgent.fields.map(&:name)).to eq(%w[ticket tags category urgency])
-    expect(urgent.instructions).to eq("Classify the ticket.")
-    expect(ticket.fields.map(&:name)).to eq(%w[ticket tags category])
+    expect([urgent.instructions, ticket.fields.size]).to eq(["Classify the ticket.", 3])
   end
+end
 
-  it "reads the string form as names only, each without a type" do
+RSpec.describe DSPyRb::Signature, "in its string form" do
+  it "reads it as names only, each without a type" do
     signature = described_class.for("question, passages -> answer")
 
     expect(signature.fields.map(&:to_h)).to eq(
@@ -42,17 +43,16 @@ RSpec.describe DSPyRb::Signature do
     expect(signature.instructions).to be_nil
   end
 
-  it "refuses a string form that is not one arrow between names" do
+  it "refuses one that is not one arrow between names" do
     expect { described_class.for("question") }.to raise_error(ArgumentError, /"inputs -> outputs", not "question"/)
     expect { described_class.for("a -> b -> c") }.to raise_error(ArgumentError, /"inputs -> outputs"/)
 
     expect { described_class.for("question: str -> answer") }
-      .to raise_error(
-        ArgumentError,
-        '"question: str" is not a field name DSPy takes (the string form names fields only)'
-      )
+      .to raise_error(ArgumentError, /"question: str" is not a field name DSPy takes \(the string form names fields/)
   end
+end
 
+RSpec.describe DSPyRb::Signature, "refusing" do
   it "refuses a repeated field, a type outside the vocabulary, and anything but a signature" do
     expect { Class.new(described_class) { 2.times { input :question } } }
       .to raise_error(ArgumentError, /already has a field question/)
@@ -64,6 +64,8 @@ RSpec.describe DSPyRb::Signature do
   end
 
   it "takes a signature class as it is" do
-    expect(described_class.for(ticket)).to equal(ticket)
+    signature = Class.new(described_class) { input :question }
+
+    expect(described_class.for(signature)).to equal(signature)
   end
 end

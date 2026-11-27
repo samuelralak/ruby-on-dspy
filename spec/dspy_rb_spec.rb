@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb do
-  let(:host) { Support.completing_host }
+RSpec.describe DSPyRb, ".context" do
+  include Support::Programs
+
+  around { |example| on_completing_host(example) }
 
   let(:predictor) { DSPyRb::Predict["question -> answer"] }
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
-
-  def asked = Support.calls_asked(host).map { [_1[:lm], _1[:adapter]] }
+  def asked = Support.calls_asked(completing).map { [_1[:lm], _1[:adapter]] }
 
   it "sends a context's LM and adapter inside it and in the threads started there, the configured ones after" do
     described_class.context(lm: DSPyRb::LM.host(:other), adapter: DSPyRb::Adapter.json) do
@@ -34,8 +34,15 @@ RSpec.describe DSPyRb do
 
     expect([outer.size, inner.size]).to eq([2, 1])
   end
+end
 
-  it "runs a job on a pool thread started earlier under its poster's context, through capture" do
+RSpec.describe DSPyRb, ".capture" do
+  include Support::Programs
+
+  around { |example| on_completing_host(example) }
+
+  it "runs a job on a pool thread started earlier under its poster's context" do
+    predictor = DSPyRb::Predict["question -> answer"]
     jobs = Queue.new
     worker = Thread.new { while (job = jobs.pop) do job.call end }
 
@@ -47,6 +54,6 @@ RSpec.describe DSPyRb do
     jobs << nil
     worker.join
 
-    expect(asked.map(&:first)).to eq([{ host: "other" }, { host: "task" }])
+    expect(Support.calls_asked(completing).map { _1[:lm] }).to eq([{ host: "other" }, { host: "task" }])
   end
 end

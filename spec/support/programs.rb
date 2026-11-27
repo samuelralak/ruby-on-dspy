@@ -1,0 +1,79 @@
+# frozen_string_literal: true
+
+module Support
+  # Hosts played by the spec, and programs written as their authors write them.
+  module Programs
+    STOP = { python_class: "pilot.Cap", attributes: { code: 75 } }.freeze
+
+    RATE_LIMITED = {
+      ancestry: %w[LMRateLimitError LMProviderError LMError DSPyError Exception BaseException],
+      message: "rate limited",
+      retryable: true
+    }.freeze
+
+    # A program with its predictor at `answer`, and a log of what its rescues and ensures saw.
+    class Logged < DSPyRb::Module
+      attr_reader :log
+
+      def initialize
+        super
+        @answer = DSPyRb::Predict["question -> answer"]
+        @log = []
+      end
+    end
+
+    # A program holding a ChainOfThought at `answer`.
+    class Inner < DSPyRb::Module
+      def initialize
+        super
+        @answer = DSPyRb::ChainOfThought["question -> answer"]
+      end
+
+      def forward(question:) = @answer.call(question:)
+    end
+
+    # A Predict at `first`, held again at `again`, and an Inner at `inner`.
+    class Nested < DSPyRb::Module
+      def initialize
+        super
+        @first = DSPyRb::Predict["question -> answer"]
+        @inner = Inner.new
+        @again = @first
+      end
+
+      def forward(question:)
+        @first.call(question:)
+        @inner.call(question:)
+      end
+    end
+
+    # Stops, fails or completes by the question asked.
+    def self.reply(request)
+      id = request[:id]
+
+      return Support.welcome(id) if request[:kind] == "hello"
+
+      calls = [Support.model_call(request)]
+
+      case request.dig(:inputs, :question)
+      when "stop" then { id:, kind: "stopped", stop: STOP, calls: }
+      when "fail" then { id:, kind: "failed", error: RATE_LIMITED, calls: }
+      else { id:, kind: "completed", outputs: { answer: "ok" }, calls: }
+      end
+    end
+
+    def stopping_host = @stopping_host ||= Host.new { |request| Programs.reply(request) }
+
+    def on_stopping_host(example) = fresh_python(attach: stopping_host.attach, lm: DSPyRb::LM.host(:task), &example)
+
+    def completing = @completing ||= Support.completing_host
+
+    def on_completing_host(example) = fresh_python(attach: completing.attach, lm: DSPyRb::LM.host(:task), &example)
+
+    def program(&) = Class.new(Logged, &).new
+
+    def nested_program = Nested.new
+
+    def calls_to_host = Support.calls_asked(stopping_host).size
+  end
+end

@@ -2,7 +2,7 @@
 
 require_relative "../../rakelib/wire/manifest"
 
-RSpec.describe DSPyRb::Wire::Manifest do
+RSpec.describe DSPyRb::Wire::Manifest, "its files" do
   it "keeps both files Python reads as the structs define them now" do
     expect(described_class.stale).to be_empty
   end
@@ -13,7 +13,9 @@ RSpec.describe DSPyRb::Wire::Manifest do
 
     expect(gem.files).to include(*written)
   end
+end
 
+RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
   it "holds every shape a request or a reply holds, each key with whether it is required" do
     shapes = described_class.to_h["shapes"]
 
@@ -30,9 +32,7 @@ RSpec.describe DSPyRb::Wire::Manifest do
   end
 
   it "renders each shape as a frozen dataclass, its omittable keys None and its kind fixed" do
-    python = DSPyRb::Wire::PythonViews.render(described_class.to_h)
-
-    expect(python).to include(<<~PYTHON)
+    expect(DSPyRb::Wire::PythonViews.render(described_class.to_h)).to include(<<~PYTHON)
       @dataclass(frozen=True, kw_only=True, slots=True)
       class Refused:
           """The wire's Refused, as the struct DSPyRb::Wire::Refused defines it."""
