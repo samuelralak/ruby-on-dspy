@@ -103,17 +103,10 @@ def test_an_lm_is_built_with_its_options_and_the_key_api_key_env_names(monkeypat
     assert lm.kwargs["api_key"] == "from-the-environment"
 
 
-@pytest.mark.parametrize(
-    ("description", "reason"),
-    [
-        (LM(model="openai/gpt-4.1-mini", options={"api_key": "k"}), "an api_key option"),
-        (LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE"), "NOT_SET_ANYWHERE"),
-    ],
-)
-def test_a_key_in_a_request_or_a_variable_not_set_is_refused(description: LM, reason: str) -> None:
-    """A key in a request, or a variable that is not set, is refused."""
-    with pytest.raises(RefusedError, match=reason):
-        build.LMs().get(description)
+def test_a_variable_api_key_env_names_that_is_not_set_is_refused() -> None:
+    """A key variable that is not set is refused, naming the variable."""
+    with pytest.raises(RefusedError, match="NOT_SET_ANYWHERE"):
+        build.LMs().get(LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE"))
 
 
 def test_an_adapter_is_dspys_own_with_its_options() -> None:

@@ -52,7 +52,7 @@ module DSPyRb
       {
         predictor: description,
         component: context.collector&.name(self),
-        lm: lm.is_a?(LM) ? lm.description : lm,
+        lm:,
         adapter: context.adapter || DSPyRb.config.adapter,
         inputs:
       }.compact

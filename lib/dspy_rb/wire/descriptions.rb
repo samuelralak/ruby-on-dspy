@@ -18,16 +18,29 @@ module DSPyRb
       attribute? :instructions, Types::Text
     end
 
-    # An LM as it travels: a model, DSPy's options, and the variable naming its key.
-    class LM < Shape
-      attribute :model, Types::Name
-      attribute :options, Types::Values
-      attribute? :api_key_env, Types::Name
-    end
-
     # A host's own LM, by the name it serves it under.
     class HostLM < Shape
       attribute :host, Types::Name
+    end
+
+    # DSPyRb::LM: a model, DSPy's open option set, and the variable naming its key.
+    class LM < Shape
+      # No key travels in a request: Python reads it from its own environment.
+      REFUSED = "api_key: is refused: set the key in DSPyRb.config.env, under the provider's own variable or the " \
+                "one api_key_env: names"
+
+      # Refused here, never repeating the key; the constraint carries the same rule into wire.json for Python.
+      Options = Types::Values.constructor { |options| options.key?(:api_key) ? raise(Error, REFUSED) : options }
+                             .constrained(excludes: :api_key)
+
+      attribute :model, Types::Name
+      attribute :options, Options
+      attribute? :api_key_env, Types::Name
+
+      # As DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0].
+      def self.[](model, api_key_env: nil, **options) = new({ model:, options:, api_key_env: }.compact)
+
+      def self.host(name) = HostLM.new(host: name.to_s)
     end
 
     # DSPy's chat, JSON or XML adapter with its options.

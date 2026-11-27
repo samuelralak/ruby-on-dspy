@@ -90,11 +90,6 @@ def _kind(description: Predictor, signature: type[dspy.Signature]) -> Built:
 def _lm(description: LM) -> dspy.LM:
     options: dict[str, object] = dict(description.options)
 
-    if "api_key" in options:
-        reason = "an api_key option: a key never travels in a request"
-
-        raise RefusedError(reason)
-
     if description.api_key_env is not None:
         key = os.environ.get(description.api_key_env)
 

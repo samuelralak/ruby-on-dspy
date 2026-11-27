@@ -12,6 +12,8 @@ from dspy_rb.wire.shapes import LM, VIEWS, Call, CallRequest, Completed, Hello, 
 
 UNNAMED: dict[str, JsonValue] = {"kind": "predict", "fields": [{"name": "", "role": "input"}]}
 BARE: dict[str, JsonValue] = {"kind": "predict", "fields": []}
+# A key travels in no request, so the reader refuses one before anything is built.
+KEYED: dict[str, JsonValue] = {"model": "openai/m", "options": {"api_key": "a secret"}}
 
 
 def test_the_generated_table_has_a_view_for_every_shape_with_its_keys() -> None:
@@ -70,6 +72,11 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
             json.dumps({"id": 9, "kind": "call", "predictor": BARE, "lm": {"model": "", "options": {}}, "inputs": {}}),
             9,
             "lm.model: shorter than 1",
+        ),
+        (
+            json.dumps({"id": 10, "kind": "call", "predictor": BARE, "lm": KEYED, "inputs": {}}),
+            10,
+            "lm.options: holds api_key",
         ),
     ],
 )

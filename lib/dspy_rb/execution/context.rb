@@ -8,7 +8,7 @@ module DSPyRb
 
       KEY = :dspy_rb_context
 
-      attribute :lm, (LM | Wire::HostLM).optional
+      attribute :lm, (Wire::LM | Wire::HostLM).optional
       attribute :adapter, Wire::Adapter.optional
       attribute :on_call, Wire::Types::Strict::Array.of(Wire::Types.Interface(:call))
       attribute :collector, Wire::Types.Instance(Collector).optional

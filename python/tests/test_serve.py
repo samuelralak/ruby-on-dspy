@@ -175,7 +175,7 @@ def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, runni
     [
         (None, {}, "no host LM named standin"),
         (hosted(Engine(), client_lms=False), {"lm": {"model": "openai/m", "options": {}}}, "only its own LMs"),
-        (None, {"lm": {"model": "openai/m", "options": {"api_key": "k"}}}, "an api_key option"),
+        (None, {"lm": {"model": "openai/m", "options": {"api_key": "a secret"}}}, "lm.options: holds api_key"),
     ],
 )
 def test_a_request_the_server_will_not_run_is_refused(

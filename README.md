@@ -116,8 +116,9 @@ These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's
 - **ruff's COM812 stays on.** Without it the formatter joins a long call's arguments onto one line.
 - **`DSPyRb::LM.new(model, **options)` became `DSPyRb::LM[model, **options]`** (the owner). An LM is a value, so it is
   a strict `Dry::Struct`: an unknown or missing key raises, and nothing is dropped. `[]` is its named constructor, as
-  `Prediction[**values]` mirrors DSPy's `Prediction(**values)`, so no `new` is overridden. `api_key:` is refused in
-  the one type that holds the options.
+  `Prediction[**values]` mirrors DSPy's `Prediction(**values)`, so no `new` is overridden. `DSPyRb::LM` is the
+  wire's own `Wire::LM`, as `Adapter` and `Call` are, and `api_key:` is refused in the one type that holds its options,
+  whose constraint carries the refusal into `wire.json` for Python's reader.
 - **`Predict.new(signature, **options)` became `Predict[signature, **options]`**, and the same for `ChainOfThought`
   (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for `instructions:` was dropped
   without a word; as strict structs, a misspelled key or an extra argument raises.

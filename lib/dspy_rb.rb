@@ -10,7 +10,6 @@ require_relative "dspy_rb/version"
 require_relative "dspy_rb/errors"
 require_relative "dspy_rb/errors/dspy"
 require_relative "dspy_rb/wire"
-require_relative "dspy_rb/lm"
 require_relative "dspy_rb/setup/uv"
 require_relative "dspy_rb/setup/environment"
 require_relative "dspy_rb/runtime/replies"
@@ -34,7 +33,7 @@ require_relative "dspy_rb/setup/cli"
 module DSPyRb
   extend Dry::Configurable
 
-  setting :lm, constructor: (LM | Wire::HostLM).optional
+  setting :lm, constructor: (Wire::LM | Wire::HostLM).optional
   setting :adapter, constructor: Wire::Adapter.optional
   # Read from DSPY_RB_ENVIRONMENT, so `dspy-rb setup` and the app agree.
   setting :environment,
@@ -48,6 +47,7 @@ module DSPyRb
   setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
   setting :attach, default: ENV.fetch(Wire::ATTACH, nil)
 
+  LM = Wire::LM
   Adapter = Wire::Adapter
   Call = Wire::Call
 
