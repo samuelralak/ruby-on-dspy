@@ -13,7 +13,7 @@ from dspy_rb.wire.shapes import MetricCall, ProgramCall, Returned
 type Metric = Callable[[dspy.Example, dspy.Prediction], object]
 
 
-def metric(ruby: Ruby, name: str) -> Metric:
+def metric(name: str, ruby: Ruby) -> Metric:
     """Give a metric function that asks Ruby's metric for each score, named as Python would name its counterpart."""
 
     def standin(example: dspy.Example, prediction: dspy.Prediction) -> object:
@@ -51,7 +51,7 @@ class _Program(dspy.Module):
         return returned(self.ruby.ask(asked))
 
 
-def program(ruby: Ruby, name: str) -> dspy.Module:
+def program(name: str, ruby: Ruby) -> dspy.Module:
     """Give a module that calls Ruby's program back, its class named as the Ruby class, which a host's callbacks see."""
     return cast("type[_Program]", type(name, (_Program,), {}))(ruby)
 

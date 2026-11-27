@@ -17,7 +17,8 @@ module DSPyRb
         raise Error, "no metric: give one to Evaluate[...] or to its call" unless metric
 
         serve = ->(message) { served(program, message) }
-        fields = described(predictor || Wire::RubyProgram.new(ruby: name(program)), options:, overrides:)
+        scored = predictor || Wire::RubyProgram.new(ruby: name(program))
+        fields = { program: scored, devset: devset.map(&:wire), metric: sent_metric, options:, overrides: }
 
         Step.new(predictor && program).ask(Wire::Evaluate, Wire::Evaluated, serve:, **fields) do |reply, spend|
           Values::EvaluationResult.new(score: reply.score, results: results(reply.rows), spend:)
@@ -42,13 +43,8 @@ module DSPyRb
         raise Error, "a metric takes a DSPyRb::#{value_class.name.split("::").last}, not a #{value.class}"
       end
 
-      # The request's description of what DSPy runs: the program, the devset as it crosses, and the metric, a Ruby one
-      # by its name.
-      def described(program, **)
-        described = metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
-
-        { program:, devset: devset.map(&:wire), metric: described, ** }
-      end
+      # The metric as the request names it: one of DSPy's own, or a Ruby one by its name.
+      def sent_metric = metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
 
       # The name Python gives its counterpart of a Ruby callable: a method's, `<lambda>` for a Proc, else its class's
       # own, which DSPy names a metric's column by (dspy/evaluate/evaluate.py:190).
@@ -80,8 +76,8 @@ module DSPyRb
       end
 
       # A Score as Ruby's value, a prediction's outputs as a Prediction with what was spent for it.
-      def score(score, spend = Values::Spend.new)
-        score.prediction ? Values::Prediction.of(score.prediction, spend) : score.value
+      def score(wire, spend = Values::Spend.new)
+        wire.prediction ? Values::Prediction.of(wire.prediction, spend) : wire.value
       end
     end
   end

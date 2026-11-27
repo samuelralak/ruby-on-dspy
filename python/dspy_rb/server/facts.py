@@ -9,6 +9,8 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
   call with no later hook's start left open (utils/callback.py:333-337, 406-414), read in gate.py and here;
 - dspy.context keeping any key (dsp/utils/settings.py:254-256), and ParallelExecutor copying the overrides into each
   worker by reference (utils/parallelizer.py:150-155), which carry each request's exchange, read in traffic.py;
+- ParallelExecutor resubmitting stragglers and returning with shutdown(wait=False) while copies still run
+  (utils/parallelizer.py:233-258), on which the gate's "nothing after the reply" rests (gate.py, serve.py);
 - a cached result's empty usage (clients/call_result.py:69-87, 97, 113-117);
 - toDict, Reasoning, Example's base, items and input keys, and a Predict's demos, read in conversion.py and build.py
   (primitives/example.py:91-126, 198-210, 252, 330-358, adapters/types/reasoning.py:10-17, predict/predict.py:156);

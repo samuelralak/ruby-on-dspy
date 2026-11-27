@@ -15,6 +15,10 @@ from dspy_rb.wire.shapes import CallRequest, Evaluate, Request
 KEY: Final = "dspy_rb"
 
 
+# Predictors whose calls go by a component of their own, each with it, as the judges of one of DSPy's metrics do.
+type Judges = tuple[tuple[dspy.Predict, str], ...]
+
+
 class Halted(BaseException):
     """The request was cancelled or has answered, up its chain: nothing more starts for it, and it answers cancelled."""
 
@@ -31,8 +35,7 @@ class Exchange:
     # Set before its reply is written: from then on nothing more starts for it, nor for what it was made within.
     finished: bool = False
 
-    # Predictors whose calls go by a component of their own, as the judges of one of DSPy's metrics do.
-    named: tuple[tuple[dspy.Predict, str], ...] = ()
+    named: Judges = ()
 
     def component_of(self, leaf: dspy.Predict) -> str | None:
         """Give the component a call `leaf` makes goes by: its own when named apart, else its request's."""

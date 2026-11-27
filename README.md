@@ -40,7 +40,7 @@ end
 | `env` | API keys and other variables for Python. Python reads them once, as it starts; keys never travel in a request. |
 | `threads` | How many calls Python runs at once. Default 8. |
 | `grace` | Seconds that calls in flight get to finish at shutdown. Default 30. |
-| `logging` | Whether DSPy logs to stderr, as it does by default. Set `false` to silence it. An attached host's logging stays its own. |
+| `logging` | Whether DSPy logs to stderr, as it does by default. Set `false` to silence it. Python reads it once, as it starts. |
 
 Python starts on the first call. Call `DSPyRb.start` to start it earlier, at boot for example.
 
@@ -132,7 +132,7 @@ result.spend.calls                                 # every model call, your metr
 
 DSPy's own metrics run in Python, by DSPy's names: `DSPyRb::Metric.answer_exact_match`, `.answer_passage_match`, `.semantic_f1`, `.complete_and_grounded` and `.gsm8k_metric`. Pass one as `metric:`, or score one example with it: `DSPyRb::Metric.semantic_f1.call(example, prediction).score`.
 
-A metric returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`. One that raises scores that example `failure_score` (0 unless you set it), but after `max_errors` failures (10 unless you set it) the whole evaluate stops and raises. Options given to `call` (`num_threads:`, `display_progress:`, ...) apply to that call only. As in Python, DSPy logs the average and each failed row to stderr.
+DSPy calls your metric on up to `num_threads` examples at once, each on a thread of its own, so keep any state it shares thread-safe. A metric returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`. One that raises scores that example `failure_score` (0 unless you set it), but after `max_errors` failures (10 unless you set it) the whole evaluate stops and raises. Options given to `call` (`num_threads:`, `display_progress:`, ...) apply to that call only. As in Python, DSPy logs the average and each failed row to stderr.
 
 ## Tuning
 

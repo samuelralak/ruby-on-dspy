@@ -10,6 +10,7 @@ from dspy.evaluate import CompleteAndGrounded, SemanticF1, answer_exact_match, a
 
 from dspy_rb.server import build, conversion, standins
 from dspy_rb.server.ruby import Ruby
+from dspy_rb.server.traffic import Judges
 from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import Evaluate, Evaluated, Measure, Measured, Metric, Predictor, Row, RubyMetric, RubyProgram
 
@@ -26,14 +27,12 @@ MODULES: Final[dict[str, type[dspy.Module]]] = {
     "complete_and_grounded": CompleteAndGrounded,
 }
 
-type Judges = tuple[tuple[dspy.Predict, str], ...]
-
 
 def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
     """Give DSPy's own predictor for a description, or the stand-in that calls a Ruby program back."""
     match description:
         case RubyProgram(ruby=name):
-            return standins.program(ruby, name)
+            return standins.program(name, ruby)
         case Predictor():
             return build.predictor(description).module
 
@@ -42,7 +41,7 @@ def metric(description: Metric | RubyMetric, ruby: Ruby) -> Callable[..., object
     """Give one of DSPy's own metrics, or the stand-in that asks Ruby's."""
     match description:
         case RubyMetric(ruby=name):
-            return standins.metric(ruby, name)
+            return standins.metric(name, ruby)
         case Metric():
             return builtin(description)
 
