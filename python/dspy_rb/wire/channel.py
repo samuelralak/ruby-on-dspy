@@ -2,7 +2,7 @@
 
 import contextlib
 import os
-import select
+import selectors
 import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -81,19 +81,31 @@ class Channel:
 
     def lines(self) -> Iterator[bytes]:
         """Each request line, until the end of input or until stop() is called."""
-        pending = b""
+        pending = bytearray()
         wake, _ = self._wake_pipe
-        reading = self.requests.fileno()
 
-        while wake not in select.select([reading, wake], [], [])[0]:
-            chunk = self.requests.read(READ_SIZE)
+        # A selector, since select() takes no end numbered past 1,023.
+        with selectors.DefaultSelector() as selector:
+            selector.register(self.requests.fileno(), selectors.EVENT_READ)
+            selector.register(wake, selectors.EVENT_READ)
 
-            if not chunk:
-                return
+            while all(key.fd != wake for key, _ in selector.select()):
+                chunk = self.requests.read(READ_SIZE)
 
-            *complete, pending = (pending + chunk).split(b"\n")
+                if not chunk:
+                    return
 
-            yield from complete
+                read = len(pending)
+                pending += chunk
+                # Only the new piece can end a line, so each byte is searched and copied once.
+                end = pending.find(b"\n", read)
+
+                if end >= 0:
+                    last = pending.rfind(b"\n")
+
+                    yield from bytes(pending[:last]).split(b"\n")
+
+                    del pending[: last + 1]
 
     def stop(self) -> None:
         """End lines() at once, whichever thread it is reading on; a closed channel has nothing to end."""
