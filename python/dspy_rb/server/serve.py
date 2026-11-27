@@ -168,7 +168,6 @@ class Server:
 
         # Answered before its reply is written: from then on nothing more starts for it.
         self._traffic.finish(exchange)
-        self.gate.reclaim(exchange)
 
         if reply is not None:
             with recorder.settled() as (unrecorded, running):
@@ -255,7 +254,10 @@ class Server:
             return evaluation.measure(request, metric)
 
     def _context(self, request: Pooled, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
-        hosts = [each for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)]
+        # Each host's own guarded, so a stop raised as a call starts gives back the permit the gate took for it.
+        hosts = [
+            self.gate.guarded(each) for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)
+        ]
         context: dict[str, object] = {
             # The gate first and this request's own recorder last, with a host's own callbacks between them.
             "callbacks": [self.gate, *hosts, recorder],

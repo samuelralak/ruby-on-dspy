@@ -2,7 +2,7 @@
 
 import threading
 from dataclasses import dataclass, field
-from typing import override
+from typing import cast, override
 
 import dspy
 from dspy.utils.callback import BaseCallback
@@ -18,11 +18,9 @@ class Gate(BaseCallback):
     # In attach mode, one permit for each model call in flight, at most the host's threads.
     permits: threading.Semaphore | None = None
 
-    # Permits taken for calls whose later start hooks have yet to run, by call; a host's stop raised there leaves its
-    # call's permit here, for the request's end to give back.
-    _pending: dict[str, Exchange] = field(init=False, default_factory=dict[str, Exchange])
-
-    # Calls past every start hook, each holding its permit until its end.
+    # Calls past the gate whose later start hooks have yet to run, then calls past every one: each gives its permit
+    # back at its own end, whether that comes in a later start hook or once the call is made.
+    _pending: set[str] = field(init=False, default_factory=set[str])
     _held: set[str] = field(init=False, default_factory=set[str])
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
 
@@ -51,7 +49,7 @@ class Gate(BaseCallback):
             raise
 
         with self._lock:
-            self._pending[call_id] = exchange
+            self._pending.add(call_id)
 
     @override
     def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
@@ -67,21 +65,52 @@ class Gate(BaseCallback):
     def claim(self, call_id: str) -> None:
         """Hold the permit of a call whose start hooks have all run, so its end gives it back."""
         with self._lock:
-            if self._pending.pop(call_id, None) is not None:
+            if call_id in self._pending:
+                self._pending.discard(call_id)
                 self._held.add(call_id)
 
-    def reclaim(self, exchange: Exchange) -> None:
-        """Give back, as a request ends, the permits of its calls that a later start hook stopped before they ran."""
+    def abandon(self, call_id: str) -> None:
+        """Give back the permit of a call a later start hook ended, on that call's own thread, as it ends."""
         with self._lock:
-            unclaimed = [call for call, each in self._pending.items() if each is exchange]
+            pending = call_id in self._pending
 
-            for call in unclaimed:
-                del self._pending[call]
+            self._pending.discard(call_id)
 
-        if self.permits is not None:
-            for _ in unclaimed:
-                self.permits.release()
+        if pending and self.permits is not None:
+            self.permits.release()
+
+    def guarded(self, callback: object) -> "Guarded":
+        """Give a host's own callback guarded, so a stop its start raises gives back the call's permit."""
+        return callback if isinstance(callback, Guarded) else Guarded(callback, self)
 
     def _refuse(self, exchange: Exchange) -> None:
         if exchange.stopped():
             raise traffic.Halted
+
+
+@dataclass(frozen=True)
+class Guarded:
+    """A host's own callback, its every hook the host's, a start that raises past DSPy first giving back the permit."""
+
+    host: object
+    gate: Gate
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Run the host's start; what it raises past DSPy ends the call here, so the call's permit comes back first."""
+        start = cast("BaseCallback", self.host).on_lm_start
+
+        try:
+            start(call_id=call_id, instance=instance, inputs=inputs)
+        except BaseException as raised:
+            # DSPy logs an Exception and makes the call (utils/callback.py:333-337); anything else ends it.
+            if not isinstance(raised, Exception):
+                self.gate.abandon(call_id)
+
+            raise
+
+    def __getattr__(self, name: str) -> object:
+        """Give the host's own hook, any but a model call's start; no dunder, which copying looks up before host."""
+        if name.startswith("__"):
+            raise AttributeError(name)
+
+        return getattr(self.host, name)

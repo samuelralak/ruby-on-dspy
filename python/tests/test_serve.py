@@ -18,7 +18,7 @@ from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import LM, PROTOCOL, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
 from tests.conftest import Start
-from tests.support import Engine, Peer, lm, predictor, text, wait_until
+from tests.support import WAIT, Engine, Peer, lm, predictor, text, wait_until
 
 THREADS = 8
 CALLS = 16
@@ -545,3 +545,112 @@ def test_a_host_start_hook_raising_its_stop_leaks_no_permit(peer: Peer, running:
 
     assert isinstance(peer.ask(call(24)), Stopped)
     assert isinstance(peer.ask(call(25)), Completed)
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_permit(peer: Peer, running: Start) -> None:
+    """DSPy logs a host's error as a call starts and makes the call, which holds its permit to its end."""
+    gate = threading.Event()
+    engine = Engine(gate=gate, answers={"answer": "Paris"})
+
+    class Raising(BaseCallback):
+        """A host's callback whose start fails, as a buggy meter's would."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Fail."""
+            del call_id, instance, inputs
+            message = "a meter's own fault"
+
+            raise ValueError(message)
+
+    dspy.configure(callbacks=[Raising()])
+    server = Server(peer.channel, threads=1, hosting=hosted(engine))
+    permits = server.gate.permits
+
+    running(server)
+    peer.send_json(call(27))
+    wait_until(lambda: engine.requests)
+
+    assert permits is not None
+
+    taken = permits.acquire(blocking=False)
+
+    gate.set()
+
+    assert (taken, isinstance(peer.reply(), Completed)) == (False, True)
+
+
+@dataclass
+class Failing(Engine):
+    """An engine that fails a question holding "boom", once `ready` is set, and answers the rest."""
+
+    ready: threading.Event = field(default_factory=threading.Event)
+
+    def complete(self, request: Request) -> Response:
+        """Fail a booming question after waiting, within a bound, for `ready`; answer any other."""
+        if "boom" not in text(request):
+            return super().complete(request)
+
+        self.ready.wait(WAIT)
+        message = "the model failed"
+
+        raise ValueError(message)
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_permit_is_held_to_its_calls_end_though_its_request_answers_first(peer: Peer, running: Start) -> None:
+    """An evaluate's leftover call, in a host's start hook as the evaluate answers, keeps its permit to its end."""
+    engine = Failing(answers={"answer": "Paris"})
+    hold = threading.Event()
+
+    class Holding(BaseCallback):
+        """A host's callback that holds the call for one question in its start, as a slow ledger would."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Hold the call for "held", saying it is held."""
+            del call_id, instance
+            prompt = inputs.get("prompt")
+
+            if isinstance(prompt, Request) and "held" in text(prompt):
+                engine.ready.set()
+                hold.wait(WAIT)
+
+    dspy.configure(callbacks=[Holding()])
+    server = Server(peer.channel, threads=2, hosting=hosted(engine))
+    permits = server.gate.permits
+
+    running(server)
+
+    # The booming row fails once the held row has its permit, and max_errors ends the evaluate.
+    peer.send_json(
+        {
+            "id": 26,
+            "kind": "evaluate",
+            "program": predictor(),
+            "devset": [
+                {"record": {"question": "held?", "answer": "Paris"}, "input_keys": ["question"]},
+                {"record": {"question": "boom?", "answer": "Paris"}, "input_keys": ["question"]},
+            ],
+            "metric": {"name": "answer_exact_match"},
+            "lm": {"host": "standin"},
+            "adapter": {"kind": "chat", "options": {"use_json_adapter_fallback": False}},
+            "options": {"num_threads": 2, "max_errors": 1},
+            "overrides": {},
+        },
+    )
+
+    assert isinstance(peer.reply(), Failed)
+    assert permits is not None
+
+    taken = [permits.acquire(blocking=False) for _ in range(2)]
+
+    for _ in range(sum(taken)):
+        permits.release()
+
+    hold.set()
+
+    assert taken == [True, False]
+    assert [permits.acquire(timeout=WAIT) for _ in range(2)] == [True, True]
+
+    for _ in range(2):
+        permits.release()

@@ -129,8 +129,9 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **The attach-mode permit is taken by the gate, and the request checked again once it is taken** (the owner,
   enforcing decision 3: no model call or callback once a request has answered or been cancelled). Only S7's mechanism
   changes: a call that waited for a permit while its request was cancelled is refused, unsent; the recorder, the last
-  start hook, claims each call's permit, which the gate gives back at the call's end; and a permit a host's stop in a
-  later start hook leaves unclaimed is given back as its request ends.
+  start hook, claims each call's permit, which the gate gives back at the call's end; and a host's stop raised in a
+  later start hook gives the permit back as it ends the call, on the call's own thread, since each of a host's
+  callbacks is wrapped (`Guarded`) to see its start raise. A permit is never given back while its call may still run.
 - **`DSPyRb.config.logging`** (the owner): DSPy's own switch (`dspy.disable_logging()`, `utils/logging_utils.py:40`)
   as one setting, on by default as in DSPy. A spawned Python applies it as it starts, from `--logging` or
   `--no-logging`; an attached host's logging stays the host's. The specs turn it off, and the one spec about a logged
