@@ -48,5 +48,7 @@ Every change keeps to these. `bundle exec rake` checks them on both sides.
   short line each.
 - **Empty lines** around each block statement, after each group of local assignments, and between a method's
   logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/test_style.py` for Python).
+- **A commented statement stands apart:** among declarations or steps, one with a comment above it has an empty line
+  above that comment, and uncommented ones stay together, as `runtime/child.rb`'s options do.
 - **Zero offenses,** with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its
   reason.

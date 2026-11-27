@@ -7,6 +7,7 @@ module DSPyRb
 
     attribute(:values, Wire::Types::Strict::Hash.constructor { |values| values.transform_keys(&:to_sym) })
     attribute :calls, Wire::Types::Strict::Array.of(Wire::Call)
+
     # Model calls made whose facts Python could not record, so the calls' spend is at least what they show.
     attribute :unrecorded, Wire::UNRECORDED
 

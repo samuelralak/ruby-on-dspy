@@ -6,6 +6,7 @@ module Parity
     REFERENCE = File.join(Support::ROOT, "python", "parity", "reference.py")
     GOLDEN = File.join(__dir__, "golden", DSPyRb::DSPY_VERSION)
     KEYS = Support::KEYS.merge("PARITY_TASK_KEY" => "parity-task-key").freeze
+
     # Headers no program decides, which could differ between two runs of one program and so are not compared. None
     # does today, through lm15 or LiteLLM, on any provider: every header is compared, and one that comes to vary by run
     # alone goes here with its reason.

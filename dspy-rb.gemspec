@@ -26,6 +26,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "dry-initializer", "~> 3.1"
   spec.add_dependency "dry-struct", "~> 1.8"
   spec.add_dependency "dry-types", "~> 1.8"
+
   # Ruby 3.2's bundled json 2.7.2 ignores allow_duplicate_key: false.
   spec.add_dependency "json", ">= 2.13"
 end

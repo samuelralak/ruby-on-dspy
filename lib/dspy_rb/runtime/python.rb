@@ -8,6 +8,7 @@ module DSPyRb
 
       param :channel, Wire::Types.Instance(Channel), reader: :private
       param :welcome, Wire::Types.Instance(Wire::Welcome)
+
       # None when attached: the host owns its process.
       option :child, Wire::Types.Instance(Child).optional, default: proc {}
       option :deadline, default: proc { Deadline.new(welcome) }, reader: :private

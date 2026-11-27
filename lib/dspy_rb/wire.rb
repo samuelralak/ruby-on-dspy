@@ -14,6 +14,7 @@ module DSPyRb
     PROTOCOL = 1
     REQUESTS_FD = 3
     REPLIES_FD = 4
+
     # A host's two ends: the one Ruby reads replies from, then the one it writes requests to.
     ATTACH = "DSPY_RB_ATTACH"
 

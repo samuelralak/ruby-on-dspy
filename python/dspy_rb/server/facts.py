@@ -38,6 +38,7 @@ from dspy_rb.wire.shapes import Call, Defaults, Failure, JsonValue, Message, Set
 
 MESSAGE_LIMIT: Final = 500
 LOGGER: Final = logging.getLogger(__name__)
+
 # Records must never hold a key, and a provider's message may echo one.
 SECRET_START: Final = re.compile(r"(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie")
 KEY_LIKE: Final = re.compile(r"(?i)\b(?:sk|key|aiza)[-_][\w\-*.]{4,}|[A-Za-z0-9_\-]{24,}")
@@ -93,6 +94,7 @@ class Recorder(BaseCallback):
 
     component: str | None
     calls: list[Call] = field(init=False, default_factory=list[Call])
+
     # None for a call whose start could not be read.
     _started: dict[str, _Start | None] = field(init=False, default_factory=dict[str, _Start | None])
     _failed: int = field(init=False, default=0)

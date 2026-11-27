@@ -226,6 +226,7 @@ class Server(ThreadingHTTPServer):
     """The provider's server, with room for a burst of calls at once."""
 
     daemon_threads = True
+
     # The default backlog of 5 lets a burst of calls be reset.
     request_queue_size = 128
 

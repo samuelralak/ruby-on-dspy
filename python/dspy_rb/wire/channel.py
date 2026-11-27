@@ -30,6 +30,7 @@ class Channel:
     child: tuple[int, int] | None = None
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
     _wake_pipe: tuple[int, int] = field(init=False, default_factory=os.pipe)
+
     # Once closed, its numbers may belong to a host's own files, so nothing writes to them.
     _closed: bool = field(init=False, default=False)
 
@@ -97,6 +98,7 @@ class Channel:
 
                 read = len(pending)
                 pending += chunk
+
                 # Only the new piece can end a line, so each byte is searched and copied once.
                 end = pending.find(b"\n", read)
 

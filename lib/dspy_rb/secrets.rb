@@ -9,6 +9,7 @@ module DSPyRb
       /(?:api|access|private)[-_ ]?key/i,
       /(?:\A|[-_ ])token\z/i
     )
+
     # A value that looks like a key, whatever it is named.
     VALUE = /\b(?:sk|key|aiza)[-_][\w\-*.]{4,}/i
     HIDDEN = "[hidden]"

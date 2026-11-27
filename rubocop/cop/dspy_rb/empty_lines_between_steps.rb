@@ -3,13 +3,15 @@
 module RuboCop
   module Cop
     module DSPyRb
-      # Wants an empty line around each block statement, and after each group of local assignments.
+      # Wants an empty line around each block statement, above each commented statement, and after each group of local
+      # assignments.
       class EmptyLinesBetweenSteps < Base
         extend AutoCorrector
 
         BEFORE = "Add an empty line before this block statement."
         AFTER = "Add an empty line after this block statement."
         ASSIGNED = "Add an empty line after these assignments."
+        COMMENTED = "Add an empty line above this statement's comment."
         CONTROL = %i[if case case_match while until for kwbegin].freeze
         BLOCKS = %i[block numblock itblock].freeze
         ASSIGNMENTS = %i[lvasgn ivasgn cvasgn gvasgn casgn masgn op_asgn or_asgn and_asgn].freeze
@@ -41,6 +43,8 @@ module RuboCop
             [BEFORE, second.first_line]
           elsif block_statement?(first)
             [AFTER, first.last_line]
+          elsif commented?(second)
+            [COMMENTED, start_line(second)]
           elsif local_assignment?(first) && !local_assignment?(second)
             [ASSIGNED, first.first_line]
           end
@@ -85,6 +89,9 @@ module RuboCop
           else false
           end
         end
+
+        # A commented statement stands apart from the one before it, so it reads with its reason.
+        def commented?(node) = start_line(node) < node.first_line
 
         # A comment directly above a statement goes with it, so the empty line goes above the comment.
         def start_line(node)

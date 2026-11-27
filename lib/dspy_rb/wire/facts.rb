@@ -36,6 +36,7 @@ module DSPyRb
     # DSPyRb::Call: one model call, as it completed or failed.
     class Call < Shape
       attribute? :component, Types::Name
+
       # Byte for byte: what identifies the text a tuner sent.
       attribute :instruction, Types::Text
       attribute :model, Types::Name

@@ -11,6 +11,7 @@ module DSPyRb
         "boolean" => "bool",
         "values" => "Values"
       }.freeze
+
       # Python's float annotation already admits an Integer.
       NUMBER = [
         { "type" => "integer" },

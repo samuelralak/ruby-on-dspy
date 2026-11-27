@@ -24,6 +24,7 @@ module DSPyRb
         def forget
           @current&.forget
           @current = nil
+
           # A parent's thread may have held the lock at the fork, and no such thread exists here to release it.
           @lock = Mutex.new
         end

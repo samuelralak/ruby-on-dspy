@@ -12,6 +12,7 @@ from dspy_rb.wire.shapes import LM, VIEWS, Call, CallRequest, Completed, Hello, 
 
 UNNAMED: dict[str, JsonValue] = {"kind": "predict", "fields": [{"name": "", "role": "input"}]}
 BARE: dict[str, JsonValue] = {"kind": "predict", "fields": []}
+
 # A key travels in no request, so the reader refuses one before anything is built.
 KEYED: dict[str, JsonValue] = {"model": "openai/m", "options": {"api_key": "a secret"}}
 

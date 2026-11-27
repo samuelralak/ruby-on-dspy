@@ -13,6 +13,7 @@ module DSPyRb
           requests, writer = IO.pipe(Encoding::UTF_8)
           reader, replies = IO.pipe(Encoding::UTF_8)
           child = Child.spawn(env, threads, requests, replies)
+
           # A lost child is ended in the background, so the caller learns of the loss at once.
           on_loss = ->(lost) { Thread.new { Python.finish(lost, child) } }
 

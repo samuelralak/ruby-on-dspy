@@ -49,6 +49,7 @@ class Hosting:
     lms: Mapping[str, dspy.BaseLM]
     deadline: float
     stops: tuple[type[BaseException], ...] = ()
+
     # A host holds the money, so a client's own LM runs only when the host says so.
     client_lms: bool = False
 
@@ -63,6 +64,7 @@ class Server:
     hosting: Hosting | None = None
     _lms: build.LMs = field(init=False, default_factory=build.LMs)
     _fatal: BaseException | None = field(init=False, default=None)
+
     # Set once the server stops taking requests for a fault: a call still queued then never starts.
     _closing: bool = field(init=False, default=False)
 

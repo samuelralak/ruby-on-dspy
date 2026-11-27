@@ -1,4 +1,4 @@
-"""The empty lines between a body's steps, and no hand-written __init__: rules ruff cannot check."""
+"""Empty lines between and above steps, and no hand-written __init__: rules ruff cannot check."""
 
 import ast
 import itertools
@@ -9,12 +9,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECKED = sorted(path for folder in ("dspy_rb", "parity", "tests") for path in (ROOT / folder).rglob("*.py"))
+
 # The tests' fakes may write __init__, to stand in for what they fake.
 BUILT = sorted(path for folder in ("dspy_rb", "parity") for path in (ROOT / folder).rglob("*.py"))
 BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Match)
 BEFORE = "add an empty line before this block statement"
 AFTER = "add an empty line after this block statement"
 ASSIGNED = "add an empty line after these assignments"
+COMMENTED = "add an empty line above this statement's comment"
 
 
 def offenses(source: str) -> list[tuple[int, str]]:
@@ -34,6 +36,8 @@ def offenses(source: str) -> list[tuple[int, str]]:
                     found.append((end, f"line {second.lineno}: {BEFORE}"))
                 elif isinstance(first, BLOCKS):
                     found.append((end, f"line {end}: {AFTER}"))
+                elif _start(second, lines) < _first(second):
+                    found.append((end, f"line {_start(second, lines)}: {COMMENTED}"))
                 elif _assignment(first) and not _assignment(second):
                     found.append((end, f"line {first.lineno}: {ASSIGNED}"))
 
@@ -67,13 +71,18 @@ def _bodies(node: ast.AST) -> list[list[ast.stmt]]:
 
 # A comment directly above a statement goes with it, so the empty line goes above the comment.
 def _start(statement: ast.stmt, lines: list[str]) -> int:
-    decorators = statement.decorator_list if isinstance(statement, ast.FunctionDef | ast.ClassDef) else []
-    line = min([statement.lineno, *(decorator.lineno for decorator in decorators)])
+    line = _first(statement)
 
     while line > 1 and lines[line - 2].strip().startswith("#"):
         line -= 1
 
     return line
+
+
+def _first(statement: ast.stmt) -> int:
+    decorators = statement.decorator_list if isinstance(statement, ast.FunctionDef | ast.ClassDef) else []
+
+    return min([statement.lineno, *(decorator.lineno for decorator in decorators)])
 
 
 def _assignment(statement: ast.stmt) -> bool:
@@ -132,6 +141,10 @@ CASES: list[tuple[str, list[str]]] = [
     ("def f():\n    if ready:\n        go()\n\n    value = items[0]\n    count = len(items)\n", []),
     ("def f():\n    try:\n        go()\n    except Error:\n        stop()\n        raise\n", []),
     ('def f():\n    """Go."""\n    if ready:\n        go()\n', []),
+    ("class C:\n    a: int = 0\n    b: int = 1\n    # Why.\n    c: int = 2\n    d: int = 3\n", [COMMENTED]),
+    ("A = 1\n# Why.\nB = 2\n", [COMMENTED]),
+    ("def f():\n    first = 1\n    # Why.\n    use(first)\n", [COMMENTED]),
+    ("# Why both.\nA = 1\nB = 2\n\n\ndef f():\n    # Why.\n    go()\n", []),
 ]
 
 

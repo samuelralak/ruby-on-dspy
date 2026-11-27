@@ -38,6 +38,7 @@ module Parity
     attribute :model, Types::String.default("openai/gpt-4.1-mini")
     attribute :options, Types::Hash.default({ model_type: "chat" }.freeze)
     attribute? :api_key_env, Types::String
+
     # None leaves DSPy's implicit adapter.
     attribute? :adapter, Types.Instance(DSPyRb::Wire::Adapter)
     attribute :controls, Types::Array.of(Control).default([].freeze)

@@ -22,6 +22,7 @@ from dspy_rb.wire.shapes import Described, Welcome
 ROOT = Path(__file__).resolve().parents[1]
 PAST_A_PIPE = 100_000
 THREADS = 3
+
 # Seconds within which a child counts as ending at once.
 AT_ONCE = 5
 

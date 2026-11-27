@@ -13,6 +13,7 @@ from dspy_rb.wire.channel import Channel
 # select() takes no file descriptor numbered past 1,023, and a busy host can hand one out.
 PAST_SELECT = 1_100
 LONG_LINE = 32_000_000
+
 # Seconds a 32 MB line may take; read in pieces copied over and over, it took 3.4.
 AT_LENGTH = 1
 

@@ -2,8 +2,10 @@
 
 module DSPyRb
   VERSION = "0.1.0"
+
   # Must match python/pyproject.toml's pin.
   DSPY_VERSION = "3.5.0"
+
   # Must match python/pyproject.toml's requires-python.
   PYTHON_VERSION = "3.12"
 end

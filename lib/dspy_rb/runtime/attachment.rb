@@ -7,6 +7,7 @@ module DSPyRb
       schema schema.strict
 
       attribute :ends, Wire::Types::Strict::String
+
       # A forked child holds copies of its parent's ends, which only the parent may use.
       attribute(:pid, Wire::Types::Strict::Integer.default { ::Process.pid })
 

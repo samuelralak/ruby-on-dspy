@@ -16,6 +16,7 @@ PRIMITIVES: Final[dict[str, Callable[[object], bool]]] = {
     "boolean": lambda value: isinstance(value, bool),
     "values": lambda value: isinstance(value, dict),
 }
+
 # The constraints wire.json carries from the Ruby structs, each with how a value breaks it.
 CONSTRAINTS: Final[dict[str, tuple[Callable[[Any, Any], bool], str]]] = {
     "min_size": (lambda value, size: len(value) >= size, "shorter than {}"),

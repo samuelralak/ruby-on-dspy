@@ -7,8 +7,10 @@ module DSPyRb
       extend Dry::Initializer
 
       param :reader, Wire::Types.Instance(IO), reader: :private
+
       # Takes a request's id and its reply.
       option :deliver, Wire::Types.Interface(:call), reader: :private
+
       # Takes why the reading ended; only the first reason counts.
       option :lose, Wire::Types.Interface(:call), reader: :private
 

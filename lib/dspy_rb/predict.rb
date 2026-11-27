@@ -7,6 +7,7 @@ module DSPyRb
 
     attribute(:signature, Wire::Types::Strict::Class.constructor { |signature| Signature.for(signature) })
     attribute? :instructions, Wire::Types::Strict::String
+
     # The key it is made with; the text reads as given_instruction, and the one DSPy holds as instruction.
     private :instructions
 

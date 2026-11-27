@@ -17,8 +17,10 @@ module DSPyRb
     # The uv that builds the environment; the user's own install is never touched.
     module Uv
       RELEASE = "0.9.5"
+
       # uv's installation docs, GitHub Releases.
       RELEASES = "https://github.com/astral-sh/uv/releases/download"
+
       # Each archive's SHA-256, pinned with the gem, so a release asset replaced since is refused. Read from each
       # archive as fetched on 2026-11-27, which matched its published .sha256, and the macOS arm64 one matched a uv
       # installed from that release in 2025.
@@ -32,6 +34,7 @@ module DSPyRb
       }.freeze
       OPEN_TIMEOUT = 30
       READ_TIMEOUT = 120
+
       # What a fetch can fail with short of an answer: DNS, a refused or reset connection, TLS, a timeout.
       UNREACHED = [
         SocketError,

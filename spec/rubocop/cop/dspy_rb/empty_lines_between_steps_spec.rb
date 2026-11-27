@@ -140,3 +140,77 @@ RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "on spaced steps", 
     RUBY
   end
 end
+
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "above a commented statement", :config do
+  it "sets each commented declaration apart, and keeps uncommented ones together" do
+    expect_offense(<<~RUBY)
+      class Child
+        param :pid, Integer
+        param :name, String
+        # How long it is given to end on its own.
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Add an empty line above this statement's comment.
+        option :stop_wait, default: proc { 5 }
+        # A forked worker never stops its parent's Python.
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Add an empty line above this statement's comment.
+        option :owner, default: proc { 2 }
+      end
+    RUBY
+
+    expect_correction(<<~RUBY)
+      class Child
+        param :pid, Integer
+        param :name, String
+
+        # How long it is given to end on its own.
+        option :stop_wait, default: proc { 5 }
+
+        # A forked worker never stops its parent's Python.
+        option :owner, default: proc { 2 }
+      end
+    RUBY
+  end
+end
+
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "beside a comment heading a group", :config do
+  it "leaves the group together, and a commented first statement as it is" do
+    expect_no_offenses(<<~RUBY)
+      module Uv
+        # The release pinned, and where it is fetched from.
+        RELEASE = "0.9.5"
+        RELEASES = "https://example.com"
+
+        def fetch
+          # Both ends block, so a long line comes whole.
+          requests.nonblock = false
+          replies.nonblock = false
+        end
+      end
+    RUBY
+  end
+end
+
+RSpec.describe RuboCop::Cop::DSPyRb::EmptyLinesBetweenSteps, "above a commented step", :config do
+  it "sets a commented step in a method's body apart too" do
+    expect_offense(<<~RUBY)
+      def spawned
+        child = spawn
+        # Ended in the background, so the caller learns at once.
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Add an empty line above this statement's comment.
+        on_loss = -> { finish(child) }
+
+        greeted(on_loss)
+      end
+    RUBY
+
+    expect_correction(<<~RUBY)
+      def spawned
+        child = spawn
+
+        # Ended in the background, so the caller learns at once.
+        on_loss = -> { finish(child) }
+
+        greeted(on_loss)
+      end
+    RUBY
+  end
+end
