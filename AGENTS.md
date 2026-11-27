@@ -1,15 +1,31 @@
 # Writing code here
 
-The standards every change keeps to, for people and AI agents alike. `bundle exec rake` checks them on both sides.
+The standards every change keeps to, for people and AI agents alike. `bundle exec rake` checks what a tool can check; the rest is on whoever writes the change. How to contribute (setup, checks, commits, pull requests) is in `CONTRIBUTING.md`.
+
+## Principles
+
+- **Ruby developers write only Ruby.** Real DSPy does the work behind the scenes; nothing in the gem asks its users to write, see or start Python.
+- **DSPy's behaviour, exactly.** What reaches a model is what DSPy itself would send, proven byte for byte by the parity harness. Never re-create behaviour DSPy has removed, and never change DSPy to suit the gem.
+- **Evidence before design.** Facts about DSPy, LiteLLM, uv or Ruby come from their source at the pinned version, their docs, or captured output, cited by file and line; never from memory. Anything new gets a researched design and an independent critique, and is approved before it is built.
+- **The right change in the right place.** Fix a cause where it lives. No patch in a caller, no special case that dodges the design, no speculative option or branch, nothing a requirement does not need. Delete before adding.
+- **Settled decisions stand.** Change an agreed design or a settled ruling only with the owner's approval; never reopen one as an option.
+- **Use what exists.** Prefer an established gem or the stack's own tools (dry-rb; Faraday for HTTP) to hand-built code.
+- **No leftovers.** Code from a rejected attempt is deleted, not carried into the next.
+- **Nothing app-specific.** The gem knows DSPy only; a tuner's or an app's driver lives in that app.
+
+## Architecture and organisation
+
+- **Layers,** each depending only downward, with no cycles: the public API at the top of `lib/dspy_rb/`; `execution/` (a program call's context and collector); `runtime/` (the Python process, its channel, deadlines); `setup/` (the managed environment, uv, the command); `wire/` (the messages). Tooling (`rakelib/`, `rubocop/`) stays outside what ships.
+- **Module directories by concern:** a file's path is its namespace (`runtime/channel.rb` holds `DSPyRb::Runtime::Channel`). A directory only where it holds more than one file of one concern: no single-file directories, no deep trees, no pass-through files.
+- **One concern per file, and cohesion over smallness:** a file splits only when it holds two concerns. No scattered helpers, and no one-method classes made for their own sake.
+- **Shared types have their own home:** `DSPyRb::Types` for the public field types, `Wire::Types` for the wire's.
+- **One source of truth:** the wire is defined once, as the Ruby structs, and generated for Python (`bundle exec rake wire`). Generated files say so, a spec fails when they are stale, and another when a file the gem needs is missing from its file list.
+- **Settings declared once on each side:** dry-configurable in Ruby, one typed settings dataclass in Python.
+- **Names say what they hold,** with one meaning per name (`instruction` is the effective text, `given_instruction` the text given). Never name a class after a core constant it would shadow.
 
 ## Ruby
 
-- **Directories by concern:** one concern per file, its path its namespace (`runtime/channel.rb` holds
-  `DSPyRb::Runtime::Channel`; `errors.rb` the whole error tree). Public classes sit at the top of `lib/dspy_rb/`
-  under DSPy's names. No single-file directories, no pass-through files.
-- **Objects with dependencies** `extend Dry::Initializer`: typed `param` and `option`, private readers, and the state an
-  instance needs from birth as a default. Derive what can be derived with a method. Never write `initialize`; the
-  `DSPyRb/HandWrittenInitialize` cop refuses one outside an exception class, which keeps it only to set its message.
+- **Objects with dependencies** `extend Dry::Initializer`: typed `param` and `option`, private readers, and the state an instance needs from birth as a `default: proc { ... }`. Derive what can be derived with a method.
 
   ```ruby
   class Collector
@@ -23,34 +39,40 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
   end
   ```
 
-- **Values** are `Dry::Struct` with a strict schema. Settings are declared once, with dry-configurable.
-- **Public classes that take options** are strict structs with a `Type[...]` constructor, since dry-initializer
-  ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`).
-- **One property per line** in a multi-line array, hash, argument list or parameter list (RuboCop's Layout cops).
-- **No `eval`** of any kind, and nothing written to dodge a cop.
+- **Never write `initialize` or override `new`;** the `DSPyRb/HandWrittenInitialize` cop refuses `initialize` outside an exception class, which keeps it only to set its message. Construction logic beyond declared defaults means a class's responsibilities are wrong: split it. A later write to a declared option carries a one-line reason.
+- **Values** are `Dry::Struct` with a strict schema, so an unknown or missing key raises.
+- **Public classes that take options** are strict structs with a `Type[...]` constructor (`Predict[signature, instructions: ...]`, `LM["openai/gpt-4.1-mini", temperature: 1.0]`), since dry-initializer ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`).
+- **Control flow that user code must not rescue** (a host's stop) is `throw` and `catch`, converted to an ordinary error at the outermost program call; never an `Exception` subclass.
+- **Errors** are `DSPyRb::Error` subclasses with plain messages assigned before raising; DSPy's own errors keep DSPy's names.
+- **One property per line** in a multi-line array, hash, argument list or parameter list.
+- **No `eval` of any kind,** and nothing written to dodge a cop.
 
 ## Python
 
-- The same rules: one concern per module, dataclasses for values and objects alike, full type hints. No class
-  writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named
-  class method (`tests/test_style.py` checks it).
-- ruff format, and ruff with every rule; mypy and pyright strict. DSPy's missing types go in `python/typings/`,
-  checked with stubtest.
-- ruff leaves out only what no code can satisfy, each with its reason in `pyproject.toml`: D203 and D213, the
-  halves of pairs ruff cannot enforce together; in `tests/`, S101 (pytest's `assert` is how a test checks) and S603
-  (the tests start their own children); in `typings/`, the library's own names and the `Any` DSPy returns.
-- COM812 runs in a step of its own before formatting, since `ruff format` warns while it is selected: format with
-  `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
-- The wire's definition is generated from the Ruby structs: change a struct, then run `bundle exec rake wire`.
+- **The same rules:** one concern per module, dataclasses for values and objects alike, full type hints. No class writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named class method (`tests/test_style.py` checks it).
+- **ruff format, and ruff with every rule; mypy and pyright strict.** DSPy's missing types go in `python/typings/`, checked with stubtest.
+- **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: D203 and D213, the halves of pairs ruff cannot enforce together; in `tests/`, S101 (pytest's `assert` is how a test checks) and S603 (the tests start their own children); in `typings/`, the library's own names and the `Any` DSPy returns.
+- **COM812 runs in a step of its own** before formatting, since `ruff format` warns while it is selected: `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
+- **The wire's definition is generated** from the Ruby structs: change a struct, then run `bundle exec rake wire`; never edit the generated files.
 
 ## Both sides
 
 - **Docs:** one short line for each class and module, and in Python each public function.
-- **Comments** only for a reason the code cannot show, a DSPy quirk with its file and line, or a safety rule: one
-  short line each.
-- **Empty lines** around each block statement, after each group of local assignments, and between a method's
-  logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/test_style.py` for Python).
-- **A commented statement stands apart:** among declarations or steps, one with a comment above it has an empty line
-  above that comment, and uncommented ones stay together, as `runtime/child.rb`'s options do.
-- **Zero offenses,** with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its
-  reason.
+- **Comments** only for a reason the code cannot show, a DSPy quirk with its file and line, or a safety rule: one short line each. No narration, no restating the code, no history, no hedging.
+- **Empty lines** around each block statement, after each group of local assignments, and between a method's logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/test_style.py` for Python).
+- **A commented statement stands apart:** among declarations or steps, one with a comment above it has an empty line above that comment, and uncommented ones stay together, as `runtime/child.rb`'s options do.
+- **Zero offenses** as an editor shows them, with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its reason.
+
+## Tests and checks
+
+- **Every behaviour starts with a test that fails first,** for its own reason.
+- **Planted mistakes,** in proportion to the risk, each caught by the test meant for it. A test fails; it never hangs: bound every wait.
+- **Fidelity:** the parity harness compares every request (path, all headers, body) byte for byte with hand-written DSPy, and the outputs and raw instructions, per pinned DSPy version (`spec/parity/golden/`). Each control states how it must differ and fails for that reason.
+- **No network and no paid calls in tests:** stand-in providers on 127.0.0.1.
+- **`bundle exec rake` runs every suite and checker** on both sides and exits 0 with no warning. Report what it printed, never just "clean".
+
+## Safety
+
+- **Keys reach Python only through its environment,** never in a request, a log or an error; `inspect` and `to_s` hide anything key-like.
+- **Stop a process only by its own pid,** never by name.
+- **Versions are pinned exactly** (DSPy, gepa, LiteLLM, Python 3.12, uv), and uv's checksums are pinned in the gem, never fetched beside the download.
