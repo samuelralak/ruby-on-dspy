@@ -8,8 +8,9 @@ module DSPyRb
 
       FORGOTTEN = "this channel is the parent process's: a forked child forgets it"
 
-      option :reader, Wire::Types.Instance(IO), reader: :private
-      option :writer, Wire::Types.Instance(IO), reader: :private
+      # The end Ruby reads Python's lines from, and the end it writes its own to.
+      option :replies, Wire::Types.Instance(IO), reader: :private
+      option :requests, Wire::Types.Instance(IO), reader: :private
       option :limit, Wire::Types::Strict::Integer.constrained(gteq: 1), reader: :private
 
       # Each request's window: DSPy's defaults are known only once Python's welcome arrives on this channel.
@@ -17,8 +18,8 @@ module DSPyRb
 
       option :on_loss, Wire::Types.Interface(:call).optional, default: proc {}, reader: :private
       option :traffic, default: proc { Traffic.new(limit) }, reader: :private
-      option :pipe, default: proc { Writer.new(writer, lose: method(:lose)) }, reader: :private
-      option :ids, default: proc { Mutex.new }, reader: :private
+      option :writer, default: proc { Writer.new(requests, lose: method(:lose)) }, reader: :private
+      option :numbering, default: proc { Mutex.new }, reader: :private
       option :last_id, default: proc { 0 }, reader: :private
 
       # Set in a forked child, whose copy touches neither its parent's ends nor its locks.
@@ -58,14 +59,14 @@ module DSPyRb
       # Python reads the end of its input, and each request still waiting fails at once.
       def close
         traffic.lose("the channel is closed")
-        pipe.close
+        writer.close
       end
 
       # A forked child's copy closes without a lock or a write, since a parent's thread may hold either.
       def forget
         @forgotten = true
 
-        [reader, writer].each { _1.close unless _1.closed? }
+        [replies, requests].each { _1.close unless _1.closed? }
       end
 
       # A line of Python's, for the request it belongs to.
@@ -75,7 +76,7 @@ module DSPyRb
 
       # Writes a line Python answers nothing to, such as a callback's answer; once Python has gone, nothing is written.
       def notify(message, window)
-        pipe.put(Wire.write(message), window) unless forgotten || lost?
+        writer.put(Wire.write(message), window) unless forgotten || lost?
       end
 
       def lose(reason)
@@ -87,10 +88,10 @@ module DSPyRb
       private
 
       # Started in a fiber with no storage, so the reader holds no caller's context for good.
-      def listen = Fiber.new(storage: {}) { Thread.new { Listener.new(reader, channel: self).read } }.resume
+      def listen = Fiber.new(storage: {}) { Thread.new { Listener.new(replies, channel: self).read } }.resume
 
       # A plain counter under a lock: an Enumerator cannot be advanced from more than one thread.
-      def next_id = ids.synchronize { @last_id += 1 }
+      def next_id = numbering.synchronize { @last_id += 1 }
 
       def exchange_for(shape, fields, **)
         request = shape.new(id: next_id, **fields)
@@ -102,7 +103,7 @@ module DSPyRb
       def pooled?(shape, fields) = !fields.key?(:within) && Wire::POOLED.include?(shape)
 
       # A loss in the write reaches the exchange, admitted already, as its last line.
-      def post(exchange) = pipe.put(Wire.write(exchange.request), exchange.window) { exchange.written! }
+      def post(exchange) = writer.put(Wire.write(exchange.request), exchange.window) { exchange.written! }
 
       # Its reply frees its slot; a request left without one is cancelled, its slot held until the reply.
       def settle(exchange)

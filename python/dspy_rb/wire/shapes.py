@@ -103,7 +103,6 @@ class Describe:
     id: int
     kind: Literal["describe"] = "describe"
     predictor: Predictor
-    within: int | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

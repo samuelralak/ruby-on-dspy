@@ -13,7 +13,6 @@ from dspy.lm15 import RateLimitError
 from dspy_rb.server import ruby as ruby_module
 from dspy_rb.server import traffic
 from dspy_rb.server.ruby import (
-    Cancelled,
     Inbound,
     _Waiter,  # pyright: ignore[reportPrivateUsage] - the one place a delivery meets a waiter's end.
 )
@@ -209,7 +208,7 @@ def test_a_cancel_wakes_the_waiting_thread_at_once_and_nothing_more_runs(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A cancelled request's waiting thread raises Cancelled, the request answers cancelled, and the server goes on."""
+    """A cancelled request's waiting thread raises Halted, the request answers cancelled, and the server goes on."""
     engine = Engine()
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
 
@@ -254,7 +253,7 @@ def test_a_cancel_during_a_nested_call_stops_its_next_model_call_at_the_gate(
 
 
 def test_a_request_that_has_answered_writes_no_callback(peer: Peer) -> None:
-    """A thread left over from an answered request gets Cancelled, and Ruby is never asked."""
+    """A thread left over from an answered request gets Halted, and Ruby is never asked."""
     server = Server(peer.channel)
     outcomes: list[object] = []
 
@@ -269,7 +268,7 @@ def test_a_request_that_has_answered_writes_no_callback(peer: Peer) -> None:
     asking.start()
     asking.join(WAIT)
 
-    assert [type(each) for each in outcomes] == [Cancelled]
+    assert [type(each) for each in outcomes] == [traffic.Halted]
     assert peer.reply_within(0.3) is None
     peer.channel.close()
 
@@ -502,7 +501,7 @@ def test_a_request_cancelled_as_its_callback_is_asked_writes_none(peer: Peer) ->
     asking.start()
     asking.join(WAIT)
 
-    assert [type(each) for each in outcomes] == [Cancelled]
+    assert [type(each) for each in outcomes] == [traffic.Halted]
     assert peer.reply_within(0.3) is None
     peer.channel.close()
 
@@ -559,7 +558,7 @@ def test_a_call_the_gate_refuses_leaves_no_host_callback_open(
 
 
 def test_an_answer_for_a_request_that_has_answered_is_cancelled_not_raised_into_dspy(peer: Peer) -> None:
-    """A leftover thread's callback answered as raised after its request answered gets Cancelled, never RubyError."""
+    """A leftover thread's callback answered as raised after its request answered gets Halted, never RubyError."""
     server = Server(peer.channel)
     exchange = Exchange(9)
     outcomes: list[object] = []
@@ -581,5 +580,5 @@ def test_an_answer_for_a_request_that_has_answered_is_cancelled_not_raised_into_
     server.ruby.deliver(1, Raised(id=1, error=RubyFailure(ruby_class="ArgumentError", message="m", fatal=False)))
     asking.join(WAIT)
 
-    assert [type(each) for each in outcomes] == [Cancelled]
+    assert [type(each) for each in outcomes] == [traffic.Halted]
     peer.channel.close()

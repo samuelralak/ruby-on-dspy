@@ -12,8 +12,8 @@ import dspy
 
 from dspy_rb.server import build, conversion, evaluation, facts, traffic
 from dspy_rb.server.gate import Gate
-from dspy_rb.server.ruby import Cancelled, Lost, Ruby, RubyAbort
-from dspy_rb.server.traffic import Exchange, Traffic
+from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
+from dspy_rb.server.traffic import Exchange, Halted, Traffic
 from dspy_rb.values import Hosting, Malformed, Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
@@ -23,6 +23,7 @@ from dspy_rb.wire.shapes import (
     PROTOCOL,
     CallRequest,
     Cancel,
+    Cancelled,
     Completed,
     Describe,
     Described,
@@ -44,7 +45,6 @@ from dspy_rb.wire.shapes import (
     Stopped,
     Welcome,
 )
-from dspy_rb.wire.shapes import Cancelled as CancelledReply
 
 # DSPy's own num_threads (dspy/dsp/utils/settings.py:31).
 DEFAULT_THREADS: Final = 8
@@ -186,8 +186,8 @@ class Server:
         except Lost as lost:
             # Ruby has gone, so nothing is written.
             return None, lost
-        except Cancelled as cancelled:
-            return CancelledReply(id=request.id), cancelled
+        except Halted as halted:
+            return Cancelled(id=request.id), halted
         except self._stops as stop:
             return Stopped(id=request.id, stop=facts.stop(stop)), stop
         except lines.RefusedError as refusal:
@@ -306,7 +306,7 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
     # A reply that spends carries the counts beside the calls written before it.
     counted = reply
 
-    if isinstance(reply, Completed | Evaluated | Measured | Failed | Stopped | CancelledReply):
+    if isinstance(reply, Completed | Evaluated | Measured | Failed | Stopped | Cancelled):
         counted = dataclasses.replace(reply, unrecorded=unrecorded, running=running)
 
     written = lines.line(counted)

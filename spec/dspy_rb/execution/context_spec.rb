@@ -31,6 +31,28 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
   end
 end
 
+RSpec.describe DSPyRb::Execution::Context, "serving a callback that describes" do
+  let(:host) { Support.calling_back_host }
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  def asked(serve)
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task), inputs: { q: "?" } }
+
+    described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
+  end
+
+  it "sends a describe from the Ruby code on its callback's channel, naming no callback, which Python reads inline" do
+    serve = ->(_) { { value: DSPyRb::Predict["question -> answer"].instruction } }
+
+    expect(asked(serve).reply.outputs).to eq(answer: "Described by the host.")
+
+    described = host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "describe" }
+
+    expect(described).to all(exclude(:within))
+  end
+end
+
 RSpec.describe DSPyRb::Execution::Context, "forked while serving a callback" do
   let(:host) { Support.calling_back_host }
 

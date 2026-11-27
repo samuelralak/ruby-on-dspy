@@ -15,7 +15,7 @@ module DSPyRb
         ::TrueClass => "boolean",
         ::FalseClass => "boolean",
         ::Hash => "values",
-        # Types::Value: any one value JSON carries.
+        # Types::JsonValue: any one value JSON carries.
         ::Object => "value"
       }.freeze
 

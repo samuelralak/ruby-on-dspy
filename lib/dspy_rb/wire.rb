@@ -7,7 +7,7 @@ require_relative "wire/descriptions"
 require_relative "wire/requests"
 require_relative "wire/facts"
 require_relative "wire/replies"
-require_relative "wire/callbacks"
+require_relative "wire/in_flight"
 require_relative "wire/departure"
 
 module DSPyRb

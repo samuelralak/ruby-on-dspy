@@ -17,7 +17,7 @@ module DSPyRb
           # A lost child is ended in the background, so the caller learns of the loss at once.
           on_loss = ->(lost) { Thread.new { Python.finish(lost, child) } }
 
-          greeted(Channel.new(reader:, writer:, limit: threads, on_loss:), child)
+          greeted(Channel.new(replies: reader, requests: writer, limit: threads, on_loss:), child)
         ensure
           requests&.close
           replies&.close
@@ -26,7 +26,7 @@ module DSPyRb
         def attached(attachment)
           reader, writer = attachment.open
 
-          greeted(Channel.new(reader:, writer:, limit: 1), nil)
+          greeted(Channel.new(replies: reader, requests: writer, limit: 1), nil)
         end
 
         # Ended unless greeted, whatever stops the greeting: a Timeout raises no StandardError inside its block.

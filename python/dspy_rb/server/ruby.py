@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from dspy_rb.server import traffic
-from dspy_rb.server.traffic import Exchange, Traffic
+from dspy_rb.server.traffic import Exchange, Halted, Traffic
 from dspy_rb.values import Broken, Gone, Wake
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
@@ -26,10 +26,6 @@ class RubyError(Exception):
 
 class RubyAbort(BaseException):
     """A Ruby callback raised what ends its request (a stop, a signal, an exit), so it escapes DSPy's handlers."""
-
-
-class Cancelled(BaseException):
-    """The request was cancelled or has answered, up its chain: nothing more starts for it."""
 
 
 class Lost(BaseException):
@@ -83,7 +79,7 @@ class Ruby:
 
         # Once a request has answered or been cancelled, none of its leftover threads reaches Ruby.
         if exchange.stopped():
-            return Cancelled()
+            return Halted()
 
         with self._lock:
             if self._lost:
@@ -97,7 +93,7 @@ class Ruby:
         try:
             # Again once registered: a cancel read before then woke no waiter of this callback.
             if exchange.stopped():
-                return Cancelled()
+                return Halted()
 
             self.channel.write(lines.line_or_raise(make(callback, exchange.request)))
 
@@ -154,7 +150,7 @@ class Ruby:
                     return self._raised(waiter, error)
                 case Wake():
                     if waiter.exchange.stopped():
-                        return Cancelled()
+                        return Halted()
                 case Gone():
                     return Lost()
                 case Broken(reason=reason):
@@ -168,7 +164,7 @@ class Ruby:
 
     def _raised(self, waiter: _Waiter, error: RubyFailure) -> BaseException:
         if waiter.exchange.stopped():
-            return Cancelled()
+            return Halted()
 
         # The very exception a nested request raised here, so DSPy's own handlers see their own class.
         kept = None if error.of is None else waiter.kept.get(error.of)

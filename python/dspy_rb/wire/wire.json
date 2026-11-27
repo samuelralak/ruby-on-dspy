@@ -428,15 +428,6 @@
           "type": "shape",
           "name": "Predictor"
         }
-      },
-      "within": {
-        "required": false,
-        "value": {
-          "type": "integer",
-          "constraints": {
-            "gteq": 1
-          }
-        }
       }
     },
     "Described": {

@@ -68,6 +68,11 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   A write that makes no progress for its request's window loses the channel, in attach mode too, since Python's reader
   never stops reading while it lives: only a stuck Python is lost.
 - **`RubyFailure`'s `from` is `of`:** `from` is a Python keyword, which no generated field may be.
+- **A describe carries no `within`:** Python answers a describe as it reads it, on no waiting thread, so only the
+  requests that take a pool thread name the callback they are made within.
+- **Names without pairs or shadows:** `Wire::Types::JsonValue` beside `Values`; the callbacks' messages in
+  `wire/in_flight.rb`, beside `runtime/channel/callback.rb`; the channel's ends `replies` and `requests` beside its
+  `writer`; Python's exception for a stopped chain is `Halted`, in `server/traffic.py`, beside the `Cancelled` reply.
 - **The channel has a module directory, `runtime/channel/`** (the owner), split as the design planned before the
   class-length limit forced it, and one step further: `Channel::Exchange` (the design's `Flight`: one request and every
   line Python writes for it), `Channel::Traffic` (the open exchanges, Python's pool slots, the first loss),

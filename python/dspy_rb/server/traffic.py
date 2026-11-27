@@ -15,6 +15,10 @@ from dspy_rb.wire.shapes import CallRequest, Evaluate, Request
 KEY: Final = "dspy_rb"
 
 
+class Halted(BaseException):
+    """The request was cancelled or has answered, up its chain: nothing more starts for it, and it answers cancelled."""
+
+
 @dataclass(eq=False)
 class Exchange:
     """One Ruby request being served: its id, its component, and the exchange it was made within, if any."""

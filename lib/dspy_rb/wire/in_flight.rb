@@ -49,7 +49,7 @@ module DSPyRb
     class Returned < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("returned")
-      attribute? :value, Types::Value
+      attribute? :value, Types::JsonValue
       attribute? :prediction, Types::Values
     end
 

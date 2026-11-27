@@ -35,7 +35,7 @@ module Support
       on_loss = ->(_) { losses << :lost }
       windows = Window.new(window)
 
-      DSPyRb::Runtime::Channel.new(reader: replies.first, writer: requests.last, limit:, on_loss:, windows:)
+      DSPyRb::Runtime::Channel.new(replies: replies.first, requests: requests.last, limit:, on_loss:, windows:)
     end
 
     # Ruby's next line, or a failure once the seconds pass without one.

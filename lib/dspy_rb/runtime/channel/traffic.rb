@@ -12,7 +12,7 @@ module DSPyRb
 
         option :lock, default: proc { Mutex.new }, reader: :private
         option :changed, default: proc { ConditionVariable.new }, reader: :private
-        option :open, default: proc { {} }, reader: :private
+        option :exchanges, default: proc { {} }, reader: :private
         option :pool, default: proc { Set.new }, reader: :private
 
         # The first loss wins: every later request is refused with it.
@@ -27,7 +27,7 @@ module DSPyRb
           end
         end
 
-        def [](id) = lock.synchronize { open[id] }
+        def [](id) = lock.synchronize { exchanges[id] }
 
         def lost = lock.synchronize { losses.first }
 
@@ -38,7 +38,7 @@ module DSPyRb
             standing(exchange)
 
             pool << exchange.id if exchange.pooled
-            open[exchange.id] = exchange
+            exchanges[exchange.id] = exchange
           end
         end
 
@@ -52,7 +52,7 @@ module DSPyRb
 
         def drop(exchange)
           lock.synchronize do
-            open.delete(exchange.id)
+            exchanges.delete(exchange.id)
             pool.delete(exchange.id)
             changed.broadcast
           end
@@ -62,7 +62,7 @@ module DSPyRb
           ends = now + grace
 
           lock.synchronize do
-            changed.wait(lock, ends - now) until open.empty? || losses.any? || now >= ends
+            changed.wait(lock, ends - now) until exchanges.empty? || losses.any? || now >= ends
           end
         end
 
@@ -73,7 +73,7 @@ module DSPyRb
 
             losses << Values::Loss.new(reason:)
 
-            open.each_value { _1.deliver(losses.first) }
+            exchanges.each_value { _1.deliver(losses.first) }
 
             changed.broadcast
             true

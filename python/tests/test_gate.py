@@ -5,7 +5,6 @@ import pytest
 
 from dspy_rb.server import traffic
 from dspy_rb.server.gate import Gate
-from dspy_rb.server.ruby import Cancelled
 from dspy_rb.server.traffic import Exchange
 from tests.support import Engine, Meter, lm
 
@@ -21,7 +20,7 @@ def test_a_stopped_request_sends_nothing_and_leaves_no_later_callback_open() -> 
     engine = Engine()
     meter = Meter()
 
-    with pytest.raises(Cancelled):
+    with pytest.raises(traffic.Halted):
         answered(Exchange(2, parent=Exchange(1, cancelled=True)), engine, meter)
 
     assert (engine.requests, meter.starts, meter.ends) == ([], [], [])

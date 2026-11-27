@@ -10,7 +10,7 @@ module DSPyRb
 
     # What a metric gave: a value, or a prediction's outputs, which DSPy sums by their score.
     class Score < Shape
-      attribute? :value, Types::Value
+      attribute? :value, Types::JsonValue
       attribute? :prediction, Types::Values
     end
 

@@ -14,9 +14,6 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("describe")
       attribute :predictor, Predictor
-
-      # The callback being served when Ruby asked: Python serves it on the thread that waits for that callback.
-      attribute? :within, Types::Id
     end
 
     # One predictor call.

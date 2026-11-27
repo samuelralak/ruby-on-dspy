@@ -14,7 +14,7 @@ module DSPyRb
       Values = Strict::Hash.constructor { |hash| Types.values(hash) }
 
       # Any one value JSON carries, as a Ruby callback returns it.
-      Value = Any.constructor { |value| Types.value(value) }
+      JsonValue = Any.constructor { |value| Types.json_value(value) }
 
       # A file Python writes or reads, named in full, since Python's working folder may not be Ruby's.
       Path = Strict::String.constructor { |path| path.is_a?(::String) ? File.expand_path(path) : path }
@@ -26,7 +26,7 @@ module DSPyRb
           hash.to_h { |key, value| [key.to_sym, json(value, key.to_s)] }
         end
 
-        def value(value) = json(value, "value")
+        def json_value(value) = json(value, "value")
 
         private
 

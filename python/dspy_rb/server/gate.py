@@ -8,7 +8,6 @@ import dspy
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb.server import traffic
-from dspy_rb.server.ruby import Cancelled
 
 
 @dataclass
@@ -19,11 +18,11 @@ class Gate(BaseCallback):
     permits: threading.Semaphore | None = None
 
     # First, since DSPy runs start hooks before its try (utils/callback.py:406-414): a later hook's start would be left
-    # without an end. Cancelled is a BaseException, which DSPy's start hooks do not catch (utils/callback.py:336).
+    # without an end. Halted is a BaseException, which DSPy's start hooks do not catch (utils/callback.py:336).
     @override
     def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Raise Cancelled before the call is sent, when its request has stopped."""
+        """Raise Halted before the call is sent, when its request has stopped."""
         exchange = traffic.current()
 
         if exchange is not None and exchange.stopped():
-            raise Cancelled
+            raise traffic.Halted
