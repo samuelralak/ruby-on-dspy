@@ -56,7 +56,7 @@ ruling or for the reason given.
 - **`Predict.new(signature, **options)` became `Predict[signature, instructions: ...]`**, and the same for
   `ChainOfThought` (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for
   `instructions:` was dropped without a word; the builder's Ruby keywords raise for it instead. Each is an object over
-  the `Wire::Predictor` Python builds it from, its `new` private, and its call goes to `Execution::Step`.
+  the `Wire::Predictor` Python builds it from, the one thing `new` takes, and its call goes to `Execution::Step`.
 
 ### Phase A: callbacks over the channel
 

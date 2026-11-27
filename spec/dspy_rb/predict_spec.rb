@@ -22,10 +22,11 @@ RSpec.describe DSPyRb::Predict, "as it is made" do
     expect { described_class["q -> a", instructions: 42] }.to raise_error(Dry::Struct::Error, /instructions/)
   end
 
-  it "is built only by [], from the description Python builds it from" do
-    expect { described_class.new(DSPyRb::Wire::Predictor.new(kind: "predict", fields: [])) }
-      .to raise_error(NoMethodError, /private method 'new'/)
+  it "is made by new from the description Python builds it from, which a signature is not" do
+    predictor = described_class.new(DSPyRb::Wire::Predictor.new(kind: "predict", fields: [], instructions: "Raw."))
 
+    expect(predictor.given_instruction).to eq("Raw.")
+    expect { described_class.new("q -> a") }.to raise_error(Dry::Types::ConstraintError)
     expect(described_class["q -> a"]).not_to be_a(Dry::Struct)
   end
 end
