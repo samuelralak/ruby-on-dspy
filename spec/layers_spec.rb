@@ -5,6 +5,8 @@ require "prism"
 # The layer of each gem file, and the layers of the gem's constants it reads, found by the files defining them.
 module Layers
   LIB = File.join(Support::ROOT, "lib", "dspy_rb")
+  LAYERS = %w[wire values setup runtime execution].freeze
+  SHARED = %w[errors secrets version].freeze
 
   module_function
 
@@ -18,12 +20,15 @@ module Layers
     end
   end
 
+  # A layer's directory and its entry file, the shared files, a directory no layer has by its own name, else the API.
   def layer(file)
-    case file.delete_prefix("#{LIB}/")
-    when %r{\A(wire|values|runtime|execution|setup)(/|\.rb\z)} then Regexp.last_match(1).to_sym
-    when "errors.rb", "secrets.rb", "version.rb" then :shared
-    else :api
-    end
+    relative = file.delete_prefix("#{LIB}/")
+    head = relative.split("/").first.delete_suffix(".rb")
+
+    return :shared if SHARED.include?(head)
+    return head.to_sym if LAYERS.include?(head) || relative.include?("/")
+
+    :api
   end
 
   def named(file)
@@ -74,10 +79,18 @@ module Layers
 end
 
 RSpec.describe Layers do
-  it "keeps the shared files to themselves, wire/ and values/ at the bottom, and runtime/ from execution/" do
+  it "keeps the shared files to themselves, and each layer to itself and those below it" do
     expect(described_class.stray(%w[errors secrets version], %i[])).to eq([])
     expect(described_class.stray(%w[wire], %i[wire])).to eq([])
     expect(described_class.stray(%w[values], %i[values wire])).to eq([])
-    expect(described_class.stray(%w[runtime], %i[runtime setup values wire api])).to eq([])
+    expect(described_class.stray(%w[setup], %i[setup values wire])).to eq([])
+    expect(described_class.stray(%w[runtime], %i[runtime setup values wire])).to eq([])
+    expect(described_class.stray(%w[execution], %i[execution runtime setup values wire])).to eq([])
+  end
+
+  it "knows every layer the gem's files are in, so a new one cannot go unchecked" do
+    found = Dir[File.join(Layers::LIB, "**", "*.rb")].map { described_class.layer(_1) }.uniq
+
+    expect(found).to match_array(%i[api shared wire values setup runtime execution])
   end
 end

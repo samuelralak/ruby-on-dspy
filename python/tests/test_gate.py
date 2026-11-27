@@ -1,34 +1,13 @@
 """The gate: no model call starts for a stopped request, and nothing a later callback started is left open."""
 
-from dataclasses import dataclass, field
-
 import dspy
 import pytest
-from dspy.utils.callback import BaseCallback
 
 from dspy_rb.server import traffic
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.ruby import Cancelled
 from dspy_rb.server.traffic import Exchange
-from tests.support import Engine, lm
-
-
-@dataclass
-class Meter(BaseCallback):
-    """A host's callback that counts the model calls it saw start and end."""
-
-    starts: list[str] = field(default_factory=list[str])
-    ends: list[str] = field(default_factory=list[str])
-
-    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Note the call's start."""
-        del instance, inputs
-        self.starts.append(call_id)
-
-    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-        """Note the call's end."""
-        del outputs, exception
-        self.ends.append(call_id)
+from tests.support import Engine, Meter, lm
 
 
 def answered(exchange: Exchange, engine: Engine, meter: Meter) -> str:

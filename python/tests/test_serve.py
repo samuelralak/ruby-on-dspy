@@ -1,7 +1,7 @@
 """The server: every request kind, every outcome, a host's own setup, concurrency, and the end of serving."""
 
+import json
 import threading
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import cast
@@ -13,7 +13,7 @@ from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
-from dspy_rb.server import build, conversion, facts
+from dspy_rb.server import build, conversion, facts, traffic
 from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import LM, PROTOCOL, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
@@ -78,13 +78,6 @@ def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
         "inputs": {"question": "Who wrote Hamlet?"},
         **changes,
     }
-
-
-@pytest.fixture
-def host_config() -> Iterator[None]:
-    """Clear what a test configured as a host, after it."""
-    yield
-    dspy.configure(adapter=None, callbacks=[])
 
 
 def test_hello_welcomes_with_versions_and_the_defaults_read_from_dspy(peer: Peer, running: Start) -> None:
@@ -493,3 +486,36 @@ def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_write
 
     assert [reply.id for reply in peer.rest()] == [1]
     assert [("slow" in asked, "boom" in asked) for asked in engine.asked] == [(True, False), (False, True)]
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_request_is_marked_answered_before_its_reply_is_written(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """From the moment its reply is on its way, nothing more starts for the request."""
+    exchanges: list[traffic.Exchange | None] = []
+    finished_at_reply: list[bool] = []
+    write = peer.channel.write
+
+    class Grab(BaseCallback):
+        """A host's callback that keeps the exchange of each call's request."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Keep the exchange."""
+            del call_id, instance, inputs
+            exchanges.append(traffic.current())
+
+    def writing(line: str) -> None:
+        if json.loads(line)["kind"] == "completed":
+            finished_at_reply.extend(each is not None and each.finished for each in exchanges)
+
+        write(line)
+
+    dspy.configure(callbacks=[Grab()])
+    monkeypatch.setattr(peer.channel, "write", writing)
+    running(Server(peer.channel, hosting=hosted(Engine())))
+
+    assert isinstance(peer.ask(call(23)), Completed)
+    assert finished_at_reply == [True]

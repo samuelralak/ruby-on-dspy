@@ -1,8 +1,9 @@
-"""The tests' fixtures: a stand-in Ruby peer, and a server run on its own thread, ended within a bound."""
+"""The tests' fixtures: a stand-in Ruby peer, a server on its own thread ended within a bound, a host's set-up."""
 
 import threading
 from collections.abc import Callable, Iterator
 
+import dspy
 import pytest
 
 from dspy_rb.server.serve import Server
@@ -40,3 +41,10 @@ def running(peer: Peer) -> Iterator[Start]:
         shut(server)
 
     peer.channel.close()
+
+
+@pytest.fixture
+def host_config() -> Iterator[None]:
+    """Clear what a test configured as a host, after it."""
+    yield
+    dspy.configure(adapter=None, callbacks=[])

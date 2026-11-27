@@ -13,6 +13,7 @@ from typing import Final, TextIO
 import dspy
 import pytest
 from dspy.lm15 import Message, Request, Response, TextPart, Usage
+from dspy.utils.callback import BaseCallback
 
 from dspy_rb.server import build
 from dspy_rb.server.ruby import Ruby
@@ -238,6 +239,24 @@ def text(request: Request) -> str:
     return "".join(part.text for message in request.messages for part in message.parts if isinstance(part, TextPart))
 
 
+@dataclass
+class Meter(BaseCallback):
+    """A host's callback that counts the model calls it saw start and end."""
+
+    starts: list[str] = field(default_factory=list[str])
+    ends: list[str] = field(default_factory=list[str])
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Note the call's start."""
+        del instance, inputs
+        self.starts.append(call_id)
+
+    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
+        """Note the call's end."""
+        del outputs, exception
+        self.ends.append(call_id)
+
+
 class AsksRuby(dspy.Module):
     """A program that asks Ruby's `lookup` tool with its question, then answers that question with what Ruby said."""
 
@@ -247,6 +266,7 @@ class AsksRuby(dspy.Module):
         self.ruby = ruby
         self.answer = dspy.Predict("question -> answer")
         self.threads: list[int] = []
+        self.traces: list[list[tuple[dspy.Predict, dict[str, object], dspy.Prediction]]] = []
 
     def forward(self, question: str) -> dspy.Prediction:
         """Ask Ruby, raising here what its answer stands for, then answer with Ruby's value."""
@@ -256,6 +276,8 @@ class AsksRuby(dspy.Module):
             return ToolCall(id=callback, request=request, tool="lookup", args={"question": question})
 
         outcome = self.ruby.ask(lookup)
+
+        self.traces.append(list(dspy.settings.trace or []))
 
         if isinstance(outcome, BaseException):
             raise outcome

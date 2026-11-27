@@ -21,9 +21,9 @@ from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Cancelled as CancelledReply
-from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Refused, Returned, ToolCall, Welcome
+from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Raised, Refused, Returned, RubyFailure, ToolCall, Welcome
 from tests.conftest import Start
-from tests.support import ASKS, WAIT, Engine, Peer, asking, lm, predictor, shut, text, wait_until
+from tests.support import ASKS, WAIT, Engine, Meter, Peer, asking, lm, predictor, shut, text, wait_until
 
 HELLO: dict[str, JsonValue] = {"id": 99, "kind": "hello", "protocol": 2}
 
@@ -504,4 +504,82 @@ def test_a_request_cancelled_as_its_callback_is_asked_writes_none(peer: Peer) ->
 
     assert [type(each) for each in outcomes] == [Cancelled]
     assert peer.reply_within(0.3) is None
+    peer.channel.close()
+
+
+def test_a_nested_call_is_written_once_under_its_own_request_and_joins_the_outer_trace(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The outer recorder is dropped for a nested call, and the waiting thread's trace is kept."""
+    server = Server(peer.channel, hosting=hosting(("standin", Engine(answers={"answer": "Shakespeare"}))))
+    program = asking(monkeypatch, server)
+
+    running(server)
+    peer.send_json(call(1))
+    peer.reply()
+
+    assert isinstance(peer.ask(nested(2, 1)), Completed)
+
+    peer.send_json({"id": 1, "kind": "returned", "value": "ok"})
+
+    assert isinstance(peer.reply(), Completed)
+    assert [len(peer.calls(1)), len(peer.calls(2))] == [1, 1]
+    assert [inputs for _, inputs, _ in program.traces[0]] == [{"question": "the inner question"}]
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_call_the_gate_refuses_leaves_no_host_callback_open(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The gate runs before a host's own callbacks, so a refused call starts none of them."""
+    gate = threading.Event()
+    slow = Engine(gate=gate, raw="no fields at all")
+    meter = Meter()
+    server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("slow", slow)))
+
+    dspy.configure(callbacks=[meter])
+    asking(monkeypatch, server)
+    running(server)
+    peer.send_json(call(1))
+    peer.reply()
+    peer.send_json(nested(2, 1, lm={"host": "slow"}))
+    wait_until(lambda: slow.requests)
+    peer.send_json({"kind": "cancel", "of": 1})
+
+    assert isinstance(peer.ask(HELLO), Welcome)
+
+    gate.set()
+
+    assert [peer.reply(), peer.reply()] == [CancelledReply(id=2), CancelledReply(id=1)]
+    assert (len(meter.starts), meter.starts) == (1, meter.ends)
+
+
+def test_an_answer_for_a_request_that_has_answered_is_cancelled_not_raised_into_dspy(peer: Peer) -> None:
+    """A leftover thread's callback answered as raised after its request answered gets Cancelled, never RubyError."""
+    server = Server(peer.channel)
+    exchange = Exchange(9)
+    outcomes: list[object] = []
+
+    def ask() -> None:
+        with dspy.context(**{traffic.KEY: exchange}):
+            outcomes.append(
+                server.ruby.ask(lambda callback, request: ToolCall(id=callback, request=request, tool="t", args={})),
+            )
+
+    asking = threading.Thread(target=ask, daemon=True)
+
+    asking.start()
+
+    assert isinstance(peer.reply(), ToolCall)
+
+    # Its request answered on another thread, as an evaluate's does while copies still run: nothing wakes this one.
+    exchange.finished = True
+    server.ruby.deliver(1, Raised(id=1, error=RubyFailure(ruby_class="ArgumentError", message="m", fatal=False)))
+    asking.join(WAIT)
+
+    assert [type(each) for each in outcomes] == [Cancelled]
     peer.channel.close()

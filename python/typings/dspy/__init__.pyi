@@ -98,6 +98,7 @@ class _Settings:
     caller_modules: list[Module] | None
     num_threads: int
     lm: BaseLM | None
+    trace: list[tuple[Predict, dict[str, object], Prediction]] | None
     def get(self, key: str, default: object = None) -> object: ...
 
 settings: _Settings
