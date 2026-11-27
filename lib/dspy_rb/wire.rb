@@ -17,13 +17,13 @@ module DSPyRb
     # A host's two ends: the one Ruby reads replies from, then the one it writes requests to.
     ATTACH = "DSPY_RB_ATTACH"
 
-    # A line that is not one of the wire's replies, named by where it departs, and the request it names, if any.
+    # A line that is not one of the wire's replies, named by where it departs, and the Ruby request it names, if any.
     class Invalid < Error
-      attr_reader :id
+      attr_reader :request
 
       # Exception takes its message as it is made.
-      def initialize(message, id = nil)
-        @id = id
+      def initialize(message, request = nil)
+        @request = request
         super(message)
       end
     end
@@ -33,7 +33,7 @@ module DSPyRb
         data = parse(line)
         shape = data.is_a?(::Hash) && REPLY[data[:kind]]
 
-        raise Invalid.new("a line of no reply kind the wire has", ruby_request(data)) unless shape
+        raise Invalid.new("a line of no reply kind the wire has", ruby_request(data, nil)) unless shape
 
         built(shape, data)
       end
@@ -52,14 +52,19 @@ module DSPyRb
       def built(shape, data)
         shape.new(data)
       rescue Dry::Struct::Error, Error
-        named = ruby_request(data)
+        named = ruby_request(data, shape)
         reply = named ? "the reply to request #{named}" : "a reply"
 
         raise Invalid.new("#{reply} breaks the wire at #{Fault.at(shape, data)}", named)
       end
 
-      # The one rule for which Ruby request a bad line answers: today every line Python writes is a reply to one.
-      def ruby_request(data) = (data[:id] if data.is_a?(::Hash) && Types::Id.valid?(data[:id]))
+      # The one rule for which Ruby request a bad line answers: a reply's id is that request's, and any other line, as
+      # one Python starts, names its Ruby request in `request`, its own id being Python's.
+      def ruby_request(data, reply)
+        key = reply ? :id : :request
+
+        data[key] if data.is_a?(::Hash) && Types::Id.valid?(data[key])
+      end
     end
   end
 end

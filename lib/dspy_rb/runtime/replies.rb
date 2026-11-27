@@ -43,10 +43,10 @@ module DSPyRb
         deliver.call(reply.id, reply)
         nil
       rescue Wire::Invalid => e
-        return e.message unless e.id
+        return e.message unless e.request
 
         # Raised first by its caller, so the backtrace is the caller's.
-        deliver.call(e.id, Wire::Invalid.new(e.message, e.id))
+        deliver.call(e.request, Wire::Invalid.new(e.message, e.request))
         nil
       end
     end

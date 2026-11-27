@@ -79,7 +79,7 @@ RSpec.describe DSPyRb::Wire, ".read of a reply that breaks the wire" do
       line = completed(**changes, calls: (changes[:calls] || []).map { call(**_1) })
 
       expect { described_class.read(line) }.to raise_error(DSPyRb::Wire::Invalid) do |error|
-        expect([error.message, error.id]).to eq(["the reply to request 7 breaks the wire at #{path}", 7])
+        expect([error.message, error.request]).to eq(["the reply to request 7 breaks the wire at #{path}", 7])
       end
     end
   end
@@ -93,5 +93,19 @@ RSpec.describe DSPyRb::Wire, "unrecorded calls" do
 
     expect([with.unrecorded, without.unrecorded]).to eq([2, 0])
     expect(DSPyRb::Wire::REPLIES.select { _1.schema.key?(:calls) }.map { _1.schema.key?(:unrecorded) }).to all(be(true))
+  end
+end
+
+RSpec.describe DSPyRb::Wire, ".read of a line Ruby cannot place" do
+  def named(line)
+    described_class.read(line)
+  rescue DSPyRb::Wire::Invalid => e
+    e.request
+  end
+
+  it "takes a reply's id as its Ruby request, and from any other line only the request it names" do
+    expect(named('{"id":7,"kind":"described"}')).to eq(7)
+    expect(named('{"id":7,"kind":"wave"}')).to be_nil
+    expect(named('{"id":99,"kind":"wave","request":7}')).to eq(7)
   end
 end
