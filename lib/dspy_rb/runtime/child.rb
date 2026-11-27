@@ -11,10 +11,13 @@ module DSPyRb
       STOP_WAIT = 5
 
       param :pid, Wire::Types::Strict::Integer
+
       # How long it is given to end on its own, then after TERM, before KILL.
       option :stop_wait, Wire::Types::Number, default: proc { STOP_WAIT }, reader: :private
+
       # Nothing else would reap it when it dies.
       option :reaper, default: proc { ::Process.detach(pid) }, reader: :private
+
       # A forked worker never stops its parent's Python.
       option :owner, default: proc { ::Process.pid }, reader: :private
 
