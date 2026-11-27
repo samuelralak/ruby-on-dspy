@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final, Literal, NoReturn, cast, overload
 
-from dspy_rb.values import Malformed
+from dspy_rb.values import Malformed, Mismatch
 from dspy_rb.wire.shapes import VIEWS, FromPython, FromRuby, JsonValue, Refused
 
 DEFINITION: Final[dict[str, Any]] = json.loads(Path(__file__).with_name("wire.json").read_text(encoding="utf-8"))
@@ -32,6 +32,10 @@ class RefusedError(Exception):
     """A well-formed request the server will not run; nothing ran."""
 
 
+class MismatchError(ValueError):
+    """A line made only of values already read or checked breaks the definition: a fault in this package."""
+
+
 @overload
 def read(line: bytes | str) -> FromRuby | Malformed: ...
 @overload
@@ -46,22 +50,39 @@ def read(
     except ValueError as error:
         return Malformed(Refused(reason=f"not JSON with distinct keys: {error}"))
 
-    try:
-        return cast("FromRuby | FromPython", _load(DEFINITION[direction], data, ""))
-    except MismatchError as mismatch:
+    loaded = _load(DEFINITION[direction], data, "")
+
+    if isinstance(loaded, Mismatch):
         request_id = _id(data) if direction == "from_ruby" else None
         kind = data.get("kind") if isinstance(data, dict) else None
 
-        return Malformed(Refused(id=request_id, reason=str(mismatch)), kind if isinstance(kind, str) else None)
+        return Malformed(Refused(id=request_id, reason=str(loaded)), kind if isinstance(kind, str) else None)
+
+    return cast("FromRuby | FromPython", loaded)
 
 
-def line(message: FromPython) -> str:
-    """Write `message` as one JSON line; one the definition refuses, or a value JSON cannot carry, raises."""
+def line(message: FromPython) -> str | Mismatch:
+    """Write `message` as one JSON line, or give where it breaks the definition or holds what JSON cannot carry."""
     data = dump(message)
+    loaded = _load(DEFINITION["from_python"], data, "")
 
-    _load(DEFINITION["from_python"], data, "")
+    if isinstance(loaded, Mismatch):
+        return loaded
 
-    return json.dumps(data, allow_nan=False, ensure_ascii=False)
+    try:
+        return json.dumps(data, allow_nan=False, ensure_ascii=False)
+    except (TypeError, ValueError) as error:
+        return Mismatch("", f"holds what JSON cannot carry ({error})")
+
+
+def line_or_raise(message: FromPython) -> str:
+    """Write a line made only of values already read or checked, raising MismatchError should it break all the same."""
+    written = line(message)
+
+    if isinstance(written, Mismatch):
+        raise MismatchError(str(written))
+
+    return written
 
 
 def dump(view: object) -> JsonValue:
@@ -75,15 +96,6 @@ def dump(view: object) -> JsonValue:
         return {name: dump(value) for name, value in present if value is not None}
 
     return cast("JsonValue", view)
-
-
-class MismatchError(ValueError):
-    """Where a value departs from the definition, and how; never the value itself."""
-
-    def __init__(self, path: str, problem: str) -> None:
-        """Say where, and how."""
-        super().__init__(f"{path or 'the line'}: {problem}")
-        self.path = path
 
 
 def _distinct(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -115,17 +127,9 @@ def _load(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
         case {"type": "array", "items": items}:
             return _array(items, value, path)
         case {"type": "enum", "values": allowed}:
-            if value not in allowed:
-                raise MismatchError(path, f"not one of {', '.join(allowed)}")
-
-            return value
-        case {"type": primitive}:
-            if not PRIMITIVES[primitive](value):
-                raise MismatchError(path, f"not {primitive}")
-
-            _constrained(descriptor.get("constraints", {}), value, path)
-
-            return value
+            return value if value in allowed else Mismatch(path, f"not one of {', '.join(allowed)}")
+        case {"type": str()}:
+            return _primitive(descriptor, value, path)
         case _:
             message = f"wire.json holds a descriptor this reader does not know: {descriptor}"
 
@@ -136,61 +140,82 @@ def _tagged(tag: str, by_tag: dict[str, str], value: JsonValue, path: str) -> ob
     kind = value.get(tag) if isinstance(value, dict) else None
 
     if not isinstance(kind, str) or kind not in by_tag:
-        raise MismatchError(path, f"no {tag} the wire has")
+        return Mismatch(path, f"no {tag} the wire has")
 
     return _view(by_tag[kind], value, path)
 
 
-def _array(items: dict[str, Any], value: JsonValue, path: str) -> list[object]:
+def _array(items: dict[str, Any], value: JsonValue, path: str) -> object:
     if not isinstance(value, list):
-        raise MismatchError(path, "not an array")
+        return Mismatch(path, "not an array")
 
-    return [_load(items, item, f"{path}[{index}]") for index, item in enumerate(value)]
+    loaded: list[object] = []
+
+    for index, item in enumerate(value):
+        each = _load(items, item, f"{path}[{index}]")
+
+        if isinstance(each, Mismatch):
+            return each
+
+        loaded.append(each)
+
+    return loaded
 
 
 def _union(forms: list[dict[str, Any]], value: JsonValue, path: str) -> object:
-    mismatches: list[MismatchError] = []
+    mismatches: list[Mismatch] = []
 
     for form in forms:
-        try:
-            return _load(form, value, path)
-        except MismatchError as mismatch:
-            mismatches.append(mismatch)
+        loaded = _load(form, value, path)
+
+        if not isinstance(loaded, Mismatch):
+            return loaded
+
+        mismatches.append(loaded)
 
     # The form the value went furthest into is the one it meant.
     deepest = max(mismatches, key=lambda mismatch: len(mismatch.path))
 
-    if len(deepest.path) > len(path):
-        raise deepest
-
-    raise MismatchError(path, "matches none of its forms")
+    return deepest if len(deepest.path) > len(path) else Mismatch(path, "matches none of its forms")
 
 
-def _constrained(constraints: dict[str, object], value: JsonValue, path: str) -> None:
-    for name, bound in constraints.items():
+def _primitive(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
+    primitive = descriptor["type"]
+
+    if not PRIMITIVES[primitive](value):
+        return Mismatch(path, f"not {primitive}")
+
+    for name, bound in descriptor.get("constraints", {}).items():
         holds, problem = CONSTRAINTS[name]
 
         if not holds(value, bound):
-            raise MismatchError(path, problem.format(bound))
+            return Mismatch(path, problem.format(bound))
+
+    return value
 
 
 def _view(name: str, value: JsonValue, path: str) -> object:
     if not isinstance(value, dict):
-        raise MismatchError(path, f"not an object ({name})")
+        return Mismatch(path, f"not an object ({name})")
 
     keys: dict[str, Any] = DEFINITION["shapes"][name]
     unknown = sorted(set(value) - set(keys))
 
     if unknown:
-        raise MismatchError(path, f"{name} has no key {unknown[0]}")
+        return Mismatch(path, f"{name} has no key {unknown[0]}")
 
     loaded: dict[str, object] = {}
 
     for key, rule in keys.items():
         if key in value:
-            loaded[key] = _load(rule["value"], value[key], f"{path}.{key}" if path else key)
+            each = _load(rule["value"], value[key], f"{path}.{key}" if path else key)
+
+            if isinstance(each, Mismatch):
+                return each
+
+            loaded[key] = each
         elif rule["required"] and "default" not in rule:
-            raise MismatchError(path, f"{name} needs {key}")
+            return Mismatch(path, f"{name} needs {key}")
 
     return VIEWS[name](**loaded)
 

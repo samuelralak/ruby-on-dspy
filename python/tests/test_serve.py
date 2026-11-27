@@ -376,7 +376,7 @@ def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
     reply = peer.ask(call(22))
 
     assert isinstance(reply, Failed)
-    assert (reply.error.ancestry[0], reply.error.message) == ("MismatchError", "outputs: not values")
+    assert (reply.error.ancestry, reply.error.message) == (["Mismatch"], "outputs: not values")
     assert (len(peer.calls(22)), reply.unrecorded) == (1, 0)
 
 

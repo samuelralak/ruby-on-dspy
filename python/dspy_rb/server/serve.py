@@ -14,7 +14,7 @@ from dspy_rb.server import build, facts, traffic
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.ruby import Cancelled, Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Traffic
-from dspy_rb.values import Hosting, Malformed
+from dspy_rb.values import Hosting, Malformed, Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import (
@@ -126,7 +126,7 @@ class Server:
                 if not self.ruby.deliver(callback, message):
                     reason = f"no callback {callback} is waiting"
 
-                    self.channel.write(lines.line(Refused(id=message.id, reason=reason)))
+                    self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
             case CallRequest():
                 self._pool.submit(self._call, message)
             case Hello() | Describe():
@@ -139,7 +139,7 @@ class Server:
         if invalid.kind in ANSWERS and invalid.reply.id is not None:
             self.ruby.fail(invalid.reply.id, invalid.reply.reason)
         elif invalid.kind != "cancel":
-            self.channel.write(lines.line(invalid.reply))
+            self.channel.write(lines.line_or_raise(invalid.reply))
 
     def _call(self, request: CallRequest) -> None:
         if self._closing:
@@ -272,13 +272,13 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
     if isinstance(reply, Completed | Failed | Stopped | CancelledReply):
         counted = dataclasses.replace(reply, unrecorded=unrecorded, running=running)
 
-    try:
-        return lines.line(counted)
-    except ValueError as broken:
-        # A reply Ruby would refuse fails only its own request, naming where it broke.
-        failed = Failed(id=request, error=facts.failure(broken), unrecorded=unrecorded, running=running)
+    written = lines.line(counted)
 
-        return lines.line(failed)
+    if not isinstance(written, Mismatch):
+        return written
+
+    # A reply Ruby would refuse fails only its own request, naming where it broke.
+    return lines.line_or_raise(Failed(id=request, error=facts.broken(written), unrecorded=unrecorded, running=running))
 
 
 def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:

@@ -38,6 +38,7 @@ from dspy.lm15 import Request, Response, Timeouts
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb.server.traffic import Exchange
+from dspy_rb.values import Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import KEY_LIKE, Call, Defaults, Failure, JsonValue, Message, Progress, Settings, Stop, Usage
@@ -162,10 +163,17 @@ class Recorder(BaseCallback):
             return
 
         try:
-            line = lines.line(Progress(id=self.exchange.request, call=self._call(start, outputs, exception)))
+            call = self._call(start, outputs, exception)
         except Exception:
             self._failed += 1
-            LOGGER.exception("dspy-rb could not record a model call; the reply counts it unrecorded")
+            LOGGER.exception("dspy-rb could not read a model call's facts; the reply counts it unrecorded")
+            return
+
+        line = lines.line(Progress(id=self.exchange.request, call=call))
+
+        if isinstance(line, Mismatch):
+            self._failed += 1
+            LOGGER.error("dspy-rb could not record a model call (%s); the reply counts it unrecorded", line)
             return
 
         self.channel.write(line)
@@ -224,6 +232,11 @@ def failure(error: BaseException) -> Failure:
         message=scrub(str(error)),
         retryable=isinstance(error, Exception) and dspy.is_retryable_lm_error(error),
     )
+
+
+def broken(mismatch: Mismatch) -> Failure:
+    """Describe a reply that breaks the definition, named for the Mismatch: where, and how; never retryable."""
+    return Failure(ancestry=[type(mismatch).__name__], message=scrub(str(mismatch)), retryable=False)
 
 
 def stop(error: BaseException) -> Stop:

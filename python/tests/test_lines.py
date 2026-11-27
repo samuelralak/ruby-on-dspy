@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from dspy_rb.values import Malformed
+from dspy_rb.values import Malformed, Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.lines import DEFINITION, MismatchError
 from dspy_rb.wire.shapes import (
@@ -15,6 +15,7 @@ from dspy_rb.wire.shapes import (
     Call,
     CallRequest,
     Cancel,
+    Cancelled,
     Completed,
     Hello,
     HostLM,
@@ -132,7 +133,7 @@ def test_a_reply_is_read_back_through_the_same_definition() -> None:
     """The tests read each reply the server writes through the definition, as Ruby does."""
     reply = Completed(id=1, outputs={"answer": "Paris"}, running=2)
 
-    assert lines.read(lines.line(reply), "from_python") == reply
+    assert lines.read(lines.line_or_raise(reply), "from_python") == reply
 
 
 def test_dump_leaves_absent_keys_out_and_keeps_nulls_inside_values() -> None:
@@ -171,11 +172,12 @@ def made(*, response_model: str | None = None, duration_ms: int = 1) -> Call:
     ],
 )
 def test_a_line_ruby_would_refuse_is_never_written(call: Call, where: str) -> None:
-    """A line that breaks the definition raises as it is written, naming where, so Ruby never reads it."""
+    """A line that breaks the definition is given back as where it breaks, never as a line, so Ruby never reads it."""
     progress = Progress(id=7, call=call)
+    written = lines.line(progress)
 
-    with pytest.raises(MismatchError, match=re.escape(where)):
-        lines.line(progress)
+    assert isinstance(written, Mismatch)
+    assert str(written) == where
 
     broken = lines.read(json.dumps(lines.dump(progress)), "from_python")
 
@@ -184,9 +186,19 @@ def test_a_line_ruby_would_refuse_is_never_written(call: Call, where: str) -> No
 
 
 def test_a_reply_line_refuses_a_value_json_cannot_carry() -> None:
-    """A value JSON cannot carry raises rather than writing a line Ruby would refuse."""
-    with pytest.raises(ValueError, match="Out of range float"):
-        lines.line(Completed(id=1, outputs={"x": float("nan")}))
+    """A value JSON cannot carry is given back as a mismatch rather than a line Ruby would refuse."""
+    written = lines.line(Completed(id=1, outputs={"x": float("nan")}))
+
+    assert isinstance(written, Mismatch)
+    assert "holds what JSON cannot carry (Out of range float" in str(written)
+
+
+def test_a_line_that_breaks_only_by_a_fault_here_raises() -> None:
+    """A line made of values already checked that breaks all the same raises, naming where."""
+    with pytest.raises(MismatchError, match=re.escape("call.duration_ms: less than 0")):
+        lines.line_or_raise(Progress(id=7, call=made(duration_ms=-5)))
+
+    assert lines.line_or_raise(Cancelled(id=7)) == '{"id": 7, "kind": "cancelled", "unrecorded": 0, "running": 0}'
 
 
 def test_rubys_own_lines_read_as_their_views_any_json_value_among_them() -> None:

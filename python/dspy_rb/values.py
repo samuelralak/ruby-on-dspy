@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import override
 
 import dspy
 
@@ -18,6 +19,18 @@ class Hosting:
 
     # A host holds the money, so a client's own LM runs only when the host says so.
     client_lms: bool = False
+
+
+@dataclass(frozen=True)
+class Mismatch:
+    """Where a value departs from the wire's definition, and how; never the value itself."""
+
+    path: str
+    problem: str
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.path or 'the line'}: {self.problem}"
 
 
 @dataclass(frozen=True)

@@ -135,7 +135,7 @@ def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_fol
         threading.Event().wait(0.01)
 
     with recorder.settled() as counts:
-        peer.channel.write(lines.line(Completed(id=3, outputs={}, running=counts[1])))
+        peer.channel.write(lines.line_or_raise(Completed(id=3, outputs={}, running=counts[1])))
 
     gate.set()
     asking.join(5)

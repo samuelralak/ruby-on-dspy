@@ -85,7 +85,7 @@ class Ruby:
             self._waiting[callback] = waiter
 
         try:
-            self.channel.write(lines.line(make(callback, exchange.request)))
+            self.channel.write(lines.line_or_raise(make(callback, exchange.request)))
 
             return self._wait(waiter)
         finally:
@@ -175,4 +175,4 @@ class Ruby:
             if isinstance(message, CallRequest):
                 reason = f"callback {callback} is no longer waiting"
 
-                self.channel.write(lines.line(Refused(id=message.id, reason=reason)))
+                self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
