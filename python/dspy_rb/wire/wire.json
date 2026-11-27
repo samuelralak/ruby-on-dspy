@@ -449,6 +449,26 @@
         }
       }
     },
+    "Example": {
+      "record": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "input_keys": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "constraints": {
+              "min_size": 1
+            }
+          }
+        }
+      }
+    },
     "Failed": {
       "id": {
         "required": true,
@@ -720,6 +740,16 @@
         "required": false,
         "value": {
           "type": "string"
+        }
+      },
+      "demos": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
         }
       }
     },

@@ -10,6 +10,7 @@ from typing import Final, assert_never
 
 import dspy
 
+from dspy_rb.server import conversion
 from dspy_rb.wire.lines import RefusedError, dump
 from dspy_rb.wire.shapes import LM, Adapter, Field, Predictor
 
@@ -32,12 +33,17 @@ class Built:
 
 
 def predictor(description: Predictor) -> Built:
-    """DSPy's own predictor for `description`, its instructions applied last, on the leaf, as GEPA applies them."""
+    """DSPy's own predictor for `description`, its instructions applied last and its demos set, on the leaf."""
     built = _kind(description, _signature(description.fields))
 
     if description.instructions is not None:
-        # Applied earlier, a signature rebuild would reshape the raw text (dspy/signatures/signature.py:225).
+        # Applied earlier, as GEPA applies them, a signature rebuild would reshape the raw text
+        # (dspy/signatures/signature.py:225).
         built.leaf.signature = built.leaf.signature.with_instructions(description.instructions)
+
+    # Every call reads its demos from the leaf (dspy/predict/predict.py:156), where every optimizer sets them.
+    if description.demos is not None:
+        built.leaf.demos = [conversion.example(each) for each in description.demos]
 
     return built
 

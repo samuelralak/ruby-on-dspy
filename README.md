@@ -61,6 +61,18 @@ DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) do
 end
 ```
 
+## Examples and demos
+
+An `Example` is a row of data, as in DSPy. Give a predictor some as demos to show the model:
+
+```ruby
+example = DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)
+example[:question]   # => "What is 2+2?"
+
+answer = DSPyRb::Predict["question -> answer", demos: [example]]
+Answer.new.with_demos("answer.predict" => [example])   # a copy, demos set by predictor name
+```
+
 ## Usage and cost
 
 Each prediction carries what it spent, and so does each error from a request that made model calls:

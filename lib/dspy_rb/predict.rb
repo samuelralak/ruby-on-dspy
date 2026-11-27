@@ -5,17 +5,20 @@ module DSPyRb
   class Predict
     extend Dry::Initializer
 
-    # What Python builds it from: its kind, its signature's fields, and the text given here, else in the signature.
+    DEMOS = Wire::Types::Strict::Array.of(Wire::Types.Instance(Values::Example))
+
+    # What Python builds it from: its kind, its fields, its demos, and the text given here, else in the signature.
     param :predictor, Wire::Types.Instance(Wire::Predictor), reader: :private
 
-    def self.[](signature, instructions: nil) = built(signature, kind: "predict", instructions:)
+    def self.[](signature, instructions: nil, demos: nil) = built(signature, kind: "predict", instructions:, demos:)
 
     # Python's description of a predictor of its form (`kind`, and a ChainOfThought's `reasoning`) for `signature`.
-    def self.built(signature, instructions:, **form)
+    def self.built(signature, instructions:, demos:, **form)
       signature = Signature.for(signature)
       instructions ||= signature.instructions
+      demos &&= DEMOS[demos].map(&:wire)
 
-      new(Wire::Predictor.new({ fields: signature.fields, instructions:, **form }.compact))
+      new(Wire::Predictor.new({ fields: signature.fields, instructions:, demos:, **form }.compact))
     end
 
     private_class_method :built
@@ -23,6 +26,11 @@ module DSPyRb
     def call(**inputs) = Execution::Step.new(self, predictor).call(inputs)
 
     def with_instructions(text) = self.class.new(predictor.new(instructions: text))
+
+    def with_demos(examples) = self.class.new(predictor.new(demos: DEMOS[examples].map(&:wire)))
+
+    # The Examples DSPy shows the model before the inputs.
+    def demos = (predictor.demos || []).map { Values::Example.of(_1) }
 
     # The text given here or in its signature; nil leaves DSPy's default.
     def given_instruction = predictor.instructions

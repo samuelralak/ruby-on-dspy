@@ -11,6 +11,7 @@ require_relative "dspy_rb/wire"
 require_relative "dspy_rb/errors"
 require_relative "dspy_rb/values/spend"
 require_relative "dspy_rb/values/prediction"
+require_relative "dspy_rb/values/example"
 require_relative "dspy_rb/values/context"
 require_relative "dspy_rb/values/fault"
 require_relative "dspy_rb/values/loss"
@@ -70,6 +71,7 @@ module DSPyRb
   Adapter = Wire::Adapter
   Call = Wire::Call
   Prediction = Values::Prediction
+  Example = Values::Example
   Spend = Values::Spend
 
   class << self

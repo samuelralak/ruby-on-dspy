@@ -124,3 +124,47 @@ RSpec.describe DSPyRb::Predict, "given model calls Python could not record" do
     expect(DSPyRb::Prediction[answer: "Paris"].spend.unrecorded).to eq(0)
   end
 end
+
+RSpec.describe DSPyRb::Predict, "given demos" do
+  let(:demo) { DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question) }
+
+  it "holds them, given as it is made or in a copy, which leaves it as it was" do
+    predictor = described_class["question -> answer", demos: [demo]]
+    copy = DSPyRb::ChainOfThought["question -> answer", reasoning: :written].with_demos([demo, demo.copy(answer: "5")])
+
+    expect(predictor.demos).to eq([demo])
+    expect(predictor.demos.first.input_keys).to eq([:question])
+    expect([copy.demos.map(&:answer), copy.reasoning]).to eq([%w[4 5], :written])
+    expect([described_class["question -> answer"].demos, predictor.with_demos([]).demos]).to eq([[], []])
+  end
+
+  it "refuses demos that are not Examples" do
+    expect { described_class["question -> answer", demos: [{ question: "?" }]] }
+      .to raise_error(Dry::Types::ConstraintError)
+
+    expect { described_class["question -> answer", demos: demo] }.to raise_error(Dry::Types::ConstraintError)
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given demos, on a host" do
+  include Support::Programs
+
+  around { |example| on_completing_host(example) }
+
+  it "sends each demo with its fields in order and its input keys, and none when it has none" do
+    demo = DSPyRb::Example[question: "Capital of Peru?", answer: "Lima", dspy_split: "train"].with_inputs(:question)
+
+    described_class["question -> answer", demos: [demo, DSPyRb::Example[answer: "Rome"]]].call(question: "?")
+    described_class["question -> answer"].call(question: "?")
+
+    expect(Support.calls_asked(completing).map { _1[:predictor][:demos] }).to eq(
+      [
+        [
+          { record: { question: "Capital of Peru?", answer: "Lima", dspy_split: "train" }, input_keys: ["question"] },
+          { record: { answer: "Rome" } }
+        ],
+        nil
+      ]
+    )
+  end
+end

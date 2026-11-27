@@ -1,0 +1,80 @@
+# frozen_string_literal: true
+
+RSpec.describe DSPyRb::Example do
+  let(:example) { described_class[question: "What is 2+2?", answer: "4", dspy_uuid: "u-1"] }
+
+  it "is made as DSPy's is, its fields kept in order, dspy_ ones too" do
+    expect(example.record).to eq(question: "What is 2+2?", answer: "4", dspy_uuid: "u-1")
+    expect(example.input_keys).to be_nil
+    expect(described_class).to equal(DSPyRb::Values::Example)
+  end
+
+  it "reads a field by [] as DSPy's get, nil when absent, by fetch raising when absent, and by name" do
+    expect([example[:question], example["answer"], example[:missing]]).to eq(["What is 2+2?", "4", nil])
+    expect(example.fetch(:answer)).to eq("4")
+    expect { example.fetch(:missing) }.to raise_error(KeyError, /missing/)
+    expect(example.question).to eq("What is 2+2?")
+    expect { example.missing }.to raise_error(NoMethodError)
+  end
+
+  it "hides dspy_ fields from keys, values, items and size, as DSPy does, and shows them when asked" do
+    expect([example.keys, example.values, example.size]).to eq([%i[question answer], ["What is 2+2?", "4"], 2])
+    expect(example.items).to eq([[:question, "What is 2+2?"], [:answer, "4"]])
+    expect(example.keys(include_dspy: true)).to eq(%i[question answer dspy_uuid])
+    expect([example.key?(:dspy_uuid), example.key?("question"), example.key?(:missing)]).to eq([true, true, false])
+  end
+end
+
+RSpec.describe DSPyRb::Example, "split into inputs and labels" do
+  let(:example) { described_class[question: "What is 2+2?", answer: "4", dspy_uuid: "u-1"] }
+
+  it "gives its inputs and labels once its input keys are set, keeping them on its inputs" do
+    tagged = example.with_inputs(:question, "question")
+
+    expect(tagged.input_keys).to eq([:question])
+    expect([tagged.inputs.to_h, tagged.inputs.input_keys]).to eq([{ question: "What is 2+2?" }, [:question]])
+    expect([tagged.labels.to_h, tagged.labels.input_keys]).to eq([{ answer: "4", dspy_uuid: "u-1" }, nil])
+    expect { example.inputs }.to raise_error(DSPyRb::Error, /with_inputs/)
+    expect { example.labels }.to raise_error(DSPyRb::Error, /with_inputs/)
+  end
+
+  it "keeps its own order of fields in its inputs, whatever order they were named in" do
+    expect(described_class[a: 1, b: 2, c: 3].with_inputs(:c, :a).inputs.keys).to eq(%i[a c])
+  end
+
+  it "copies itself with fields changed or added, and without fields, keeping its input keys" do
+    tagged = example.with_inputs(:question)
+
+    expect([tagged.copy(answer: "5", source: "web").record, tagged.copy.input_keys]).to eq(
+      [{ question: "What is 2+2?", answer: "5", dspy_uuid: "u-1", source: "web" }, [:question]]
+    )
+    expect([tagged.without(:dspy_uuid, "answer").record, tagged.without(:answer).input_keys])
+      .to eq([{ question: "What is 2+2?" }, [:question]])
+    expect { example.without(:missing) }.to raise_error(KeyError, /missing/)
+  end
+end
+
+RSpec.describe DSPyRb::Example, "compared and checked" do
+  let(:example) { described_class[question: "What is 2+2?", answer: "4", dspy_uuid: "u-1"] }
+
+  it "equals another by its fields alone, as DSPy's does, and gives them as a Hash however asked" do
+    expect(example.with_inputs(:question)).to eq(example)
+    expect(example).not_to eq(example.copy(answer: "5"))
+    expect([example.to_h, example.to_hash]).to eq([example.record, example.record])
+    expect(->(**fields) { fields }.call(**example.with_inputs(:question).inputs)).to eq(question: "What is 2+2?")
+  end
+
+  it "refuses a field one of its readers would hide, and a value JSON cannot carry, naming where" do
+    expect { described_class[question: "?", values: 1] }.to raise_error(Dry::Struct::Error, /field named values/)
+    expect { described_class[record: 1] }.to raise_error(Dry::Struct::Error, /field named record/)
+    expect { described_class[asked: { at: Time.at(0) }] }.to raise_error(DSPyRb::Error, /asked.at is a Time/)
+  end
+
+  it "crosses the wire as its record and its input keys, and comes back the same" do
+    tagged = example.with_inputs(:question)
+
+    expect(tagged.wire).to eq(DSPyRb::Wire::Example.new(record: example.record, input_keys: ["question"]))
+    expect(example.wire.to_h).to eq(record: example.record)
+    expect([described_class.of(tagged.wire), described_class.of(tagged.wire).input_keys]).to eq([tagged, [:question]])
+  end
+end

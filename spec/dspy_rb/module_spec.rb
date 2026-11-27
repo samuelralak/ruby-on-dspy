@@ -74,3 +74,25 @@ RSpec.describe DSPyRb::Module, "its forward" do
     expect { loose.call(question: "?") }.to raise_error(DSPyRb::Error, /is not one of its predictors/)
   end
 end
+
+RSpec.describe DSPyRb::Module, "its demos" do
+  include Support::Programs
+
+  let(:demo) { DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question) }
+
+  it "gives each predictor's demos by its name" do
+    expect(nested_program.demos).to eq("first" => [], "inner.answer.predict" => [])
+  end
+
+  it "copies itself with demos by name, leaving the program as it was" do
+    program = nested_program
+    copy = program.with_demos("inner.answer.predict" => [demo])
+
+    expect(copy.demos).to eq("first" => [], "inner.answer.predict" => [demo])
+    expect(program.demos.values).to eq([[], []])
+  end
+
+  it "refuses demos for a predictor it does not hold" do
+    expect { nested_program.with_demos("nope" => [demo]) }.to raise_error(ArgumentError, /has no predictor named nope/)
+  end
+end

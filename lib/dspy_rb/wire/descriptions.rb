@@ -16,6 +16,7 @@ module DSPyRb
       attribute :fields, Types::Strict::Array.of(Field)
       attribute? :reasoning, Types::Strict::String.enum("written")
       attribute? :instructions, Types::Text
+      attribute? :demos, Types::Strict::Array.of(Example)
     end
 
     # A host's own LM, by the name it serves it under.

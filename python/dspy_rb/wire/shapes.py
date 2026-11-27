@@ -116,6 +116,14 @@ class Described:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Example:
+    """The wire's Example, as the struct DSPyRb::Wire::Example defines it."""
+
+    record: Values
+    input_keys: list[str] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Failed:
     """The wire's Failed, as the struct DSPyRb::Wire::Failed defines it."""
 
@@ -196,6 +204,7 @@ class Predictor:
     fields: list[Field]
     reasoning: Literal["written"] | None = None
     instructions: str | None = None
+    demos: list[Example] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -326,6 +335,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Defaults": Defaults,
     "Describe": Describe,
     "Described": Described,
+    "Example": Example,
     "Failed": Failed,
     "Failure": Failure,
     "Field": Field,

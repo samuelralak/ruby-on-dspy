@@ -1,11 +1,13 @@
-"""Building DSPy's objects from descriptions: raw instructions on every kind, fields, reasoning, LMs, adapters."""
+"""Building DSPy's objects from descriptions: raw instructions on every kind, demos, fields, LMs, adapters."""
+
+import dataclasses
 
 import dspy
 import pytest
 
 from dspy_rb.server import build, facts
 from dspy_rb.wire.lines import RefusedError
-from dspy_rb.wire.shapes import LM, Adapter, Field, Predictor
+from dspy_rb.wire.shapes import LM, Adapter, Example, Field, Predictor
 
 # Texts inspect.cleandoc reshapes: only applying them last keeps them raw.
 RESHAPED = [
@@ -43,6 +45,23 @@ def test_instructions_are_held_raw_on_every_kind(kind: str, reasoning: str | Non
     built = build.predictor(described(kind, reasoning, text))
 
     assert facts.instruction(built.leaf) == text
+
+
+@pytest.mark.parametrize(("kind", "reasoning"), KINDS)
+def test_demos_are_set_on_the_leaf_in_order_with_their_input_keys(kind: str, reasoning: str | None) -> None:
+    """Demos become DSPy's Examples on the leaf, in order, each with its input keys only when given."""
+    demos = [
+        Example(record={"question": "Capital of Peru?", "answer": "Lima"}, input_keys=["question"]),
+        Example(record={"answer": "Rome", "dspy_split": "train"}),
+    ]
+    built = build.predictor(dataclasses.replace(described(kind, reasoning), demos=demos))
+
+    assert built.leaf.demos == [
+        dspy.Example(question="Capital of Peru?", answer="Lima"),
+        dspy.Example(answer="Rome", dspy_split="train"),
+    ]
+    assert built.leaf.demos[0].inputs().keys() == ["question"]
+    assert build.predictor(described(kind, reasoning)).leaf.demos == []
 
 
 @pytest.mark.parametrize(("kind", "reasoning"), KINDS)

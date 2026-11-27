@@ -1,4 +1,4 @@
-"""Every rule for a value crossing the wire, checked on its own: outputs to JSON."""
+"""Every rule for a value crossing the wire, checked on its own: outputs to JSON, Examples into DSPy's."""
 
 import re
 
@@ -7,6 +7,7 @@ import pydantic
 import pytest
 
 from dspy_rb.server import conversion
+from dspy_rb.wire.shapes import Example
 
 
 class _Point(pydantic.BaseModel):
@@ -51,3 +52,18 @@ def test_an_output_json_cannot_carry_fails_naming_where(value: object, where: st
     """An output JSON cannot carry raises, naming where in it, never the value."""
     with pytest.raises(ValueError, match=f"^{re.escape(where)}$"):
         conversion.outputs(dspy.Prediction(answer=value))
+
+
+def test_an_example_is_dspys_own_its_record_as_its_base_and_its_input_keys_set() -> None:
+    """A wire Example becomes DSPy's, a field named base kept a field, its input keys set only when given."""
+    built = conversion.example(
+        Example(record={"base": "x", "question": "?", "dspy_uuid": "u"}, input_keys=["question"]),
+    )
+    plain = conversion.example(Example(record={"answer": "4"}))
+
+    assert built == dspy.Example({"base": "x", "question": "?", "dspy_uuid": "u"})
+    assert built.keys(include_dspy=True) == ["base", "question", "dspy_uuid"]
+    assert built.inputs().keys() == ["question"]
+
+    with pytest.raises(ValueError, match="Inputs have not been set"):
+        plain.inputs()

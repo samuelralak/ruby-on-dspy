@@ -19,18 +19,11 @@ module DSPyRb
 
     def instructions = named_predictors.to_h { |name, predictor| [name, predictor.instruction] }
 
-    def with_instructions(texts)
-      named = named_predictors.to_h
-      replacements = {}.compare_by_identity
+    def with_instructions(texts) = replaced(texts, &:with_instructions)
 
-      texts.each do |name, text|
-        predictor = named.fetch(name.to_s) { raise ArgumentError, "#{self.class} has no predictor named #{name}" }
+    def demos = named_predictors.to_h { |name, predictor| [name, predictor.demos] }
 
-        replacements[predictor] = predictor.with_instructions(text)
-      end
-
-      substitute(replacements)
-    end
+    def with_demos(demos) = replaced(demos, &:with_demos)
 
     protected
 
@@ -55,6 +48,20 @@ module DSPyRb
     end
 
     private
+
+    # A copy with each predictor named here replaced by what the block makes of it and the value given for it.
+    def replaced(by_name)
+      named = named_predictors.to_h
+      replacements = {}.compare_by_identity
+
+      by_name.each do |name, given|
+        predictor = named.fetch(name.to_s) { raise ArgumentError, "#{self.class} has no predictor named #{name}" }
+
+        replacements[predictor] = yield(predictor, given)
+      end
+
+      substitute(replacements)
+    end
 
     # The first name a predictor is held at wins (dspy/primitives/base_module.py:81).
     def names

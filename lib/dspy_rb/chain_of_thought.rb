@@ -6,8 +6,8 @@ module DSPyRb
     # Written reasoning, or DSPy's own when left out.
     REASONING = Wire::Types::Strict::Symbol.enum(:written).optional
 
-    def self.[](signature, instructions: nil, reasoning: nil)
-      built(signature, kind: "chain_of_thought", instructions:, reasoning: REASONING[reasoning]&.to_s)
+    def self.[](signature, instructions: nil, reasoning: nil, demos: nil)
+      built(signature, kind: "chain_of_thought", instructions:, demos:, reasoning: REASONING[reasoning]&.to_s)
     end
 
     def reasoning = predictor.reasoning&.to_sym

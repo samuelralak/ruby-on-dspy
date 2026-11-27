@@ -85,6 +85,10 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   of values already read or checked, where a break is a fault in the gem.
 - **A start with no end is counted `running`, not `unrecorded`:** DSPy runs every end hook once the recorder's start
   has run (`utils/callback.py:406-422`), so such a call is one still running as the reply is written.
+- **`DSPyRb::Example` is a value in `values/`, beside the wire's own `Wire::Example`** (the owner): the design made
+  it one wire struct, but the wire names nothing above it, and DSPy's readers (`[]`, `to_h`) would replace the ones
+  dry-struct writes a message with. Both hold `record` and `input_keys`; `Example#wire` and `Example.of` cross between
+  them. Input keys are Symbols in Ruby and names on the wire.
 - **Python's value rules are in `server/conversion.py`, not `server/values.py`** (the owner), beside the existing
   `values.py` of Python's own values.
 - **Nested model calls and counts are added up the chain of exchanges in the Evaluate slice** (S8), where

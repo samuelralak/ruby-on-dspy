@@ -1,4 +1,4 @@
-"""Every rule for a value crossing the wire: Python's values as JSON, outputs included."""
+"""Every rule for a value crossing the wire: Python's values as JSON, outputs included, and Examples into DSPy's."""
 
 import json
 import math
@@ -7,7 +7,7 @@ from typing import Any, cast
 import dspy
 import pydantic
 
-from dspy_rb.wire.shapes import JsonValue
+from dspy_rb.wire.shapes import Example, JsonValue
 
 
 def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
@@ -44,6 +44,14 @@ def value(item: object, path: str) -> JsonValue:
             message = f"{path} is a {type(item).__name__}, which JSON cannot carry"
 
             raise ValueError(message)
+
+
+def example(description: Example) -> dspy.Example:
+    """Give DSPy's own Example for a wire one, its input keys set only when given."""
+    # The record as the base, since Example(**record) takes a field named base for one (primitives/example.py:91-126).
+    built = dspy.Example(dict(description.record))
+
+    return built if description.input_keys is None else built.with_inputs(*description.input_keys)
 
 
 # A set's order changes with the hash seed, as HotPotQA's gold_titles do (dspy/datasets/hotpotqa.py:39, 63).
