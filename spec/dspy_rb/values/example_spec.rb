@@ -78,6 +78,9 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
 
     expect { described_class.new(record: { asked: { at: Time.at(0) } }) }
       .to raise_error(DSPyRb::Error, /asked.at is a Time/)
+
+    expect { described_class.new(record: { 1 => "a secret" }) }
+      .to raise_error(DSPyRb::Error, "a name is a String or a Symbol, not Integer")
   end
 
   it "crosses the wire as its record and its input keys, and comes back the same" do

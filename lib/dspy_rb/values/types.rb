@@ -7,16 +7,6 @@ module DSPyRb
       # Examples, as demos and a devset are given.
       Examples = Wire::Types::Strict::Array.constructor { |items| Types.examples(items) }
 
-      # An Example's fields: as JSON carries them, none hidden by its readers, copied and frozen through.
-      Record = Wire::Types::Strict::Hash.constructor do |fields|
-        Types.frozen(Types.shown(Wire::Types.values(fields), Example, "a field"))
-      end
-
-      # A Prediction's outputs: none hidden by its readers, what it owns frozen, any other object kept as given.
-      Outputs = Wire::Types::Strict::Hash.constructor do |values|
-        Types.frozen(Types.shown(values.transform_keys(&:to_sym), Prediction, "an output"))
-      end
-
       class << self
         # Raised by name and kind alone, never quoting what was given.
         def examples(items)

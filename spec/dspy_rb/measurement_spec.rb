@@ -11,6 +11,18 @@ RSpec.describe DSPyRb::Metric, "as it is made" do
   end
 end
 
+RSpec.describe DSPyRb::Metric, "called wrongly" do
+  it "refuses what is no Example or Prediction by its class alone, never quoting it" do
+    metric = described_class.answer_exact_match
+
+    expect { metric.call({ answer: "a secret" }, DSPyRb::Prediction[answer: "Paris"]) }
+      .to raise_error(DSPyRb::Error, "a metric takes a DSPyRb::Example, not a Hash")
+
+    expect { metric.call(DSPyRb::Example[answer: "Paris"], { answer: "a secret" }) }
+      .to raise_error(DSPyRb::Error, "a metric takes a DSPyRb::Prediction, not a Hash")
+  end
+end
+
 RSpec.describe DSPyRb::Metric, "and DSPy's own" do
   it "takes DSPy's own options for each metric, no more and no fewer" do
     signatures = <<~PYTHON

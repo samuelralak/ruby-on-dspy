@@ -26,14 +26,21 @@ module DSPyRb
 
       # One call of one of DSPy's own metrics on an Example and a Prediction, made in Python.
       def measure(example, prediction)
-        example = Wire::Types.Instance(Values::Example)[example]
-        prediction = Wire::Types.Instance(Values::Prediction)[prediction]
+        taken(example, Values::Example)
+        taken(prediction, Values::Prediction)
         fields = { metric:, example: example.wire, prediction: prediction.to_h }
 
         Step.new.ask(Wire::Measure, Wire::Measured, **fields) { |reply, spend| score(reply.score, spend) }
       end
 
       private
+
+      # Refused by its class alone, never quoting what was given.
+      def taken(value, value_class)
+        return if value.is_a?(value_class)
+
+        raise Error, "a metric takes a DSPyRb::#{value_class.name.split("::").last}, not a #{value.class}"
+      end
 
       # The request's description of what DSPy runs: the program, the devset as it crosses, and the metric, a Ruby one
       # by its name.
@@ -69,7 +76,7 @@ module DSPyRb
 
       # Each example given, with the outputs and score of its row, rows coming in devset order.
       def results(rows)
-        devset.zip(rows).map { |example, row| [example, Values::Prediction[**row.prediction], score(row.score)].freeze }
+        devset.zip(rows).map { |example, row| [example, Values::Prediction[**row.prediction], score(row.score)] }
       end
 
       # A Score as Ruby's value, a prediction's outputs as a Prediction with what was spent for it.

@@ -35,6 +35,13 @@ RSpec.describe DSPyRb::Prediction do
   end
 end
 
+RSpec.describe DSPyRb::Prediction, "given what is no name" do
+  it "refuses an output named by it, by its class alone, never quoting the outputs" do
+    expect { described_class.new(values: { 1 => "a secret" }, spend: DSPyRb::Spend.new) }
+      .to raise_error(DSPyRb::Error, "a name is a String or a Symbol, not Integer")
+  end
+end
+
 RSpec.describe DSPyRb::Prediction, "read by name" do
   it "reads an output by [], as DSPy's pred[\"answer\"] does" do
     prediction = described_class[answer: "Paris", passages: [1]]

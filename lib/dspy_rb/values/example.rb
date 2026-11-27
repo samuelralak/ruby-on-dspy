@@ -6,15 +6,20 @@ module DSPyRb
     class Example < Dry::Struct
       schema schema.strict
 
-      attribute :record, Types::Record
-      attribute?(:input_keys, Wire::Types::Strict::Array.constructor { |names| Example.named(names) })
+      attribute(:record, Wire::Types::Strict::Hash.constructor { |fields| recorded(fields) })
+      attribute?(:input_keys, Wire::Types::Strict::Array.constructor { |names| named(names) })
 
       # DSPy's Example(**fields), as Example[question: "What is 2+2?", answer: "4"].
       def self.[](**fields) = new(record: fields)
 
       def self.of(wire) = new({ record: wire.record, input_keys: wire.input_keys&.map(&:to_sym) }.compact)
 
+      # Its fields as JSON carries them, none hidden by its readers, copied and frozen through.
+      def self.recorded(fields) = Types.frozen(Types.shown(Wire::Types.values(fields), Example, "a field"))
+
       def self.named(names) = names.map { Wire::Types::Strict::Symbol[_1] }.freeze
+
+      private_class_method :recorded, :named
 
       def wire = Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s) }.compact)
 

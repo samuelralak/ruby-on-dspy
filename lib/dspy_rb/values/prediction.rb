@@ -6,7 +6,7 @@ module DSPyRb
     class Prediction < Dry::Struct
       schema schema.strict
 
-      attribute :values, Types::Outputs
+      attribute(:values, Wire::Types::Strict::Hash.constructor { |values| outputs(values) })
       attribute :spend, Spend
 
       # DSPy's Prediction(**values), as Prediction[answer: "Paris"].
@@ -14,6 +14,11 @@ module DSPyRb
 
       # Outputs by name, with what was spent for them.
       def self.of(values, spend = Spend.new) = new(values:, spend:)
+
+      # Its outputs by name, none hidden by its readers, what it owns frozen and any other object kept as given.
+      def self.outputs(values) = Types.frozen(Types.shown(Wire::Types.keyed(values), Prediction, "an output"))
+
+      private_class_method :outputs
 
       def with_spend(spend) = new(spend:)
 

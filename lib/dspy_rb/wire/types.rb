@@ -20,10 +20,17 @@ module DSPyRb
       Path = Strict::String.constructor { |path| path.is_a?(::String) ? File.expand_path(path) : path }
 
       class << self
-        def values(hash)
+        def values(hash) = keyed(hash).to_h { |key, value| [key, json(value, key.to_s)] }
+
+        # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol.
+        def keyed(hash)
           raise Error, "values come as a Hash, not a #{hash.class}" unless hash.is_a?(::Hash)
 
-          hash.to_h { |key, value| [key.to_sym, json(value, key.to_s)] }
+          hash.transform_keys do |key|
+            next key.to_sym if key.is_a?(::String) || key.is_a?(::Symbol)
+
+            raise Error, "a name is a String or a Symbol, not #{key.class}"
+          end
         end
 
         def json_value(value) = json(value, "value")
