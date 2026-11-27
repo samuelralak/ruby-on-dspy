@@ -91,3 +91,40 @@ RSpec.describe DSPyRb::Runtime::Channel, "writing and closing" do
     expect(losses).to be_empty
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel, "closed with calls in flight" do
+  include Support::ChannelPeer
+
+  it "fails each of them at once, without calling its loss handler" do
+    subject = channel
+    asking = calling(subject, deadline: 30)
+
+    requested
+    subject.close
+
+    expect { asking.join(2) }.to raise_error(DSPyRb::Unavailable, "the channel is closed")
+    expect(losses).to be_empty
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel, "when its reply reader fails" do
+  include Support::ChannelPeer
+
+  it "is lost once, and every caller waiting raises an Unavailable of its own at once" do
+    subject = channel
+    waiting = 2.times.map { calling(subject, deadline: 30).tap { requested } }
+
+    allow(DSPyRb::Wire).to receive(:read).and_raise(NoMethodError, "a reader's own fault")
+    reply(described(1))
+
+    errors = waiting.map do |thread|
+      thread.join(2)
+    rescue DSPyRb::Unavailable => e
+      e
+    end
+
+    expect(errors.map(&:class)).to eq([DSPyRb::Unavailable, DSPyRb::Unavailable])
+    expect(errors.first).not_to equal(errors.last)
+    expect([losses.size, errors.first.message]).to eq([1, "the reply reader failed (NoMethodError)"])
+  end
+end

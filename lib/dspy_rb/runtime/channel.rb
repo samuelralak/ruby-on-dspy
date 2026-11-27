@@ -44,7 +44,8 @@ module DSPyRb
         write(request)
         reply = waiter.pop(timeout: deadline) || lose("no reply within #{deadline} s")
 
-        raise reply if reply.is_a?(Unavailable)
+        # Each waiting thread raises a loss of its own, so its backtrace is its own.
+        raise Unavailable, reply.message if reply.is_a?(Unavailable)
 
         reply
       ensure
@@ -59,9 +60,9 @@ module DSPyRb
         end
       end
 
-      # Python reads the end of its input.
+      # Python reads the end of its input, and each call still in flight fails at once.
       def close
-        lock.synchronize { losses << Unavailable.new("the channel is closed") }
+        declare("the channel is closed")
 
         writing.synchronize { writer.close unless writer.closed? }
       end
@@ -79,7 +80,7 @@ module DSPyRb
 
         lock.synchronize do
           changed.wait(lock) while call && full?
-          raise lost if lost
+          raise Unavailable, lost.message if lost
 
           Thread::Queue.new.tap { waiting[request.id] = [_1, call] }
         end
@@ -109,31 +110,40 @@ module DSPyRb
       end
 
       def read
+        lose(take_replies)
+      rescue StandardError => e
+        lose("the reply reader failed (#{e.class})")
+      ensure
+        # Whatever ended the reader, no caller waits for a reply it will never deliver.
+        lose("the reply reader stopped")
+      end
+
+      # Each reply to its caller, until a line that ends the channel: then why it ends.
+      def take_replies
         while (line = reader.gets)
           reply = Wire.read(line)
 
           # Python could not read a request line at all: the two sides no longer agree.
-          return lose("Python could not read a request: #{reply.reason}") if reply.id.nil?
+          return "Python could not read a request: #{reply.reason}" if reply.id.nil?
 
           deliver(reply)
         end
 
-        lose("the Python process ended; its stderr says why")
+        "the Python process ended; its stderr says why"
       rescue Wire::Invalid => e
-        lose(e.message)
-      rescue IOError
-        lose("the channel is closed")
+        e.message
       end
 
       def deliver(reply) = lock.synchronize { waiting[reply.id]&.first&.push(reply) }
 
       def lose(reason)
-        on_loss&.call(self) if first_loss?(reason)
+        on_loss&.call(self) if declare(reason)
 
         lock.synchronize { lost }
       end
 
-      def first_loss?(reason)
+      # The first loss wakes every caller waiting; a later one changes nothing.
+      def declare(reason)
         lock.synchronize do
           next false if lost
 
