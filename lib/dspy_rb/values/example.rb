@@ -6,15 +6,20 @@ module DSPyRb
     class Example < Dry::Struct
       schema schema.strict
 
-      attribute(:record, Wire::Types::Values.constructor { |record| Example.fields(record) })
-      attribute? :input_keys, Wire::Types::Strict::Array.of(Wire::Types::Strict::Symbol)
+      # Copied and frozen through, as JSON carries them, so nothing a reader gives can change them.
+      attribute(:record, Wire::Types::Strict::Hash.constructor { |record| Example.frozen(record) })
+      attribute?(:input_keys, Wire::Types::Strict::Array.constructor { |names| Example.named(names) })
 
       # DSPy's Example(**fields), as Example[question: "What is 2+2?", answer: "4"].
-      def self.[](**fields) = new(record: fields)
+      def self.[](**fields) = new(record: fields(fields))
 
-      def self.of(wire) = new({ record: wire.record, input_keys: wire.input_keys&.map(&:to_sym) }.compact)
+      def self.of(wire) = new({ record: fields(wire.record), input_keys: wire.input_keys&.map(&:to_sym) }.compact)
 
-      # Fields by name, each refused when one of these readers would answer for it instead.
+      def self.frozen(record) = Ractor.make_shareable(Wire::Types.values(record), copy: true)
+
+      def self.named(names) = names.map { Wire::Types::Strict::Symbol[_1] }.freeze
+
+      # Fields by name, each refused, by its name alone, when one of these readers would answer for it instead.
       def self.fields(record)
         record.each_key do |name|
           next unless public_method_defined?(name)
@@ -31,8 +36,8 @@ module DSPyRb
       # DSPy's get: nil when absent.
       def [](name) = record[name.to_sym]
 
-      # DSPy's example["k"]: raises when absent.
-      def fetch(name) = record.fetch(name.to_sym)
+      # DSPy's example["k"]: raises when absent, unless given a default as Hash#fetch is.
+      def fetch(name, *default, &) = record.fetch(name.to_sym, *default, &)
 
       def key?(name) = record.key?(name.to_sym)
 
@@ -56,7 +61,7 @@ module DSPyRb
         Example.new(record: record.except(*inputs.keys))
       end
 
-      def copy(**fields) = new(record: record.merge(fields.transform_keys(&:to_sym)))
+      def copy(**fields) = new(record: record.merge(Example.fields(fields)))
 
       def without(*names)
         names = names.map(&:to_sym)
@@ -72,8 +77,12 @@ module DSPyRb
       # Dry::Struct's own to_hash reads the struct's attributes through [].
       alias to_hash to_h
 
-      # Its fields alone, never its input keys (dspy/primitives/example.py:164-165).
+      # Its fields alone, never its input keys (dspy/primitives/example.py:164-168).
       def ==(other) = other.is_a?(Example) && record == other.record
+
+      alias eql? ==
+
+      def hash = record.hash
 
       def respond_to_missing?(name, include_private = false) = record.key?(name) || super
 

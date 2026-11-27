@@ -6,7 +6,9 @@ RSpec.describe DSPyRb::Evaluate, "as it is made" do
   it "takes DSPy's options, refusing a misspelled one, one only a call takes, or a devset of other than Examples" do
     expect { described_class[devset: [], num_thread: 2] }.to raise_error(Dry::Struct::Error, /num_thread/)
     expect { described_class[devset: [], callback_metadata: {}] }.to raise_error(Dry::Struct::Error, /metadata/)
-    expect { described_class[devset: [{ question: "?" }]] }.to raise_error(Dry::Types::ConstraintError)
+
+    expect { described_class[devset: [{ question: "a secret" }]] }
+      .to raise_error(ArgumentError, "a devset is an Array of DSPyRb::Example")
   end
 
   it "declares DSPy's own options, for itself and for its call, no more and no fewer" do

@@ -23,10 +23,11 @@ RSpec.describe DSPyRb::Prediction do
   end
 
   it "refuses an output one of its own readers would hide, wherever it is made" do
-    expect { described_class[answer: "Paris", spend: 1] }.to raise_error(Dry::Struct::Error, /output named spend/)
+    expect { described_class[answer: "a secret", spend: 1] }
+      .to raise_error(ArgumentError, /\Aan output named spend would be hidden by DSPyRb::Prediction#spend: name it/)
 
-    expect { described_class.new(values: { "to_h" => 1 }, spend: DSPyRb::Spend.new) }
-      .to raise_error(Dry::Struct::Error, /output named to_h/)
+    expect { described_class.of({ "to_h" => "a secret" }, DSPyRb::Spend.new) }
+      .to raise_error(ArgumentError, /\Aan output named to_h would be hidden/)
   end
 end
 

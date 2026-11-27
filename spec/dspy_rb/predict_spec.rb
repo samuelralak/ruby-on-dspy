@@ -139,10 +139,11 @@ RSpec.describe DSPyRb::Predict, "given demos" do
   end
 
   it "refuses demos that are not Examples" do
-    expect { described_class["question -> answer", demos: [{ question: "?" }]] }
-      .to raise_error(Dry::Types::ConstraintError)
+    expect { described_class["question -> answer", demos: [{ question: "a secret" }]] }
+      .to raise_error(ArgumentError, "demos are an Array of DSPyRb::Example")
 
-    expect { described_class["question -> answer", demos: demo] }.to raise_error(Dry::Types::ConstraintError)
+    expect { described_class["question -> answer", demos: demo] }.to raise_error(ArgumentError, /\Ademos are/)
+    expect { described_class["question -> answer"].with_demos([1]) }.to raise_error(ArgumentError, /\Ademos are/)
   end
 end
 

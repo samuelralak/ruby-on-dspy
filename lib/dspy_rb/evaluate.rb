@@ -10,11 +10,14 @@ module DSPyRb
     param :options, Wire::Types.Instance(Wire::EvaluateOptions), reader: :private
 
     # Each of DSPy's options by its name; nil leaves DSPy's default.
-    def self.[](devset:, metric: nil, **options) = new(devset, metric, Wire::EvaluateOptions.new(options.compact))
+    def self.[](devset:, metric: nil, **options)
+      new(Values::Types.examples(devset, "a devset is"), metric, Wire::EvaluateOptions.new(options.compact))
+    end
 
     # DSPy's EvaluationResult for a DSPyRb::Predict, ChainOfThought or Module; DSPy applies the call's overrides.
     def call(program, metric: nil, devset: nil, **overrides)
-      evaluation = Execution::Evaluation.new(metric || self.metric, devset: devset || self.devset)
+      devset = devset ? Values::Types.examples(devset, "a devset is") : self.devset
+      evaluation = Execution::Evaluation.new(metric || self.metric, devset:)
 
       evaluation.evaluate(program, predictor(program), options, Wire::EvaluateOverrides.new(overrides.compact))
     end

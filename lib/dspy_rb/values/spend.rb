@@ -6,7 +6,11 @@ module DSPyRb
     class Spend < Dry::Struct
       schema schema.strict
 
-      attribute :calls, Wire::Types::Strict::Array.of(Wire::Call).default([].freeze)
+      # Its type checks its default with it, so it comes first.
+      def self.frozen(calls) = Ractor.make_shareable(calls.map(&Wire::Call))
+
+      # Frozen, so a prediction's or an error's spend stays as it was.
+      attribute :calls, Wire::Types::Strict::Array.constructor { |calls| Spend.frozen(calls) }.default([].freeze)
       attribute :unrecorded, Wire::UNRECORDED
       attribute :running, Wire::RUNNING
 

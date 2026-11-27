@@ -14,7 +14,7 @@ module DSPyRb
       # A predictor's call, its outputs a Prediction.
       def call(predictor, inputs)
         ask(Wire::CallRequest, Wire::Completed, predictor:, inputs:) do |reply, spend|
-          Values::Prediction.new(values: reply.outputs, spend:)
+          Values::Prediction.of(reply.outputs, spend)
         end
       end
 

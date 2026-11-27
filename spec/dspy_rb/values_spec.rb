@@ -22,6 +22,9 @@ RSpec.describe DSPyRb::Values do
   # A type that is no struct, whose own class the first example places.
   def type?(value) = value.is_a?(Dry::Types::Type) && !value.is_a?(Module)
 
+  # Read by Module's own name, which a module may hide with a method of its own.
+  def gem?(value) = value.is_a?(Module) && Module.instance_method(:name).bind_call(value)&.start_with?("DSPyRb::")
+
   # Each constant under the gem's modules, as its owner and name, the modules' own included.
   def constants(owner, seen = [])
     return [] if seen.include?(owner)
@@ -30,9 +33,33 @@ RSpec.describe DSPyRb::Values do
 
     owner.constants(false).flat_map do |name|
       value = owner.const_get(name, false)
-      inner = value.is_a?(Module) && value.name&.start_with?("DSPyRb::") ? constants(value, seen) : []
+      inner = gem?(value) ? constants(value, seen) : []
 
       [[owner, name], *inner]
     end
+  end
+end
+
+RSpec.describe DSPyRb::Values, "Example and Prediction" do
+  # Whether nothing reachable from `value` can be changed in place.
+  def frozen_through?(value)
+    value.frozen? && case value
+                     when Hash then value.all? { |key, item| frozen_through?(key) && frozen_through?(item) }
+                     when Array then value.all? { frozen_through?(_1) }
+                     else true
+                     end
+  end
+
+  it "are frozen through, so nothing to_h, values or a reader gives changes them, and the caller's own stay as given" do
+    given = +"What is 2+2?"
+    example = DSPyRb::Example[question: given, tags: [+"math"]].with_inputs(:question)
+    prediction = DSPyRb::Prediction[answer: +"4", steps: [{ said: +"two and two" }]]
+    readers = [example.to_h, example[:tags], example.input_keys, example.inputs.to_h, example.labels.to_h]
+    readers += [prediction.to_h, prediction.values, prediction.steps, prediction.spend.calls]
+
+    expect(readers + example.values + example.keys).to all(satisfy { frozen_through?(_1) })
+    expect { example.to_h[:question] = "?" }.to raise_error(FrozenError)
+    expect { prediction.to_h[:answer] << "!" }.to raise_error(FrozenError)
+    expect(given.frozen?).to be(false)
   end
 end

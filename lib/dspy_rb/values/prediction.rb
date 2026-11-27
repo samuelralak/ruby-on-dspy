@@ -6,15 +6,21 @@ module DSPyRb
     class Prediction < Dry::Struct
       schema schema.strict
 
-      attribute(:values, Wire::Types::Strict::Hash.constructor { |values| Prediction.outputs(values) })
+      # Copied and frozen through, so nothing a reader gives can change them.
+      attribute(:values, Wire::Types::Strict::Hash.constructor { |values| Prediction.frozen(values) })
       attribute :spend, Spend
 
       # DSPy's Prediction(**values), as Prediction[answer: "Paris"].
-      def self.[](**values) = new(values:, spend: Spend.new)
+      def self.[](**values) = of(values)
 
-      # Outputs by name, each refused when one of these readers would answer for it instead.
+      # Outputs by name, with what was spent for them.
+      def self.of(values, spend = Spend.new) = new(values: outputs(values), spend:)
+
+      def self.frozen(values) = Ractor.make_shareable(values.transform_keys(&:to_sym), copy: true)
+
+      # Outputs by name, each refused, by its name alone, when one of these readers would answer for it instead.
       def self.outputs(values)
-        values.transform_keys(&:to_sym).each_key do |name|
+        values.each_key do |name|
           next unless public_method_defined?(name)
 
           raise ArgumentError,

@@ -75,7 +75,7 @@ module DSPyRb
 
       # A Score as Ruby's value, a prediction's outputs as a Prediction with what was spent for it.
       def score(score, spend = Values::Spend.new)
-        score.prediction ? Values::Prediction.new(values: score.prediction, spend:) : score.value
+        score.prediction ? Values::Prediction.of(score.prediction, spend) : score.value
       end
     end
   end

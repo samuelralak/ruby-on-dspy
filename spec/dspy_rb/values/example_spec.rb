@@ -13,6 +13,8 @@ RSpec.describe DSPyRb::Example do
     expect([example[:question], example["answer"], example[:missing]]).to eq(["What is 2+2?", "4", nil])
     expect(example.fetch(:answer)).to eq("4")
     expect { example.fetch(:missing) }.to raise_error(KeyError, /missing/)
+    expect([example.fetch(:missing, "a default"), example.fetch("missing") { "#{_1} from a block" }])
+      .to eq(["a default", "missing from a block"])
     expect(example.question).to eq("What is 2+2?")
     expect { example.missing }.to raise_error(NoMethodError)
   end
@@ -58,15 +60,20 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
   let(:example) { described_class[question: "What is 2+2?", answer: "4", dspy_uuid: "u-1"] }
 
   it "equals another by its fields alone, as DSPy's does, and gives them as a Hash however asked" do
-    expect(example.with_inputs(:question)).to eq(example)
+    tagged = example.with_inputs(:question)
+
+    expect(tagged).to eq(example)
+    expect([tagged.eql?(example), tagged.hash == example.hash, [tagged, example].uniq.size]).to eq([true, true, 1])
     expect(example).not_to eq(example.copy(answer: "5"))
     expect([example.to_h, example.to_hash]).to eq([example.record, example.record])
     expect(->(**fields) { fields }.call(**example.with_inputs(:question).inputs)).to eq(question: "What is 2+2?")
   end
 
   it "refuses a field one of its readers would hide, and a value JSON cannot carry, naming where" do
-    expect { described_class[question: "?", values: 1] }.to raise_error(Dry::Struct::Error, /field named values/)
-    expect { described_class[record: 1] }.to raise_error(Dry::Struct::Error, /field named record/)
+    expect { described_class[question: "a secret", values: 1] }
+      .to raise_error(ArgumentError, /\Aa field named values would be hidden by DSPyRb::Example#values: name it/)
+
+    expect { example.copy(record: "a secret") }.to raise_error(ArgumentError, /\Aa field named record would be hidden/)
     expect { described_class[asked: { at: Time.at(0) }] }.to raise_error(DSPyRb::Error, /asked.at is a Time/)
   end
 
