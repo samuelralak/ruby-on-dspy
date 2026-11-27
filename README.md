@@ -77,6 +77,21 @@ back, when none was given) and `given_instruction` the text given, or nil; a pro
 to its predictor's `instruction`. A job posted to a thread pool takes the poster's context through
 `DSPyRb.capture { ... }`.
 
+## Good to know
+
+- `LM`, `Predict` and `ChainOfThought` are values made with `[]`, as `Prediction[...]` is: their `new` takes the
+  struct's own attributes, not DSPy's arguments.
+- `DSPyRb.context(lm:, adapter:)` overrides the outer context's; one left out, or `nil`, keeps the outer one, so an
+  inner block cannot clear back to the configured LM.
+- A host's stop unwinds `forward` by `throw`: every `ensure` runs and no `rescue` does, so a Rails (7.1 or later)
+  transaction block it leaves commits. Roll back in an `ensure` where that matters.
+- `with_instructions` copies a program with `dup`: its predictors are replaced, but any other instance variable (a
+  cache, a log) is shared by the copies and by trials run at once.
+- A Ruby-side timeout (`Timeout.timeout`, Rack::Timeout) abandons a call Python goes on running and paying for: its
+  facts never reach `on_call`, and Python's pool can hold more than `threads` calls. Give the LM its own `timeout:`.
+- With a uv newer than 0.9.5 on the PATH, `setup` may install a newer CPython 3.12 patch than the pinned uv would;
+  `hello` checks the minor only.
+
 ## Memory
 
 A spawned Python lives as long as its Ruby process, so it keeps at most `threads` calls of DSPy's history (8 by
