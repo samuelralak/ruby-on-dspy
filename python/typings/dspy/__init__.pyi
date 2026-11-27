@@ -82,6 +82,29 @@ class Reasoning:
     content: str
     def __init__(self, *, content: str) -> None: ...
 
+class Tool:
+    name: str | None
+    desc: str | None
+    args: dict[str, Any] | None
+    def __init__(
+        self,
+        func: Callable[..., object],
+        name: str | None = None,
+        desc: str | None = None,
+        args: dict[str, Any] | None = None,
+        arg_types: dict[str, Any] | None = None,
+        arg_desc: dict[str, str] | None = None,
+    ) -> None: ...
+    def __call__(self, **kwargs: object) -> object: ...
+
+class ToolCalls:
+    class ToolCall:
+        id: str | None
+        name: str
+        args: dict[str, Any]
+
+    tool_calls: list[ToolCall]
+
 class Adapter:
     def __init__(self, **options: object) -> None: ...
 

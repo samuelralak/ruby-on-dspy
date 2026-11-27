@@ -1,0 +1,90 @@
+"""The parity harness's stand-in provider: DSPy reads the tool calls it makes natively, in each provider's shape."""
+
+import json
+import subprocess
+import sys
+import urllib.request
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Final, cast
+
+import dspy
+import pytest
+
+from tests.support import WAIT
+
+PROVIDER: Final = Path(__file__).parent.parent / "parity" / "provider.py"
+KEYS: Final = {"OPENAI_API_KEY": "test-key", "ANTHROPIC_API_KEY": "test-key", "GEMINI_API_KEY": "test-key"}
+
+
+class Asked(dspy.Signature):
+    """Use the tools."""
+
+    question: str = dspy.InputField()
+    tools: list[dspy.Tool] = dspy.InputField()
+    thought: str = dspy.OutputField()
+    tool_calls: dspy.ToolCalls = dspy.OutputField()
+
+
+def weather(city: str) -> str:
+    """Give the weather in a city."""
+    return city
+
+
+@pytest.fixture
+def provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Start the stand-in provider on a port of its own, and stop it, by its own pid, after the test."""
+    for name, key in KEYS.items():
+        monkeypatch.setenv(name, key)
+
+    started = subprocess.Popen([sys.executable, "-I", str(PROVIDER)], stdout=subprocess.PIPE, text=True)
+
+    try:
+        assert started.stdout is not None
+
+        yield f"http://127.0.0.1:{started.stdout.readline().split()[1]}"
+    finally:
+        started.terminate()
+        started.wait(WAIT)
+
+
+def post(url: str, body: object) -> None:
+    """Post `body` as JSON to one of the provider's control paths."""
+    headers = {"Content-Type": "application/json"}
+    request = urllib.request.Request(url, json.dumps(body).encode(), headers)  # noqa: S310 - the provider's URL.
+
+    with urllib.request.urlopen(request, timeout=WAIT):  # noqa: S310 - the provider's URL, on 127.0.0.1.
+        pass
+
+
+@pytest.mark.parametrize(
+    ("model", "options", "path"),
+    [
+        ("openai/gpt-4.1-mini", {"api_base": "/v1"}, "/v1/responses"),
+        ("openai/gpt-4.1-mini", {"api_base": "/v1", "model_type": "chat"}, "/v1/chat/completions"),
+        ("anthropic/claude-haiku-4-5", {"api_base": ""}, "/messages"),
+        ("gemini/gemini-2.5-flash", {"api_base": ""}, ":generateContent"),
+    ],
+)
+def test_dspy_reads_the_tool_calls_a_reply_makes_natively(
+    provider: str,
+    model: str,
+    options: dict[str, str],
+    path: str,
+) -> None:
+    """Each shape, Responses first: the calls a rule scripts reach DSPy as its ToolCalls, by name and arguments."""
+    rule = {"fields": {"thought": "Look it up."}, "tool_calls": [{"name": "weather", "args": {"city": "Paris"}}]}
+    lm = dspy.LM(model, cache=False, num_retries=0, **{**options, "api_base": provider + options["api_base"]})
+
+    post(f"{provider}/__script", {"rules": [rule]})
+
+    with dspy.context(lm=lm, adapter=dspy.JSONAdapter()):
+        predicted = dspy.Predict(Asked)(question="Weather in Paris?", tools=[dspy.Tool(weather)])
+
+    with urllib.request.urlopen(f"{provider}/__recorded", timeout=WAIT) as answer:  # noqa: S310 - as above.
+        recorded = cast("dict[str, list[dict[str, str]]]", json.load(answer))["requests"]
+
+    calls = cast("dspy.ToolCalls", predicted.tool_calls).tool_calls
+
+    assert [request["path"].endswith(path) for request in recorded] == [True]
+    assert [(call.name, call.args) for call in calls] == [("weather", {"city": "Paris"})]

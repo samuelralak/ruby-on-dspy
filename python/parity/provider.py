@@ -1,4 +1,4 @@
-"""A stand-in for the OpenAI, Anthropic and Gemini APIs on 127.0.0.1, answering by script."""
+"""A stand-in for the OpenAI, Anthropic and Gemini APIs on 127.0.0.1, answering by script, native tool calls too."""
 
 import json
 import re
@@ -16,7 +16,7 @@ OUTPUTS: Final = re.compile(r"Your output fields are:\n(.*?)(?:\n\n|\Z)", re.DOT
 FIELD: Final = re.compile(r"^\d+\. `(\w+)`", re.MULTILINE)
 USAGE: Final = (40, 8)
 OK: Final = 200
-RULE_KEYS: Final = frozenset({"match", "fields", "text", "status", "delay"})
+RULE_KEYS: Final = frozenset({"match", "fields", "text", "status", "delay", "tool_calls"})
 
 
 class ScriptError(ValueError):
@@ -24,18 +24,28 @@ class ScriptError(ValueError):
 
 
 @dataclass(frozen=True, kw_only=True)
+class ToolCall:
+    """A tool call a reply makes natively, by the tool's name and its arguments, with an id of its own."""
+
+    id: str
+    name: str
+    args: dict[str, Json]
+
+
+@dataclass(frozen=True, kw_only=True)
 class Rule:
-    """One scripted answer: the text a request must hold, then the reply's fields, raw text, status or delay."""
+    """One scripted answer: the text a request must hold, then the reply's fields or text, tool calls, status, delay."""
 
     match: str = ""
     fields: dict[str, Json] = field(default_factory=dict[str, Json])
     text: str | None = None
+    tool_calls: tuple[ToolCall, ...] = ()
     status: int = OK
     delay: float = 0.0
 
     @classmethod
-    def of(cls, data: dict[str, Json]) -> "Rule":
-        """Make the rule `data` gives; an unknown key or a value of the wrong type is refused, never defaulted."""
+    def of(cls, data: dict[str, Json], place: int = 0) -> "Rule":
+        """Make the rule `data` gives, at `place` in its script; an unknown key or a wrong type is refused."""
         unknown = sorted(set(data) - RULE_KEYS)
 
         if unknown:
@@ -66,6 +76,7 @@ class Rule:
             match=_typed(data, "match", str, ""),
             fields=fields,
             text=text,
+            tool_calls=_tool_calls(data.get("tool_calls", []), place),
             status=_typed(data, "status", int, OK),
             delay=float(delay),
         )
@@ -92,7 +103,9 @@ class Script:
 
         body = cast("dict[str, Json]", json.loads(raw))
 
-        return OK, _shaped(path, body, rule.text if rule.text is not None else _rendered(body, rule.fields))
+        text = rule.text if rule.text is not None else _rendered(body, rule.fields)
+
+        return OK, _shaped(path, body, text, rule.tool_calls)
 
 
 def _strings(value: Json) -> list[str]:
@@ -114,23 +127,32 @@ def _rendered(body: dict[str, Json], values: dict[str, Json]) -> str:
     names = FIELD.findall(listed.group(1)) if listed else []
     answers = {name: values.get(name, "x") for name in names}
 
-    if "JSON object" in text:
-        return json.dumps(answers)
-
     shown = {name: value if isinstance(value, str) else json.dumps(value) for name, value in answers.items()}
 
+    # First, since ReAct's chat prompt holds "JSON object" too, in its note on the tool calls' format.
     if "[[ ## completed ## ]]" in text:
         return "".join(f"[[ ## {name} ## ]]\n{value}\n\n" for name, value in shown.items()) + "[[ ## completed ## ]]"
+
+    if "JSON object" in text:
+        return json.dumps(answers)
 
     return "\n".join(f"<{name}>\n{value}\n</{name}>" for name, value in shown.items())
 
 
-def _shaped(path: str, body: dict[str, Json], text: str) -> Json:
+def _shaped(path: str, body: dict[str, Json], text: str, calls: tuple[ToolCall, ...]) -> Json:
     model = body.get("model", "standin")
     sent, said = USAGE
 
     if path.endswith("/chat/completions"):
-        choice: Json = {"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}
+        message: dict[str, Json] = {"role": "assistant", "content": text}
+
+        if calls:
+            message["tool_calls"] = [
+                {"id": call.id, "type": "function", "function": {"name": call.name, "arguments": json.dumps(call.args)}}
+                for call in calls
+            ]
+
+        choice: Json = {"index": 0, "message": message, "finish_reason": "tool_calls" if calls else "stop"}
 
         return {
             "id": "chatcmpl-standin",
@@ -143,7 +165,21 @@ def _shaped(path: str, body: dict[str, Json], text: str) -> Json:
 
     if path.endswith("/responses"):
         content: list[Json] = [{"type": "output_text", "text": text, "annotations": []}]
-        output: Json = {"type": "message", "id": "msg", "status": "completed", "role": "assistant", "content": content}
+        output: list[Json] = [
+            {"type": "message", "id": "msg", "status": "completed", "role": "assistant", "content": content},
+        ]
+
+        output.extend(
+            {
+                "type": "function_call",
+                "id": f"fc_{call.id}",
+                "call_id": call.id,
+                "name": call.name,
+                "arguments": json.dumps(call.args),
+                "status": "completed",
+            }
+            for call in calls
+        )
 
         return {
             "id": "resp-standin",
@@ -151,23 +187,31 @@ def _shaped(path: str, body: dict[str, Json], text: str) -> Json:
             "created_at": 0,
             "status": "completed",
             "model": model,
-            "output": [output],
+            "output": output,
             "usage": {"input_tokens": sent, "output_tokens": said, "total_tokens": sent + said},
         }
 
     if path.endswith("/messages"):
+        blocks: list[Json] = [{"type": "text", "text": text}]
+
+        blocks.extend({"type": "tool_use", "id": call.id, "name": call.name, "input": call.args} for call in calls)
+
         return {
             "id": "msg-standin",
             "type": "message",
             "role": "assistant",
             "model": model,
-            "content": [{"type": "text", "text": text}],
-            "stop_reason": "end_turn",
+            "content": blocks,
+            "stop_reason": "tool_use" if calls else "end_turn",
             "usage": {"input_tokens": sent, "output_tokens": said},
         }
 
+    parts: list[Json] = [{"text": text}]
+
+    parts.extend({"functionCall": {"name": call.name, "args": call.args}} for call in calls)
+
     return {
-        "candidates": [{"content": {"parts": [{"text": text}], "role": "model"}, "finishReason": "STOP"}],
+        "candidates": [{"content": {"parts": parts, "role": "model"}, "finishReason": "STOP"}],
         "usageMetadata": {"promptTokenCount": sent, "candidatesTokenCount": said, "totalTokenCount": sent + said},
     }
 
@@ -189,7 +233,7 @@ def _handler(script: Script) -> type[BaseHTTPRequestHandler]:
 
             if self.path == "/__script":
                 rules = cast("dict[str, list[dict[str, Json]]]", json.loads(raw))["rules"]
-                parsed = [Rule.of(rule) for rule in rules]
+                parsed = [Rule.of(rule, place) for place, rule in enumerate(rules)]
 
                 with script.lock:
                     script.rules = parsed
@@ -238,6 +282,32 @@ def main() -> None:
     sys.stdout.write(f"ready {server.server_address[1]}\n")
     sys.stdout.flush()
     server.serve_forever()
+
+
+# Each call's id is its rule's place and its own, so both runs of a case send the same ids back.
+def _tool_calls(data: Json, place: int) -> tuple[ToolCall, ...]:
+    if not isinstance(data, list):
+        message = "a rule's tool_calls are a list"
+
+        raise ScriptError(message)
+
+    calls: list[ToolCall] = []
+
+    for index, call in enumerate(data):
+        if (
+            not isinstance(call, dict)
+            or not isinstance(call.get("name"), str)
+            or not isinstance(call.get("args"), dict)
+        ):
+            message = "a tool call is an object with a name and an object of args"
+
+            raise ScriptError(message)
+
+        calls.append(
+            ToolCall(id=f"call_{place}_{index}", name=str(call["name"]), args=cast("dict[str, Json]", call["args"])),
+        )
+
+    return tuple(calls)
 
 
 def _typed[T](data: dict[str, Json], key: str, kind: type[T], default: T) -> T:
