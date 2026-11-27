@@ -19,6 +19,8 @@ module DSPyRb
           channel.lose("the reply reader stopped")
         end
 
+        private
+
         # A line of Python's as its message, or the Values::Fault a line that breaks the wire reads as.
         def message(line)
           data = JSON.parse(line, symbolize_names: true, allow_duplicate_key: false)
@@ -29,8 +31,6 @@ module DSPyRb
           # The parser's own message quotes the line.
           Values::Fault.new(reason: "a line that is not JSON with distinct keys")
         end
-
-        private
 
         def take_lines
           while (line = reader.gets)

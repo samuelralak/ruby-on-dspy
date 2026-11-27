@@ -33,44 +33,64 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Listener, "reading a line" do
   include Support::ChannelPeer
 
-  let(:listener) { described_class.new(replies.first, channel:) }
+  it "gives each of Python's lines to its request as its struct" do
+    asking = describing(channel)
+    id = requested["id"]
 
-  it "reads each of Python's lines as its struct" do
-    reply = listener.message('{"id":2,"kind":"described","instruction":"Answer.\n"}')
+    reply("{\"id\":#{id},\"kind\":\"described\",\"instruction\":\"Answer.\\n\"}")
 
-    expect(reply).to eq(DSPyRb::Wire::Described.new(id: 2, instruction: "Answer.\n"))
+    expect(asking.value).to eq(DSPyRb::Wire::Described.new(id:, instruction: "Answer.\n"))
   end
 
   it "keeps an output's nested keys as Strings" do
-    reply = listener.message('{"id":3,"kind":"completed","outputs":{"scores":{"Paris":0.9}}}')
+    asking = calling(channel)
 
-    expect(reply.outputs).to eq(scores: { "Paris" => 0.9 })
+    reply(id: requested["id"], kind: "completed", outputs: { scores: { Paris: 0.9 } })
+
+    expect(asking.value.outputs).to eq(scores: { "Paris" => 0.9 })
   end
 
-  it "reads a model call as progress, and a callback by Python's own id beside the request it serves" do
-    progress = listener.message(JSON.generate(id: 3, kind: "progress", call: Support.model_call({})))
-    tool = listener.message('{"id":9,"kind":"tool","request":3,"tool":"lookup","args":{"q":"x"}}')
+  it "gives a model call to its request, and a callback by Python's own id beside the request it serves" do
+    calls = Queue.new
+    callbacks = Queue.new
+    serve = ->(_, message) { { value: 1 }.tap { callbacks << message } }
 
-    expect([progress.id, progress.call.model]).to eq([3, "task"])
-    expect([tool.id, tool.request, tool.args]).to eq([9, 3, { q: "x" }])
+    quietly { channel.ask(DSPyRb::Wire::CallRequest, report: calls.method(:<<), serve:, **Support::ChannelPeer::CALL) }
+
+    id = requested["id"]
+
+    reply(progress(id))
+    reply(id: 9, kind: "tool", request: id, tool: "lookup", args: { q: "x" })
+
+    expect(calls.pop(timeout: 3).model).to eq("task")
+    expect(callbacks.pop(timeout: 3).then { [_1.id, _1.request, _1.args] }).to eq([9, id, { q: "x" }])
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel::Listener, "reading a line that is no message" do
+RSpec.describe DSPyRb::Runtime::Channel::Listener, "reading a line that is no message and names no request" do
   include Support::ChannelPeer
 
-  let(:listener) { described_class.new(replies.first, channel:) }
+  {
+    "a repeated key" => ['{"id":1,"id":1,"kind":"wave"}', "a line that is not JSON with distinct keys"],
+    "an unknown kind" => ['{"id":1,"kind":"wave"}', "a line of no kind Python writes"],
+    "a null id" => ['{"id":null,"kind":"refused","reason":"r"}', "a refused line breaks the wire at id"],
+    "a line that is not JSON" => ["{", "a line that is not JSON with distinct keys"]
+  }.each do |what, (line, reason)|
+    it "reads #{what} as a Fault, raising nothing itself, and loses the channel naming why" do
+      expect(met(line)).to eq([DSPyRb::Unavailable, reason])
+    end
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Listener, "reading a line that is no message and names its request" do
+  include Support::ChannelPeer
 
   {
-    "a repeated key" => '{"id":1,"id":1,"kind":"refused","reason":"r"}',
-    "an unknown kind" => '{"id":1,"kind":"wave"}',
-    "a missing key" => '{"id":1,"kind":"described"}',
-    "an unknown key" => '{"id":1,"kind":"refused","reason":"r","note":"n"}',
-    "a null where a key is omittable" => '{"id":null,"kind":"refused","reason":"r"}',
-    "a line that is not JSON" => "{"
-  }.each do |what, line|
-    it "reads #{what} as a Fault, raising nothing" do
-      expect(listener.message(line)).to be_a(DSPyRb::Values::Fault)
+    "a missing key" => ['{"id":1,"kind":"described"}', "instruction"],
+    "an unknown key" => ['{"id":1,"kind":"refused","reason":"r","note":"n"}', "note"]
+  }.each do |what, (line, path)|
+    it "reads #{what} as a Fault, raising nothing itself, and fails that request with it" do
+      expect(met(line)).to eq([DSPyRb::Malformed, "the reply to request 1 breaks the wire at #{path}"])
     end
   end
 end
@@ -78,37 +98,41 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Listener, "reading a reply that breaks the wire" do
   include Support::ChannelPeer
 
-  let(:listener) { described_class.new(replies.first, channel:) }
-
-  def completed(**changes)
-    JSON.generate({ id: 7, kind: "completed", outputs: { a: "a secret" } }.merge(changes))
-  end
-
   {
     "outputs that are not a Hash" => [{ outputs: [1] }, "outputs"],
     "a negative count" => [{ running: -1 }, "running"],
     "a key it does not have" => [{ note: "a secret" }, "note"]
   }.each do |what, (changes, path)|
-    it "names where #{what} departs, never a value, and the request it belongs to" do
-      fault = listener.message(completed(**changes))
+    it "names where #{what} departs, never a value, and fails only the request it belongs to" do
+      subject = channel(window: 30)
+      asking = calling(subject)
+      id = requested["id"]
 
-      expect([fault.reason, fault.request, fault.shape])
-        .to eq(["the reply to request 7 breaks the wire at #{path}", 7, DSPyRb::Wire::Completed])
+      reply({ id:, kind: "completed", outputs: { a: "a secret" } }.merge(changes))
+
+      expect { asking.join(3) }
+        .to raise_error(DSPyRb::Malformed, "the reply to request #{id} breaks the wire at #{path}")
+
+      expect(subject.lost?).to be(false)
     end
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel::Listener, "reading a line Ruby cannot place" do
+RSpec.describe DSPyRb::Runtime::Channel::Listener, "placing a line that breaks the wire" do
   include Support::ChannelPeer
 
-  let(:listener) { described_class.new(replies.first, channel:) }
+  it "takes a model call's request from its id, and a callback's from its request, answering it by its own id" do
+    subject = channel(window: 30)
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve: ->(*) { { value: 1 } }, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
 
-  def placed(line) = listener.message(line).then { [_1.request, _1.callback] }
+    reply(id:, kind: "progress", call: {})
+    reply(id: 99, kind: "tool", request: id)
 
-  it "takes a reply's or a model call's request from its id, and a callback's from its request beside its own id" do
-    expect(placed('{"id":7,"kind":"described"}')).to eq([7, nil])
-    expect(placed('{"id":7,"kind":"progress","call":{}}')).to eq([7, nil])
-    expect(placed('{"id":99,"kind":"tool","request":7}')).to eq([7, 99])
-    expect(placed('{"id":7,"kind":"wave"}')).to eq([nil, nil])
+    expect(requested_within).to include("id" => 99, "kind" => "raised")
+
+    reply(id:, kind: "failed", error: Support::RUBY_ABORT)
+
+    expect([asking.value.spend.unrecorded, asking.value.error.class]).to eq([1, DSPyRb::Malformed])
   end
 end

@@ -72,6 +72,17 @@ module Support
     # A call whose callbacks `serve` answers, asked on a thread of its own.
     def serving(subject, serve) = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
 
+    # What a fresh channel's first request, 1, raises for Python's line: the Fault it names, or the loss.
+    def met(line)
+      asking = describing(channel(window: 30))
+
+      requested
+      reply(line)
+      asking.join(3)
+    rescue DSPyRb::Error => e
+      [e.class, e.message]
+    end
+
     # What Ruby answered a callback whose code is `serve`, the thread asking its request, and that request's id.
     def answered(serve)
       subject = channel
