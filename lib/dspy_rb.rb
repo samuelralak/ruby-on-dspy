@@ -28,7 +28,6 @@ require_relative "dspy_rb/prediction"
 require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
 require_relative "dspy_rb/module"
-require_relative "dspy_rb/setup/cli"
 
 # Python DSPy from Ruby, in a Python process the gem manages.
 module DSPyRb
@@ -36,14 +35,17 @@ module DSPyRb
 
   setting :lm, constructor: (Wire::LM | Wire::HostLM).optional
   setting :adapter, constructor: Wire::Adapter.optional
+
   # Read from DSPY_RB_ENVIRONMENT, so `dspy-rb setup` and the app agree.
   setting :environment,
           default: ENV.fetch("DSPY_RB_ENVIRONMENT", "~/.cache/dspy-rb"),
           constructor: ->(path) { File.expand_path(path) }
   setting :threads, default: 8, constructor: Wire::Types::Strict::Integer.constrained(gteq: 1)
+
   # Keys go here: Python reads them once, as it starts, and none travels in a request.
   setting :env, default: Secrets::Env.of({}), constructor: ->(env) { Secrets::Env.of(env) }
   setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
+
   # Made from DSPY_RB_ATTACH as the gem loads, so a child forked later knows the ends are its parent's.
   setting :attach,
           default: ENV.fetch(Wire::ATTACH, nil)&.then { Runtime::Attachment.of(_1) },

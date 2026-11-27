@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Setup::CLI, "doctor" do
+require "open3"
+require "rbconfig"
+require "dspy_rb/cli"
+
+RSpec.describe DSPyRb::CLI, "doctor" do
   let(:out) { StringIO.new }
 
   let(:err) { StringIO.new }
@@ -24,7 +28,7 @@ RSpec.describe DSPyRb::Setup::CLI, "doctor" do
   end
 end
 
-RSpec.describe DSPyRb::Setup::CLI, "setup and usage" do
+RSpec.describe DSPyRb::CLI, "setup and usage" do
   include Support::Setups
 
   let(:out) { StringIO.new }
@@ -42,5 +46,24 @@ RSpec.describe DSPyRb::Setup::CLI, "setup and usage" do
     isolated { expect(described_class.run(["setup"], out:, err:)).to eq(0) }
 
     expect(out.string).to include("dspy-rb setup: the environment is at")
+  end
+end
+
+RSpec.describe DSPyRb::CLI, "as the commands load" do
+  include Support::Setups
+
+  let(:out) { StringIO.new }
+
+  it "fails doctor's uv line when no uv will do, naming what setup does" do
+    isolated { described_class.run(["doctor"], out:, err: StringIO.new) }
+
+    expect(out.string).to include("FAIL uv: none: `dspy-rb setup` fetches uv #{DSPyRb::Setup::Uv::RELEASE}")
+  end
+
+  it "is loaded by exe/dspy-rb alone, never by an app's require" do
+    probe = 'require "dspy_rb"; print defined?(DSPyRb::CLI).inspect'
+    loaded, = Open3.capture2(RbConfig.ruby, "-I", File.join(Support::ROOT, "lib"), "-e", probe)
+
+    expect(loaded).to eq("nil")
   end
 end

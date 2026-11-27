@@ -66,3 +66,33 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup with no uv" do
     ENV.delete("STAND_IN_UV_FAILS")
   end
 end
+
+RSpec.describe DSPyRb::Setup::Environment, ".python" do
+  include Support::Setups
+
+  # A venv whose Python runs, and whose dspy_rb.pth names `served`.
+  def built(served)
+    venv = File.join(root, DSPyRb::VERSION, "venv")
+    site = File.join(venv, "lib", "python3.12", "site-packages")
+
+    FileUtils.mkdir_p([File.join(venv, "bin"), site])
+    File.write(File.join(venv, "bin", "python"), "#!/bin/sh\n")
+    File.chmod(0o755, File.join(venv, "bin", "python"))
+    File.write(File.join(site, "dspy_rb.pth"), "#{served}\n")
+  end
+
+  it "refuses an environment that serves dspy-rb from another folder, naming setup" do
+    built("/elsewhere/python")
+
+    isolated do
+      expect { described_class.python }
+        .to raise_error(DSPyRb::SetupError, %r{serves dspy-rb from /elsewhere/python, not .+: run `dspy-rb setup`})
+    end
+  end
+
+  it "gives the Python of one that serves this gem's own folder" do
+    built(described_class::PROJECT)
+
+    isolated { expect(described_class.python).to eq(File.join(root, DSPyRb::VERSION, "venv", "bin", "python")) }
+  end
+end

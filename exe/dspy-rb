@@ -2,5 +2,6 @@
 # frozen_string_literal: true
 
 require "dspy_rb"
+require "dspy_rb/cli"
 
-exit DSPyRb::Setup::CLI.run(ARGV)
+exit DSPyRb::CLI.run(ARGV)

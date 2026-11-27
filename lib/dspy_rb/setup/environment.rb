@@ -20,9 +20,15 @@ module DSPyRb
         def python
           path = File.join(venv, "bin", "python")
 
-          return path if File.executable?(path)
+          unless File.executable?(path)
+            raise SetupError, "no dspy-rb environment at #{venv}: run `dspy-rb setup` (DSPY_RB_ENVIRONMENT says where)"
+          end
 
-          raise SetupError, "no dspy-rb environment at #{venv}: run `dspy-rb setup` (DSPY_RB_ENVIRONMENT says where)"
+          return path if served == PROJECT
+
+          raise SetupError,
+                "the environment at #{venv} serves dspy-rb from #{served || "nowhere"}, not #{PROJECT}: run " \
+                "`dspy-rb setup`"
         end
 
         def setup(out: $stdout, releases: Uv::RELEASES, checksums: Uv::CHECKSUMS)
@@ -58,6 +64,13 @@ module DSPyRb
         def site_packages
           Dir.glob(File.join(venv, "lib", "python*", "site-packages")).first ||
             raise(SetupError, "uv made no site-packages under #{venv}")
+        end
+
+        # The gem folder the environment's dspy_rb.pth names, which moves when the gem runs from another path.
+        def served
+          pth = File.join(site_packages, "dspy_rb.pth")
+
+          File.read(pth).chomp if File.exist?(pth)
         end
       end
     end
