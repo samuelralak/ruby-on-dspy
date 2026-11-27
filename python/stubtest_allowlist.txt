@@ -12,6 +12,9 @@ dspy\.(Module|Predict)\.(__init__|__call__)
 # A Prediction is made and read with keywords only.
 dspy\.Prediction\.(__init__|items)
 
+# An Evaluate's options and its call's overrides pass whole, as their wire structs give them, for DSPy to apply.
+dspy\.Evaluate\.(__init__|__call__)
+
 # A signature is made from its string form only.
 dspy\.make_signature
 

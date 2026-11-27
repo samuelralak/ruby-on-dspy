@@ -15,6 +15,10 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline do
     expect(call(lm, DSPyRb::Adapter.chat(use_json_adapter_fallback: false))).to eq(6 * 360)
   end
 
+  it "gives an evaluate the window of the calls it makes, since each one's line starts it again" do
+    expect(deadline.for(DSPyRb::Wire::Evaluate, { lm: DSPyRb::LM["openai/m", timeout: 300] })).to eq(4 * 2 * 360)
+  end
+
   it "takes DSPy's retries and each engine's own timeout when the LM sets none" do
     expect(call(DSPyRb::LM["openai/m", engine: "lm15"], DSPyRb::Adapter.json)).to eq(4 * 660)
     expect(call(DSPyRb::LM["openai/m", engine: "litellm"], DSPyRb::Adapter.json)).to eq(4 * 6060)

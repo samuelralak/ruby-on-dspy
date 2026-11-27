@@ -31,13 +31,56 @@ module DSPyRb
       attribute? :within, Types::Id
     end
 
+    # What DSPy's Evaluate is made with beside its devset and metric (dspy/evaluate/evaluate.py:71-85); DSPy's defaults
+    # stand for those left out.
+    class EvaluateOptions < Shape
+      attribute? :num_threads, Types::Strict::Integer
+      attribute? :display_progress, Types::Strict::Bool
+      attribute? :display_table, Types::Strict::Bool | Types::Strict::Integer
+      attribute? :max_errors, Types::Strict::Integer
+      attribute? :provide_traceback, Types::Strict::Bool
+      attribute? :failure_score, Types::Number
+      attribute? :save_as_csv, Types::Path
+      attribute? :save_as_json, Types::Path
+    end
+
+    # What one call of DSPy's Evaluate overrides beside its program, metric and devset
+    # (dspy/evaluate/evaluate.py:117-128).
+    class EvaluateOverrides < Shape
+      attribute? :num_threads, Types::Strict::Integer
+      attribute? :display_progress, Types::Strict::Bool
+      attribute? :display_table, Types::Strict::Bool | Types::Strict::Integer
+      attribute? :callback_metadata, Types::Values
+      attribute? :save_as_csv, Types::Path
+      attribute? :save_as_json, Types::Path
+    end
+
+    # DSPy's Evaluate of a program over a devset, scored by a metric; DSPy applies its call's overrides.
+    class Evaluate < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("evaluate")
+      attribute :program, Predictor | RubyProgram
+      attribute :devset, Types::Strict::Array.of(Example)
+      attribute :metric, RubyMetric
+      attribute? :component, Types::Name
+      attribute :lm, LM | HostLM
+      attribute? :adapter, Adapter
+      attribute :options, EvaluateOptions
+      attribute :overrides, EvaluateOverrides
+      attribute? :within, Types::Id
+    end
+
     REQUESTS = [
       Hello,
       Describe,
-      CallRequest
+      CallRequest,
+      Evaluate
     ].freeze
 
     # Served on Python's pool, so Ruby admits at most `threads` of them that serve no callback.
-    POOLED = [CallRequest].freeze
+    POOLED = [
+      CallRequest,
+      Evaluate
+    ].freeze
   end
 end

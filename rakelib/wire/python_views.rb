@@ -13,6 +13,9 @@ module DSPyRb
         "value" => "JsonValue"
       }.freeze
 
+      # ruff's line length, as python/pyproject.toml sets it.
+      LINE = 120
+
       # Python's float annotation already admits an Integer.
       NUMBER = [
         { "type" => "integer" },
@@ -75,13 +78,22 @@ module DSPyRb
           end
         end
 
+        # One line when it fits, else one member a line, as ruff format writes it.
+        def union(name, shapes)
+          line = "type #{name} = #{shapes.join(" | ")}"
+
+          return line if line.size <= LINE
+
+          "type #{name} = (\n    #{shapes.join("\n    | ")}\n)"
+        end
+
         def tables(data)
           unions = {
             "FromRuby" => data["from_ruby"]["shapes"].values,
             "FromPython" => data["from_python"]["shapes"].values,
             **data["groups"]
           }
-          types = unions.map { |name, shapes| "type #{name} = #{shapes.join(" | ")}" }
+          types = unions.map { |name, shapes| union(name, shapes) }
           views = data["shapes"].keys.map { "    #{JSON.generate(_1)}: #{_1}," }
 
           "#{types.join("\n")}\n\nVIEWS: Final[dict[str, type[DataclassInstance]]] = {\n#{views.join("\n")}\n}"

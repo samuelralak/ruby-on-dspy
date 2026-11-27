@@ -1,0 +1,240 @@
+"""DSPy's Evaluate served: a predictor scored by Ruby's metric, each example asked about, DSPy's score and rows."""
+
+import json
+from pathlib import Path
+
+import dspy
+import pytest
+from dspy.clients import base_lm
+from dspy.utils.callback import BaseCallback
+
+from dspy_rb.server import build, facts
+from dspy_rb.server.serve import Server
+from dspy_rb.values import Hosting
+from dspy_rb.wire.shapes import LM, Completed, Evaluated, JsonValue, MetricCall, ProgramCall, Row, Score
+from tests.conftest import Start
+from tests.support import Engine, Peer, lm, predictor
+
+# More than the server's one thread.
+WORKERS = 3
+
+DEVSET: list[JsonValue] = [
+    {"record": {"question": "First?", "answer": "Paris"}, "input_keys": ["question"]},
+    {"record": {"question": "Second?", "answer": "Rome"}, "input_keys": ["question"]},
+]
+
+
+def evaluate(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
+    """Make an evaluate of a predictor over DEVSET, scored by Ruby's metric `exact`, on the host's LM, on 2 threads."""
+    return {
+        "id": request_id,
+        "kind": "evaluate",
+        "program": predictor(),
+        "devset": DEVSET,
+        "metric": {"ruby": "exact"},
+        "lm": {"host": "standin"},
+        "adapter": {"kind": "chat", "options": {}},
+        "options": {"num_threads": 2},
+        "overrides": {},
+        **changes,
+    }
+
+
+def hosting(engine: Engine) -> Hosting:
+    """Host `engine`'s LM as "standin"."""
+    return Hosting(lms={"standin": lm(engine)}, deadline=60.0)
+
+
+def asked(peer: Peer, count: int) -> dict[str, MetricCall]:
+    """Read `count` metric callbacks, by their example's question."""
+    calls = [peer.reply() for _ in range(count)]
+
+    assert all(isinstance(each, MetricCall) for each in calls)
+
+    return {str(each.example.record["question"]): each for each in calls if isinstance(each, MetricCall)}
+
+
+@pytest.fixture
+def served(peer: Peer, running: Start) -> Engine:
+    """Serve on a host whose model answers "Paris"."""
+    engine = Engine(answers={"answer": "Paris"})
+
+    running(Server(peer.channel, hosting=hosting(engine)).run)
+
+    return engine
+
+
+def test_rubys_metric_is_asked_about_each_example_and_dspys_score_and_rows_come_back(
+    peer: Peer,
+    served: Engine,
+) -> None:
+    """Each example is asked about with the outputs for it; DSPy sums a value and a prediction alike, in order."""
+    peer.send_json(evaluate(1))
+    metric = asked(peer, 2)
+
+    assert (metric["First?"].request, metric["First?"].prediction) == (1, {"answer": "Paris"})
+    assert metric["Second?"].example.input_keys == ["question"]
+
+    peer.send_json({"id": metric["First?"].id, "kind": "returned", "value": True})
+    peer.send_json({"id": metric["Second?"].id, "kind": "returned", "prediction": {"score": 0.5, "feedback": "half"}})
+
+    assert peer.reply() == Evaluated(
+        id=1,
+        score=75.0,
+        rows=[
+            Row(prediction={"answer": "Paris"}, score=Score(value=True)),
+            Row(prediction={"answer": "Paris"}, score=Score(prediction={"score": 0.5, "feedback": "half"})),
+        ],
+    )
+    assert (len(peer.calls(1)), len(served.requests)) == (2, 2)
+
+
+def test_a_raising_metric_fails_its_row_with_dspys_failure_score(peer: Peer, served: Engine) -> None:
+    """A Ruby error is one DSPy handles: the row scores failure_score and its prediction is DSPy's empty one."""
+    del served
+    peer.send_json(evaluate(2, options={"num_threads": 1, "failure_score": 0.25}))
+    error: dict[str, JsonValue] = {"ruby_class": "ArgumentError", "message": "no", "fatal": False}
+
+    for _ in DEVSET:
+        callback = peer.reply()
+
+        assert isinstance(callback, MetricCall)
+
+        peer.send_json({"id": callback.id, "kind": "raised", "error": error})
+
+    reply = peer.reply()
+
+    assert isinstance(reply, Evaluated)
+    assert (reply.score, reply.rows) == (25.0, [Row(prediction={}, score=Score(value=0.25))] * 2)
+
+
+def test_the_metric_is_named_in_dspys_saved_file_as_ruby_names_it(peer: Peer, served: Engine, tmp_path: Path) -> None:
+    """DSPy names the score's key after the metric's own name, which is Ruby's."""
+    del served
+    saved = tmp_path / "out.json"
+
+    peer.send_json(evaluate(3, options={"num_threads": 1, "save_as_json": str(saved)}))
+
+    for _ in DEVSET:
+        callback = peer.reply()
+
+        assert isinstance(callback, MetricCall)
+
+        peer.send_json({"id": callback.id, "kind": "returned", "value": 1})
+
+    assert isinstance(peer.reply(), Evaluated)
+    assert [row["exact"] for row in json.loads(saved.read_text())] == [1, 1]
+
+
+def test_a_request_made_within_the_metric_is_served_on_its_waiting_worker_and_replies_first(
+    peer: Peer,
+    served: Engine,
+) -> None:
+    """A judge's call from Ruby's metric runs where DSPy's worker waits, and the evaluate answers after it."""
+    peer.send_json(evaluate(4, devset=DEVSET[:1]))
+    callback = peer.reply()
+
+    assert isinstance(callback, MetricCall)
+
+    nested: dict[str, JsonValue] = {
+        "id": 5,
+        "kind": "call",
+        "predictor": predictor(),
+        "lm": {"host": "standin"},
+        "inputs": {"question": "Is Paris right?"},
+        "within": callback.id,
+    }
+
+    assert peer.ask(nested) == Completed(id=5, outputs={"answer": "Paris"})
+
+    peer.send_json({"id": callback.id, "kind": "returned", "value": 1})
+
+    assert isinstance(peer.reply(), Evaluated)
+    assert (len(peer.calls(4)), len(peer.calls(5)), served.threads[1]) == (1, 1, served.threads[0])
+
+
+def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_callbacks(
+    peer: Peer,
+    running: Start,
+) -> None:
+    """Made with 2 workers and called with 1, DSPy asks about one example at a time; its callbacks see the metadata."""
+    seen: list[object] = []
+
+    class Probe(BaseCallback):
+        def on_evaluate_start(self, call_id: str, instance: object, inputs: dict[str, object]) -> None:
+            del call_id, instance
+            seen.append(inputs["callback_metadata"])
+
+    dspy.configure(callbacks=[Probe()])
+
+    try:
+        running(Server(peer.channel, hosting=hosting(Engine())).run)
+        peer.send_json(evaluate(6, overrides={"num_threads": 1, "callback_metadata": {"run": "nightly"}}))
+
+        for _ in DEVSET:
+            callback = peer.reply()
+
+            assert isinstance(callback, MetricCall)
+            assert peer.reply_within(0.3) is None
+
+            peer.send_json({"id": callback.id, "kind": "returned", "value": 1})
+
+        assert isinstance(peer.reply(), Evaluated)
+        assert seen == [{"run": "nightly"}]
+    finally:
+        dspy.configure(callbacks=[])
+
+
+def test_a_ruby_program_is_called_back_with_each_examples_inputs_and_its_prediction_scored(
+    peer: Peer,
+    served: Engine,
+) -> None:
+    """DSPy calls Ruby's program on an example's inputs, then the metric on the prediction Ruby gave."""
+    peer.send_json(evaluate(8, devset=DEVSET[:1], program={"ruby": "Answering"}))
+    program = peer.reply()
+
+    assert program == ProgramCall(id=1, request=8, inputs={"question": "First?"})
+
+    peer.send_json({"id": program.id, "kind": "returned", "prediction": {"answer": "Lyon"}})
+    metric = peer.reply()
+
+    assert isinstance(metric, MetricCall)
+    assert metric.prediction == {"answer": "Lyon"}
+
+    peer.send_json({"id": metric.id, "kind": "returned", "value": 0})
+
+    assert peer.reply() == Evaluated(id=8, score=0.0, rows=[Row(prediction={"answer": "Lyon"}, score=Score(value=0))])
+    assert served.requests == []
+
+
+def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Workers share one predictor, whose history must keep each call's entry until it is read."""
+    kept = lm(Engine(answers={"answer": "Paris"}))
+
+    def built(_: LM) -> dspy.LM:
+        return kept
+
+    monkeypatch.setattr(build, "_lm", built)
+    monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
+    monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
+    facts.keep_history(1)
+    running(Server(peer.channel, threads=1).run)
+    devset: list[JsonValue] = [{"record": {"question": f"Q{n}?"}, "input_keys": ["question"]} for n in range(6)]
+
+    peer.send_json(
+        evaluate(7, devset=devset, lm={"model": "openai/m", "options": {}}, options={"num_threads": WORKERS}),
+    )
+
+    for _ in devset:
+        callback = peer.reply()
+
+        assert isinstance(callback, MetricCall)
+
+        peer.send_json({"id": callback.id, "kind": "returned", "value": 1})
+
+    assert isinstance(peer.reply(), Evaluated)
+    assert len(kept.history) == WORKERS

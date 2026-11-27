@@ -96,3 +96,21 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   in the Evaluate slice: a request's spend lists its own calls, then those of each request made within its callbacks,
   and sums their `unrecorded` and `running`. A nested request that replies after its parent counts in its own spend
   alone, since the parent's reply froze its spend; its calls still reach the callback's listeners.
+- **Evaluate's options cross as two wire structs, one for each of DSPy's signatures** (the owner), in place of the
+  design's one `options: Values`: `Wire::EvaluateOptions` for `Evaluate.__init__` (`evaluate.py:71-85`) and
+  `Wire::EvaluateOverrides` for its call (`:117-128`). Each is strict, so a misspelled key raises where DSPy would drop
+  it, and a spec checks both against `inspect.signature`. Python passes the first to `dspy.Evaluate(...)` and the
+  second to its call, so DSPy merges them itself. A path in either is named in full (`Wire::Types::Path`), since
+  Python's working folder may not be Ruby's.
+- **`EvaluationResult#spend`**, the owner's one `Spend` value, in place of the design's `calls`, `unrecorded` and
+  `running` on the result. A row's prediction carries no spend of its own; the result's holds every call.
+- **The metric's stand-in takes `(example, prediction)`**, since Evaluate passes no trace (`evaluate.py:175`); the trace
+  comes with Phase B's optimizers.
+- **An object's metric is named by its class's last name** (`Judges::Halving` shows as `Halving`), as Python's
+  `__class__.__name__` carries no module; a Module's stand-in class takes its name the same way. A metric left out is
+  refused in Ruby, where DSPy would fail every row.
+- **An evaluate's `component`** names the predictor it scores, as the program holding it names it, and its spend joins
+  that program's, as a predictor call's does. Its window is its LM's call window, which each line restarts; a kept LM's
+  history keeps an evaluate's workers' worth of calls (its call's `num_threads`, else its own, else DSPy's) when they
+  outnumber the server's threads.
+- **`shapes.py` writes a union too long for a line one member a line**, as ruff format does.

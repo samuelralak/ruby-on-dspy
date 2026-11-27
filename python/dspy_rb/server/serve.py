@@ -10,7 +10,7 @@ from typing import Final, assert_never
 
 import dspy
 
-from dspy_rb.server import build, conversion, facts, traffic
+from dspy_rb.server import build, conversion, evaluation, facts, standins, traffic
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.ruby import Cancelled, Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Traffic
@@ -26,11 +26,14 @@ from dspy_rb.wire.shapes import (
     Completed,
     Describe,
     Described,
+    Evaluate,
+    Evaluated,
     Failed,
     FromRuby,
     Hello,
     Host,
     HostLM,
+    Pooled,
     Raised,
     Refused,
     Reply,
@@ -122,12 +125,12 @@ class Server:
             case Cancel(of=of):
                 self._traffic.cancel(of)
                 self.ruby.wake()
-            case CallRequest(within=int() as callback):
+            case CallRequest(within=int() as callback) | Evaluate(within=int() as callback):
                 if not self.ruby.deliver(callback, message):
                     reason = f"no callback {callback} is waiting"
 
                     self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
-            case CallRequest():
+            case CallRequest() | Evaluate():
                 self._pool.submit(self._call, message)
             case Hello() | Describe():
                 self._respond(message)
@@ -141,7 +144,7 @@ class Server:
         elif invalid.kind != "cancel":
             self.channel.write(lines.line_or_raise(invalid.reply))
 
-    def _call(self, request: CallRequest) -> None:
+    def _call(self, request: Pooled) -> None:
         if self._closing:
             return
 
@@ -153,7 +156,7 @@ class Server:
             self.channel.stop()
 
     def _respond(self, request: Request, parent: Exchange | None = None) -> BaseException | None:
-        component = request.component if isinstance(request, CallRequest) else None
+        component = request.component if isinstance(request, CallRequest | Evaluate) else None
         exchange = self._traffic.open(request.id, component, parent)
         recorder = facts.Recorder(self.channel, exchange, permits=self.gate.permits)
         reply, raised = self._reply(request, exchange, recorder)
@@ -195,6 +198,8 @@ class Server:
                 return Described(id=request.id, instruction=facts.instruction(build.predictor(request.predictor).leaf))
             case CallRequest():
                 return self._complete(request, exchange, recorder)
+            case Evaluate():
+                return self._evaluate(request, exchange, recorder)
 
         assert_never(request)
 
@@ -217,6 +222,20 @@ class Server:
 
     def _complete(self, request: CallRequest, exchange: Exchange, recorder: facts.Recorder) -> Completed:
         built = build.predictor(request.predictor)
+
+        with dspy.context(**self._context(request, exchange, recorder)):
+            prediction = built.module(**request.inputs)
+
+        return Completed(id=request.id, outputs=conversion.outputs(prediction))
+
+    def _evaluate(self, request: Evaluate, exchange: Exchange, recorder: facts.Recorder) -> Evaluated:
+        program = evaluation.program(request.program, self.ruby)
+        metric = standins.metric(self.ruby, request.metric.ruby)
+
+        with dspy.context(**self._context(request, exchange, recorder)):
+            return evaluation.evaluate(request, program, metric)
+
+    def _context(self, request: Pooled, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
         hosts = [each for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)]
         context: dict[str, object] = {
             "lm": self._lm(request.lm),
@@ -230,18 +249,18 @@ class Server:
             context["trace"] = []
 
         # A kept LM lives as long as the server: its history keeps what the calls running at once need, no fewer, since
-        # DSPy trims it by an unlocked check and pop (dspy/clients/base_lm.py:28-30). A host's own LMs are the host's.
+        # DSPy trims it by an unlocked check and pop (dspy/clients/base_lm.py:28-30): the server's threads, or an
+        # evaluate's workers sharing one predictor. A host's own LMs are the host's.
         if isinstance(request.lm, LM):
-            context["max_history_size"] = self.threads
+            workers = evaluation.threads(request) if isinstance(request, Evaluate) else 0
+
+            context["max_history_size"] = max(self.threads, workers)
 
         # Left out when absent: passing None would override a host's configured adapter with DSPy's implicit one.
         if request.adapter is not None:
             context["adapter"] = build.adapter(request.adapter)
 
-        with dspy.context(**context):
-            prediction = built.module(**request.inputs)
-
-        return Completed(id=request.id, outputs=conversion.outputs(prediction))
+        return context
 
     def _lm(self, description: LM | HostLM) -> dspy.BaseLM:
         hosting = self.hosting
@@ -269,7 +288,7 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
     # A reply that spends carries the counts beside the calls written before it.
     counted = reply
 
-    if isinstance(reply, Completed | Failed | Stopped | CancelledReply):
+    if isinstance(reply, Completed | Evaluated | Failed | Stopped | CancelledReply):
         counted = dataclasses.replace(reply, unrecorded=unrecorded, running=running)
 
     written = lines.line(counted)

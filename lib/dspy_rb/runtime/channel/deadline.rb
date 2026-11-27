@@ -17,9 +17,10 @@ module DSPyRb
         # None until the welcome, before which only hello is asked.
         param :welcome, Wire::Types.Instance(Wire::Welcome).optional, default: proc {}, reader: :private
 
+        # A request that makes model calls waits as long as one may take: each call's line starts its window again.
         def for(shape, fields)
           return HELLO if shape == Wire::Hello
-          return DESCRIBE unless shape == Wire::CallRequest
+          return DESCRIBE unless fields.key?(:lm)
           return welcome.host.deadline if welcome.host
 
           lm = fields.fetch(:lm)

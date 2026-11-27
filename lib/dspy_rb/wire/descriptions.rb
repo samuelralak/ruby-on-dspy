@@ -19,6 +19,16 @@ module DSPyRb
       attribute? :demos, Types::Strict::Array.of(Example)
     end
 
+    # A Ruby metric, by the name DSPy shows for it.
+    class RubyMetric < Shape
+      attribute :ruby, Types::Name
+    end
+
+    # A Ruby program DSPy calls back, by its class's name.
+    class RubyProgram < Shape
+      attribute :ruby, Types::Name
+    end
+
     # A host's own LM, by the name it serves it under.
     class HostLM < Shape
       attribute :host, Types::Name

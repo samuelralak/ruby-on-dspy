@@ -6,8 +6,10 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - request.config and history_messages (_vendor/lm15/types.py:2000-2040, clients/lm15_boundary.py:160-170);
 - on_lm_end firing for a failed call (utils/callback.py:107-135, 395-420);
 - a cached result's empty usage (clients/call_result.py:69-87, 97, 113-117);
-- toDict, Reasoning, Example's base and a Predict's demos, read in conversion.py and build.py
-  (primitives/example.py:91-126, 330-358, adapters/types/reasoning.py:10-17, predict/predict.py:156);
+- toDict, Reasoning, Example's base, items and input keys, and a Predict's demos, read in conversion.py and build.py
+  (primitives/example.py:91-126, 198-210, 252, 330-358, adapters/types/reasoning.py:10-17, predict/predict.py:156);
+- Evaluate's options, its call's callback_metadata, its results and its metric's name (evaluate/evaluate.py:71-229),
+  and ParallelExecutor's num_threads default (utils/parallelizer.py:50), read in evaluation.py and standins.py;
 - raw and cleandoc instructions (signatures/signature.py:196, 223-225, 277-305, 359, 507; gepa_utils.py:219-221);
 - make_signature and Predict's signature (signatures/signature.py:41-52, predict/predict.py:63);
 - ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55);

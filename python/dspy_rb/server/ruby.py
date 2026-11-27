@@ -12,12 +12,12 @@ from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Broken, Gone, Wake
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import Callback, CallRequest, Raised, Refused, Returned, RubyFailure
+from dspy_rb.wire.shapes import Callback, CallRequest, Evaluate, Pooled, Raised, Refused, Returned, RubyFailure
 
 type Make = Callable[[int, int], Callback]
 
 # Serves a nested request on the waiting thread, giving the exception it raised, if any.
-type Serve = Callable[[CallRequest, Exchange], BaseException | None]
+type Serve = Callable[[Pooled, Exchange], BaseException | None]
 
 
 class RubyError(Exception):
@@ -39,7 +39,7 @@ class Lost(BaseException):
 WAKE: Final = Wake()
 GONE: Final = Gone()
 
-type Inbound = Returned | Raised | CallRequest | Wake | Gone | Broken
+type Inbound = Returned | Raised | Pooled | Wake | Gone | Broken
 
 
 @dataclass
@@ -91,7 +91,7 @@ class Ruby:
         finally:
             self._leave(callback, waiter)
 
-    def deliver(self, callback: int, message: Returned | Raised | CallRequest) -> bool:
+    def deliver(self, callback: int, message: Returned | Raised | Pooled) -> bool:
         """Give Ruby's answer or nested request to the thread waiting on `callback`; whether one waits."""
         with self._lock:
             waiter = self._waiting.get(callback)
@@ -143,7 +143,7 @@ class Ruby:
                     return Lost()
                 case Broken(reason=reason):
                     return RubyAbort(reason)
-                case CallRequest():
+                case CallRequest() | Evaluate():
                     # Served here, where DSPy's context and trace for this request already are.
                     raised = self.serve(message, waiter.exchange)
 
@@ -172,7 +172,7 @@ class Ruby:
         while not waiter.inbox.empty():
             message = waiter.inbox.get()
 
-            if isinstance(message, CallRequest):
+            if isinstance(message, CallRequest | Evaluate):
                 reason = f"callback {callback} is no longer waiting"
 
                 self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))

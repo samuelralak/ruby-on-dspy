@@ -12,6 +12,7 @@
       "hello": "Hello",
       "describe": "Describe",
       "call": "CallRequest",
+      "evaluate": "Evaluate",
       "returned": "Returned",
       "raised": "Raised",
       "cancel": "Cancel"
@@ -24,31 +25,42 @@
       "welcome": "Welcome",
       "described": "Described",
       "completed": "Completed",
+      "evaluated": "Evaluated",
       "failed": "Failed",
       "stopped": "Stopped",
       "cancelled": "Cancelled",
       "refused": "Refused",
       "progress": "Progress",
-      "tool": "ToolCall"
+      "tool": "ToolCall",
+      "metric": "MetricCall",
+      "program": "ProgramCall"
     }
   },
   "groups": {
     "Request": [
       "Hello",
       "Describe",
-      "CallRequest"
+      "CallRequest",
+      "Evaluate"
     ],
     "Reply": [
       "Welcome",
       "Described",
       "Completed",
+      "Evaluated",
       "Failed",
       "Stopped",
       "Cancelled",
       "Refused"
     ],
     "Callback": [
-      "ToolCall"
+      "ToolCall",
+      "MetricCall",
+      "ProgramCall"
+    ],
+    "Pooled": [
+      "CallRequest",
+      "Evaluate"
     ]
   },
   "shapes": {
@@ -449,6 +461,292 @@
         }
       }
     },
+    "Evaluate": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "evaluate"
+          ]
+        },
+        "default": "evaluate"
+      },
+      "program": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "devset": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "RubyMetric"
+        }
+      },
+      "component": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "lm": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "HostLM"
+            }
+          ]
+        }
+      },
+      "adapter": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Adapter"
+        }
+      },
+      "options": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "EvaluateOptions"
+        }
+      },
+      "overrides": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "EvaluateOverrides"
+        }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
+    "EvaluateOptions": {
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "display_progress": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "display_table": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      },
+      "max_errors": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "provide_traceback": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "failure_score": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "save_as_csv": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "save_as_json": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "EvaluateOverrides": {
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "display_progress": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "display_table": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      },
+      "callback_metadata": {
+        "required": false,
+        "value": {
+          "type": "values"
+        }
+      },
+      "save_as_csv": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "save_as_json": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Evaluated": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "evaluated"
+          ]
+        },
+        "default": "evaluated"
+      },
+      "score": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "rows": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Row"
+          }
+        }
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      },
+      "running": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      }
+    },
     "Example": {
       "record": {
         "required": true,
@@ -706,6 +1004,49 @@
         }
       }
     },
+    "MetricCall": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "metric"
+          ]
+        },
+        "default": "metric"
+      },
+      "request": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "example": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Example"
+        }
+      },
+      "prediction": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      }
+    },
     "Predictor": {
       "kind": {
         "required": true,
@@ -750,6 +1091,42 @@
             "type": "shape",
             "name": "Example"
           }
+        }
+      }
+    },
+    "ProgramCall": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "program"
+          ]
+        },
+        "default": "program"
+      },
+      "request": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "inputs": {
+        "required": true,
+        "value": {
+          "type": "values"
         }
       }
     },
@@ -869,6 +1246,21 @@
         }
       }
     },
+    "Row": {
+      "prediction": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "score": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Score"
+        }
+      }
+    },
     "RubyFailure": {
       "ruby_class": {
         "required": true,
@@ -898,6 +1290,42 @@
           "constraints": {
             "gteq": 1
           }
+        }
+      }
+    },
+    "RubyMetric": {
+      "ruby": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      }
+    },
+    "RubyProgram": {
+      "ruby": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      }
+    },
+    "Score": {
+      "value": {
+        "required": false,
+        "value": {
+          "type": "value"
+        }
+      },
+      "prediction": {
+        "required": false,
+        "value": {
+          "type": "values"
         }
       }
     },

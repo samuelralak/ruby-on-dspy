@@ -7,7 +7,7 @@ from typing import Any, cast
 import dspy
 import pydantic
 
-from dspy_rb.wire.shapes import Example, JsonValue
+from dspy_rb.wire.shapes import Example, JsonValue, Score
 
 
 def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
@@ -52,6 +52,24 @@ def example(description: Example) -> dspy.Example:
     built = dspy.Example(dict(description.record))
 
     return built if description.input_keys is None else built.with_inputs(*description.input_keys)
+
+
+def wire_example(example: dspy.Example) -> Example:
+    """Give a DSPy Example as it crosses: every field in order, dspy_ ones too, and its input keys, sorted, once set."""
+    record = {name: value(item, name) for name, item in example.items(include_dspy=True)}
+
+    # DSPy has no reader of the input keys, which it holds as a set (primitives/example.py:109, 252).
+    keys = example._input_keys  # noqa: SLF001 - the one place they are held.
+
+    return Example(record=record, input_keys=None if keys is None else sorted(keys))
+
+
+def score(item: object) -> Score:
+    """Give a metric's score as it crosses: a Prediction's fields, or the value itself."""
+    if isinstance(item, dspy.Prediction):
+        return Score(prediction=outputs(item))
+
+    return Score(value=value(item, "score"))
 
 
 # A set's order changes with the hash seed, as HotPotQA's gold_titles do (dspy/datasets/hotpotqa.py:39, 63).

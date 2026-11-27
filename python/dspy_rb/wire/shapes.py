@@ -116,6 +116,61 @@ class Described:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Evaluate:
+    """The wire's Evaluate, as the struct DSPyRb::Wire::Evaluate defines it."""
+
+    id: int
+    kind: Literal["evaluate"] = "evaluate"
+    program: Predictor | RubyProgram
+    devset: list[Example]
+    metric: RubyMetric
+    component: str | None = None
+    lm: LM | HostLM
+    adapter: Adapter | None = None
+    options: EvaluateOptions
+    overrides: EvaluateOverrides
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class EvaluateOptions:
+    """The wire's EvaluateOptions, as the struct DSPyRb::Wire::EvaluateOptions defines it."""
+
+    num_threads: int | None = None
+    display_progress: bool | None = None
+    display_table: bool | int | None = None
+    max_errors: int | None = None
+    provide_traceback: bool | None = None
+    failure_score: float | None = None
+    save_as_csv: str | None = None
+    save_as_json: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class EvaluateOverrides:
+    """The wire's EvaluateOverrides, as the struct DSPyRb::Wire::EvaluateOverrides defines it."""
+
+    num_threads: int | None = None
+    display_progress: bool | None = None
+    display_table: bool | int | None = None
+    callback_metadata: Values | None = None
+    save_as_csv: str | None = None
+    save_as_json: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Evaluated:
+    """The wire's Evaluated, as the struct DSPyRb::Wire::Evaluated defines it."""
+
+    id: int
+    kind: Literal["evaluated"] = "evaluated"
+    score: float
+    rows: list[Row]
+    unrecorded: int = 0
+    running: int = 0
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Example:
     """The wire's Example, as the struct DSPyRb::Wire::Example defines it."""
 
@@ -197,6 +252,17 @@ class Message:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class MetricCall:
+    """The wire's MetricCall, as the struct DSPyRb::Wire::MetricCall defines it."""
+
+    id: int
+    kind: Literal["metric"] = "metric"
+    request: int
+    example: Example
+    prediction: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Predictor:
     """The wire's Predictor, as the struct DSPyRb::Wire::Predictor defines it."""
 
@@ -205,6 +271,16 @@ class Predictor:
     reasoning: Literal["written"] | None = None
     instructions: str | None = None
     demos: list[Example] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ProgramCall:
+    """The wire's ProgramCall, as the struct DSPyRb::Wire::ProgramCall defines it."""
+
+    id: int
+    kind: Literal["program"] = "program"
+    request: int
+    inputs: Values
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -245,6 +321,14 @@ class Returned:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Row:
+    """The wire's Row, as the struct DSPyRb::Wire::Row defines it."""
+
+    prediction: Values
+    score: Score
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class RubyFailure:
     """The wire's RubyFailure, as the struct DSPyRb::Wire::RubyFailure defines it."""
 
@@ -252,6 +336,28 @@ class RubyFailure:
     message: str
     fatal: bool
     of: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class RubyMetric:
+    """The wire's RubyMetric, as the struct DSPyRb::Wire::RubyMetric defines it."""
+
+    ruby: str
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class RubyProgram:
+    """The wire's RubyProgram, as the struct DSPyRb::Wire::RubyProgram defines it."""
+
+    ruby: str
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Score:
+    """The wire's Score, as the struct DSPyRb::Wire::Score defines it."""
+
+    value: JsonValue | None = None
+    prediction: Values | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -319,11 +425,25 @@ class Welcome:
     host: Host | None = None
 
 
-type FromRuby = Hello | Describe | CallRequest | Returned | Raised | Cancel
-type FromPython = Welcome | Described | Completed | Failed | Stopped | Cancelled | Refused | Progress | ToolCall
-type Request = Hello | Describe | CallRequest
-type Reply = Welcome | Described | Completed | Failed | Stopped | Cancelled | Refused
-type Callback = ToolCall
+type FromRuby = Hello | Describe | CallRequest | Evaluate | Returned | Raised | Cancel
+type FromPython = (
+    Welcome
+    | Described
+    | Completed
+    | Evaluated
+    | Failed
+    | Stopped
+    | Cancelled
+    | Refused
+    | Progress
+    | ToolCall
+    | MetricCall
+    | ProgramCall
+)
+type Request = Hello | Describe | CallRequest | Evaluate
+type Reply = Welcome | Described | Completed | Evaluated | Failed | Stopped | Cancelled | Refused
+type Callback = ToolCall | MetricCall | ProgramCall
+type Pooled = CallRequest | Evaluate
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
@@ -335,6 +455,10 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Defaults": Defaults,
     "Describe": Describe,
     "Described": Described,
+    "Evaluate": Evaluate,
+    "EvaluateOptions": EvaluateOptions,
+    "EvaluateOverrides": EvaluateOverrides,
+    "Evaluated": Evaluated,
     "Example": Example,
     "Failed": Failed,
     "Failure": Failure,
@@ -344,12 +468,18 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "HostLM": HostLM,
     "LM": LM,
     "Message": Message,
+    "MetricCall": MetricCall,
     "Predictor": Predictor,
+    "ProgramCall": ProgramCall,
     "Progress": Progress,
     "Raised": Raised,
     "Refused": Refused,
     "Returned": Returned,
+    "Row": Row,
     "RubyFailure": RubyFailure,
+    "RubyMetric": RubyMetric,
+    "RubyProgram": RubyProgram,
+    "Score": Score,
     "Settings": Settings,
     "Stop": Stop,
     "Stopped": Stopped,

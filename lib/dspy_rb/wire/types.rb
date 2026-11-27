@@ -16,6 +16,9 @@ module DSPyRb
       # Any one value JSON carries, as a Ruby callback returns it.
       Value = Any.constructor { |value| Types.value(value) }
 
+      # A file Python writes or reads, named in full, since Python's working folder may not be Ruby's.
+      Path = Strict::String.constructor { |path| path.is_a?(::String) ? File.expand_path(path) : path }
+
       class << self
         def values(hash)
           raise Error, "values come as a Hash, not a #{hash.class}" unless hash.is_a?(::Hash)

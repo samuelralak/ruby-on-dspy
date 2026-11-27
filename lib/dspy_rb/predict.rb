@@ -8,7 +8,7 @@ module DSPyRb
     DEMOS = Wire::Types::Strict::Array.of(Wire::Types.Instance(Values::Example))
 
     # What Python builds it from: its kind, its fields, its demos, and the text given here, else in the signature.
-    param :predictor, Wire::Types.Instance(Wire::Predictor), reader: :private
+    param :predictor, Wire::Types.Instance(Wire::Predictor)
 
     def self.[](signature, instructions: nil, demos: nil) = built(signature, kind: "predict", instructions:, demos:)
 
@@ -23,7 +23,7 @@ module DSPyRb
 
     private_class_method :built
 
-    def call(**inputs) = Execution::Step.new(self, predictor).call(inputs)
+    def call(**inputs) = Execution::Step.new(self).call(predictor, inputs)
 
     def with_instructions(text) = self.class.new(predictor.new(instructions: text))
 
@@ -36,7 +36,7 @@ module DSPyRb
     def given_instruction = predictor.instructions
 
     # The text DSPy holds: the one given, else DSPy's default, read back.
-    def instruction = given_instruction || Execution::Step.new(self, predictor).described
+    def instruction = given_instruction || Execution::Step.new(self).described(predictor)
 
     def component_name(name) = name
   end

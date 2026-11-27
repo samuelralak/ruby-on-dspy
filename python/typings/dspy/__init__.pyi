@@ -1,7 +1,7 @@
 # The DSPy 3.5.0 surface dspy-rb and its tests use, typed for pyright and mypy, since DSPy ships no types. Check it
 # with stubtest at every DSPy version bump, with the list in dspy_rb/facts.py.
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
 from typing import Any, ClassVar
 
@@ -30,8 +30,11 @@ class LM(BaseLM):
     def __init__(self, model: str, **kwargs: object) -> None: ...
 
 class Example:
+    # Read for an Example crossing back to Ruby, since DSPy has no reader of it.
+    _input_keys: set[str] | None
     def __init__(self, base: dict[str, object] | Example | None = None, **kwargs: object) -> None: ...
     def keys(self, include_dspy: bool = False) -> list[str]: ...
+    def items(self, include_dspy: bool = False) -> list[tuple[str, object]]: ...
     def with_inputs(self, *keys: str) -> Example: ...
     def inputs(self) -> Example: ...
     def copy(self, **kwargs: object) -> Example: ...
@@ -39,6 +42,8 @@ class Example:
 class Prediction:
     def __init__(self, **kwargs: object) -> None: ...
     def __getattr__(self, key: str) -> Any: ...
+    # DSPy sums a metric's Prediction by its score (primitives/prediction.py:65-70).
+    def __radd__(self, other: float | Prediction) -> float: ...
     def items(self) -> Iterable[tuple[str, object]]: ...
 
 class Module:
@@ -62,6 +67,16 @@ class ChainOfThought(Module):
         rationale_field_type: type | None = None,
     ) -> None: ...
 
+class Evaluate:
+    def __init__(
+        self,
+        *,
+        devset: list[Example],
+        metric: Callable[..., object] | None = None,
+        **options: object,
+    ) -> None: ...
+    def __call__(self, program: Module, **overrides: object) -> Prediction: ...
+
 class Reasoning:
     content: str
     def __init__(self, *, content: str) -> None: ...
@@ -80,6 +95,7 @@ class _Settings:
     max_history_size: int
     callbacks: list[BaseCallback]
     caller_modules: list[Module] | None
+    num_threads: int
     def get(self, key: str, default: object = None) -> object: ...
 
 settings: _Settings

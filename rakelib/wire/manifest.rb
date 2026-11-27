@@ -37,7 +37,7 @@ module DSPyRb
       }.freeze
 
       # The unions Python's code names, beside the two its reader reads by.
-      GROUPS = { "Request" => REQUESTS, "Reply" => REPLIES, "Callback" => CALLBACKS }.freeze
+      GROUPS = { "Request" => REQUESTS, "Reply" => REPLIES, "Callback" => CALLBACKS, "Pooled" => POOLED }.freeze
 
       class << self
         def files

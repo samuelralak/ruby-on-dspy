@@ -7,7 +7,7 @@ import pydantic
 import pytest
 
 from dspy_rb.server import conversion
-from dspy_rb.wire.shapes import Example
+from dspy_rb.wire.shapes import Example, Score
 
 
 class _Point(pydantic.BaseModel):
@@ -67,3 +67,25 @@ def test_an_example_is_dspys_own_its_record_as_its_base_and_its_input_keys_set()
 
     with pytest.raises(ValueError, match="Inputs have not been set"):
         plain.inputs()
+
+
+def test_a_dspy_example_crosses_with_every_field_in_order_and_its_input_keys_sorted() -> None:
+    """DSPy's Example crosses back with its dspy_ fields, its values as JSON, and its set of input keys sorted."""
+    example = dspy.Example(question="?", tags={"b", "a"}, dspy_uuid="u").with_inputs("tags", "question")
+
+    assert conversion.wire_example(example) == Example(
+        record={"question": "?", "tags": ["a", "b"], "dspy_uuid": "u"},
+        input_keys=["question", "tags"],
+    )
+    assert conversion.wire_example(dspy.Example(answer="4")) == Example(record={"answer": "4"})
+
+
+def test_a_score_crosses_as_a_value_or_a_predictions_fields() -> None:
+    """A metric's value crosses as it is; a Prediction, as DSPy's metrics give, as its fields."""
+    assert conversion.score(1) == Score(value=1)
+    assert conversion.score(dspy.Prediction(score=0.5, feedback="half")) == Score(
+        prediction={"score": 0.5, "feedback": "half"},
+    )
+
+    with pytest.raises(ValueError, match=r"^score is a bytes, which JSON cannot carry$"):
+        conversion.score(b"raw")

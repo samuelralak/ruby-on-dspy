@@ -11,6 +11,23 @@ module DSPyRb
       attribute :args, Types::Values
     end
 
+    # A Ruby metric DSPy calls while serving a request, with an example and the outputs the program gave for it.
+    class MetricCall < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("metric")
+      attribute :request, Types::Id
+      attribute :example, Example
+      attribute :prediction, Types::Values
+    end
+
+    # A Ruby program DSPy calls while serving a request, with one example's inputs.
+    class ProgramCall < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("program")
+      attribute :request, Types::Id
+      attribute :inputs, Types::Values
+    end
+
     # One model call of a request, written as DSPy ends it; it may follow the request's reply.
     class Progress < Shape
       attribute :id, Types::Id
@@ -49,6 +66,10 @@ module DSPyRb
       attribute :of, Types::Id
     end
 
-    CALLBACKS = [ToolCall].freeze
+    CALLBACKS = [
+      ToolCall,
+      MetricCall,
+      ProgramCall
+    ].freeze
   end
 end

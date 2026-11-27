@@ -7,5 +7,17 @@ module DSPyRb
       attribute :record, Types::Values
       attribute? :input_keys, Types::Strict::Array.of(Types::Name)
     end
+
+    # What a metric gave: a value, or a prediction's outputs, which DSPy sums by their score.
+    class Score < Shape
+      attribute? :value, Types::Value
+      attribute? :prediction, Types::Values
+    end
+
+    # One example's outcome: the program's outputs, empty when its row failed, and the metric's score.
+    class Row < Shape
+      attribute :prediction, Types::Values
+      attribute :score, Score
+    end
   end
 end

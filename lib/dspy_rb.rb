@@ -12,6 +12,7 @@ require_relative "dspy_rb/errors"
 require_relative "dspy_rb/values/spend"
 require_relative "dspy_rb/values/prediction"
 require_relative "dspy_rb/values/example"
+require_relative "dspy_rb/values/evaluation_result"
 require_relative "dspy_rb/values/context"
 require_relative "dspy_rb/values/fault"
 require_relative "dspy_rb/values/loss"
@@ -41,9 +42,11 @@ require_relative "dspy_rb/signature"
 require_relative "dspy_rb/execution/collector"
 require_relative "dspy_rb/execution/context"
 require_relative "dspy_rb/execution/step"
+require_relative "dspy_rb/execution/evaluation"
 require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
 require_relative "dspy_rb/module"
+require_relative "dspy_rb/evaluate"
 
 # Python DSPy from Ruby, in a Python process the gem manages.
 module DSPyRb
@@ -72,6 +75,7 @@ module DSPyRb
   Call = Wire::Call
   Prediction = Values::Prediction
   Example = Values::Example
+  EvaluationResult = Values::EvaluationResult
   Spend = Values::Spend
 
   class << self

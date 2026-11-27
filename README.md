@@ -111,6 +111,22 @@ answer = DSPyRb::Predict["question -> answer", demos: [example]]
 Answer.new.with_demos("answer.predict" => [example])   # a copy, demos set by predictor name
 ```
 
+## Evaluate
+
+`Evaluate` scores a program on a devset of examples with your metric, as DSPy's `Evaluate` does: DSPy runs the program on each example, several at once, and calls your Ruby metric with the example and the prediction. The program is a predictor or your own `DSPyRb::Module`. It returns DSPy's score, a percentage, and each example with its prediction and score.
+
+```ruby
+devset = [DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)]
+exact = ->(example, prediction) { example[:answer] == prediction.answer }
+
+result = DSPyRb::Evaluate[devset:, metric: exact, num_threads: 8].call(DSPyRb::Predict["question -> answer"])
+result.score                                       # => 100.0
+example, prediction, score = result.results.first
+result.spend.calls                                 # every model call, your metric's own included
+```
+
+A metric returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`. One that raises scores that example `failure_score` (0 unless you set it), but after `max_errors` failures (10 unless you set it) the whole evaluate stops and raises. Options given to `call` (`num_threads:`, `display_progress:`, ...) apply to that call only.
+
 ## Tuning
 
 An optimizer needs to read and replace each predictor's instructions and demos. A program names its predictors by where it holds them, as DSPy does:
