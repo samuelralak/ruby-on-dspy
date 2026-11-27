@@ -11,9 +11,6 @@ module DSPyRb
         DESCRIBE = 60
         ATTEMPT_SLACK = 60
 
-        # An answer to a callback whose request Ruby no longer knows has no window of its own.
-        ANSWER = 60
-
         # None until the welcome, before which only hello is asked.
         param :welcome, Wire::Types.Instance(Wire::Welcome).optional, default: proc {}, reader: :private
 

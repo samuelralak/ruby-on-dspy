@@ -45,6 +45,7 @@ from dspy.clients.lm15_boundary import history_messages
 from dspy.lm15 import Request, Response, Timeouts
 from dspy.utils.callback import BaseCallback
 
+from dspy_rb.server.gate import Gate
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Mismatch
 from dspy_rb.wire import lines
@@ -112,8 +113,8 @@ class Recorder(BaseCallback):
     channel: Channel
     exchange: Exchange
 
-    # In attach mode, one permit for each model call in flight, taken as the last start hook and given back at its end.
-    permits: threading.Semaphore | None = None
+    # As the last start hook, it claims for each call the permit the gate took, which the gate gives back at its end.
+    gate: Gate | None = None
 
     # None for a call whose start could not be read.
     _started: dict[str, _Start | None] = field(init=False, default_factory=dict[str, _Start | None])
@@ -132,9 +133,6 @@ class Recorder(BaseCallback):
     @override
     def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
         """Note what a model call was sent, and when; a fault leaves the call to be counted as it ends."""
-        if self.permits is not None:
-            self.permits.acquire()
-
         start = None
 
         try:
@@ -151,18 +149,14 @@ class Recorder(BaseCallback):
         with self._lock:
             self._started[call_id] = start
 
+        if self.gate is not None:
+            self.gate.claim(call_id)
+
     @override
     def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
         """Write the call to Ruby as it ended: what came back and what it cost, or how it failed; else count it."""
         with self._lock:
-            started = call_id in self._started
-            start = self._started.pop(call_id, None)
-
-            try:
-                self._report(start, outputs, exception)
-            finally:
-                if started and self.permits is not None:
-                    self.permits.release()
+            self._report(self._started.pop(call_id, None), outputs, exception)
 
     def _report(self, start: _Start | None, outputs: object, exception: BaseException | None) -> None:
         # Its start was never read, and said so as it failed.

@@ -1,6 +1,8 @@
 """DSPy's Evaluate served: a predictor scored by Ruby's metric, each example asked about, DSPy's score and rows."""
 
 import json
+import threading
+import time
 from pathlib import Path
 
 import dspy
@@ -14,6 +16,7 @@ from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import (
     LM,
+    Cancelled,
     Completed,
     Evaluated,
     JsonValue,
@@ -23,9 +26,10 @@ from dspy_rb.wire.shapes import (
     ProgramCall,
     Row,
     Score,
+    Welcome,
 )
 from tests.conftest import Start
-from tests.support import Engine, Peer, lm, predictor
+from tests.support import Engine, Peer, lm, predictor, wait_until
 
 # More than the server's one thread.
 WORKERS = 3
@@ -331,3 +335,24 @@ def test_a_measure_calls_dspys_own_metric_once_its_judges_calls_named_apart(peer
     assert peer.ask(measure) == Measured(id=10, score=Score(prediction={"score": 2 / 3}))
     assert [call.component for call in peer.calls(10)] == ["SemanticF1.module.predict"]
     assert peer.ask(exact) == Measured(id=11, score=Score(value=True))
+
+
+def test_a_cancel_while_a_call_waits_for_a_permit_sends_no_model_call(peer: Peer, running: Start) -> None:
+    """In attach mode a call that waited for a permit while its request was cancelled is refused, never sent."""
+    gate = threading.Event()
+    engine = Engine(gate=gate, answers={"answer": "Paris"})
+
+    # One permit for the evaluate's two workers: the first call holds it, the second waits for it.
+    running(Server(peer.channel, threads=1, hosting=hosting(engine)))
+    peer.send_json(evaluate(1))
+    wait_until(lambda: engine.requests)
+    time.sleep(0.2)
+    peer.send_json({"kind": "cancel", "of": 1})
+
+    # Lines are taken in order, so once hello is answered the cancel has been taken.
+    assert isinstance(peer.ask({"id": 99, "kind": "hello", "protocol": 2}), Welcome)
+
+    gate.set()
+
+    assert peer.reply() == Cancelled(id=1)
+    assert len(engine.requests) == 1

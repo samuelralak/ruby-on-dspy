@@ -519,3 +519,29 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
 
     assert isinstance(peer.ask(call(23)), Completed)
     assert finished_at_reply == [True]
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_host_start_hook_raising_its_stop_leaks_no_permit(peer: Peer, running: Start) -> None:
+    """A stop a host raises as a call starts gives back the permit the gate took for that call, so later calls run."""
+    stopped: list[str] = []
+
+    class Stopping(BaseCallback):
+        """A host's callback that stops the first call it sees start, as a ledger stops one past its cap."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Stop the first call."""
+            del instance, inputs
+
+            if not stopped:
+                stopped.append(call_id)
+                reason = "the cap is reached"
+
+                raise Stop(reason, 75)
+
+    # One permit: a leaked one would leave the second call waiting for good.
+    dspy.configure(callbacks=[Stopping()])
+    running(Server(peer.channel, threads=1, hosting=hosted(Engine(answers={"answer": "Paris"}))))
+
+    assert isinstance(peer.ask(call(24)), Stopped)
+    assert isinstance(peer.ask(call(25)), Completed)

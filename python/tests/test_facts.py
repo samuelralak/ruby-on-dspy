@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 import dspy
 from dspy.lm15 import RateLimitError, Request, Response
 
-from dspy_rb.server import build, facts
+from dspy_rb.server import build, facts, traffic
+from dspy_rb.server.gate import Gate
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import KEY_LIKE, Completed, Field, Predictor, Progress
@@ -129,16 +130,25 @@ def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_fol
     assert [type(peer.line()), type(peer.line())] == [Completed, Progress]
 
 
-def test_permits_keep_the_model_calls_in_flight_to_their_number(peer: Peer) -> None:
+def gated(engine: Engine, recorder: facts.Recorder) -> None:
+    """Ask one question on `engine` as `recorder`'s request, its gate first and the recorder last."""
+    callbacks = [recorder.gate, recorder]
+
+    with dspy.context(
+        lm=lm(engine),
+        adapter=dspy.ChatAdapter(),
+        callbacks=callbacks,
+        **{traffic.KEY: recorder.exchange},
+    ):
+        dspy.Predict("question -> answer")(question="?")
+
+
+def test_permits_keep_the_model_calls_in_flight_to_their_number_and_all_come_back(peer: Peer) -> None:
     """In attach mode a model call holds a permit from its start to its end, so no more run at once than there are."""
-    permits = threading.Semaphore(PERMITS)
+    gate = Gate(permits=threading.Semaphore(PERMITS))
     engine = Counting()
     asking = [
-        threading.Thread(
-            target=answer,
-            args=(engine, facts.Recorder(peer.channel, Exchange(n), permits=permits)),
-            daemon=True,
-        )
+        threading.Thread(target=gated, args=(engine, facts.Recorder(peer.channel, Exchange(n), gate=gate)), daemon=True)
         for n in range(1, CALLS + 1)
     ]
 
@@ -151,6 +161,8 @@ def test_permits_keep_the_model_calls_in_flight_to_their_number(peer: Peer) -> N
         thread.join(max(0, ends - time.monotonic()))
 
     assert (len(engine.requests), engine.most) == (CALLS, PERMITS)
+    assert gate.permits is not None
+    assert [gate.permits.acquire(blocking=False) for _ in range(PERMITS + 1)] == [True] * PERMITS + [False]
     assert sorted(each.id for each in (peer.line() for _ in range(CALLS)) if isinstance(each, Progress)) == list(
         range(1, CALLS + 1),
     )

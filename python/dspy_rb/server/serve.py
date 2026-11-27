@@ -163,11 +163,12 @@ class Server:
             self.channel.stop()
 
     def _respond(self, request: Request, exchange: Exchange) -> BaseException | None:
-        recorder = facts.Recorder(self.channel, exchange, permits=self.gate.permits)
+        recorder = facts.Recorder(self.channel, exchange, gate=self.gate)
         reply, raised = self._reply(request, exchange, recorder)
 
         # Answered before its reply is written: from then on nothing more starts for it.
         self._traffic.finish(exchange)
+        self.gate.reclaim(exchange)
 
         if reply is not None:
             with recorder.settled() as (unrecorded, running):

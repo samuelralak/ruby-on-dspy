@@ -65,8 +65,9 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **A masked write is bounded by a stall** (the owner, on the core review's R1, which found a masked write blocked for
   good on a Python that stopped reading). A line is always written whole, as M1 has it: a Timeout or Thread#kill that
   lands mid-line takes effect once the line is whole, and only the wait for another thread's line can be interrupted.
-  A write that makes no progress for its request's window loses the channel, in attach mode too, since Python's reader
-  never stops reading while it lives: only a stuck Python is lost.
+  A write that makes no progress for 30 s (`Writer::STALL`) loses the channel, in attach mode too: Python's reader
+  drains the pipe while it lives, so only a stuck Python is lost. The bound is fixed and short, not the request's
+  window (up to 5,280 s), since it is how long a Timeout or Thread#kill waits on a stuck Python.
 - **`RubyFailure`'s `from` is `of`:** `from` is a Python keyword, which no generated field may be.
 - **A describe carries no `within`:** Python answers a describe as it reads it, on no waiting thread, so only the
   requests that take a pool thread name the callback they are made within.
@@ -125,6 +126,11 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   history keeps an evaluate's workers' worth of calls (its call's `num_threads`, else its own, else DSPy's) when they
   outnumber the server's threads.
 - **`shapes.py` writes a union too long for a line one member a line**, as ruff format does.
+- **The attach-mode permit is taken by the gate, and the request checked again once it is taken** (the owner,
+  enforcing decision 3: no model call or callback once a request has answered or been cancelled). Only S7's mechanism
+  changes: a call that waited for a permit while its request was cancelled is refused, unsent; the recorder, the last
+  start hook, claims each call's permit, which the gate gives back at the call's end; and a permit a host's stop in a
+  later start hook leaves unclaimed is given back as its request ends.
 - **`DSPyRb.config.logging`** (the owner): DSPy's own switch (`dspy.disable_logging()`, `utils/logging_utils.py:40`)
   as one setting, on by default as in DSPy. A spawned Python applies it as it starts, from `--logging` or
   `--no-logging`; an attached host's logging stays the host's. The specs turn it off, and the one spec about a logged

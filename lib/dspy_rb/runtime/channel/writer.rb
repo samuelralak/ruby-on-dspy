@@ -3,9 +3,12 @@
 module DSPyRb
   module Runtime
     class Channel
-      # Writes Ruby's lines to Python whole, or loses the channel when Python takes none of a line for a whole window.
+      # Writes Ruby's lines to Python whole, or loses the channel when Python takes none of a line for a stall bound.
       class Writer
         extend Dry::Initializer
+
+        # Python's reader drains the pipe while it lives, so a Python that takes no byte for this long is stuck.
+        STALL = 30
 
         # The longest a write waits on a full pipe before it looks again, which bounds how long a close waits for it.
         PAUSE = 0.5
@@ -18,10 +21,10 @@ module DSPyRb
 
         # Nil once the line is whole, after the block; else the loss. Only the wait for another thread's line can be
         # interrupted: a Timeout or Thread#kill that lands while this line is written takes effect once it is whole.
-        def put(line, window)
+        def put(line)
           writing.synchronize do
             Thread.handle_interrupt(Object => :never) do
-              loss = whole("#{line}\n", window)
+              loss = whole("#{line}\n")
 
               yield if loss.nil? && block_given?
               loss
@@ -39,17 +42,17 @@ module DSPyRb
 
         private
 
-        def whole(data, window)
+        def whole(data)
           sent = 0
-          ends = now + window
+          ends = now + STALL
 
           while sent < data.bytesize
             written = chunk(data.byteslice(sent..), ends)
 
-            return lose.call("Python read nothing for #{window} s") unless written
+            return lose.call("Python read nothing for #{STALL} s") unless written
 
-            # Each byte Python takes starts the window again: only a Python that has stopped reading loses the channel.
-            ends = now + window if written.positive?
+            # Each byte Python takes starts the bound again: only a Python that has stopped reading loses the channel.
+            ends = now + STALL if written.positive?
             sent += written
           end
         rescue IOError, SystemCallError => e
@@ -57,7 +60,7 @@ module DSPyRb
           lose.call("the request pipe is closed (#{e.class})")
         end
 
-        # What the pipe took; 0 after a pause on a full pipe; nil once the window has passed with no room.
+        # What the pipe took; 0 after a pause on a full pipe; nil once the stall bound has passed with no room.
         def chunk(rest, ends)
           written = io.write_nonblock(rest, exception: false)
 

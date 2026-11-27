@@ -75,8 +75,8 @@ module DSPyRb
       def exchange(id) = traffic[id]
 
       # Writes a line Python answers nothing to, such as a callback's answer; once Python has gone, nothing is written.
-      def notify(message, window)
-        writer.put(Wire.write(message), window) unless forgotten || lost?
+      def notify(message)
+        writer.put(Wire.write(message)) unless forgotten || lost?
       end
 
       def lose(reason)
@@ -103,7 +103,7 @@ module DSPyRb
       def pooled?(shape, fields) = !fields.key?(:within) && Wire::POOLED.include?(shape)
 
       # A loss in the write reaches the exchange, admitted already, as its last line.
-      def post(exchange) = writer.put(Wire.write(exchange.request), exchange.window) { exchange.written! }
+      def post(exchange) = writer.put(Wire.write(exchange.request)) { exchange.written! }
 
       # Its reply frees its slot; a request left without one is cancelled, its slot held until the reply.
       def settle(exchange)
@@ -123,7 +123,7 @@ module DSPyRb
         exchange.cancel!
         follow(exchange)
 
-        Thread.handle_interrupt(Object => :immediate) { notify(Wire::Cancel.new(of: exchange.id), exchange.window) }
+        Thread.handle_interrupt(Object => :immediate) { notify(Wire::Cancel.new(of: exchange.id)) }
       end
 
       def follow(exchange)

@@ -95,8 +95,10 @@ end
 RSpec.describe DSPyRb::Runtime::Channel, "given a Python that stops reading" do
   include Support::ChannelPeer
 
-  it "is lost once Python reads nothing of a request for a whole window, its loss handler ending that Python" do
-    subject = channel(window: 0.3)
+  it "is lost once Python reads nothing of a request for the stall bound, however long its window, its Python ended" do
+    stub_const("DSPyRb::Runtime::Channel::Writer::STALL", 0.3)
+
+    subject = channel(window: 30)
     big = calling(subject, inputs: { q: "x" * 300_000 })
 
     expect { big.join(3) }.to raise_error(DSPyRb::Unavailable, "Python read nothing for 0.3 s")

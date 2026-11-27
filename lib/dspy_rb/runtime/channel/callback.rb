@@ -41,7 +41,7 @@ module DSPyRb
           Thread.handle_interrupt(Object => :never) do
             answer = Thread.handle_interrupt(Object => :immediate) { run(exchange) }
           ensure
-            channel.notify(answer || failed(exchange, $ERROR_INFO), exchange&.window || Deadline::ANSWER)
+            channel.notify(answer || failed(exchange, $ERROR_INFO))
           end
         end
 
