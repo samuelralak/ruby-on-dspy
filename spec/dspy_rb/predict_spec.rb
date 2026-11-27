@@ -92,3 +92,28 @@ RSpec.describe DSPyRb::Predict, "naming its instruction" do
     expect(given).to all(satisfy { !_1.respond_to?(:instructions) })
   end
 end
+
+RSpec.describe DSPyRb::Predict, "given model calls Python could not record" do
+  let(:predictor) { described_class["question -> answer"] }
+
+  let(:host) do
+    Support::Host.new do |request|
+      reply = Support::Programs.reply(request)
+
+      request[:kind] == "call" ? reply.merge(unrecorded: 2) : reply
+    end
+  end
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  it "counts them on its prediction, and on a failure or a stop" do
+    expect(predictor.call(question: "?").unrecorded).to eq(2)
+    expect { predictor.call(question: "fail") }.to raise_error(DSPyRb::LMRateLimitError) { expect(_1.unrecorded).to eq(2) }
+    expect { predictor.call(question: "stop") }.to raise_error(DSPyRb::Stopped) { expect(_1.unrecorded).to eq(2) }
+  end
+
+  it "sums them over a program's calls, and counts none where all were recorded" do
+    expect(Support::Programs::Nested.new.call(question: "?").unrecorded).to eq(4)
+    expect(DSPyRb::Prediction[answer: "Paris"].unrecorded).to eq(0)
+  end
+end

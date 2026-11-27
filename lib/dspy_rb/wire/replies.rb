@@ -3,6 +3,9 @@
 module DSPyRb
   # The replies Python writes.
   module Wire
+    # The model calls Python made but could not record the facts of, beside every reply's calls.
+    UNRECORDED = Types::Count.default(0)
+
     # DSPy's defaults a call's deadline needs, read from DSPy so Ruby copies none.
     class Defaults < Shape
       attribute :num_retries, Types::Count
@@ -42,6 +45,7 @@ module DSPyRb
       attribute :kind, kind_type("completed")
       attribute :outputs, Types::Values
       attribute :calls, Types::Strict::Array.of(Call)
+      attribute :unrecorded, UNRECORDED
     end
 
     # A request that raised.
@@ -50,6 +54,7 @@ module DSPyRb
       attribute :kind, kind_type("failed")
       attribute :error, Failure
       attribute :calls, Types::Strict::Array.of(Call)
+      attribute :unrecorded, UNRECORDED
     end
 
     # A host's stop: its class and public attributes.
@@ -64,6 +69,7 @@ module DSPyRb
       attribute :kind, kind_type("stopped")
       attribute :stop, Stop
       attribute :calls, Types::Strict::Array.of(Call)
+      attribute :unrecorded, UNRECORDED
     end
 
     # A request Python would not run.
@@ -86,8 +92,8 @@ module DSPyRb
 
     def self.error_for(reply)
       case reply
-      when Failed then DSPyError.for(reply.error, reply.calls)
-      when Stopped then DSPyRb::Stopped.new(reply.stop, reply.calls)
+      when Failed then DSPyError.for(reply.error, reply.calls, reply.unrecorded)
+      when Stopped then DSPyRb::Stopped.new(reply.stop, reply.calls, reply.unrecorded)
       when Refused then DSPyRb::Refused.new(reply.reason)
       else Error.new("an unexpected #{reply.kind} reply")
       end

@@ -15,12 +15,13 @@ module DSPyRb
 
   # A host's stop, raised by the outermost program call.
   class Stopped < Error
-    attr_reader :stop, :calls
+    attr_reader :stop, :calls, :unrecorded
 
     # Exception takes its message as it is made.
-    def initialize(stop, calls)
+    def initialize(stop, calls, unrecorded = 0)
       @stop = stop
       @calls = calls.freeze
+      @unrecorded = unrecorded
       super("stopped by the host: #{stop.python_class}")
     end
 

@@ -237,6 +237,16 @@
             "name": "Call"
           }
         }
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
       }
     },
     "Defaults": {
@@ -369,6 +379,16 @@
             "name": "Call"
           }
         }
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
       }
     },
     "Failure": {
@@ -720,6 +740,16 @@
             "name": "Call"
           }
         }
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
       }
     },
     "Usage": {

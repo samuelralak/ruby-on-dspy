@@ -65,6 +65,11 @@ Answer.new.call(question: "Who wrote Hamlet?").answer
 DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) { Answer.new.call(question: "...") }   # another model for one block
 ```
 
+Every reply that carries model calls also counts the ones Python made but could not record (an internal of DSPy's
+that moved, a host's LM of another shape): `result.unrecorded`, and `unrecorded` on `DSPyError` and `Stopped`, is 0
+when every call is in `calls`, and a program's sums its predictors'. When it is not 0, spend is at least what
+`calls` shows.
+
 `named_predictors`, `instructions` and `with_instructions(texts)` give a tuner what it needs, and each `Call` carries
 the raw instruction its predictor held. On a predictor, `instruction` is the text DSPy holds (DSPy's default, read
 back, when none was given) and `given_instruction` the text given, or nil; a program's `instructions` maps each name

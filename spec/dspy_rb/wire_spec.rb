@@ -84,3 +84,14 @@ RSpec.describe DSPyRb::Wire, ".read of a reply that breaks the wire" do
     end
   end
 end
+
+RSpec.describe DSPyRb::Wire, "unrecorded calls" do
+  it "carries a count beside the calls of every reply that has calls, none when left out" do
+    with = described_class.read('{"id":3,"kind":"completed","outputs":{},"calls":[],"unrecorded":2}')
+    failure = '{"ancestry":["E"],"message":"m","retryable":false}'
+    without = described_class.read(%({"id":3,"kind":"failed","error":#{failure},"calls":[]}))
+
+    expect([with.unrecorded, without.unrecorded]).to eq([2, 0])
+    expect(DSPyRb::Wire::REPLIES.select { _1.schema.key?(:calls) }.map { _1.schema.key?(:unrecorded) }).to all(be(true))
+  end
+end

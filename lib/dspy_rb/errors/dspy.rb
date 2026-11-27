@@ -6,12 +6,13 @@ module DSPyRb
 
   # An error Python raised in a request.
   class DSPyError < Error
-    attr_reader :failure, :calls
+    attr_reader :failure, :calls, :unrecorded
 
     # Exception takes its message as it is made.
-    def initialize(failure, calls)
+    def initialize(failure, calls, unrecorded = 0)
       @failure = failure
       @calls = calls.freeze
+      @unrecorded = unrecorded
       super("#{python_class}: #{failure.message}")
     end
 
@@ -21,10 +22,10 @@ module DSPyRb
 
     def retryable = failure.retryable
 
-    def self.for(failure, calls)
+    def self.for(failure, calls, unrecorded = 0)
       name = failure.ancestry.find { DSPyRb.const_defined?(_1, false) && DSPyRb.const_get(_1, false) <= DSPyError }
 
-      (name ? DSPyRb.const_get(name, false) : self).new(failure, calls)
+      (name ? DSPyRb.const_get(name, false) : self).new(failure, calls, unrecorded)
     end
   end
 

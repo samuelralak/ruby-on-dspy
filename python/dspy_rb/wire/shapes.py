@@ -64,6 +64,7 @@ class Completed:
     kind: Literal["completed"] = "completed"
     outputs: Values
     calls: list[Call]
+    unrecorded: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -101,6 +102,7 @@ class Failed:
     kind: Literal["failed"] = "failed"
     error: Failure
     calls: list[Call]
+    unrecorded: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -210,6 +212,7 @@ class Stopped:
     kind: Literal["stopped"] = "stopped"
     stop: Stop
     calls: list[Call]
+    unrecorded: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

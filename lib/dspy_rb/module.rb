@@ -8,7 +8,7 @@ module DSPyRb
       collector = Execution::Collector.new(parent ? parent.names : names, parent)
       prediction = parent ? run(collector, inputs) : bounded(collector, inputs)
 
-      prediction.with_calls(collector.calls)
+      prediction.with_calls(collector.calls, collector.unrecorded)
     end
 
     def forward(**)

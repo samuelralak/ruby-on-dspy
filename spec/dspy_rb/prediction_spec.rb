@@ -16,7 +16,7 @@ RSpec.describe DSPyRb::Prediction do
   it "takes calls in a copy, leaving the values" do
     prediction = described_class[answer: "Paris"]
 
-    expect(prediction.with_calls([]).answer).to eq("Paris")
+    expect(prediction.with_calls([], 0).answer).to eq("Paris")
     expect { prediction.missing }.to raise_error(NoMethodError)
   end
 end

@@ -112,8 +112,9 @@ class Server:
         try:
             written = lines.line(reply)
         except ValueError as broken:
-            # A reply Ruby would refuse fails only its own request, naming where it broke.
-            written = lines.line(Failed(id=request.id, error=facts.failure(broken), calls=[]))
+            # A reply Ruby would refuse fails only its own request, naming where it broke; its calls count unrecorded.
+            dropped = _unrecorded(reply)
+            written = lines.line(Failed(id=request.id, error=facts.failure(broken), calls=[], unrecorded=dropped))
 
         self.channel.write(written)
 
@@ -123,11 +124,13 @@ class Server:
         try:
             return self._handle(request, recorder)
         except self._stops as stop:
-            return Stopped(id=request.id, stop=facts.stop(stop), calls=recorder.calls)
+            return Stopped(id=request.id, stop=facts.stop(stop), calls=recorder.calls, unrecorded=recorder.unrecorded)
         except lines.RefusedError as refusal:
             return Refused(id=request.id, reason=str(refusal))
         except Exception as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
-            return Failed(id=request.id, error=facts.failure(error), calls=recorder.calls)
+            return Failed(
+                id=request.id, error=facts.failure(error), calls=recorder.calls, unrecorded=recorder.unrecorded
+            )
 
     def _handle(self, request: Request, recorder: facts.Recorder) -> Reply:
         match request:
@@ -178,7 +181,12 @@ class Server:
         finally:
             COMPONENT.reset(component)
 
-        return Completed(id=request.id, outputs=facts.outputs(prediction), calls=recorder.calls)
+        return Completed(
+            id=request.id,
+            outputs=facts.outputs(prediction),
+            calls=recorder.calls,
+            unrecorded=recorder.unrecorded,
+        )
 
     def _lm(self, description: LM | HostLM) -> dspy.BaseLM:
         hosting = self.hosting
@@ -200,6 +208,14 @@ class Server:
                 return self._lms.get(description)
 
         assert_never(description)
+
+
+def _unrecorded(reply: Reply) -> int:
+    match reply:
+        case Completed() | Failed() | Stopped():
+            return len(reply.calls) + reply.unrecorded
+        case _:
+            return 0
 
 
 def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:

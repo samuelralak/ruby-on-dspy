@@ -105,7 +105,7 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
     reply = peer.ask(call(3))
 
     assert isinstance(reply, Completed)
-    assert reply.outputs == {"answer": "Shakespeare"}
+    assert (reply.outputs, reply.unrecorded) == ({"answer": "Shakespeare"}, 0)
     [made] = reply.calls
 
     assert (made.component, made.model, made.response_model) == ("answer", "standin/model", "standin-1")
@@ -312,7 +312,31 @@ def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
 
     assert isinstance(reply, Failed)
     assert reply.error.message == "calls[0].usage.prompt_tokens: less than 0"
+    assert (reply.calls, reply.unrecorded) == ([], 1)
     assert isinstance(peer.ask({"id": 20, "kind": "hello", "protocol": 1}), Welcome)
+
+
+@pytest.mark.parametrize("internal", ["_leaf", "_settings"])
+def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+    internal: str,
+) -> None:
+    """An internal the recorder reads that fails, at a call's start or its end, leaves the call counted unrecorded."""
+
+    def moved(*_: object) -> None:
+        message = "an internal DSPy moved"
+
+        raise KeyError(message)
+
+    monkeypatch.setattr(facts, internal, moved)
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))).run)
+
+    reply = peer.ask(call(21))
+
+    assert isinstance(reply, Completed)
+    assert (reply.outputs, reply.calls, reply.unrecorded) == ({"answer": "Paris"}, [], 1)
 
 
 def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None:

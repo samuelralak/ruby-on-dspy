@@ -194,7 +194,7 @@ def _view(name: str, value: JsonValue, path: str) -> object:
     for key, rule in keys.items():
         if key in value:
             loaded[key] = _load(rule["value"], value[key], f"{path}.{key}" if path else key)
-        elif rule["required"]:
+        elif rule["required"] and "default" not in rule:
             raise MismatchError(path, f"{name} needs {key}")
 
     return VIEWS[name](**loaded)

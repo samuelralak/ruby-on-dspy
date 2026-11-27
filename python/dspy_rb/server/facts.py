@@ -18,6 +18,7 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 
 import inspect
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -32,6 +33,7 @@ from dspy.utils.callback import BaseCallback
 from dspy_rb.wire.shapes import Call, Defaults, Failure, JsonValue, Message, Settings, Stop, Usage
 
 MESSAGE_LIMIT: Final = 500
+LOGGER: Final = logging.getLogger(__name__)
 # Records must never hold a key, and a provider's message may echo one.
 SECRET_START: Final = re.compile(r"(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie")
 KEY_LIKE: Final = re.compile(r"(?i)\b(?:sk|key|aiza)[-_][\w\-*.]{4,}|[A-Za-z0-9_\-]{24,}")
@@ -83,43 +85,67 @@ class _Start:
 
 @dataclass
 class Recorder(BaseCallback):
-    """One predictor call's model calls, each recorded as it ends, under the call's component."""
+    """One predictor call's model calls, each recorded as it ends, and a count of those it could not record."""
 
     component: str | None
     calls: list[Call] = field(init=False, default_factory=list[Call])
-    _started: dict[str, _Start] = field(init=False, default_factory=dict[str, _Start])
+    # None for a call whose start could not be read.
+    _started: dict[str, _Start | None] = field(init=False, default_factory=dict[str, _Start | None])
+    _failed: int = field(init=False, default=0)
 
+    @property
+    def unrecorded(self) -> int:
+        """Count the model calls whose facts are missing: those a handler failed on, and those that never ended."""
+        return self._failed + len(self._started)
+
+    # DSPy only logs a callback's error (utils/callback.py:333-356), so each handler keeps its own and counts the call.
     def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Note what a model call was sent, and when."""
-        prompt = inputs.get("prompt")
+        """Note what a model call was sent, and when; a fault leaves the call to be counted as it ends."""
+        self._started[call_id] = None
 
-        self._started[call_id] = _Start(
-            model=instance.model,
-            leaf=_leaf(),
-            request=prompt if isinstance(prompt, Request) else None,
-            at=time.monotonic(),
-        )
+        try:
+            prompt = inputs.get("prompt")
+
+            self._started[call_id] = _Start(
+                model=instance.model,
+                leaf=_leaf(),
+                request=prompt if isinstance(prompt, Request) else None,
+                at=time.monotonic(),
+            )
+        except Exception:
+            LOGGER.exception("dspy-rb could not read a model call's start; the reply counts it unrecorded")
 
     def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-        """Record the call as it ended: what came back and what it cost, or how it failed."""
-        start = self._started.pop(call_id)
+        """Record the call as it ended: what came back and what it cost, or how it failed; else count it."""
+        start = self._started.pop(call_id, None)
+
+        # Its start was never read, and said so as it failed.
+        if start is None:
+            self._failed += 1
+            return
+
+        try:
+            self.calls.append(self._call(start, outputs, exception))
+        except Exception:
+            self._failed += 1
+            LOGGER.exception("dspy-rb could not record a model call; the reply counts it unrecorded")
+
+    def _call(self, start: _Start, outputs: object, exception: BaseException | None) -> Call:
         entry = None if exception is not None else _entry(start.leaf, outputs)
         sent = [] if start.request is None else _messages(start.request)
 
-        self.calls.append(
-            Call(
-                component=self.component,
-                instruction=instruction(start.leaf),
-                model=start.model,
-                response_model=None if entry is None else entry["response_model"],
-                messages=sent if entry is None else [*sent, *_reply(entry["outputs"])],
-                usage=None if entry is None else _usage(entry["usage"]),
-                settings=_settings(start.request),
-                cache_hit=entry is not None and _cache_hit(entry),
-                duration_ms=round((time.monotonic() - start.at) * 1000),
-                outcome="completed" if exception is None else "failed",
-                error=None if exception is None else failure(exception),
-            ),
+        return Call(
+            component=self.component,
+            instruction=instruction(start.leaf),
+            model=start.model,
+            response_model=None if entry is None else entry["response_model"],
+            messages=sent if entry is None else [*sent, *_reply(entry["outputs"])],
+            usage=None if entry is None else _usage(entry["usage"]),
+            settings=_settings(start.request),
+            cache_hit=entry is not None and _cache_hit(entry),
+            duration_ms=round((time.monotonic() - start.at) * 1000),
+            outcome="completed" if exception is None else "failed",
+            error=None if exception is None else failure(exception),
         )
 
 

@@ -61,19 +61,24 @@ module DSPyRb
       }.compact
     end
 
-    # A failed call's model calls are reported too.
+    # A failed or stopped call's model calls are reported too.
     def report(reply, context)
-      calls = reply.respond_to?(:calls) ? reply.calls : []
+      return unless reply.respond_to?(:calls)
 
-      calls.each do |call|
+      reply.calls.each do |call|
         context.on_call.each { _1.call(call) }
 
         context.collector&.add(call)
       end
+
+      context.collector&.add_unrecorded(reply.unrecorded)
     end
 
     def outcome(reply, collector)
-      return Prediction.new(values: reply.outputs, calls: reply.calls) if reply.is_a?(Wire::Completed)
+      if reply.is_a?(Wire::Completed)
+        return Prediction.new(values: reply.outputs, calls: reply.calls, unrecorded: reply.unrecorded)
+      end
+
       return collector.stop(reply) if collector && reply.is_a?(Wire::Stopped)
 
       raise Wire.error_for(reply)

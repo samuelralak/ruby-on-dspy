@@ -12,6 +12,7 @@ module DSPyRb
       option :lock, default: proc { Mutex.new }, reader: :private
       option :fiber, default: proc { Fiber.current }, reader: :protected
       option :stops, default: proc { [] }, reader: :private
+      option :missing, default: proc { 0 }, reader: :private
 
       def name(predictor)
         names.fetch(predictor) do
@@ -28,6 +29,14 @@ module DSPyRb
       end
 
       def calls = lock.synchronize { recorded.dup }
+
+      def add_unrecorded(count)
+        lock.synchronize { @missing += count }
+
+        parent&.add_unrecorded(count)
+      end
+
+      def unrecorded = lock.synchronize { missing }
 
       def stopped = root.first_stop
 

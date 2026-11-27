@@ -125,6 +125,7 @@ def test_dump_leaves_absent_keys_out_and_keeps_nulls_inside_values() -> None:
         "kind": "completed",
         "outputs": {"answer": None, "nested": {"k": None}},
         "calls": [],
+        "unrecorded": 0,
     }
     assert lines.dump(LM(model="m", options={})) == {"model": "m", "options": {}}
 
