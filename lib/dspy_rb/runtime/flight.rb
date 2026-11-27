@@ -101,14 +101,14 @@ module DSPyRb
 
         unrecorded = reply.unrecorded + lock.synchronize { missed }
 
-        Spend.new(calls:, unrecorded:, running: reply.running, request: id)
+        Values::Spend.new(calls:, unrecorded:, running: reply.running, request: id)
       end
 
       # What its caller raises for a reply other than the one asked for.
       def error
         kept = lock.synchronize { self.kept }
 
-        return Malformed.new(kept.reason) if kept.is_a?(Wire::Fault)
+        return Malformed.new(kept.reason) if kept.is_a?(Values::Fault)
 
         kept || Error.of(reply, spend)
       end
@@ -125,7 +125,7 @@ module DSPyRb
 
       # Its reply freezes its calls: a late one reaches `report` alone.
       def answered(item)
-        return item if item.is_a?(Flights::Loss)
+        return item if item.is_a?(Values::Loss)
 
         lock.synchronize do
           @answer = item

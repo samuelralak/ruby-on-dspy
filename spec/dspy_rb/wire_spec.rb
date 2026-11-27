@@ -57,7 +57,7 @@ RSpec.describe DSPyRb::Wire, ".read of a line that is no message" do
     "a line that is not JSON" => "{"
   }.each do |what, line|
     it "reads #{what} as a Fault, raising nothing" do
-      expect(described_class.read(line)).to be_a(DSPyRb::Wire::Fault)
+      expect(described_class.read(line)).to be_a(DSPyRb::Values::Fault)
     end
   end
 end

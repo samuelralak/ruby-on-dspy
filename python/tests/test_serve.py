@@ -14,7 +14,8 @@ from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
 from dspy_rb.server import build, facts
-from dspy_rb.server.serve import Hosting, Server
+from dspy_rb.server.serve import Server
+from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import LM, PROTOCOL, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
 from tests.conftest import Start
 from tests.support import Engine, Peer, lm, predictor, text

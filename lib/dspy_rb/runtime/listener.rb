@@ -33,7 +33,7 @@ module DSPyRb
       # Why the reading ends, or nil when the line went where it belongs.
       def take(message)
         case message
-        when Wire::Fault then fault(message)
+        when Values::Fault then fault(message)
         when *Wire::CALLBACKS then call_back(message.id, request: message.request, message:)
         when Wire::Refused then message.id ? deliver(message) : "Python could not read a request: #{message.reason}"
         else deliver(message)

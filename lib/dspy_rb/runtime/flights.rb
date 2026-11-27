@@ -6,13 +6,6 @@ module DSPyRb
     class Flights
       extend Dry::Initializer
 
-      # Why a channel was lost: every request after it is refused with this.
-      class Loss < Dry::Struct
-        schema schema.strict
-
-        attribute :reason, Wire::Types::Text
-      end
-
       # At most this many requests that take a pool thread are in Python at once, so none waits there in its window.
       param :limit, Wire::Types::Strict::Integer.constrained(gteq: 1), reader: :private
 
@@ -77,7 +70,7 @@ module DSPyRb
         lock.synchronize do
           next false if losses.any?
 
-          losses << Loss.new(reason:)
+          losses << Values::Loss.new(reason:)
 
           open.each_value { _1.deliver(losses.first) }
 

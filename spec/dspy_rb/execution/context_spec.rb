@@ -8,7 +8,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
   def asked(serve)
     fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task), inputs: { q: "?" } }
 
-    described_class.current.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
+    described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
 
   it "runs the Ruby code under the context its request was asked in, under that callback, outside any program" do
@@ -39,7 +39,7 @@ RSpec.describe DSPyRb::Execution::Context, "forked while serving a callback" do
   def asked(serve)
     fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task), inputs: { q: "?" } }
 
-    described_class.current.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
+    described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
 
   it "leaves a child forked in the Ruby code unable to reach its parent's Python" do
@@ -83,7 +83,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback of a Python since
       { value: "dropped" }
     end
 
-    serve = DSPyRb::Execution::Context.current.serving(handler)
+    serve = DSPyRb::Execution::Context.serving(handler)
     old = channel
 
     quietly { old.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL) }

@@ -9,6 +9,17 @@ require "json"
 require_relative "dspy_rb/version"
 require_relative "dspy_rb/wire"
 require_relative "dspy_rb/errors"
+require_relative "dspy_rb/values/spend"
+require_relative "dspy_rb/values/prediction"
+require_relative "dspy_rb/values/context"
+require_relative "dspy_rb/values/fault"
+require_relative "dspy_rb/values/loss"
+require_relative "dspy_rb/values/env"
+require_relative "dspy_rb/values/check"
+require_relative "dspy_rb/values/list"
+require_relative "dspy_rb/values/dict"
+require_relative "dspy_rb/values/optional"
+require_relative "dspy_rb/values/literal"
 require_relative "dspy_rb/secrets"
 require_relative "dspy_rb/setup/uv"
 require_relative "dspy_rb/setup/environment"
@@ -28,8 +39,6 @@ require_relative "dspy_rb/types"
 require_relative "dspy_rb/signature"
 require_relative "dspy_rb/execution/collector"
 require_relative "dspy_rb/execution/context"
-require_relative "dspy_rb/spend"
-require_relative "dspy_rb/prediction"
 require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
 require_relative "dspy_rb/module"
@@ -48,7 +57,7 @@ module DSPyRb
   setting :threads, default: 8, constructor: Wire::Types::Strict::Integer.constrained(gteq: 1)
 
   # Keys go here: Python reads them once, as it starts, and none travels in a request.
-  setting :env, default: Secrets::Env.of({}), constructor: ->(env) { Secrets::Env.of(env) }
+  setting :env, default: Values::Env.of({}), constructor: ->(env) { Values::Env.of(env) }
   setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
 
   # Taken from DSPY_RB_ATTACH as the gem loads, so neither a forked child nor a process started here uses the ends.
@@ -59,6 +68,8 @@ module DSPyRb
   LM = Wire::LM
   Adapter = Wire::Adapter
   Call = Wire::Call
+  Prediction = Values::Prediction
+  Spend = Values::Spend
 
   class << self
     def context(lm: nil, adapter: nil, on_call: nil, &)

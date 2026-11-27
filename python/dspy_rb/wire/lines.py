@@ -3,10 +3,10 @@
 import dataclasses
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, Literal, NoReturn, cast, overload
 
+from dspy_rb.values import Malformed
 from dspy_rb.wire.shapes import VIEWS, FromPython, FromRuby, JsonValue, Refused
 
 DEFINITION: Final[dict[str, Any]] = json.loads(Path(__file__).with_name("wire.json").read_text(encoding="utf-8"))
@@ -26,14 +26,6 @@ CONSTRAINTS: Final[dict[str, tuple[Callable[[Any, Any], bool], str]]] = {
     "gteq": (lambda value, least: value >= least, "less than {}"),
     "excludes": (lambda value, key: key not in value, "holds {}"),
 }
-
-
-@dataclass(frozen=True)
-class Malformed:
-    """A line that is not one the wire defines: `reply` refuses it, under its id when it has one; `kind` it claims."""
-
-    reply: Refused
-    kind: str | None = None
 
 
 class RefusedError(Exception):

@@ -10,7 +10,8 @@ from dspy.lm15 import RateLimitError
 from dspy_rb.server import flights
 from dspy_rb.server.callbacks import Cancelled
 from dspy_rb.server.flights import Flight
-from dspy_rb.server.serve import Hosting, Server
+from dspy_rb.server.serve import Server
+from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Cancelled as CancelledReply
 from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Refused, ToolCall, Welcome
 from tests.conftest import Start

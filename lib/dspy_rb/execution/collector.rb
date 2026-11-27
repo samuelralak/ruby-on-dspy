@@ -8,7 +8,7 @@ module DSPyRb
 
       param :names, Wire::Types::Strict::Hash
       param :parent, Wire::Types.Instance(Collector).optional, default: proc {}, reader: :private
-      option :spent, default: proc { Spend.new }, reader: :private
+      option :spent, default: proc { Values::Spend.new }, reader: :private
       option :lock, default: proc { Mutex.new }, reader: :private
       option :fiber, default: proc { Fiber.current }, reader: :protected
       option :stops, default: proc { [] }, reader: :private

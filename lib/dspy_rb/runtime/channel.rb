@@ -104,8 +104,8 @@ module DSPyRb
       end
 
       def received(item, flight)
-        raise Unavailable, item.reason if item.is_a?(Flights::Loss)
-        raise Malformed, item.reason if item.is_a?(Wire::Fault)
+        raise Unavailable, item.reason if item.is_a?(Values::Loss)
+        raise Malformed, item.reason if item.is_a?(Values::Fault)
 
         flight
       end

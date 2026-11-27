@@ -9,6 +9,7 @@ from typing import Final
 
 from dspy_rb.server import flights
 from dspy_rb.server.flights import Flight
+from dspy_rb.values import Broken, Gone, Wake
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import Callback, CallRequest, Raised, Refused, Returned, RubyFailure
@@ -35,27 +36,10 @@ class Lost(BaseException):
     """Ruby's requests ended, so no callback will be answered."""
 
 
-@dataclass(frozen=True)
-class _Wake:
-    """A cancel arrived: the waiting thread looks at its flight again."""
+WAKE: Final = Wake()
+GONE: Final = Gone()
 
-
-@dataclass(frozen=True)
-class _Gone:
-    """The end of Ruby's input."""
-
-
-@dataclass(frozen=True)
-class _Broken:
-    """Ruby's answer could not be read."""
-
-    reason: str
-
-
-WAKE: Final = _Wake()
-GONE: Final = _Gone()
-
-type Inbound = Returned | Raised | CallRequest | _Wake | _Gone | _Broken
+type Inbound = Returned | Raised | CallRequest | Wake | Gone | Broken
 
 
 @dataclass
@@ -123,7 +107,7 @@ class Callbacks:
             waiter = self._waiting.get(callback)
 
         if waiter is not None:
-            waiter.inbox.put(_Broken(reason))
+            waiter.inbox.put(Broken(reason))
 
     def wake(self) -> None:
         """Have every waiting thread look at its flight again, after a cancel."""
@@ -136,7 +120,7 @@ class Callbacks:
 
         self._each(GONE)
 
-    def _each(self, message: _Wake | _Gone) -> None:
+    def _each(self, message: Wake | Gone) -> None:
         with self._lock:
             waiters = list(self._waiting.values())
 
@@ -152,12 +136,12 @@ class Callbacks:
                     return message
                 case Raised(error=error):
                     return self._raised(waiter, error)
-                case _Wake():
+                case Wake():
                     if waiter.flight.stopped():
                         return Cancelled()
-                case _Gone():
+                case Gone():
                     return Lost()
-                case _Broken(reason=reason):
+                case Broken(reason=reason):
                     return RubyAbort(reason)
                 case CallRequest():
                     # Served here, where DSPy's context and trace for this request already are.

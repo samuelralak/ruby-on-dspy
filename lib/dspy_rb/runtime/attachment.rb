@@ -3,18 +3,18 @@
 module DSPyRb
   module Runtime
     # A host's two ends, as DSPY_RB_ATTACH names them, and the process the host gave them to.
-    class Attachment < Dry::Struct
-      schema schema.strict
+    class Attachment
+      extend Dry::Initializer
 
-      attribute :ends, Wire::Types::Strict::String
+      param :ends, Wire::Types::Strict::String
 
       # A forked child holds copies of its parent's ends, which only the parent may use.
-      attribute(:pid, Wire::Types::Strict::Integer.default { ::Process.pid })
+      option :pid, Wire::Types::Strict::Integer, default: proc { ::Process.pid }, reader: :private
 
-      def self.of(ends) = ends.is_a?(Attachment) ? ends : new(ends:)
+      def self.of(ends) = ends.is_a?(Attachment) ? ends : new(ends)
 
       # The ends this process was started with, taken from `env`: no process started here gets the variable or the ends.
-      def self.claim(env) = env.delete(Wire::ATTACH)&.then { new(ends: _1).tap(&:hide) }
+      def self.claim(env) = env.delete(Wire::ATTACH)&.then { new(_1).tap(&:hide) }
 
       # Ends this process does not hold are left for `open` to refuse.
       def hide

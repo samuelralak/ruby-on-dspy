@@ -15,6 +15,7 @@ from dspy.lm15 import Message, Request, Response, TextPart, Usage
 from dspy_rb.server import build
 from dspy_rb.server.callbacks import Callbacks
 from dspy_rb.server.serve import Server
+from dspy_rb.values import Malformed
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import Call, FromPython, JsonValue, Predictor, Progress, ToolCall
@@ -115,7 +116,7 @@ class Peer:
 
         parsed = lines.read(read, "from_python")
 
-        assert not isinstance(parsed, lines.Malformed), parsed.reply.reason
+        assert not isinstance(parsed, Malformed), parsed.reply.reason
 
         return parsed
 

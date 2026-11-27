@@ -3,7 +3,6 @@
 import dataclasses
 import platform
 import threading
-from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
@@ -15,6 +14,7 @@ from dspy_rb.server import build, facts, flights
 from dspy_rb.server.callbacks import Callbacks, Cancelled, Lost, RubyAbort
 from dspy_rb.server.flights import Flight, Flights
 from dspy_rb.server.gate import Gate
+from dspy_rb.values import Hosting, Malformed
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import (
@@ -53,18 +53,6 @@ def current_component() -> str | None:
     flight = flights.current()
 
     return None if flight is None else flight.component
-
-
-@dataclass(frozen=True, kw_only=True)
-class Hosting:
-    """A host's side of attach mode: its LMs, its stops, its worst case for one call, and whether clients bring LMs."""
-
-    lms: Mapping[str, dspy.BaseLM]
-    deadline: float
-    stops: tuple[type[BaseException], ...] = ()
-
-    # A host holds the money, so a client's own LM runs only when the host says so.
-    client_lms: bool = False
 
 
 @dataclass
@@ -111,7 +99,7 @@ class Server:
         for line in self.channel.lines():
             received = lines.read(line)
 
-            if isinstance(received, lines.Malformed):
+            if isinstance(received, Malformed):
                 self._refuse(received)
             else:
                 self._take(received)
@@ -146,7 +134,7 @@ class Server:
             case _:
                 assert_never(message)
 
-    def _refuse(self, invalid: lines.Malformed) -> None:
+    def _refuse(self, invalid: Malformed) -> None:
         # An answer Ruby could not write whole names a callback of Python's, never a request of Ruby's.
         if invalid.kind in ANSWERS and invalid.reply.id is not None:
             self.callbacks.fail(invalid.reply.id, invalid.reply.reason)

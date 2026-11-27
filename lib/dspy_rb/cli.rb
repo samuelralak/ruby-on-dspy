@@ -6,14 +6,6 @@ module DSPyRb
     # sysexits' EX_USAGE.
     USAGE = 64
 
-    # One of doctor's checks.
-    class Check < Dry::Struct
-      schema schema.strict
-      attribute :name, Wire::Types::Name
-      attribute :passed, Wire::Types::Strict::Bool
-      attribute :detail, Wire::Types::Text
-    end
-
     class << self
       def run(arguments, out: $stdout, err: $stderr)
         case arguments
@@ -74,7 +66,7 @@ module DSPyRb
         [check("Python", false, e.message)]
       end
 
-      def check(name, passed, detail) = Check.new(name:, passed:, detail:)
+      def check(name, passed, detail) = Values::Check.new(name:, passed:, detail:)
     end
   end
 end

@@ -6,8 +6,9 @@ import re
 
 import pytest
 
+from dspy_rb.values import Malformed
 from dspy_rb.wire import lines
-from dspy_rb.wire.lines import DEFINITION, Malformed, MismatchError
+from dspy_rb.wire.lines import DEFINITION, MismatchError
 from dspy_rb.wire.shapes import (
     LM,
     VIEWS,

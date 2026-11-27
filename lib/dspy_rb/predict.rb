@@ -17,7 +17,7 @@ module DSPyRb
       context = Execution::Context.current
 
       context.collector&.stop_if_stopped
-      flight = context.ask(Wire::CallRequest, **request(inputs, context))
+      flight = Execution::Context.ask(Wire::CallRequest, **request(inputs, context))
 
       outcome(flight, context.collector)
     end
@@ -31,7 +31,7 @@ module DSPyRb
     def instruction
       return given_instruction if given_instruction
 
-      reply = Execution::Context.current.ask(Wire::Describe, predictor: description).reply
+      reply = Execution::Context.ask(Wire::Describe, predictor: description).reply
 
       raise Error.of(reply) unless reply.is_a?(Wire::Described)
 
