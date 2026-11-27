@@ -2,18 +2,7 @@
 
 module DSPyRb
   # Every error dspy-rb raises.
-  class Error < StandardError
-    # The error a reply other than the one asked for stands for, with what its request spent.
-    def self.of(reply, spend = nil)
-      case reply
-      when Wire::Failed then DSPyError.for(reply.error, spend)
-      when Wire::Stopped then Stopped.new(reply.stop, spend)
-      when Wire::Cancelled then Cancelled.new(spend)
-      when Wire::Refused then Refused.new(reply.reason)
-      else Error.new("an unexpected #{reply.kind} reply")
-      end
-    end
-  end
+  class Error < StandardError; end
 
   # The Python environment is missing or does not match this gem.
   class SetupError < Error; end

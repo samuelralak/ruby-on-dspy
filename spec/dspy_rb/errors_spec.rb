@@ -60,21 +60,6 @@ RSpec.describe DSPyRb::DSPyError, "for a failure" do
   end
 end
 
-RSpec.describe DSPyRb::Error, ".of a reply" do
-  def failed
-    DSPyRb::Wire::Failed.new(id: 3, error: { ancestry: %w[LMAuthError Exception], message: "no", retryable: false })
-  end
-
-  it "is the error each reply other than the one asked for stands for, with what its request spent" do
-    spend = DSPyRb::Spend.new(running: 2, request: 3)
-
-    expect([described_class.of(failed, spend).class, described_class.of(failed, spend).spend.running])
-      .to eq([DSPyRb::LMAuthError, 2])
-    expect(described_class.of(DSPyRb::Wire::Cancelled.new(id: 3), spend)).to be_a(DSPyRb::Cancelled)
-    expect(described_class.of(DSPyRb::Wire::Refused.new(id: 3, reason: "no"))).to be_a(DSPyRb::Refused)
-  end
-end
-
 RSpec.describe DSPyRb::Permanent do
   it "tags the errors that would recur on every call" do
     permanent = DSPyRb.constants.map { DSPyRb.const_get(_1) }.select { _1.is_a?(Class) && _1 < described_class }

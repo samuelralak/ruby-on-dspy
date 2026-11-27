@@ -9,7 +9,7 @@ module Layers
   module_function
 
   # Each file of the layers given, with the layers it names beyond those allowed; the error tree, Secrets and the
-  # version serve every layer.
+  # version serve every layer, and name none.
   def stray(layers, allowed)
     Dir[File.join(LIB, "{#{layers.join(",")}}{.rb,/**/*.rb}")].filter_map do |file|
       beyond = named(file).uniq - allowed - [:shared]
@@ -74,7 +74,8 @@ module Layers
 end
 
 RSpec.describe Layers do
-  it "keeps wire/ to itself, values/ to itself and wire/, and runtime/ from execution/" do
+  it "keeps the shared files to themselves, wire/ and values/ at the bottom, and runtime/ from execution/" do
+    expect(described_class.stray(%w[errors secrets version], %i[])).to eq([])
     expect(described_class.stray(%w[wire], %i[wire])).to eq([])
     expect(described_class.stray(%w[values], %i[values wire])).to eq([])
     expect(described_class.stray(%w[runtime], %i[runtime setup values wire api])).to eq([])

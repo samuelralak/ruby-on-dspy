@@ -51,3 +51,28 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with model calls still runni
     expect([spend.calls.map(&:model), spend.running]).to eq([["early"], 1])
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "answered other than as asked" do
+  def answered(reply)
+    request = DSPyRb::Wire::Describe.new(id: 3, predictor: Support::ChannelPeer::PREDICTOR)
+
+    exchange = described_class.new(request, window: 5)
+
+    exchange.deliver(reply)
+
+    exchange.wait { raise "no reply" }
+
+    exchange
+  end
+
+  it "raises the error each reply stands for, with what its request spent" do
+    error = { ancestry: %w[LMAuthError Exception], message: "no", retryable: false }
+    failed = answered(DSPyRb::Wire::Failed.new(id: 3, error:, running: 2)).error
+
+    expect([failed.class, failed.spend.running, failed.spend.request]).to eq([DSPyRb::LMAuthError, 2, 3])
+    expect(answered(DSPyRb::Wire::Cancelled.new(id: 3)).error).to be_a(DSPyRb::Cancelled)
+    expect(answered(DSPyRb::Wire::Refused.new(id: 3, reason: "no")).error).to be_a(DSPyRb::Refused)
+    expect(answered(DSPyRb::Wire::Described.new(id: 3, instruction: "d")).error)
+      .to be_instance_of(DSPyRb::Error).and(have_attributes(message: "an unexpected described reply"))
+  end
+end

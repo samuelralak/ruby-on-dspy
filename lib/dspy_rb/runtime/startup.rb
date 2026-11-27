@@ -31,9 +31,10 @@ module DSPyRb
 
         # Ended unless greeted, whatever stops the greeting: a Timeout raises no StandardError inside its block.
         def greeted(channel, child)
-          welcome = channel.ask(Wire::Hello, protocol: Wire::PROTOCOL).reply
+          greeting = channel.ask(Wire::Hello, protocol: Wire::PROTOCOL)
+          welcome = greeting.reply
 
-          check(welcome, child)
+          check(greeting, child)
           channel.windows = Channel::Deadline.new(welcome)
           channel.limit = welcome.host.threads unless child
           python = Python.new(channel, welcome, child:)
@@ -41,8 +42,10 @@ module DSPyRb
           Python.finish(channel, child) unless python
         end
 
-        def check(welcome, child)
-          raise Error.of(welcome) unless welcome.is_a?(Wire::Welcome)
+        def check(greeting, child)
+          welcome = greeting.reply
+
+          raise greeting.error unless welcome.is_a?(Wire::Welcome)
 
           served = [welcome.protocol, welcome.package, welcome.dspy, welcome.python[/\A\d+\.\d+/]]
           wanted = [Wire::PROTOCOL, VERSION, DSPY_VERSION, PYTHON_VERSION]

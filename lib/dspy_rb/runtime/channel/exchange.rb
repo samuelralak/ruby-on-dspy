@@ -105,16 +105,26 @@ module DSPyRb
           Values::Spend.new(calls:, unrecorded:, running: reply.running, request: id)
         end
 
-        # What its caller raises for a reply other than the one asked for.
+        # What its caller raises for a reply other than the one asked for, with what its request spent.
         def error
           kept = lock.synchronize { self.kept }
 
           return Malformed.new(kept.reason) if kept.is_a?(Values::Fault)
 
-          kept || Error.of(reply, spend)
+          kept || error_of(reply)
         end
 
         private
+
+        def error_of(reply)
+          case reply
+          when Wire::Failed then DSPyError.for(reply.error, spend)
+          when Wire::Stopped then Stopped.new(reply.stop, spend)
+          when Wire::Cancelled then Cancelled.new(spend)
+          when Wire::Refused then Refused.new(reply.reason)
+          else Error.new("an unexpected #{reply.kind} reply")
+          end
+        end
 
         def touch = lock.synchronize { @touched = now }
 

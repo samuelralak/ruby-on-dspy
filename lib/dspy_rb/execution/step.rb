@@ -19,11 +19,11 @@ module DSPyRb
 
       # DSPy's default instruction for the predictor, read back.
       def described
-        reply = Context.ask(Wire::Describe, predictor:).reply
+        exchange = Context.ask(Wire::Describe, predictor:)
 
-        raise Error.of(reply) unless reply.is_a?(Wire::Described)
+        raise exchange.error unless exchange.reply.is_a?(Wire::Described)
 
-        reply.instruction
+        exchange.reply.instruction
       end
 
       private

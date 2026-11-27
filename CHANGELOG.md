@@ -78,7 +78,8 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   breaks the wire reads as a `Values::Fault` value, raised to the waiting caller as `DSPyRb::Malformed`.
 - **The listener reads Python's lines, not `Wire`** (the owner): the JSON, the kind, the shape, and the `Values::Fault`
   a broken line reads as. `wire/` keeps its definitions, `KINDS`, `write` and where data departs from a shape, and
-  names nothing above it; a spec checks the layers by the constants each file reads.
+  names nothing above it; a spec checks the layers by the constants each file reads. The shared files (`errors.rb`,
+  `secrets.rb`, `version.rb`) name no layer either: a reply becomes its error in `Channel::Exchange#error`.
 - **A line Python would write that breaks the wire is a value, `Mismatch`, as on Ruby's side** (the owner): the
   checker returns it, and `lines.line` gives the line or it. The recorder counts such a call unrecorded, and a reply
   fails its own request, its error named `Mismatch`. `MismatchError` is raised only by `line_or_raise`, for a line made
