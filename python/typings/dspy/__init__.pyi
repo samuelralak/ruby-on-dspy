@@ -75,5 +75,14 @@ class _Settings:
 settings: _Settings
 
 def configure(**kwargs: object) -> None: ...
+def configure_cache(
+    enable_disk_cache: bool | None = True,
+    enable_memory_cache: bool | None = True,
+    disk_cache_dir: str | None = ...,
+    disk_size_limit_bytes: int | None = ...,
+    memory_max_entries: int = 1000000,
+    restrict_pickle: bool = True,
+    safe_types: list[type[Any]] | None = None,
+) -> None: ...
 def context(**kwargs: object) -> AbstractContextManager[None]: ...
 def is_retryable_lm_error(error: Exception) -> bool: ...

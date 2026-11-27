@@ -111,6 +111,27 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
     assert (made.outcome, made.cache_hit, made.error) == ("completed", False, None)
 
 
+def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running: Start) -> None:
+    """A repeated call DSPy answers from its memory cache is marked, so its spend is not counted twice."""
+    engine = Engine(answers={"answer": "Shakespeare"})
+    cached = dspy.LM("standin/model", engine=engine, cache=True, num_retries=0, temperature=1.0, max_tokens=1000)
+    hosting = Hosting(lms={"standin": cached}, stops=(Stop,), client_lms=True, deadline=60.0)
+
+    # Memory only, so the test writes nothing to DSPy's disk cache.
+    dspy.configure_cache(enable_disk_cache=False, enable_memory_cache=True)
+
+    try:
+        running(Server(peer.channel, hosting=hosting).run)
+        replies = [peer.ask(call(1)), peer.ask(call(2))]
+    finally:
+        dspy.configure_cache()
+
+    hits = [made.cache_hit for reply in replies if isinstance(reply, Completed) for made in reply.calls]
+
+    assert hits == [False, True]
+    assert len(engine.requests) == 1
+
+
 def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Peer, running: Start) -> None:
     """A provider's error comes back as failed, with DSPy's class and bases, scrubbed, and the failed call."""
     error = RateLimitError("slow down, Authorization: Bearer sk-live-0123456789abcdef", provider="standin")
