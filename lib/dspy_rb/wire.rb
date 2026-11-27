@@ -33,7 +33,7 @@ module DSPyRb
         data = parse(line)
         shape = data.is_a?(::Hash) && REPLY[data[:kind]]
 
-        raise Invalid.new("a line of no reply kind the wire has", request_id(data)) unless shape
+        raise Invalid.new("a line of no reply kind the wire has", ruby_request(data)) unless shape
 
         built(shape, data)
       end
@@ -52,13 +52,14 @@ module DSPyRb
       def built(shape, data)
         shape.new(data)
       rescue Dry::Struct::Error, Error
-        named = request_id(data)
+        named = ruby_request(data)
         reply = named ? "the reply to request #{named}" : "a reply"
 
         raise Invalid.new("#{reply} breaks the wire at #{Fault.at(shape, data)}", named)
       end
 
-      def request_id(data) = (data[:id] if data.is_a?(::Hash) && Types::Id.valid?(data[:id]))
+      # The one rule for which Ruby request a bad line answers: today every line Python writes is a reply to one.
+      def ruby_request(data) = (data[:id] if data.is_a?(::Hash) && Types::Id.valid?(data[:id]))
     end
   end
 end
