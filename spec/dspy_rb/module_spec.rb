@@ -38,7 +38,7 @@ RSpec.describe DSPyRb::Module, "its instructions" do
     copy = program.with_instructions("first" => "A.", "inner.answer.predict" => "B.")
 
     expect(copy.instructions).to eq("first" => "A.", "inner.answer.predict" => "B.")
-    expect(program.named_predictors.map { _2.instructions }).to eq([nil, nil])
+    expect(program.named_predictors.map { _2.given_instruction }).to eq([nil, nil])
   end
 
   it "refuses a text for a predictor it does not hold" do

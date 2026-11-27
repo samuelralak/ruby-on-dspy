@@ -7,6 +7,8 @@ module DSPyRb
 
     attribute(:signature, Wire::Types::Strict::Class.constructor { |signature| Signature.for(signature) })
     attribute? :instructions, Wire::Types::Strict::String
+    # The key it is made with; the text reads as given_instruction, and the one DSPy holds as instruction.
+    private :instructions
 
     def self.[](signature, **) = new(signature:, **)
 
@@ -23,8 +25,12 @@ module DSPyRb
 
     def with_instructions(text) = new(instructions: text)
 
+    # The text given here, else in the signature; nil leaves DSPy's default.
+    def given_instruction = instructions || signature.instructions
+
+    # The text DSPy holds: the one given, else DSPy's default, read back.
     def instruction
-      return raw_instructions if raw_instructions
+      return given_instruction if given_instruction
 
       reply = Runtime::Registry.current.ask(Wire::Describe, predictor: description)
 
@@ -37,11 +43,8 @@ module DSPyRb
 
     private
 
-    # The text given, else the signature's own; none leaves DSPy's default.
-    def raw_instructions = instructions || signature.instructions
-
     def description
-      Wire::Predictor.new({ kind: "predict", fields: signature.fields, instructions: raw_instructions }.compact)
+      Wire::Predictor.new({ kind: "predict", fields: signature.fields, instructions: given_instruction }.compact)
     end
 
     def request(inputs, context)

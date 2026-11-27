@@ -32,7 +32,7 @@ RSpec.describe DSPyRb::Predict, "copied and checked" do
 
     expect(copy).to be_a(DSPyRb::ChainOfThought)
     expect([copy.instruction, copy.reasoning]).to eq(["New.", :written])
-    expect(predictor.instructions).to be_nil
+    expect(predictor.given_instruction).to be_nil
   end
 
   it "refuses a reasoning DSPy has no form for" do
@@ -71,5 +71,24 @@ RSpec.describe DSPyRb::Predict, "on a host" do
     prediction = described_class["question -> answer"].call(question: "?")
 
     expect([prediction.answer, prediction.calls.size]).to eq(["ok", 1])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "naming its instruction" do
+  it "calls the text given here or in its signature, else nil, its given_instruction, and has no other reader" do
+    signature = Class.new(DSPyRb::Signature) do
+      instructions "From the signature."
+      input :question
+      output :answer
+    end
+
+    given = [
+      described_class["q -> a"],
+      described_class[signature],
+      DSPyRb::ChainOfThought["q -> a", instructions: "Here."]
+    ]
+
+    expect(given.map(&:given_instruction)).to eq([nil, "From the signature.", "Here."])
+    expect(given).to all(satisfy { !_1.respond_to?(:instructions) })
   end
 end

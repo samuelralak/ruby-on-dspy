@@ -66,7 +66,9 @@ DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) { Answer.new.call(question: "..
 ```
 
 `named_predictors`, `instructions` and `with_instructions(texts)` give a tuner what it needs, and each `Call` carries
-the raw instruction its predictor held. A job posted to a thread pool takes the poster's context through
+the raw instruction its predictor held. On a predictor, `instruction` is the text DSPy holds (DSPy's default, read
+back, when none was given) and `given_instruction` the text given, or nil; a program's `instructions` maps each name
+to its predictor's `instruction`. A job posted to a thread pool takes the poster's context through
 `DSPyRb.capture { ... }`.
 
 ## Develop
