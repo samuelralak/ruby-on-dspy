@@ -21,11 +21,12 @@ module DSPyRb
       # A forked worker never stops its parent's Python.
       option :owner, default: proc { ::Process.pid }, reader: :private
 
-      def self.spawn(env, threads, requests, replies)
+      def self.spawn(env, requests, replies, threads:, logging:)
         # IO.pipe's ends are non-blocking: the child would read an idle pipe as its end and cut a long reply.
         requests.nonblock = false
         replies.nonblock = false
-        command = [Setup::Environment.python, "-I", "-m", "dspy_rb", "--threads", threads.to_s]
+        flags = ["--threads", threads.to_s, logging ? "--logging" : "--no-logging"]
+        command = [Setup::Environment.python, "-I", "-m", "dspy_rb", *flags]
         ends = { Wire::REQUESTS_FD => requests, Wire::REPLIES_FD => replies, in: File::NULL, out: :err }
 
         new(::Process.spawn(env.variables, *command, ends))

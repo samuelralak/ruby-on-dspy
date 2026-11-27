@@ -81,7 +81,7 @@ module Support
 
   def fresh_python(**settings)
     DSPyRb::Runtime::Registry.shutdown
-    saved = DSPyRb.config.to_h.slice(:lm, :adapter, :env, :threads, :attach, :environment)
+    saved = DSPyRb.config.to_h.slice(:lm, :adapter, :env, :threads, :logging, :attach, :environment)
 
     configure(adapter: DSPyRb::Adapter.chat, env: KEYS, **settings)
     yield

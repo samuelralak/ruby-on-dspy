@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rbconfig"
+require "tempfile"
 
 RSpec.describe DSPyRb::Runtime::Child, "stopped" do
   # A process that says it is ready, then sleeps; with `stubborn`, it ignores TERM. It holds none of the spec's own
@@ -40,5 +41,39 @@ RSpec.describe DSPyRb::Runtime::Child, "spawned" do
 
       expect(File.exist?(marker)).to be(false)
     end
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's logging" do
+  # What the spawned Python wrote to stderr while the block ran, its own exit included.
+  def logged
+    saved = $stderr.dup
+
+    Tempfile.create("stderr") do |file|
+      $stderr.reopen(file)
+      yield
+      DSPyRb::Runtime::Registry.shutdown(0)
+      $stderr.reopen(saved)
+      File.read(file.path)
+    end
+  ensure
+    $stderr.reopen(saved)
+  end
+
+  def evaluated
+    script({ fields: { answer: "Paris" } })
+
+    devset = [DSPyRb::Example[question: "Capital of France?"].with_inputs(:question)]
+
+    DSPyRb::Evaluate[devset:, metric: ->(*) { 1 }].call(DSPyRb::Predict["question -> answer"])
+  end
+
+  it "has DSPy log as it does by default, its evaluate's average among the lines" do
+    expect(DSPyRb.settings[:logging].default).to be(true)
+    expect(fresh_python(lm: Support.openai, logging: true) { logged { evaluated } }).to include("Average Metric: 1 / 1")
+  end
+
+  it "silences DSPy's logs when the setting is off" do
+    expect(fresh_python(lm: Support.openai, logging: false) { logged { evaluated } }).to eq("")
   end
 end

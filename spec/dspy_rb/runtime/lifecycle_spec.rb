@@ -85,8 +85,11 @@ RSpec.describe "A spawned Python and a Timeout landing mid-write", :python do
     expect(now - started).to be > 0.4
     expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
     expect(DSPyRb::Runtime::Registry.current.pid).to eq(python)
+
+    # The cancelled call's reply is waited for, so no model call is cut short as the spec ends.
+    DSPyRb::Runtime::Registry.shutdown(Support::WAIT)
   ensure
-    Process.kill("CONT", python) if python
+    Process.kill("CONT", python) if python && running?(python)
   end
 end
 

@@ -68,6 +68,9 @@ module DSPyRb
   setting :env, default: Values::Env.of({}), constructor: ->(env) { Values::Env.of(env) }
   setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
 
+  # DSPy's own logs to stderr, on by default as in DSPy; a spawned Python applies it as it starts, a host keeps its own.
+  setting :logging, default: true, constructor: Wire::Types::Strict::Bool
+
   # Taken from DSPY_RB_ATTACH as the gem loads, so neither a forked child nor a process started here uses the ends.
   setting :attach,
           default: Runtime::Attachment.claim(ENV),

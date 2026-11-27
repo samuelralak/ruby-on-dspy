@@ -21,6 +21,14 @@ class Hosting:
     client_lms: bool = False
 
 
+@dataclass(frozen=True, kw_only=True)
+class Spawning:
+    """A spawned server's settings, as Ruby passes them: its threads, and whether DSPy logs."""
+
+    threads: int
+    logging: bool
+
+
 @dataclass(frozen=True)
 class Mismatch:
     """Where a value departs from the wire's definition, and how; never the value itself."""

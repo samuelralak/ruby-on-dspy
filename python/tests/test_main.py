@@ -1,6 +1,7 @@
 """The spawned entry: LiteLLM's variables, a real child on fds 3 and 4, and how it ends."""
 
 import json
+import logging
 import os
 import select
 import socket
@@ -12,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
+import dspy
 import pytest
 from dspy.clients import base_lm
 
@@ -189,6 +191,48 @@ def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypa
         "LITELLM_LOCAL_MODEL_COST_MAP": "True",
         "LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS": "True",
     }
+
+
+@pytest.mark.parametrize(("flag", "logged"), [("--logging", True), ("--no-logging", False)])
+def test_main_applies_dspys_logging_as_ruby_passes_it(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    flag: str,
+    logged: bool,
+) -> None:
+    """Main turns DSPy's own logs off as it starts when Ruby passes --no-logging, and leaves them on otherwise."""
+
+    class Server:
+        """A server that logs as DSPy's Evaluate does."""
+
+        def __init__(self, _channel: object, *, threads: int) -> None:
+            """Take what main gives."""
+            del threads
+
+        def run(self) -> None:
+            """Log DSPy's line."""
+            logging.getLogger("dspy.evaluate.evaluate").info("Average Metric: 1 / 1")
+
+    def exit_now(code: int) -> None:
+        raise SystemExit(code)
+
+    def no_pipes(_: type[Channel]) -> None:
+        return None
+
+    monkeypatch.setattr(entry, "Server", Server)
+    monkeypatch.setattr(Channel, "spawned", classmethod(no_pipes))
+    monkeypatch.setattr(os, "_exit", exit_now)
+    monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
+    monkeypatch.setattr(sys, "argv", ["python -m dspy_rb", "--threads", str(THREADS), flag])
+
+    try:
+        with pytest.raises(SystemExit):
+            entry.main()
+    finally:
+        dspy.enable_logging()
+
+    assert ("Average Metric: 1 / 1" in capsys.readouterr().err) == logged
 
 
 def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(child: Child) -> None:

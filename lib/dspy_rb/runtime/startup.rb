@@ -5,14 +5,14 @@ module DSPyRb
     # Starts a Python, spawned or a host's, and checks its welcome.
     module Startup
       class << self
-        def start(threads:, env:, attach:) = attach ? attached(attach) : spawned(threads, env)
+        def start(threads:, env:, logging:, attach:) = attach ? attached(attach) : spawned(threads, env, logging)
 
         private
 
-        def spawned(threads, env)
+        def spawned(threads, env, logging)
           requests, writer = IO.pipe(Encoding::UTF_8)
           reader, replies = IO.pipe(Encoding::UTF_8)
-          child = Child.spawn(env, threads, requests, replies)
+          child = Child.spawn(env, requests, replies, threads:, logging:)
 
           # A lost child is ended in the background, so the caller learns of the loss at once.
           on_loss = ->(lost) { Thread.new { Python.finish(lost, child) } }

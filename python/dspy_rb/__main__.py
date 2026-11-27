@@ -6,10 +6,12 @@ import sys
 import threading
 from typing import Final
 
+import dspy
 import tqdm
 
 from dspy_rb.server import facts
 from dspy_rb.server.serve import Server
+from dspy_rb.values import Spawning
 from dspy_rb.wire.channel import Channel
 
 # Unset, LiteLLM fetches its cost map and beta headers from GitHub as it loads, changing requests.
@@ -30,11 +32,15 @@ def main() -> None:
     # It never forks, and exits by os._exit, which skips multiprocessing's cleanup: the multiprocessing lock tqdm makes
     # for its first bar (tqdm/std.py:115-119), as DSPy's Evaluate draws, would be reported leaked at every exit.
     tqdm.tqdm.set_lock(threading.RLock())
-    threads = _threads()
+    settings = _settings()
+
+    # Ruby's DSPyRb.config.logging, by DSPy's own switch (dspy/utils/logging_utils.py:40), before DSPy logs a line.
+    if not settings.logging:
+        dspy.disable_logging()
 
     # A spawned Python lives as long as its owner, and its DSPy is its own to bound.
-    facts.keep_history(threads)
-    server = Server(Channel.spawned(), threads=threads)
+    facts.keep_history(settings.threads)
+    server = Server(Channel.spawned(), threads=settings.threads)
 
     try:
         server.run()
@@ -48,13 +54,16 @@ def main() -> None:
     os._exit(code)
 
 
-def _threads() -> int:
+def _settings() -> Spawning:
     parser = argparse.ArgumentParser(prog="python -m dspy_rb")
 
     parser.add_argument("--threads", type=int, required=True)
-    threads: int = parser.parse_args().threads
+    parser.add_argument("--logging", action=argparse.BooleanOptionalAction, default=True)
+    arguments = parser.parse_args()
+    threads: int = arguments.threads
+    logging: bool = arguments.logging
 
-    return threads
+    return Spawning(threads=threads, logging=logging)
 
 
 if __name__ == "__main__":

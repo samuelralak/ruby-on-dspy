@@ -8,6 +8,9 @@ Dir[File.join(__dir__, "support", "*.rb")].each { require _1 }
 
 DSPyRb.config.environment = Support::ENVIRONMENT
 
+# The run prints only the checkers' own output; a spec about a logged line turns DSPy's logs on and reads them.
+DSPyRb.config.logging = false
+
 RSpec::Matchers.define_negated_matcher(:exclude, :include)
 
 RSpec.configure do |config|

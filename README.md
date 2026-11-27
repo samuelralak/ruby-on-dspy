@@ -40,6 +40,7 @@ end
 | `env` | API keys and other variables for Python. Python reads them once, as it starts; keys never travel in a request. |
 | `threads` | How many calls Python runs at once. Default 8. |
 | `grace` | Seconds that calls in flight get to finish at shutdown. Default 30. |
+| `logging` | Whether DSPy logs to stderr, as it does by default. Set `false` to silence it. An attached host's logging stays its own. |
 
 Python starts on the first call. Call `DSPyRb.start` to start it earlier, at boot for example.
 

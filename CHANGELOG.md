@@ -120,6 +120,10 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   history keeps an evaluate's workers' worth of calls (its call's `num_threads`, else its own, else DSPy's) when they
   outnumber the server's threads.
 - **`shapes.py` writes a union too long for a line one member a line**, as ruff format does.
+- **`DSPyRb.config.logging`** (the owner): DSPy's own switch (`dspy.disable_logging()`, `utils/logging_utils.py:40`)
+  as one setting, on by default as in DSPy. A spawned Python applies it as it starts, from `--logging` or
+  `--no-logging`; an attached host's logging stays the host's. The specs turn it off, and the one spec about a logged
+  line turns it on and reads stderr.
 - **A built-in metric's options are typed keys of `Wire::Metric`** (`frac`, `threshold`, `decompositional`), in place
   of the design's `options: Values`, by the owner's rule that options crossing the wire are a struct mirroring DSPy's
   own. Each factory takes only its metric's options, as Ruby keywords, and a spec checks them against DSPy's
