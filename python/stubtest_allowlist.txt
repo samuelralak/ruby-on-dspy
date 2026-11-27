@@ -24,3 +24,6 @@ dspy\.lm15\.(Config|Message|Reasoning|Request|Response|TextPart|Timeouts|Usage)\
 # GEPA's adapter is built only to apply a candidate's texts, as its build_program does; its generic base's
 # metaclass adds nothing the type checkers read.
 dspy\.teleprompt\.gepa\.gepa_utils\.DspyAdapter(\.__init__)?
+
+# tqdm's bar is never built here: only its global lock is set, as the spawned entry sets it.
+tqdm\.tqdm\.(__init__|__new__)

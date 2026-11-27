@@ -20,6 +20,7 @@ from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import Described, Welcome
 
 ROOT = Path(__file__).resolve().parents[1]
+PREDICTOR = {"kind": "predict", "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}]}
 PAST_A_PIPE = 100_000
 THREADS = 3
 
@@ -58,6 +59,25 @@ main()
 """
 
 
+# The entry, its describes drawing a progress bar first, as DSPy's Evaluate draws one.
+DRAWING = """
+import sys
+import tqdm
+from dspy_rb.server import build
+from dspy_rb.__main__ import main
+
+built = build.predictor
+
+def drawing(description):
+    tqdm.tqdm(total=1, disable=True).close()
+    return built(description)
+
+build.predictor = drawing
+sys.argv = ["python -m dspy_rb", "--threads", "2"]
+main()
+"""
+
+
 @pytest.fixture
 def child() -> Iterator[Child]:
     """`python -m dspy_rb` as Ruby spawns it."""
@@ -68,6 +88,12 @@ def child() -> Iterator[Child]:
 def escaping_child() -> Iterator[Child]:
     """Spawn the entry whose every call raises a BaseException that is no stop."""
     yield from spawned("-c", ESCAPING)
+
+
+@pytest.fixture
+def drawing_child() -> Iterator[Child]:
+    """Spawn the entry whose describes draw a progress bar."""
+    yield from spawned("-c", DRAWING)
 
 
 def spawned(*arguments: str) -> Iterator[Child]:
@@ -235,3 +261,15 @@ def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_what_is_n
     assert escaping_child.process.returncode == 1
     assert escaping_child.process.stderr.read().decode().splitlines() == ["dspy-rb: Escape: not a stop"]
     assert time.monotonic() - started < AT_ONCE
+
+
+def test_spawned_python_that_drew_a_progress_bar_exits_at_once_leaving_nothing_to_report(drawing_child: Child) -> None:
+    """Exiting at once skips multiprocessing's cleanup, so no lock of tqdm's may be left for the tracker to report."""
+    drawing_child.send({"id": 1, "kind": "describe", "predictor": PREDICTOR})
+
+    assert isinstance(lines.read(drawing_child.replies.readline(), "from_python"), Described)
+
+    drawing_child.requests.close()
+    _, stderr = drawing_child.process.communicate(timeout=AT_ONCE)
+
+    assert (drawing_child.process.returncode, stderr.decode()) == (0, "")

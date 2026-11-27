@@ -3,7 +3,10 @@
 import argparse
 import os
 import sys
+import threading
 from typing import Final
+
+import tqdm
 
 from dspy_rb.server import facts
 from dspy_rb.server.serve import Server
@@ -24,6 +27,9 @@ def main() -> None:
     for name, value in LITELLM_OFFLINE.items():
         os.environ.setdefault(name, value)
 
+    # It never forks, and exits by os._exit, which skips multiprocessing's cleanup: the multiprocessing lock tqdm makes
+    # for its first bar (tqdm/std.py:115-119), as DSPy's Evaluate draws, would be reported leaked at every exit.
+    tqdm.tqdm.set_lock(threading.RLock())
     threads = _threads()
 
     # A spawned Python lives as long as its owner, and its DSPy is its own to bound.
