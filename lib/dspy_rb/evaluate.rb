@@ -5,7 +5,7 @@ module DSPyRb
   class Evaluate
     extend Dry::Initializer
 
-    param :devset, Wire::Types::Strict::Array.of(Wire::Types.Instance(Values::Example)), reader: :private
+    param :devset, Values::Types::Examples, reader: :private
     param :metric, Wire::Types.Interface(:call).optional, reader: :private
     param :options, Wire::Types.Instance(Wire::EvaluateOptions), reader: :private
 

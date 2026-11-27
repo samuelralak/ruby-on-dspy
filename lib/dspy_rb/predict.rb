@@ -5,8 +5,6 @@ module DSPyRb
   class Predict
     extend Dry::Initializer
 
-    DEMOS = Wire::Types::Strict::Array.of(Wire::Types.Instance(Values::Example))
-
     # What Python builds it from: its kind, its fields, its demos, and the text given here, else in the signature.
     param :predictor, Wire::Types.Instance(Wire::Predictor)
 
@@ -16,7 +14,7 @@ module DSPyRb
     def self.built(signature, instructions:, demos:, **form)
       signature = Signature.for(signature)
       instructions ||= signature.instructions
-      demos &&= DEMOS[demos].map(&:wire)
+      demos &&= Values::Types::Examples[demos].map(&:wire)
 
       new(Wire::Predictor.new({ fields: signature.fields, instructions:, demos:, **form }.compact))
     end
@@ -27,7 +25,7 @@ module DSPyRb
 
     def with_instructions(text) = self.class.new(predictor.new(instructions: text))
 
-    def with_demos(examples) = self.class.new(predictor.new(demos: DEMOS[examples].map(&:wire)))
+    def with_demos(examples) = self.class.new(predictor.new(demos: Values::Types::Examples[examples].map(&:wire)))
 
     # The Examples DSPy shows the model before the inputs.
     def demos = (predictor.demos || []).map { Values::Example.of(_1) }

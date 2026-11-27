@@ -4,10 +4,10 @@ module DSPyRb
   # DSPy's ChainOfThought: DSPyRb::ChainOfThought[signature, reasoning: :written].
   class ChainOfThought < Predict
     # Written reasoning, or DSPy's own when left out.
-    REASONING = Wire::Types::Strict::Symbol.enum(:written).optional
-
     def self.[](signature, instructions: nil, reasoning: nil, demos: nil)
-      built(signature, kind: "chain_of_thought", instructions:, demos:, reasoning: REASONING[reasoning]&.to_s)
+      reasoning = Wire::Types::Strict::Symbol.enum(:written).optional[reasoning]&.to_s
+
+      built(signature, kind: "chain_of_thought", instructions:, demos:, reasoning:)
     end
 
     def reasoning = predictor.reasoning&.to_sym

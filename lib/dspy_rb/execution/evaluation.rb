@@ -11,10 +11,7 @@ module DSPyRb
       param :metric, Wire::Types.Interface(:call).optional, reader: :private
 
       # The Examples an evaluate scores, which its rows go with in order.
-      option :devset,
-             Wire::Types::Strict::Array.of(Wire::Types.Instance(Values::Example)),
-             default: proc { [] },
-             reader: :private
+      option :devset, Values::Types::Examples, default: proc { [] }, reader: :private
 
       # Scores `program`: a predictor Python builds from `predictor`, else a Ruby program it calls back.
       def evaluate(program, predictor, options, overrides)
