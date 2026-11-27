@@ -88,7 +88,7 @@ class Server:
     @cached_property
     def ruby(self) -> Ruby:
         """The Ruby side, as DSPy's code calls back to it: each nested request served on the thread that waits."""
-        return Ruby(self.channel, serve=self._respond)
+        return Ruby(self.channel, self._traffic, serve=self._respond)
 
     @property
     def _stops(self) -> tuple[type[BaseException], ...]:
@@ -132,14 +132,14 @@ class Server:
                 | Evaluate(within=int() as callback)
                 | Measure(within=int() as callback)
             ):
-                if not self.ruby.deliver(callback, message):
+                if not self.ruby.nest(callback, message):
                     reason = f"no callback {callback} is waiting"
 
                     self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
             case CallRequest() | Evaluate() | Measure():
-                self._pool.submit(self._call, message)
+                self._pool.submit(self._call, message, self._traffic.open(message))
             case Hello() | Describe():
-                self._respond(message)
+                self._respond(message, self._traffic.open(message))
             case _:
                 assert_never(message)
 
@@ -150,20 +150,19 @@ class Server:
         elif invalid.kind != "cancel":
             self.channel.write(lines.line_or_raise(invalid.reply))
 
-    def _call(self, request: Pooled) -> None:
+    def _call(self, request: Pooled, exchange: Exchange) -> None:
         if self._closing:
+            self._traffic.finish(exchange)
             return
 
         try:
-            self._respond(request)
+            self._respond(request, exchange)
         except BaseException as fatal:  # noqa: BLE001 - not a declared stop, so it ends the server; run raises it.
             self._fatal = self._fatal or fatal
             self._closing = True
             self.channel.stop()
 
-    def _respond(self, request: Request, parent: Exchange | None = None) -> BaseException | None:
-        component = request.component if isinstance(request, CallRequest | Evaluate) else None
-        exchange = self._traffic.open(request.id, component, parent)
+    def _respond(self, request: Request, exchange: Exchange) -> BaseException | None:
         recorder = facts.Recorder(self.channel, exchange, permits=self.gate.permits)
         reply, raised = self._reply(request, exchange, recorder)
 

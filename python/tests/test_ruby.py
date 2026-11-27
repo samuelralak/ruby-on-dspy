@@ -1,19 +1,27 @@
 """Ruby's callbacks: Python's own ids, answers, exceptions, nested requests on the waiting thread, cancel, the end."""
 
 import json
+import queue
 import threading
+import time
+from dataclasses import dataclass, field
 
 import dspy
 import pytest
 from dspy.lm15 import RateLimitError
 
+from dspy_rb.server import ruby as ruby_module
 from dspy_rb.server import traffic
-from dspy_rb.server.ruby import Cancelled
+from dspy_rb.server.ruby import (
+    Cancelled,
+    Inbound,
+    _Waiter,  # pyright: ignore[reportPrivateUsage] - the one place a delivery meets a waiter's end.
+)
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Cancelled as CancelledReply
-from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Refused, ToolCall, Welcome
+from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Refused, Returned, ToolCall, Welcome
 from tests.conftest import Start
 from tests.support import ASKS, WAIT, Engine, Peer, asking, lm, predictor, shut, text, wait_until
 
@@ -369,3 +377,131 @@ def test_callbacks_that_hold_every_pool_thread_still_finish_their_nested_request
                 pass
 
     assert sorted(finished) == [1, 2, 3, 4]
+
+
+def test_a_cancel_read_before_its_call_starts_stops_it_before_any_model_call(peer: Peer, running: Start) -> None:
+    """A call still queued for a pool thread when its cancel is read answers cancelled, and sends nothing."""
+    gate = threading.Event()
+    engine = Engine(gate=gate)
+    plain = predictor()
+
+    running(Server(peer.channel, threads=1, hosting=hosting(("standin", engine))))
+    peer.send_json(call(1, predictor=plain))
+    wait_until(lambda: engine.requests)
+    peer.send(json.dumps(call(2, predictor=plain)) + "\n" + json.dumps({"kind": "cancel", "of": 2}))
+
+    # Lines are taken in order, so once hello is answered the cancel has been taken.
+    assert isinstance(peer.ask(HELLO), Welcome)
+
+    gate.set()
+    replies = {each.id: type(each) for each in (peer.reply(), peer.reply())}
+
+    assert replies == {1: Completed, 2: CancelledReply}
+    assert len(engine.requests) == 1
+
+
+def test_a_cancel_read_for_a_nested_request_waiting_its_turn_stops_it_before_any_model_call(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A nested request queued behind another on its waiting thread, cancelled meanwhile, answers cancelled."""
+    gate = threading.Event()
+    slow = Engine(gate=gate)
+    plain = Engine()
+    server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("slow", slow), ("plain", plain)))
+
+    asking(monkeypatch, server)
+    running(server)
+    peer.send_json(call(1))
+    peer.reply()
+    peer.send_json(nested(2, 1, lm={"host": "slow"}))
+    wait_until(lambda: slow.requests)
+    peer.send(json.dumps(nested(3, 1, lm={"host": "plain"})) + "\n" + json.dumps({"kind": "cancel", "of": 3}))
+
+    assert isinstance(peer.ask(HELLO), Welcome)
+
+    gate.set()
+
+    assert [type(peer.reply()), peer.reply()] == [Completed, CancelledReply(id=3)]
+    assert plain.requests == []
+
+
+def test_a_nested_request_delivered_as_its_wait_ends_is_refused_never_lost(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A nested request handed to a waiter that is leaving is either served or refused, never dropped unanswered."""
+
+    class Slow(queue.SimpleQueue[Inbound]):
+        """An inbox whose waiter takes Ruby's answer slowly, and whose next delivery is slower still."""
+
+        def get(self, block: bool = True, timeout: float | None = None) -> Inbound:  # noqa: FBT001, FBT002 - SimpleQueue's own signature.
+            """Take the next item, pausing after Ruby's answer, as a waiter preempted there would."""
+            item = super().get(block, timeout)
+
+            if isinstance(item, Returned):
+                time.sleep(0.2)
+
+            return item
+
+        def put(self, item: Inbound, block: bool = True, timeout: float | None = None) -> None:  # noqa: FBT001, FBT002 - SimpleQueue's own signature.
+            """Give the item, pausing first unless it is Ruby's answer, as a reader preempted there would."""
+            if not isinstance(item, Returned):
+                time.sleep(0.4)
+
+            super().put(item, block, timeout)
+
+    @dataclass
+    class Waiter(_Waiter):
+        """A waiter on the slow inbox."""
+
+        inbox: queue.SimpleQueue[Inbound] = field(default_factory=Slow)
+
+    server = Server(peer.channel, hosting=hosting(("standin", Engine())))
+
+    asking(monkeypatch, server)
+    monkeypatch.setattr(ruby_module, "_Waiter", Waiter)
+    running(server)
+    peer.send_json(call(1))
+    peer.reply()
+    peer.send(json.dumps({"id": 1, "kind": "returned", "value": "ok"}) + "\n" + json.dumps(nested(2, 1)))
+    replies = {each.id: each for each in (peer.reply(), peer.reply())}
+
+    assert isinstance(replies[1], Completed)
+    assert replies[2] == Refused(id=2, reason="callback 1 is no longer waiting")
+
+
+def test_a_request_cancelled_as_its_callback_is_asked_writes_none(peer: Peer) -> None:
+    """A cancel read after the first look at the request, before its waiter registers, still stops the callback."""
+
+    @dataclass(eq=False)
+    class Cancelling(Exchange):
+        """An exchange cancelled just after its first look, as a cancel read then, with no waiter yet to wake, is."""
+
+        looks: int = 0
+
+        def stopped(self) -> bool:
+            """Answer as the exchange stood at each look."""
+            self.looks += 1
+
+            return self.looks > 1
+
+    server = Server(peer.channel)
+    outcomes: list[object] = []
+
+    def ask() -> None:
+        with dspy.context(**{traffic.KEY: Cancelling(9)}):
+            outcomes.append(
+                server.ruby.ask(lambda callback, request: ToolCall(id=callback, request=request, tool="t", args={})),
+            )
+
+    asking = threading.Thread(target=ask, daemon=True)
+
+    asking.start()
+    asking.join(WAIT)
+
+    assert [type(each) for each in outcomes] == [Cancelled]
+    assert peer.reply_within(0.3) is None
+    peer.channel.close()

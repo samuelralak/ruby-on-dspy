@@ -8,6 +8,8 @@ from typing import Final
 
 import dspy
 
+from dspy_rb.wire.shapes import CallRequest, Evaluate, Request
+
 # dspy.context keeps any key (dsp/utils/settings.py:254-256), and ParallelExecutor copies it into each worker by
 # reference (utils/parallelizer.py:150-155), where a contextvar would not reach.
 KEY: Final = "dspy_rb"
@@ -51,12 +53,13 @@ class Traffic:
     _open: dict[int, Exchange] = field(init=False, default_factory=dict[int, Exchange])
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
 
-    def open(self, request: int, component: str | None, parent: Exchange | None) -> Exchange:
-        """Start serving `request`, made within `parent`'s callback when it has one."""
-        exchange = Exchange(request, component, parent)
+    def open(self, request: Request, parent: Exchange | None = None) -> Exchange:
+        """Open `request`'s exchange as its line is read, so a cancel read after it always finds it."""
+        component = request.component if isinstance(request, CallRequest | Evaluate) else None
+        exchange = Exchange(request.id, component, parent)
 
         with self._lock:
-            self._open[request] = exchange
+            self._open[request.id] = exchange
 
         return exchange
 

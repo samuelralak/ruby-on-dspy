@@ -9,7 +9,7 @@ import pytest
 
 from dspy_rb.server import standins, traffic
 from dspy_rb.server.ruby import Ruby, RubyError
-from dspy_rb.server.traffic import Exchange
+from dspy_rb.server.traffic import Exchange, Traffic
 from dspy_rb.wire.shapes import Callback, Example, MetricCall, Pooled, ProgramCall, Raised, Returned, RubyFailure
 from tests.support import Peer
 
@@ -47,7 +47,7 @@ def asked(ruby: Ruby, peer: Peer, call: Callable[[], object], answer: Returned |
 
 def scored(peer: Peer, answer: Returned | Raised) -> tuple[Callback, object]:
     """Score EXAMPLE through a metric stand-in named `exact`, Ruby answering `answer`."""
-    ruby = Ruby(peer.channel, serve=unserved)
+    ruby = Ruby(peer.channel, Traffic(), serve=unserved)
     metric = standins.metric(ruby, "exact")
 
     return asked(ruby, peer, lambda: metric(EXAMPLE, dspy.Prediction(answer="Paris")), answer)
@@ -55,7 +55,7 @@ def scored(peer: Peer, answer: Returned | Raised) -> tuple[Callback, object]:
 
 def test_a_metric_is_a_function_named_as_ruby_names_it(peer: Peer) -> None:
     """DSPy names a table's column after a function's own name, so the stand-in is one, named as Ruby says."""
-    metric = standins.metric(Ruby(peer.channel, serve=unserved), "<lambda>")
+    metric = standins.metric(Ruby(peer.channel, Traffic(), serve=unserved), "<lambda>")
 
     assert isinstance(metric, types.FunctionType)
     assert (metric.__name__, metric.__qualname__) == ("<lambda>", "<lambda>")
@@ -89,7 +89,7 @@ def test_a_metric_gives_rubys_prediction_as_dspys_and_raises_rubys_error(peer: P
 
 def test_a_metric_asked_outside_a_request_raises(peer: Peer) -> None:
     """A stand-in runs only inside a request DSPy serves, whose exchange its callback names."""
-    metric = standins.metric(Ruby(peer.channel, serve=unserved), "exact")
+    metric = standins.metric(Ruby(peer.channel, Traffic(), serve=unserved), "exact")
 
     with pytest.raises(RuntimeError, match="only while a request is served"):
         metric(EXAMPLE, dspy.Prediction(answer="x"))
@@ -97,7 +97,7 @@ def test_a_metric_asked_outside_a_request_raises(peer: Peer) -> None:
 
 def test_a_program_is_a_module_of_a_class_named_as_rubys(peer: Peer) -> None:
     """DSPy calls it as any program, and a host's callbacks see the Ruby class's name."""
-    program = standins.program(Ruby(peer.channel, serve=unserved), "Answering")
+    program = standins.program(Ruby(peer.channel, Traffic(), serve=unserved), "Answering")
 
     assert isinstance(program, dspy.Module)
     assert type(program).__name__ == "Answering"
@@ -105,7 +105,7 @@ def test_a_program_is_a_module_of_a_class_named_as_rubys(peer: Peer) -> None:
 
 def test_a_program_asks_ruby_with_an_examples_inputs_and_gives_its_prediction(peer: Peer) -> None:
     """Ruby is asked with the example's inputs alone, and its prediction comes back as DSPy's own."""
-    ruby = Ruby(peer.channel, serve=unserved)
+    ruby = Ruby(peer.channel, Traffic(), serve=unserved)
     program = standins.program(ruby, "Answering")
     callback, predicted = asked(ruby, peer, lambda: program(question="?"), Returned(id=1, prediction={"a": 1}))
 

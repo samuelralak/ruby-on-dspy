@@ -5,6 +5,7 @@ from dspy.utils.parallelizer import ParallelExecutor
 
 from dspy_rb.server import traffic
 from dspy_rb.server.traffic import Exchange, Traffic
+from dspy_rb.wire.shapes import Hello
 
 
 def test_an_exchange_has_stopped_when_it_or_any_it_was_made_within_has() -> None:
@@ -24,8 +25,8 @@ def test_an_exchange_has_stopped_when_it_or_any_it_was_made_within_has() -> None
 def test_a_cancel_finds_its_open_exchange_and_leaves_the_rest() -> None:
     """A cancel marks the open exchange it names; one already finished, or unknown, changes nothing."""
     table = Traffic()
-    open_exchange = table.open(1, "answer", None)
-    other = table.open(2, None, None)
+    open_exchange = table.open(Hello(id=1, protocol=2))
+    other = table.open(Hello(id=2, protocol=2))
 
     table.cancel(1)
     table.finish(other)
