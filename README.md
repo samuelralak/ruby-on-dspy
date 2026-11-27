@@ -1,8 +1,10 @@
-# dspy-rb
+# Ruby on DSPy
 
-Use [DSPy](https://dspy.ai) from Ruby. You write Ruby; the real Python DSPy 3.5.0 runs it, in a Python process the gem sets up and manages for you.
+Ruby bindings for [DSPy](https://dspy.ai).
 
-(Not to be confused with [DSPy.rb](https://github.com/vicentereig/dspy.rb), a separate Ruby port.)
+Ruby on DSPy (`dspy-rb`) gives you DSPy's API in Ruby: signatures, predictors and modules are Ruby classes. When you call one, the real DSPy 3.5.0 runs it, in a Python process the gem installs and manages. You get DSPy's exact behaviour, prompts and results, and you never write Python.
+
+It is not a reimplementation of DSPy, as [DSPy.rb](https://github.com/vicentereig/dspy.rb) is: it runs DSPy itself.
 
 ## Install
 

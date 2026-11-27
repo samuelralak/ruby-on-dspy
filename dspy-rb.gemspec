@@ -6,9 +6,9 @@ Gem::Specification.new do |spec|
   spec.name = "dspy-rb"
   spec.version = DSPyRb::VERSION
   spec.authors = ["Samuel Ralak"]
-  spec.summary = "Ruby on DSPy: Python DSPy from Ruby, in a Python process the gem manages"
-  spec.description = "Binds Python DSPy #{DSPyRb::DSPY_VERSION}; it is not DSPy.rb. Ruby describes signatures, " \
-                     "predictors and LMs; real DSPy builds and runs them."
+  spec.summary = "Ruby on DSPy: Ruby bindings for DSPy"
+  spec.description = "DSPy's API in Ruby. Signatures, predictors and modules are Ruby classes; the real DSPy " \
+                     "#{DSPyRb::DSPY_VERSION} runs them, in a Python process the gem installs and manages."
   spec.license = "MIT"
   spec.homepage = "https://github.com/samuelralak/ruby-on-dspy"
   spec.required_ruby_version = ">= 3.2"
