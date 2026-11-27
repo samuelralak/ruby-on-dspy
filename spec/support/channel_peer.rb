@@ -31,6 +31,20 @@ module Support
 
     def requested = JSON.parse(requests.first.gets)
 
+    # What reaches the request pipe within the time given, up to the end of a line.
+    def drained(seconds)
+      text = +""
+      ends = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+
+      until text.end_with?("\n") || Process.clock_gettime(Process::CLOCK_MONOTONIC) > ends
+        chunk = requests.first.read_nonblock(65_536, exception: false)
+
+        chunk.is_a?(String) ? text << chunk : requests.first.wait_readable(0.05)
+      end
+
+      text
+    end
+
     def reply(line)
       replies.last.puts(line.is_a?(String) ? line : JSON.generate(line))
       replies.last.flush

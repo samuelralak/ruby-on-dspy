@@ -104,9 +104,12 @@ module DSPyRb
       def write(request)
         line = Wire.write(request)
 
-        writing.synchronize do
-          writer.write(line, "\n")
-          writer.flush
+        # A Timeout or other Thread#raise mid-write would leave half a line, which Python cannot tell from a whole one.
+        Thread.handle_interrupt(Object => :never) do
+          writing.synchronize do
+            writer.write(line, "\n")
+            writer.flush
+          end
         end
       rescue IOError, SystemCallError => e
         raise lose("the request pipe is closed (#{e.class})")

@@ -148,3 +148,18 @@ RSpec.describe DSPyRb::Runtime::Channel, "given a reply that breaks the wire" do
     expect([asking.value.instruction, subject.lost?, losses.size]).to eq(["fine", false, 0])
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel, "interrupted as it writes" do
+  include Support::ChannelPeer
+
+  it "writes a whole line though a Timeout fires mid-write, then raises it" do
+    subject = channel
+    long = Support::ChannelPeer::PREDICTOR.merge(instructions: "x" * 300_000)
+    asking = quietly { Timeout.timeout(0.2) { subject.ask(DSPyRb::Wire::Describe, deadline: 30, predictor: long) } }
+
+    sleep 0.5
+
+    expect(JSON.parse(drained(5)).dig("predictor", "instructions").size).to eq(300_000)
+    expect { asking.join(5) }.to raise_error(Timeout::Error)
+  end
+end
