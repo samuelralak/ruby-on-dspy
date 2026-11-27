@@ -127,7 +127,7 @@ result.spend.calls                                 # every model call, your metr
 
 DSPy's own metrics run in Python, by DSPy's names: `DSPyRb::Metric.answer_exact_match`, `.answer_passage_match`, `.semantic_f1`, `.complete_and_grounded` and `.gsm8k_metric`. Pass one as `metric:`, or score one example with it: `DSPyRb::Metric.semantic_f1.call(example, prediction).score`.
 
-A metric returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`. One that raises scores that example `failure_score` (0 unless you set it), but after `max_errors` failures (10 unless you set it) the whole evaluate stops and raises. Options given to `call` (`num_threads:`, `display_progress:`, ...) apply to that call only.
+A metric returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`. One that raises scores that example `failure_score` (0 unless you set it), but after `max_errors` failures (10 unless you set it) the whole evaluate stops and raises. Options given to `call` (`num_threads:`, `display_progress:`, ...) apply to that call only. As in Python, DSPy logs the average and each failed row to stderr.
 
 ## Tuning
 
