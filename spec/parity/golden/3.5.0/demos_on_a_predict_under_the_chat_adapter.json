@@ -1,0 +1,50 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `context` (list[str]):\nYour output fields are:\n1. `answer` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## context ## ]]\n{context}\n\n[[ ## answer ## ]]\n{answer}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `context`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "This is an example of the task, though some input or output fields are not supplied.\n\n[[ ## question ## ]]\nCapital of Peru?"
+        },
+        {
+          "role": "assistant",
+          "content": "[[ ## answer ## ]]\nLima\n\n[[ ## completed ## ]]\n"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of Italy?\n\n[[ ## context ## ]]\n[\"Rome is Italy's capital.\"]"
+        },
+        {
+          "role": "assistant",
+          "content": "[[ ## answer ## ]]\nRome\n\n[[ ## completed ## ]]\n"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of Spain?\n\n[[ ## context ## ]]\n[\"Madrid.\"]"
+        },
+        {
+          "role": "assistant",
+          "content": "[[ ## answer ## ]]\nMadrid\n\n[[ ## completed ## ]]\n"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of Chile?\n\n[[ ## context ## ]]\n[]"
+        },
+        {
+          "role": "assistant",
+          "content": "[[ ## answer ## ]]\nSantiago\n\n[[ ## completed ## ]]\n"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of France?\n\n[[ ## context ## ]]\n[\"Paris is France's capital.\"]\n\nRespond with the corresponding output fields, starting with the field `[[ ## answer ## ]]`, and then ending with the marker for `[[ ## completed ## ]]`."
+        }
+      ]
+    }
+  }
+]

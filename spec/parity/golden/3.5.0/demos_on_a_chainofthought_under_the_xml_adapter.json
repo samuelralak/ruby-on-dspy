@@ -1,0 +1,50 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `context` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `context`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "This is an example of the task, though some input or output fields are not supplied.\n\n<question>\nCapital of Italy?\n</question>\n\n<context>\n[\"Rome is Italy's capital.\"]\n</context>"
+        },
+        {
+          "role": "assistant",
+          "content": "<plan>\nNot supplied for this particular example. \n</plan>\n\n<answer>\nRome\n</answer>"
+        },
+        {
+          "role": "user",
+          "content": "This is an example of the task, though some input or output fields are not supplied.\n\n<question>\nCapital of Peru?\n</question>"
+        },
+        {
+          "role": "assistant",
+          "content": "<plan>\nNot supplied for this particular example. \n</plan>\n\n<answer>\nLima\n</answer>"
+        },
+        {
+          "role": "user",
+          "content": "This is an example of the task, though some input or output fields are not supplied.\n\n<question>\nCapital of Chile?\n</question>\n\n<context>\n[]\n</context>"
+        },
+        {
+          "role": "assistant",
+          "content": "<plan>\nNot supplied for this particular example. \n</plan>\n\n<answer>\nSantiago\n</answer>"
+        },
+        {
+          "role": "user",
+          "content": "<question>\nCapital of Spain?\n</question>\n\n<context>\n[\"Madrid.\"]\n</context>"
+        },
+        {
+          "role": "assistant",
+          "content": "<plan>\nSpain's capital is Madrid.\n</plan>\n\n<answer>\nMadrid\n</answer>"
+        },
+        {
+          "role": "user",
+          "content": "<question>\nCapital of France?\n</question>\n\n<context>\n[\"Paris is France's capital.\"]\n</context>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,71 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `context` (list[str]):\nYour output fields are:\n1. `answer` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\n[[ ## context ## ]]\n{context}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"answer\": \"{answer}\"\n}\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `context`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "This is an example of the task, though some input or output fields are not supplied.\n\n[[ ## question ## ]]\nCapital of Peru?"
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"answer\": \"Lima\"\n}"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of Italy?\n\n[[ ## context ## ]]\n[\"Rome is Italy's capital.\"]"
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"answer\": \"Rome\"\n}"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of Spain?\n\n[[ ## context ## ]]\n[\"Madrid.\"]"
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"answer\": \"Madrid\"\n}"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of Chile?\n\n[[ ## context ## ]]\n[]"
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"answer\": \"Santiago\"\n}"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nCapital of France?\n\n[[ ## context ## ]]\n[\"Paris is France's capital.\"]\n\nRespond with a JSON object in the following order of fields: `answer`."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "answer": {
+                "title": "Answer",
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  }
+]

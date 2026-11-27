@@ -146,6 +146,37 @@ class _Answer(dspy.Signature):
     answer: str = dspy.OutputField()
 
 
+class _QA(dspy.Signature):
+    question: str = dspy.InputField()
+    context: list[str] = dspy.InputField()
+    answer: str = dspy.OutputField()
+
+
+# Demos complete, with extra fields, with dspy_ fields and missing one, and with an empty list.
+DEMOS: Final = [
+    dspy.Example(question="Capital of Italy?", context=["Rome is Italy's capital."], answer="Rome").with_inputs(
+        "question",
+        "context",
+    ),
+    dspy.Example(
+        question="Capital of Spain?",
+        context=["Madrid."],
+        answer="Madrid",
+        reasoning="Spain's capital is Madrid.",
+        augmented=True,
+    ),
+    dspy.Example(question="Capital of Peru?", answer="Lima", dspy_uuid="u-1", dspy_split="train"),
+    dspy.Example(question="Capital of Chile?", context=[], answer="Santiago"),
+]
+
+# The same demos, a list in each joined into one text.
+JOINED: Final = [
+    DEMOS[0].copy(context="Rome is Italy's capital."),
+    DEMOS[1].copy(context="Madrid."),
+    *DEMOS[2:],
+]
+
+
 class _Single(dspy.Module):
     def __init__(self) -> None:
         super().__init__()
@@ -252,6 +283,15 @@ def _gepa(program: dspy.Module, texts: Texts) -> dspy.Module:
     return DspyAdapter(student_module=program, metric_fn=lambda *_: 0.0, feedback_map={}).build_program(texts)
 
 
+# Set on the leaf, as an optimizer sets them.
+def _with_demos[P: dspy.Predict | dspy.ChainOfThought](program: P, demos: list[dspy.Example]) -> P:
+    leaf = program if isinstance(program, dspy.Predict) else program.predict
+
+    leaf.demos = demos
+
+    return program
+
+
 def _described_as_none(texts: Texts) -> dspy.Module:
     signature = _Described.with_updated_fields("category", desc=None)
 
@@ -282,6 +322,11 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "providers": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "lm_options": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "values": lambda texts: _gepa(dspy.Predict(_Values), texts),
+    "demos.predict": lambda texts: _gepa(_with_demos(dspy.Predict(_QA), DEMOS), texts),
+    "demos.chain_of_thought": lambda texts: _gepa(_with_demos(dspy.ChainOfThought(_QA), DEMOS), texts),
+    "demos.reordered": lambda texts: _gepa(_with_demos(dspy.Predict(_QA), DEMOS[::-1]), texts),
+    "demos.joined": lambda texts: _gepa(_with_demos(dspy.Predict(_QA), JOINED), texts),
+    "demos.dropped": lambda texts: _gepa(_with_demos(dspy.Predict(_QA), DEMOS[:-1]), texts),
     "program": lambda texts: _gepa(_TwoStep(), texts),
     "threads": lambda texts: _gepa(_Single(), texts),
 }

@@ -72,6 +72,28 @@ module Parity
       output :answer
     end
 
+    # A question and its context, for demos.
+    class QA < DSPyRb::Signature
+      input :question
+      input :context, DSPyRb::Types::List[String]
+      output :answer
+    end
+
+    # Demos complete, with extra fields, with dspy_ fields and missing one, and with an empty list.
+    DEMOS = [
+      DSPyRb::Example[question: "Capital of Italy?", context: ["Rome is Italy's capital."], answer: "Rome"]
+        .with_inputs(:question, :context),
+      DSPyRb::Example[
+        question: "Capital of Spain?",
+        context: ["Madrid."],
+        answer: "Madrid",
+        reasoning: "Spain's capital is Madrid.",
+        augmented: true
+      ],
+      DSPyRb::Example[question: "Capital of Peru?", answer: "Lima", dspy_uuid: "u-1", dspy_split: "train"],
+      DSPyRb::Example[question: "Capital of Chile?", context: [], answer: "Santiago"]
+    ].freeze
+
     # One predictor, at `answer`.
     class Single < DSPyRb::Module
       def initialize
