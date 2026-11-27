@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+require "rbconfig"
+
+RSpec.describe "A spawned Python's lifecycle", :python do
+  let(:predictor) { DSPyRb::Predict["question -> answer"] }
+
+  before do
+    script(
+      { match: "slow", fields: { answer: "late" }, delay: 30 },
+      { match: "long", fields: { answer: "x" * 100_000 } },
+      { match: "Hamlet", fields: { answer: "Shakespeare" } }
+    )
+  end
+
+  it "waits out an idle pipe between requests" do
+    expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
+
+    sleep 1.5
+
+    expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
+  end
+
+  it "reads a reply longer than a pipe holds, whole" do
+    expect(predictor.call(question: "long").answer).to eq("x" * 100_000)
+  end
+
+  it "ends at once when its owner is killed, though a call is in flight" do
+    owner = <<~RUBY
+      require "dspy_rb"
+      DSPyRb.configure do |config|
+        config.lm = DSPyRb::LM["openai/gpt-4.1-mini", api_base: ENV.fetch("SPEC_API_BASE"), model_type: "chat",
+                                                       cache: false, num_retries: 0]
+        config.env = { "OPENAI_API_KEY" => "spec-openai-key" }
+      end
+      $stdout.puts(DSPyRb::Runtime::Registry.current.pid)
+      $stdout.flush
+      DSPyRb::Predict["question -> answer"].call(question: "slow")
+    RUBY
+    reader, writer = IO.pipe
+    environment = { "DSPY_RB_ENVIRONMENT" => Support::ENVIRONMENT, "SPEC_API_BASE" => "#{provider}/v1" }
+    pid = Process.spawn(environment, RbConfig.ruby, "-I", File.join(Support::ROOT, "lib"), "-e", owner, out: writer)
+
+    writer.close
+    python = Integer(reader.gets)
+
+    wait_until { recorded.any? }
+
+    Process.kill("KILL", pid)
+    Process.wait(pid)
+
+    expect { wait_until(5) { !running?(python) } }.not_to raise_error
+  end
+
+  it "answers a call in flight at once when its Python is lost, then starts another" do
+    lost = DSPyRb::Runtime::Registry.current.pid
+    call = quietly { predictor.call(question: "slow") }
+
+    wait_until { recorded.any? }
+
+    killed = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    Process.kill("KILL", lost)
+
+    expect { call.join(10) }.to raise_error(DSPyRb::Unavailable, /the Python process ended/)
+    expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - killed).to be < 2
+    expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
+    expect(DSPyRb::Runtime::Registry.current.pid).not_to eq(lost)
+  end
+
+  it "gives a forked worker its own Python, and leaves the parent's running" do
+    parent = DSPyRb::Runtime::Registry.current.pid
+    reader, writer = IO.pipe
+
+    worker = fork do
+      reader.close
+      answer = predictor.call(question: "Who wrote Hamlet?").answer
+
+      writer.puts(JSON.generate(pid: DSPyRb::Runtime::Registry.current.pid, answer:))
+      writer.close
+    end
+
+    writer.close
+    report = JSON.parse(reader.read, symbolize_names: true)
+    _, status = Process.wait2(worker)
+
+    expect(status).to be_success
+    expect(report[:answer]).to eq("Shakespeare")
+    expect(report[:pid]).not_to eq(parent)
+    expect(DSPyRb::Runtime::Registry.current.pid).to eq(parent)
+    expect(predictor.call(question: "Who wrote Hamlet?").answer).to eq("Shakespeare")
+  end
+end
