@@ -104,6 +104,9 @@ These change the approved design (`dspy-rb-design-v4.1.md`), each on the owner's
 - **A describe DSPy cannot build is answered `failed`**, through the server's one mapping of errors to replies.
 - **No call is left unanswered** (the owner): a BaseException that is not a declared stop ends the server. A spawned
   Python exits at once with one line on stderr; an attached `serve()` raises it to the host.
+- **Attach mode does not survive fork** (the owner): the host's ends are made close-on-exec as Ruby attaches, and a
+  forked child refuses on its first call with `SetupError` ("attach mode does not survive fork; spawn instead"),
+  never touching its parent's ends. A `DSPY_RB_ATTACH` Ruby cannot use is a `SetupError` too.
 - **`Stopped` is an ordinary `DSPyRb::Error`** (the owner): inside a program a stop unwinds by `throw`, which no
   `rescue` intercepts, and the outermost `Module#call` raises it once user code is unwound.
 - **Typing stubs for DSPy** (`python/typings/`), which ships no types, so mypy and pyright check strictly. stubtest

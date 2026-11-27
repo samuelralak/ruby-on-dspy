@@ -18,6 +18,7 @@ require_relative "dspy_rb/runtime/channel"
 require_relative "dspy_rb/runtime/child"
 require_relative "dspy_rb/runtime/deadline"
 require_relative "dspy_rb/runtime/python"
+require_relative "dspy_rb/runtime/attachment"
 require_relative "dspy_rb/runtime/startup"
 require_relative "dspy_rb/runtime/registry"
 require_relative "dspy_rb/types"
@@ -44,7 +45,10 @@ module DSPyRb
   # Keys go here: Python reads them once, as it starts, and none travels in a request.
   setting :env, default: Secrets::Env.of({}), constructor: ->(env) { Secrets::Env.of(env) }
   setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
-  setting :attach, default: ENV.fetch(Wire::ATTACH, nil)
+  # Made from DSPY_RB_ATTACH as the gem loads, so a child forked later knows the ends are its parent's.
+  setting :attach,
+          default: ENV.fetch(Wire::ATTACH, nil)&.then { Runtime::Attachment.of(_1) },
+          constructor: ->(ends) { ends && Runtime::Attachment.of(ends) }
 
   LM = Wire::LM
   Adapter = Wire::Adapter

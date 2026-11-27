@@ -22,13 +22,8 @@ module DSPyRb
           replies&.close
         end
 
-        def attached(ends)
-          reads, writes = ends.split(",").map { Integer(_1) }
-          reader = IO.for_fd(reads, "r:UTF-8", autoclose: true)
-          writer = IO.for_fd(writes, "w:UTF-8", autoclose: true)
-
-          # The host passed them across exec; a process started here must not hold them too.
-          [reader, writer].each { _1.close_on_exec = true }
+        def attached(attachment)
+          reader, writer = attachment.open
 
           greeted(Channel.new(reader:, writer:, limit: 1), nil)
         end
