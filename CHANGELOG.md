@@ -92,5 +92,7 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   them. Input keys are Symbols in Ruby and names on the wire.
 - **Python's value rules are in `server/conversion.py`, not `server/values.py`** (the owner), beside the existing
   `values.py` of Python's own values.
-- **Nested model calls and counts are added up the chain of exchanges in the Evaluate slice** (S8), where
-  `EvaluationResult#calls` needs them; slice 1 gives them to the callback's own listeners.
+- **Nested model calls and counts are added up the chain of exchanges as each nested request replies** (S8), built
+  in the Evaluate slice: a request's spend lists its own calls, then those of each request made within its callbacks,
+  and sums their `unrecorded` and `running`. A nested request that replies after its parent counts in its own spend
+  alone, since the parent's reply froze its spend; its calls still reach the callback's listeners.

@@ -36,11 +36,12 @@ module DSPyRb
 
       def lost? = !traffic.lost.nil?
 
-      # A missed window loses the channel: the request may still be running in Python.
-      def ask(shape, report: nil, serve: nil, **fields)
+      # A missed window loses the channel: the request may still be running in Python. `parent` is the exchange whose
+      # callback it is made within.
+      def ask(shape, report: nil, serve: nil, parent: nil, **fields)
         raise Unavailable, FORGOTTEN if forgotten
 
-        exchange = exchange_for(shape, fields, report:, serve:)
+        exchange = exchange_for(shape, fields, report:, serve:, parent:)
 
         traffic.admit(exchange)
         post(exchange)

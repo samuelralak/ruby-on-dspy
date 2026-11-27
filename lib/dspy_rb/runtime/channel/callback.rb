@@ -25,8 +25,9 @@ module DSPyRb
         # Given itself as the thread's argument, so the thread serves this callback whatever the reader takes next.
         def start = Thread.new(self, &:serve)
 
-        # A request made while serving it goes on its own channel, to the Python thread that waits for it.
-        def ask(shape, **) = channel.ask(shape, within: id, **)
+        # A request made while serving it goes on its own channel, to the Python thread that waits for it, and its spend
+        # counts in its request's.
+        def ask(shape, **) = channel.ask(shape, within: id, parent: request && channel.exchange(request), **)
 
         def serve
           Thread.current.report_on_exception = false

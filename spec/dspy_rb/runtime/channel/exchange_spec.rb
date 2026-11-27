@@ -76,3 +76,32 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "answered other than as asked
       .to be_instance_of(DSPyRb::Error).and(have_attributes(message: "an unexpected described reply"))
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with requests made within its callbacks" do
+  include Support::ChannelPeer
+
+  it "takes each one's calls and counts into its own spend, as each replies" do
+    asking, outer, nested = nesting(channel)
+
+    judged(nested, unrecorded: 1, running: 2)
+
+    expect(requested_within).to include("id" => 1, "kind" => "returned")
+
+    reply(id: outer, kind: "completed", outputs: {}, unrecorded: 3, running: 4)
+    spend = asking.value.spend
+
+    expect([spend.calls.map(&:model), spend.unrecorded, spend.running]).to eq([%w[program judge], 4, 6])
+  end
+
+  it "keeps the spend its reply froze, though a request made within it replies after" do
+    asking, outer, nested = nesting(channel)
+
+    reply(id: outer, kind: "completed", outputs: {})
+    exchange = asking.value
+
+    judged(nested, unrecorded: 1)
+
+    expect(requested_within).to include("id" => 1, "kind" => "returned")
+    expect([exchange.spend.calls.map(&:model), exchange.spend.unrecorded]).to eq([["program"], 0])
+  end
+end

@@ -21,6 +21,9 @@ module DSPyRb
         # Holds one of the slots of Python's pool until its reply.
         option :pooled, Wire::Types::Strict::Bool, default: proc { false }
 
+        # The request whose callback it was made within, whose spend takes this one's as it replies.
+        option :parent, Wire::Types.Instance(Exchange).optional, default: proc {}, reader: :private
+
         option :queue, default: proc { Thread::Queue.new }, reader: :private
         option :lock, default: proc { Mutex.new }, reader: :private
         option :recorded, default: proc { [] }, reader: :private
@@ -30,6 +33,7 @@ module DSPyRb
         option :touched, default: proc { now }, reader: :private
         option :missed, default: proc { 0 }, reader: :private
         option :kept, default: proc {}, reader: :private
+        option :nested, default: proc { Values::Spend.new }, reader: :private
 
         def id = request.id
 
@@ -66,6 +70,9 @@ module DSPyRb
         # A model call of its that Ruby could not read, counted beside those Python could not record.
         def miss = lock.synchronize { @missed += 1 }
 
+        # What a request made within one of its callbacks spent, counted in its own until its reply.
+        def nest(spend) = lock.synchronize { @nested += spend unless recorded.frozen? }
+
         # Its last line, giving each model call to `report` as it arrives; a missed window is the block's to answer.
         def wait
           loop do
@@ -95,14 +102,16 @@ module DSPyRb
         # The model calls that arrived before its reply.
         def calls = lock.synchronize { recorded.dup.freeze }
 
+        # Its own calls, then those of the requests made within its callbacks, which also sum into its counts.
         def spend
           reply = self.reply
 
           return unless reply.respond_to?(:running)
 
-          unrecorded = reply.unrecorded + lock.synchronize { missed }
+          nested, missed = lock.synchronize { [self.nested, self.missed] }
+          own = Values::Spend.new(calls:, unrecorded: reply.unrecorded + missed, running: reply.running)
 
-          Values::Spend.new(calls:, unrecorded:, running: reply.running, request: id)
+          (own + nested).new(request: id)
         end
 
         # What its caller raises for a reply other than the one asked for, with what its request spent.
@@ -143,6 +152,9 @@ module DSPyRb
             recorded.freeze
           end
 
+          spend = self.spend
+
+          parent&.nest(spend) if spend
           item
         end
 

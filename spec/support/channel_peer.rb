@@ -72,6 +72,25 @@ module Support
     # A call whose callbacks `serve` answers, asked on a thread of its own.
     def serving(subject, serve) = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
 
+    # A call whose callback, after one model call, makes a call of its own: the thread asking it, its id, and the
+    # inner request's id.
+    def nesting(subject)
+      serve = ->(callback, _) { { value: callback.ask(DSPyRb::Wire::CallRequest, **CALL).id } }
+      asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
+      outer = requested["id"]
+
+      reply(progress(outer, model: "program"))
+      reply(tool(1, outer))
+
+      [asking, outer, requested_within["id"]]
+    end
+
+    # Python's lines for a nested request: one model call, then its reply with the counts given.
+    def judged(nested, **counts)
+      reply(progress(nested, model: "judge"))
+      reply(id: nested, kind: "completed", outputs: {}, **counts)
+    end
+
     # What a fresh channel's first request, 1, raises for Python's line: the Fault it names, or the loss.
     def met(line)
       asking = describing(channel(window: 30))
