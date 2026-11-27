@@ -43,7 +43,8 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 - **Values** are `Dry::Struct` with a strict schema, so an unknown or missing key raises.
 - **Public classes that take options** are strict structs with a `Type[...]` constructor (`Predict[signature, instructions: ...]`, `LM["openai/gpt-4.1-mini", temperature: 1.0]`), since dry-initializer ignores an undeclared option (its `builders/signature.rb` ends every signature in `*, **options`).
 - **Control flow that user code must not rescue** (a host's stop) is `throw` and `catch`, converted to an ordinary error at the outermost program call; never an `Exception` subclass.
-- **Errors** are `DSPyRb::Error` subclasses with plain messages assigned before raising; DSPy's own errors keep DSPy's names.
+- **Errors** are `DSPyRb::Error` subclasses with plain messages assigned before raising; DSPy's own errors keep DSPy's names. The whole error tree lives in `errors.rb`. An error carries its facts as one typed value (a strict struct, such as what a failed call spent), set in the one `initialize` Ruby needs for the message: no mixins, no helpers setting instance variables.
+- **An expected outcome is a value, never an exception used to carry data:** a malformed line from Python is a `Wire::Fault` the reader routes to its request; only the waiting caller is raised an error.
 - **One property per line** in a multi-line array, hash, argument list or parameter list.
 - **No `eval` of any kind,** and nothing written to dodge a cop.
 
