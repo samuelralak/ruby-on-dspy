@@ -33,6 +33,12 @@ module DSPyRb
 
     def call(**inputs) = Execution::Step.new(self).call(predictor, inputs, serve: Execution::Toolbox.new(tools))
 
+    # Its turn budget; nil leaves DSPy's 20.
+    def max_iters = predictor.max_iters
+
+    # The signature's instructions, which DSPy writes into ReAct's own text.
+    def task = predictor.task
+
     # DSPy 3.5 makes a ReAct's model calls through one Predict, held at `react` (dspy/predict/react.py:79).
     def component_name(name) = "#{name}.react"
 

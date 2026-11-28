@@ -18,6 +18,7 @@ RSpec.describe DSPyRb::ReAct, "as it is made" do
       max_iters: 4,
       task: "Write a haiku about the location."
     )
+    expect([react.max_iters, react.task]).to eq([4, "Write a haiku about the location."])
     expect(described_class["question -> answer", tools: []].predictor.to_h.keys).to eq(%i[kind fields tools])
   end
 
@@ -62,13 +63,9 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
   def bodies = recorded.map { JSON.parse(_1["body"])["messages"].map { |message| message["content"] }.join("\n") }
 
   it "calls each Ruby tool DSPy asks for, its defaults filled, and ends by submit with DSPy's history" do
-    script(
-      turn("Sunny in Paris", { name: "submit", args: { answer: "Sunny" } }),
-      turn("", { name: "lookup", args: {} })
-    )
+    script(turn("Sunny", { name: "submit", args: { answer: "Sunny" } }), turn("", { name: "lookup", args: {} }))
 
-    weather = Class.new(Support::Programs::Lookup) { tool_name("lookup").then { def call(key:) = "Sunny in #{key}" } }
-    result = described_class["question -> answer", tools: [weather.new]].call(question: "Weather in Paris?")
+    result = described_class["question -> answer", tools: [Support::Programs::Weather.new]].call(question: "Weather?")
 
     expect([result.answer, result.termination_reason, result.spend.calls.size]).to eq(["Sunny", "submit", 2])
     expect(result.history["messages"].first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value"))
@@ -78,13 +75,16 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
   it "shows the model a raising tool's error as DSPy shows a function's, and a tool's own predictor call counts" do
     script(turn("no such key", { name: "submit", args: { answer: "None" } }), turn("", { name: "lookup", args: {} }))
 
-    failing = Class.new(Support::Programs::Lookup) do
-      tool_name("lookup").then { def call(key:) = DSPyRb::Predict["key -> found"].call(key:) && raise("no such key") }
-    end
-
-    result = described_class["question -> answer", tools: [failing.new]].call(question: "?")
+    result = described_class["question -> answer", tools: [Support::Programs::Failing.new]].call(question: "?")
 
     expect(bodies.last).to include('error in lookup: \nTraceback').and include('in lookup\n    raise outcome\ndspy_rb')
     expect([result.answer, result.spend.calls.size]).to eq(["None", 3])
+  end
+
+  it "fails as DSPy does for a tool it reserves, before any model call" do
+    submit = Class.new(Support::Programs::Lookup) { tool_name "submit" }.new
+
+    expect { described_class["question -> answer", tools: [submit]].call(question: "?") }
+      .to raise_error(DSPyRb::DSPyError, /ValueError: `submit` is reserved/)
   end
 end

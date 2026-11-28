@@ -80,6 +80,20 @@ module Support
       def call(key:) = key
     end
 
+    # The weather at its key, under the calling-back host's tool name.
+    class Weather < Lookup
+      tool_name "lookup"
+
+      def call(key:) = "Sunny in #{key}"
+    end
+
+    # A lookup that asks a predictor of its own, then raises.
+    class Failing < Lookup
+      tool_name "lookup"
+
+      def call(key:) = DSPyRb::Predict["key -> found"].call(key:) && raise("no such key")
+    end
+
     # Stops, fails or completes by the question asked.
     def self.reply(request)
       id = request[:id]
