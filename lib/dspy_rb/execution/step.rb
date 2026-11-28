@@ -11,7 +11,8 @@ module DSPyRb
       option :context, default: proc { Context.current }, reader: :private
 
       # A predictor's call, its outputs a Prediction; `serve` answers its callbacks, a ReAct's tools. Only this needs an
-      # LM: an evaluate or a metric with none runs as DSPy runs it, failing where a model is called.
+      # LM: an evaluate or a metric with none runs as DSPy runs it, on a host's configured LM, else failing where a
+      # model is called.
       def call(predictor, inputs, serve: nil)
         raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless lm
 

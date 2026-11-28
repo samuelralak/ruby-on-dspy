@@ -290,7 +290,8 @@ class Server:
     def _context(self, request: Pooled, exchange: Exchange) -> dict[str, object]:
         context: dict[str, object] = {traffic.KEY: exchange}
 
-        # Left as it is when none is named, as a metric or a Ruby program that calls no model is run.
+        # Left as it is when none is named: a host's configured LM serves it, as in DSPy; else it runs with none, as a
+        # metric or a Ruby program that calls no model does.
         if request.lm is not None:
             context["lm"] = self._lm(request.lm)
 

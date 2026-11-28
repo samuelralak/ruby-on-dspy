@@ -66,7 +66,8 @@ module DSPyRb
       attribute :metric, Metric | RubyMetric
       attribute? :component, Types::Name
 
-      # Left out when none is configured: DSPy then runs it with none, failing each row that calls a model.
+      # Left out when none is configured: DSPy then runs it on a host's configured LM, else with none, failing each
+      # row that calls a model.
       attribute? :lm, LM | HostLM
       attribute? :adapter, Adapter
       attribute :options, EvaluateOptions
@@ -82,7 +83,8 @@ module DSPyRb
       attribute :example, Example
       attribute :prediction, Types::Values
 
-      # Left out when none is configured: DSPy then runs it with none, as for a metric that calls no model.
+      # Left out when none is configured: DSPy then runs it on a host's configured LM, else with none, as for a
+      # metric that calls no model.
       attribute? :lm, LM | HostLM
       attribute? :adapter, Adapter
       attribute? :within, Types::Id

@@ -18,9 +18,11 @@ module DSPyRb
         def for(shape, fields)
           return HELLO if shape == Wire::Hello
 
-          # A request with no LM makes no model call: a describe, or an evaluate or metric DSPy runs with none.
+          # On a host, a pooled request that names no LM runs on the host's own configured one, as DSPy runs it.
+          return welcome.host.deadline if welcome.host && Wire::POOLED.include?(shape)
+
+          # Elsewhere a request with no LM makes no model call: a describe, or an evaluate or metric run with none.
           return DESCRIBE unless fields.key?(:lm)
-          return welcome.host.deadline if welcome.host
 
           lm = fields.fetch(:lm)
           options = lm.is_a?(Wire::LM) ? lm.options : {}

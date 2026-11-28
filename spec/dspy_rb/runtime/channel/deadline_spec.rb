@@ -29,10 +29,21 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline do
     expect(described_class.new.for(DSPyRb::Wire::Hello, {})).to eq(described_class::HELLO)
   end
 
-  it "gives a describe its own short wait, and an attached call the host's deadline" do
-    attached = described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1)))
-
+  it "gives a describe its own short wait, as it does an evaluate that names no LM, which makes no model call" do
     expect(deadline.for(DSPyRb::Wire::Describe, {})).to eq(described_class::DESCRIBE)
+    expect(deadline.for(DSPyRb::Wire::Evaluate, {})).to eq(described_class::DESCRIBE)
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Deadline, "on a host" do
+  let(:attached) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1))) }
+
+  it "gives a call the host's deadline, and a describe its own short wait" do
     expect(attached.for(DSPyRb::Wire::CallRequest, { lm: DSPyRb::LM.host(:task) })).to eq(0.5)
+    expect(attached.for(DSPyRb::Wire::DescribeTool, {})).to eq(described_class::DESCRIBE)
+  end
+
+  it "gives an evaluate or a metric that names no LM the host's deadline, since the host's own LM serves it" do
+    expect([DSPyRb::Wire::Evaluate, DSPyRb::Wire::Measure].map { attached.for(_1, {}) }).to eq([0.5, 0.5])
   end
 end

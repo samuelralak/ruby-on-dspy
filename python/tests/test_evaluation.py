@@ -260,6 +260,21 @@ def test_a_metric_or_a_ruby_program_that_calls_no_model_runs_with_no_lm_named(pe
     assert (reply.score, served.requests) == (100.0, [])
 
 
+@pytest.mark.usefixtures("host_config")
+def test_an_evaluate_naming_no_lm_runs_on_the_lm_its_host_configured(peer: Peer, running: Start) -> None:
+    """A host's configured LM serves an evaluate that names none, as DSPy runs a program given no LM of its own."""
+    configured = Engine(answers={"answer": "Paris"})
+
+    dspy.configure(lm=lm(configured))
+    running(Server(peer.channel, hosting=hosting(Engine())))
+
+    scored = evaluate(14, devset=DEVSET[:1], metric={"name": "answer_exact_match"})
+    reply = peer.ask({key: value for key, value in scored.items() if key != "lm"})
+
+    assert isinstance(reply, Evaluated)
+    assert (reply.score, len(configured.requests)) == (100.0, 1)
+
+
 def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     peer: Peer,
     running: Start,

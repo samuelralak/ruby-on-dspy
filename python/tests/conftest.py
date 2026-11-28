@@ -55,4 +55,4 @@ def running(peer: Peer) -> Iterator[Start]:
 def host_config() -> Iterator[None]:
     """Clear what a test configured as a host, after it."""
     yield
-    dspy.configure(adapter=None, callbacks=[])
+    dspy.configure(lm=None, adapter=None, callbacks=[])
