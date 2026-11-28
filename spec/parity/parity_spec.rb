@@ -3,6 +3,7 @@
 require_relative "case"
 require_relative "programs"
 require_relative "cases"
+require_relative "traceback"
 require_relative "harness"
 
 RSpec.describe "Parity with DSPy written by hand" do

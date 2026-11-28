@@ -29,14 +29,14 @@ module Parity
       end
 
       # Run once a case, since every control is held up against it.
-      def ruby(kase) = @ruby[kase.name] ||= run_ruby(kase)
+      def ruby(kase) = @ruby[kase.name] ||= kase.seen(run_ruby(kase))
 
       def python(kase, control = nil)
         runs = control&.runs || kase.runs
 
         Support.script(*kase.script)
         @reference.puts(JSON.generate(line(kase, control, runs)))
-        answer = JSON.parse(Support.line(@reference, 120))
+        answer = kase.seen(JSON.parse(Support.line(@reference, 120)))
 
         { outcomes: answer.fetch("outcomes"), warnings: answer.fetch("warnings"), requests: requests(kase, runs) }
       end
@@ -106,6 +106,7 @@ module Parity
         when Programs::Evaluated then instructions(program.program)
         when DSPyRb::Module then program.instructions
         when DSPyRb::ChainOfThought then { "predict" => program.instruction }
+        when DSPyRb::ReAct then { "react" => program.instruction }
         else { "self" => program.instruction }
         end
       end
@@ -132,7 +133,7 @@ module Parity
 
       # Calls made at once arrive in any order, so they are compared sorted.
       def requests(kase, runs)
-        recorded = Support.recorded.map { |request| request.merge("headers" => request["headers"].except(*VOLATILE)) }
+        recorded = Support.recorded.map { kase.seen_request(_1.merge("headers" => _1["headers"].except(*VOLATILE))) }
 
         runs.size > 1 || kase.at_once ? recorded.sort_by { _1["body"] } : recorded
       end

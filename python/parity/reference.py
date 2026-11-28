@@ -4,6 +4,7 @@
 running it, a line on stdout.
 """
 
+import inspect
 import json
 import logging
 import os
@@ -17,11 +18,14 @@ from dataclasses import dataclass, field
 from functools import partial
 from logging.handlers import BufferingHandler
 from pathlib import Path
-from typing import Final, Literal, NotRequired, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, Optional, TypedDict, cast
 
 import dspy
+import pydantic
 from dspy.evaluate import SemanticF1
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
+
+from dspy_rb import RubyError
 
 type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
 type Texts = dict[str, str]
@@ -308,6 +312,158 @@ def _score(score: object) -> object:
     return dict(score.items()) if isinstance(score, dspy.Prediction) else score
 
 
+def get_weather(city: str) -> str:
+    """Get the current weather for a city."""
+    if city == "Nowhere":
+        message = "ArgumentError: no such city"
+
+        # What a Ruby tool's error is in DSPy, so the model is shown the same last line.
+        raise RubyError(message)
+
+    return f"Sunny in {city}"
+
+
+def search_docs(
+    query: str,
+    limit: int = 3,
+    tags: list[str] = [],  # noqa: B006 - a default as a user writes it, never changed here.
+    boost: float = 1.5,
+    weights: dict[str, int] = {},  # noqa: B006 - as above.
+) -> dict[str, object]:
+    """Search the docs; returns the top passages, as many as the limit."""
+    return {"passages": [f"{query} {n}" for n in range(limit)], "tags": tags, "boost": boost, "weights": weights}
+
+
+def book_room(
+    name: str,
+    nights: int,
+    smoking: bool = False,  # noqa: FBT001, FBT002 - a tool's flag, as the model passes it.
+    note: Optional[str] = None,  # noqa: UP045 - the form DSPy parses Ruby's Optional[...] into.
+    kind: Literal["single", "double"] = "single",
+) -> dict[str, object]:
+    """Book a hotel room.
+
+    Use it once the guest has confirmed."""  # noqa: D209 - the raw text Ruby's description gives, closing quotes included.
+    return {"booked": name, "nights": nights, "smoking": smoking, "note": note, "kind": kind}
+
+
+def what_time() -> str:
+    """Tell the time now."""
+    return "noon"
+
+
+# Hinted Any, which DSPy reads exactly as no hint, as Ruby's untyped argument is.
+def untyped(first: Any, second: Any = 2) -> list[object]:  # noqa: ANN401 - an argument of any type, as the model passes it.
+    """Echo what it is given."""
+    return [first, second]
+
+
+def passages() -> list[str]:
+    """Give the passages."""
+    return ["The Moon's pull raises the sea.", "Most coasts see two tides a day."]
+
+
+def facts() -> dict[str, object]:
+    """Give the facts."""
+    return {"tides": 2, "cause": "the Moon"}
+
+
+def count() -> int:
+    """Count the tides."""
+    return 2
+
+
+def ask_expert(topic: str) -> str:
+    """Ask an expert about a topic."""
+    return str(dspy.Predict("topic -> briefing")(topic=topic).briefing)
+
+
+FIVE: Final[list[Callable[..., object]]] = [get_weather, search_docs, book_room, what_time, untyped]
+
+
+def _search_required(
+    query: str,
+    limit: int,
+    tags: list[str],
+    boost: float,
+    weights: dict[str, int],
+) -> dict[str, object]:
+    return search_docs(query, limit, tags, boost, weights)
+
+
+def _search_float(
+    query: str,
+    limit: float = 3,
+    tags: list[str] = [],  # noqa: B006 - as search_docs's.
+    boost: float = 1.5,
+    weights: dict[str, int] = {},  # noqa: B006 - as above.
+) -> dict[str, object]:
+    return search_docs(query, int(limit), tags, boost, weights)
+
+
+def _search_reordered(
+    limit: int = 3,
+    tags: list[str] = [],  # noqa: B006 - as search_docs's.
+    boost: float = 1.5,
+    weights: dict[str, int] = {},  # noqa: B006 - as above.
+    *,
+    query: str,
+) -> dict[str, object]:
+    return search_docs(query, limit, tags, boost, weights)
+
+
+def _book_cleaned(**fields: Any) -> dict[str, object]:  # noqa: ANN401 - book_room's own arguments, passed on.
+    return book_room(**fields)
+
+
+def _like(function: Callable[..., object], model: Callable[..., object], **changes: object) -> Callable[..., object]:
+    # A control's tool: named and described as the tool it replaces, with `changes` made to it.
+    function.__name__ = model.__name__
+    function.__doc__ = model.__doc__
+
+    for name, value in changes.items():
+        setattr(function, name, value)
+
+    return function
+
+
+def _five(*replaced: Callable[..., object]) -> list[Callable[..., object]]:
+    # The five tools, each control's tool in place of the one of its name.
+    names = {each.__name__: each for each in replaced}
+
+    return [names.get(each.__name__, each) for each in FIVE]
+
+
+class _Reshaped(dspy.Signature):
+    """Answer from the weather.
+    - be brief
+    - say when it is unknown"""  # noqa: D205, D209, D400, D415 - a raw text cleandoc reshapes, as Ruby's case gives it.
+
+    question: str = dspy.InputField()
+    answer: str = dspy.OutputField()
+
+
+class _Agent(dspy.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.agent = dspy.ReAct("question -> answer", tools=[get_weather], max_iters=3)
+
+    def forward(self, question: str) -> dspy.Prediction:
+        return self.agent(question=question)
+
+
+def _react(tools: list[Callable[..., object]], max_iters: int = 3) -> dspy.ReAct:
+    return dspy.ReAct("question -> answer", tools=tools, max_iters=max_iters)
+
+
+def _on_leaf(text: str) -> dspy.Module:
+    react = dspy.ReAct("question -> answer", tools=[get_weather], max_iters=3)
+
+    react.react.signature = react.react.signature.with_instructions(text)
+
+    return react
+
+
 def _exact(example: dspy.Example, prediction: dspy.Prediction) -> bool:
     return bool(example.answer == prediction.answer)
 
@@ -394,9 +550,20 @@ def _outcome(case: Case, run: Run) -> dict[str, Json]:
         except Exception as error:  # noqa: BLE001 - a failure is an outcome too, compared by its class.
             return {"error": type(error).__name__, "instructions": instructions}
 
-    outputs = cast("dict[str, Json]", json.loads(json.dumps(dict(prediction.items()), default=str)))
+    outputs = cast("dict[str, Json]", json.loads(json.dumps(dict(prediction.items()), default=_dumped)))
 
     return {"outputs": outputs, "instructions": instructions}
+
+
+# As the gem carries a value: a Reasoning as its text, any other pydantic value as its JSON dump.
+def _dumped(value: object) -> object:
+    if isinstance(value, dspy.Reasoning):
+        return value.content
+
+    if isinstance(value, pydantic.BaseModel):
+        return value.model_dump(mode="json")
+
+    return str(value)
 
 
 def _lm(case: LMCase) -> dspy.LM:
@@ -476,6 +643,32 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "evaluate.feedback": lambda _: _first_two(dspy.Predict("question -> answer"), _feedback),
     "evaluate.judge": lambda _: _first_two(_Single(), _judged),
     "evaluate.module": lambda _: _first_two(_TwoStep(), _exact),
+    "evaluate.react": lambda _: _first_two(_react([get_weather]), _exact),
+    "react.five": lambda texts: _gepa(_react(FIVE), texts),
+    "react.five.required": lambda texts: _gepa(_react(_five(_like(_search_required, search_docs))), texts),
+    "react.five.float": lambda texts: _gepa(_react(_five(_like(_search_float, search_docs))), texts),
+    "react.five.reordered": lambda texts: _gepa(_react(_five(_like(_search_reordered, search_docs))), texts),
+    "react.five.cleaned": lambda texts: _gepa(
+        _react(
+            _five(
+                _like(
+                    _book_cleaned,
+                    book_room,
+                    __doc__=inspect.cleandoc(book_room.__doc__ or ""),
+                    __signature__=inspect.signature(book_room),
+                    __annotations__=book_room.__annotations__,
+                ),
+            ),
+        ),
+        texts,
+    ),
+    "react.reshaped": lambda texts: _gepa(dspy.ReAct(_Reshaped, tools=[get_weather], max_iters=3), texts),
+    "react.reshaped.leaf": lambda _: _on_leaf(cast("str", _Reshaped.__doc__)),
+    "react.values": lambda texts: _gepa(_react([passages, facts, count]), texts),
+    "react.raising": lambda texts: _gepa(_react([get_weather]), texts),
+    "react.forced": lambda texts: _gepa(_react([get_weather], max_iters=1), texts),
+    "react.module": lambda texts: _gepa(_Agent(), texts),
+    "react.nested": lambda texts: _gepa(_react([ask_expert]), texts),
 }
 
 

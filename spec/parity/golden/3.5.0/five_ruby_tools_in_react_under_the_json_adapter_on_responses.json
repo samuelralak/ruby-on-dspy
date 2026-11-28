@@ -1,0 +1,441 @@
+[
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "[[ ## question ## ]]\nWeather in Paris?\n\n[[ ## turn_budget ## ]]\nTurn 1 of 3 (2 more after this one).\n\nRespond with a JSON object in the following order of fields: `next_thought` (must be formatted as a valid Python str)."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"next_thought\": \"{next_thought}\"\n}\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `get_weather`, `search_docs`, `book_room`, `what_time`, `untyped`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_weather",
+          "description": "Get the current weather for a city.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "city"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "search_docs",
+          "description": "Search the docs; returns the top passages, as many as the limit.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 3
+              },
+              "tags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "default": []
+              },
+              "boost": {
+                "type": "number",
+                "default": 1.5
+              },
+              "weights": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object",
+                "default": {}
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "book_room",
+          "description": "Book a hotel room.\n\n    Use it once the guest has confirmed.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "nights": {
+                "type": "integer"
+              },
+              "smoking": {
+                "type": "boolean",
+                "default": false
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "kind": {
+                "enum": [
+                  "single",
+                  "double"
+                ],
+                "type": "string",
+                "default": "single"
+              }
+            },
+            "required": [
+              "name",
+              "nights"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "what_time",
+          "description": "Tell the time now.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        {
+          "type": "function",
+          "name": "untyped",
+          "description": "Echo what it is given.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "first": {},
+              "second": {
+                "default": 2
+              }
+            },
+            "required": [
+              "first"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "${answer}"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ],
+      "text": {
+        "format": {
+          "type": "json_schema",
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "next_thought": {
+                "title": "Next Thought",
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_thought"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  },
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "[[ ## question ## ]]\nWeather in Paris?\n\n[[ ## turn_budget ## ]]\nTurn 1 of 3 (2 more after this one).\n\nRespond with a JSON object in the following order of fields: `next_thought` (must be formatted as a valid Python str)."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "{\n  \"next_thought\": \"Next.\"\n}"
+            }
+          ]
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_0",
+          "name": "get_weather",
+          "arguments": "{\"city\":\"Paris\"}"
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_1",
+          "name": "search_docs",
+          "arguments": "{\"query\":\"tides\",\"limit\":2.0,\"tags\":[\"sea\"]}"
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_2",
+          "name": "book_room",
+          "arguments": "{\"name\":\"Ann\",\"nights\":2,\"kind\":\"double\"}"
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_3",
+          "name": "what_time",
+          "arguments": "{}"
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_4",
+          "name": "untyped",
+          "arguments": "{\"first\":[1,2]}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_0",
+          "output": "Sunny in Paris"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_1",
+          "output": "{\"passages\": [\"tides 0\", \"tides 1\"], \"tags\": [\"sea\"], \"boost\": 1.5, \"weights\": {}}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_2",
+          "output": "{\"booked\": \"Ann\", \"nights\": 2, \"smoking\": false, \"note\": null, \"kind\": \"double\"}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_3",
+          "output": "noon"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_4",
+          "output": "[[1, 2], 2]"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "[[ ## turn_budget ## ]]\nTurn 2 of 3 (1 more after this one).\n\nRespond with a JSON object in the following order of fields: `next_thought` (must be formatted as a valid Python str)."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"next_thought\": \"{next_thought}\"\n}\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `get_weather`, `search_docs`, `book_room`, `what_time`, `untyped`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_weather",
+          "description": "Get the current weather for a city.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "city"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "search_docs",
+          "description": "Search the docs; returns the top passages, as many as the limit.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 3
+              },
+              "tags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "default": []
+              },
+              "boost": {
+                "type": "number",
+                "default": 1.5
+              },
+              "weights": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object",
+                "default": {}
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "book_room",
+          "description": "Book a hotel room.\n\n    Use it once the guest has confirmed.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "nights": {
+                "type": "integer"
+              },
+              "smoking": {
+                "type": "boolean",
+                "default": false
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "kind": {
+                "enum": [
+                  "single",
+                  "double"
+                ],
+                "type": "string",
+                "default": "single"
+              }
+            },
+            "required": [
+              "name",
+              "nights"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "what_time",
+          "description": "Tell the time now.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        {
+          "type": "function",
+          "name": "untyped",
+          "description": "Echo what it is given.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "first": {},
+              "second": {
+                "default": 2
+              }
+            },
+            "required": [
+              "first"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "${answer}"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ],
+      "text": {
+        "format": {
+          "type": "json_schema",
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "next_thought": {
+                "title": "Next Thought",
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_thought"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  }
+]

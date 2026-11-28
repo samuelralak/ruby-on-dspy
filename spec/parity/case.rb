@@ -54,5 +54,19 @@ module Parity
 
     # The components of a metric's judges, whose calls hold texts of their own; nil for a Ruby metric's predictor.
     attribute :judges, Types::Array.of(Types::String.optional).default([].freeze)
+
+    # Its bodies and outcomes show a tool's traceback, compared by its frames' functions and its last line alone.
+    attribute :tracebacks, Types::Bool.default(false)
+
+    def seen(value) = tracebacks ? Traceback.shown(value) : value
+
+    # Its body as seen, its length that body's own, since a path's length is the machine's.
+    def seen_request(request)
+      return request unless tracebacks
+
+      body = JSON.generate(seen(JSON.parse(request["body"])))
+
+      request.merge("body" => body, "headers" => request["headers"].merge("content-length" => body.bytesize.to_s))
+    end
   end
 end

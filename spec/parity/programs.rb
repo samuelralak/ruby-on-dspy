@@ -146,6 +146,111 @@ module Parity
     # A judge a Ruby metric calls.
     JUDGE = DSPyRb::Predict["question, answer -> verdict"]
 
+    # Five tools with every kind of argument among them: typed ones, defaults, untyped ones, and none.
+    class GetWeather < DSPyRb::Tool
+      desc "Get the current weather for a city."
+      arg :city, String
+
+      def call(city:) = city == "Nowhere" ? raise(ArgumentError, "no such city") : "Sunny in #{city}"
+    end
+
+    # Passages as many as its limit, with what it searched by.
+    class SearchDocs < DSPyRb::Tool
+      desc "Search the docs; returns the top passages, as many as the limit."
+      arg :query, String
+      arg :limit, Integer, default: 3
+      arg :tags, DSPyRb::Types::List[String], default: []
+      arg :boost, Float, default: 1.5
+      arg :weights, DSPyRb::Types::Dict[String, Integer], default: {}
+
+      def call(query:, limit:, tags:, boost:, weights:)
+        { passages: Array.new(limit) { |n| "#{query} #{n}" }, tags:, boost:, weights: }
+      end
+    end
+
+    # A Hash.
+    class BookRoom < DSPyRb::Tool
+      desc "Book a hotel room.\n\n    Use it once the guest has confirmed."
+      arg :name, String
+      arg :nights, Integer
+      arg :smoking, DSPyRb::Types::Boolean, default: false
+      arg :note, DSPyRb::Types::Optional[String], default: nil
+      arg :kind, DSPyRb::Types::Literal["single", "double"], default: "single"
+
+      def call(name:, nights:, smoking:, note:, kind:) = { booked: name, nights:, smoking:, note:, kind: }
+    end
+
+    # No arguments.
+    class WhatTime < DSPyRb::Tool
+      desc "Tell the time now."
+
+      def call = "noon"
+    end
+
+    # No types.
+    class Untyped < DSPyRb::Tool
+      desc "Echo what it is given."
+      arg :first
+      arg :second, default: 2
+
+      def call(first:, second:) = [first, second]
+    end
+
+    FIVE = [GetWeather, SearchDocs, BookRoom, WhatTime, Untyped].freeze
+
+    # Tools returning a list, a Hash and a number.
+    class Passages < DSPyRb::Tool
+      desc "Give the passages."
+
+      def call = PASSAGES.fetch("tides")
+    end
+
+    # A Hash.
+    class Facts < DSPyRb::Tool
+      desc "Give the facts."
+
+      def call = { tides: 2, cause: "the Moon" }
+    end
+
+    # A number.
+    class Count < DSPyRb::Tool
+      desc "Count the tides."
+
+      def call = 2
+    end
+
+    # A tool that asks a predictor of its own.
+    class AskExpert < DSPyRb::Tool
+      EXPERT = DSPyRb::Predict["topic -> briefing"]
+
+      desc "Ask an expert about a topic."
+      arg :topic, String
+
+      def call(topic:) = EXPERT.call(topic:).briefing
+    end
+
+    # Instructions cleandoc reshapes, as a Python class's docstring holds them.
+    class Reshaped < DSPyRb::Signature
+      instructions "Answer from the weather.\n    - be brief\n    - say when it is unknown"
+      input :question
+      output :answer
+    end
+
+    # A ReAct at `agent`.
+    class Agent < DSPyRb::Module
+      def initialize
+        super
+        @agent = DSPyRb::ReAct["question -> answer", tools: [GetWeather.new], max_iters: 3]
+      end
+
+      def forward(question:) = @agent.call(question:)
+    end
+
+    # A ReAct over the tools given, by their classes, with three turns at most unless said.
+    def self.react(*tools, max_iters: 3, signature: "question -> answer")
+      DSPyRb::ReAct[signature, tools: tools.map(&:new), max_iters:]
+    end
+
     # A metric that waits a moment for company, so the most calls in flight at once show how many workers DSPy ran.
     class Peak
       extend Dry::Initializer

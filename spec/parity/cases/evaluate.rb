@@ -15,7 +15,7 @@ module Parity
     end
 
     # Evaluate: a Ruby metric on DSPy's workers with DSPy's two sets of options, SemanticF1's judge, a raising metric,
-    # max_errors, a Prediction for a score, a Ruby judge whose calls count, and a Ruby Module called back.
+    # max_errors, a Prediction for a score, a Ruby judge whose calls count, a ReAct, and a Ruby Module called back.
     EVALUATE = [
       evaluated(
         name: "a ChainOfThought evaluated with a Ruby metric, made with 8 workers and called with 4",
@@ -84,6 +84,12 @@ module Parity
         ),
         script: [{ match: "verdict", fields: { verdict: "yes" } }, { fields: { answer: "Paris" } }],
         judges: [nil]
+      ),
+      evaluated(
+        name: "a ReAct over a Ruby tool evaluated with a Ruby metric",
+        reference: "evaluate.react",
+        program: evaluating(-> { Programs.react(Programs::GetWeather) }),
+        script: [turn([{ name: "submit", args: { answer: "Paris" } }], match: "Sunny in Paris"), turn(WEATHER_CALL)]
       ),
       evaluated(
         name: "a Ruby Module evaluated, called back on each example",
