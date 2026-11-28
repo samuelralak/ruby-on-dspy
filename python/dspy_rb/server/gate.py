@@ -11,6 +11,10 @@ from dspy_rb.server import traffic
 from dspy_rb.server.traffic import Exchange
 
 
+class NoPermit(BaseException):
+    """No permit came free within the host's deadline, so the call is never made; DSPy's handlers let it through."""
+
+
 @dataclass
 class Gate(BaseCallback):
     """Refuses a model call whose request, up its chain, has stopped; in attach mode, holds the call's permit."""
@@ -18,8 +22,12 @@ class Gate(BaseCallback):
     # In attach mode, one permit for each model call in flight, at most the host's threads.
     permits: threading.Semaphore | None = None
 
-    # Calls past the gate whose later start hooks have yet to run, then calls past every one: each gives its permit
-    # back at its own end, whether that comes in a later start hook or once the call is made.
+    # In attach mode, the host's deadline: the longest a call waits for a permit, so one a stop kept fails later calls
+    # instead of leaving them, the server's drain and the interpreter's exit waiting for good.
+    deadline: float = 0.0
+
+    # Calls past the gate whose request's later start hooks have yet to run, then calls the recorder claimed: each gives
+    # its permit back at its own end, whether that comes in a guarded host's start hook or once the call is made.
     _pending: set[str] = field(init=False, default_factory=set[str])
     _held: set[str] = field(init=False, default_factory=set[str])
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
@@ -28,7 +36,7 @@ class Gate(BaseCallback):
     # without an end. Halted is a BaseException, which DSPy's start hooks do not catch (utils/callback.py:336).
     @override
     def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Raise Halted before the call is sent, when its request has stopped, whether before or while it waits."""
+        """Raise Halted before the call is sent once its request has stopped; NoPermit when no permit comes in time."""
         exchange = traffic.current()
 
         if exchange is None:
@@ -39,7 +47,13 @@ class Gate(BaseCallback):
         if self.permits is None:
             return
 
-        self.permits.acquire()
+        if not self.permits.acquire(timeout=self.deadline):
+            message = (
+                f"no permit for a model call came free within the host's deadline of {self.deadline:g} s: a stop "
+                "raised by an LM's own callback, or by one added during a request, keeps its permit until restart"
+            )
+
+            raise NoPermit(message)
 
         # No model call once a request has answered or been cancelled, though it stopped while this one waited.
         try:
@@ -63,7 +77,7 @@ class Gate(BaseCallback):
             self.permits.release()
 
     def claim(self, call_id: str) -> None:
-        """Hold the permit of a call whose start hooks have all run, so its end gives it back."""
+        """Hold the permit of a call whose request's start hooks have all run, so its end gives it back."""
         with self._lock:
             if call_id in self._pending:
                 self._pending.discard(call_id)
@@ -118,6 +132,17 @@ class Guarded:
     def __hash__(self) -> int:
         """Hash as the host's callback does."""
         return hash(self.host)
+
+    # DSPy's warning for a failing hook names its callback (utils/callback.py:337), which reads as the host's.
+    @override
+    def __repr__(self) -> str:
+        """Show as the host's callback does."""
+        return repr(self.host)
+
+    @override
+    def __str__(self) -> str:
+        """Read as the host's callback does."""
+        return str(self.host)
 
     def __getattr__(self, name: str) -> object:
         """Give the host's own hook, any but a model call's start; no dunder, which copying looks up before host."""

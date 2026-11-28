@@ -3,15 +3,17 @@
 import dataclasses
 import platform
 import threading
+from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, suppress
 from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
-from typing import Final, assert_never
+from typing import Final, assert_never, cast
 
 import dspy
 
 from dspy_rb.server import build, conversion, evaluation, facts, standins, traffic
-from dspy_rb.server.gate import Gate
+from dspy_rb.server.gate import Gate, NoPermit
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
 from dspy_rb.values import Hosting, Malformed, Mismatch
@@ -85,7 +87,10 @@ class Server:
     def gate(self) -> Gate:
         """The first callback of every model call; in attach mode its permits bound the calls in flight."""
         # The host's ledger holds for at most its threads' worth of model calls at once.
-        return Gate(permits=None if self.hosting is None else threading.Semaphore(self.threads))
+        if self.hosting is None:
+            return Gate()
+
+        return Gate(permits=threading.Semaphore(self.threads), deadline=self.hosting.deadline)
 
     @cached_property
     def ruby(self) -> Ruby:
@@ -194,7 +199,7 @@ class Server:
             return Stopped(id=request.id, stop=facts.stop(stop)), stop
         except lines.RefusedError as refusal:
             return Refused(id=request.id, reason=str(refusal)), refusal
-        except (RubyAbort, Exception) as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
+        except (RubyAbort, NoPermit, Exception) as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
             return Failed(id=request.id, error=facts.failure(error)), error
 
     def _handle(self, request: Request, exchange: Exchange, recorder: facts.Recorder) -> Reply:
@@ -242,7 +247,7 @@ class Server:
     def _complete(self, request: CallRequest, exchange: Exchange, recorder: facts.Recorder) -> Completed:
         built = build.predictor(request.predictor, self.ruby)
 
-        with dspy.context(**self._context(request, exchange, recorder)):
+        with self._settings(request, exchange, recorder):
             prediction = built.module(**request.inputs)
 
         return Completed(id=request.id, outputs=conversion.outputs(prediction))
@@ -254,7 +259,7 @@ class Server:
         # Set before any call starts, so each judge's calls go apart from the program's.
         exchange.named = evaluation.judges(metric)
 
-        with dspy.context(**self._context(request, exchange, recorder)):
+        with self._settings(request, exchange, recorder):
             return evaluation.evaluate(request, program, metric)
 
     def _measure(self, request: Measure, exchange: Exchange, recorder: facts.Recorder) -> Measured:
@@ -262,19 +267,28 @@ class Server:
 
         exchange.named = evaluation.judges(metric)
 
-        with dspy.context(**self._context(request, exchange, recorder)):
+        with self._settings(request, exchange, recorder):
             return evaluation.measure(request, metric)
 
-    def _context(self, request: Pooled, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
+    @contextmanager
+    def _settings(self, request: Pooled, exchange: Exchange, recorder: facts.Recorder) -> Generator[None]:
         # Each host's own guarded, so a stop raised as a call starts gives back the permit the gate took for it.
         hosts = [
             self.gate.guarded(each) for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)
         ]
-        context: dict[str, object] = {
-            # The gate first and this request's own recorder last, with a host's own callbacks between them.
-            "callbacks": [self.gate, *hosts, recorder],
-            traffic.KEY: exchange,
-        }
+
+        # The gate first and this request's own recorder last, with a host's own callbacks between them.
+        callbacks: list[object] = [self.gate, *hosts, recorder]
+        given = list(callbacks)
+
+        try:
+            with dspy.context(callbacks=callbacks, **self._context(request, exchange)):
+                yield
+        finally:
+            _kept(given, callbacks)
+
+    def _context(self, request: Pooled, exchange: Exchange) -> dict[str, object]:
+        context: dict[str, object] = {traffic.KEY: exchange}
 
         # Left as it is when none is named, as a metric or a Ruby program that calls no model is run.
         if request.lm is not None:
@@ -334,6 +348,19 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
 
     # A reply Ruby would refuse fails only its own request, naming where it broke.
     return lines.line_or_raise(Failed(id=request, error=facts.broken(written), unrecorded=unrecorded, running=running))
+
+
+def _kept(given: list[object], served: list[object]) -> None:
+    # A host's change to the callbacks a request ran under lasts past it, as one to DSPy's own list does.
+    configured = cast("list[object]", dspy.settings.callbacks)
+
+    for each in given:
+        if not any(each is other for other in served):
+            # A guard equals its host, so the host's own is taken off; another request may have taken it already.
+            with suppress(ValueError):
+                configured.remove(each)
+
+    configured.extend(each for each in served if not any(each is other for other in given))
 
 
 def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:

@@ -7,6 +7,8 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - on_lm_end firing for a failed call (utils/callback.py:107-135, 395-420);
 - start hooks run before the call's try, each caught as Exception, so the gate's BaseException, raised first, stops a
   call with no later hook's start left open (utils/callback.py:333-337, 406-414), read in gate.py and here;
+- an instance's own callbacks run after the settings' (utils/callback.py:360), so the recorder is the last of its
+  request's start hooks, not of an LM's own, read in gate.py and here;
 - dspy.context keeping any key (dsp/utils/settings.py:254-256), and ParallelExecutor copying the overrides into each
   worker by reference (utils/parallelizer.py:150-155), which carry each request's exchange, read in traffic.py;
 - ParallelExecutor resubmitting stragglers and returning with shutdown(wait=False) while copies still run
@@ -121,7 +123,8 @@ class Recorder(BaseCallback):
     channel: Channel
     exchange: Exchange
 
-    # As the last start hook, it claims for each call the permit the gate took, which the gate gives back at its end.
+    # The last of its request's start hooks, it claims for each call the permit the gate took, which the gate gives back
+    # at its end. An LM's own callbacks start after it (utils/callback.py:360), as do any added during the request.
     gate: Gate | None = None
 
     # None for a call whose start could not be read.

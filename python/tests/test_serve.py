@@ -36,6 +36,9 @@ from tests.support import WAIT, Engine, Peer, lm, predictor, text, wait_until
 THREADS = 8
 CALLS = 16
 
+# A host's deadline short enough that a test waits it out at once.
+KEPT = 0.2
+
 
 class Escape(BaseException):
     """A BaseException the host did not declare a stop."""
@@ -71,12 +74,12 @@ class Booming(Engine):
 
 def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
     """Host `engine`'s LM as "standin", with Stop as its stop."""
-    return Hosting(lms={"standin": lm(engine)}, stops=(Stop,), client_lms=client_lms, deadline=60.0)
+    return Hosting(lms={"standin": lm(engine)}, stops=(Stop,), client_lms=client_lms, deadline=WAIT)
 
 
 def test_a_host_runs_only_its_own_lms_unless_it_says_otherwise() -> None:
     """A host that says nothing of client LMs refuses them, since it holds the money."""
-    assert Hosting(lms={}, deadline=60.0).client_lms is False
+    assert Hosting(lms={}, deadline=WAIT).client_lms is False
 
 
 def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
@@ -114,7 +117,7 @@ def test_hello_in_attach_mode_names_the_hosts_lms_threads_and_deadline(peer: Pee
 
     assert isinstance(reply, Welcome)
     assert reply.host is not None
-    assert (reply.host.lms, reply.host.threads, reply.host.deadline) == (["standin"], THREADS, 60.0)
+    assert (reply.host.lms, reply.host.threads, reply.host.deadline) == (["standin"], THREADS, WAIT)
 
 
 def test_describe_reads_back_dspys_default_instruction(peer: Peer, running: Start) -> None:
@@ -171,7 +174,7 @@ def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running:
     """A repeated call DSPy answers from its memory cache is marked, so its spend is not counted twice."""
     engine = Engine(answers={"answer": "Shakespeare"})
     cached = dspy.LM("standin/model", engine=engine, cache=True, num_retries=0, temperature=1.0, max_tokens=1000)
-    hosting = Hosting(lms={"standin": cached}, stops=(Stop,), client_lms=True, deadline=60.0)
+    hosting = Hosting(lms={"standin": cached}, stops=(Stop,), client_lms=True, deadline=WAIT)
 
     # Memory only, so the test writes nothing to DSPy's disk cache.
     dspy.configure_cache(enable_disk_cache=False, enable_memory_cache=True)
@@ -561,6 +564,38 @@ def test_a_host_start_hook_raising_its_stop_leaks_no_permit(peer: Peer, running:
 
 
 @pytest.mark.usefixtures("host_config")
+def test_a_permit_an_lms_own_callback_keeps_fails_later_calls_in_time(peer: Peer, running: Start) -> None:
+    """An LM's own callbacks start after the recorder, so a stop one raises keeps its permit: later calls fail."""
+    stopped: list[str] = []
+
+    class Stopping(BaseCallback):
+        """An LM's own callback that stops the first call it sees start, as a ledger stops one past its cap."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Stop the first call."""
+            del instance, inputs
+
+            if not stopped:
+                stopped.append(call_id)
+                reason = "the cap is reached"
+
+                raise Stop(reason, 75)
+
+    # One permit, which the stop keeps; a call waits for it no longer than the host's deadline.
+    model = lm(Engine(answers={"answer": "Paris"}), callbacks=[Stopping()])
+    hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=KEPT)
+
+    running(Server(peer.channel, threads=1, hosting=hosting))
+
+    assert isinstance(peer.ask(call(32)), Stopped)
+
+    failed = peer.ask(call(33))
+
+    assert isinstance(failed, Failed)
+    assert (failed.error.ancestry[0], "permit" in failed.error.message) == ("NoPermit", True)
+
+
+@pytest.mark.usefixtures("host_config")
 def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_permit(peer: Peer, running: Start) -> None:
     """DSPy logs a host's error as a call starts and makes the call, which holds its permit to its end."""
     gate = threading.Event()
@@ -618,6 +653,39 @@ def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_r
 
     assert isinstance(peer.ask(call(28)), Completed)
     assert seen == [(True, True)]
+
+
+@pytest.mark.usefixtures("host_config")
+def test_a_hosts_change_to_the_callbacks_in_force_outlives_its_request(peer: Peer, running: Start) -> None:
+    """A host's callback that takes itself off DSPy's list and puts another on: the change lasts, as on DSPy's own."""
+    starts: list[str] = []
+
+    class Added(BaseCallback):
+        """A host's callback another puts on the list."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Note the start."""
+            del call_id, instance, inputs
+            starts.append("added")
+
+    class Swapping(BaseCallback):
+        """A host's callback that, as a call starts, takes itself off the callbacks in force and puts another on."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Note the start, then swap."""
+            del call_id, instance, inputs
+            starts.append("swapping")
+            dspy.settings.callbacks.remove(self)
+            dspy.settings.callbacks.append(added)
+
+    added = Added()
+
+    dspy.configure(callbacks=[Swapping()])
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
+
+    assert isinstance(peer.ask(call(34)), Completed)
+    assert isinstance(peer.ask(call(35)), Completed)
+    assert (starts, dspy.settings.callbacks) == (["swapping", "added"], [added])
 
 
 @dataclass

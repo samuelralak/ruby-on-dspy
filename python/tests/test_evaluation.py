@@ -34,7 +34,7 @@ from dspy_rb.wire.shapes import (
     Welcome,
 )
 from tests.conftest import Start
-from tests.support import Engine, Peer, lm, predictor, wait_until
+from tests.support import WAIT, Engine, Peer, lm, predictor, wait_until
 
 # More than the server's one thread.
 WORKERS = 3
@@ -63,7 +63,7 @@ def evaluate(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
 
 def hosting(engine: Engine) -> Hosting:
     """Host `engine`'s LM as "standin"."""
-    return Hosting(lms={"standin": lm(engine)}, deadline=60.0)
+    return Hosting(lms={"standin": lm(engine)}, deadline=WAIT)
 
 
 def asked(peer: Peer, count: int) -> dict[str, MetricCall]:

@@ -50,7 +50,7 @@ def nested(request_id: int, callback: int, **changes: JsonValue) -> dict[str, Js
 
 def hosting(*engines: tuple[str, Engine]) -> Hosting:
     """Host each engine's LM by its name."""
-    return Hosting(lms={name: lm(engine) for name, engine in engines}, deadline=60.0, client_lms=True)
+    return Hosting(lms={name: lm(engine) for name, engine in engines}, deadline=WAIT, client_lms=True)
 
 
 def test_a_callback_carries_pythons_own_id_and_the_request_it_serves_and_takes_rubys_value(

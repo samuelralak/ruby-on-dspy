@@ -130,11 +130,22 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **The attach-mode permit is taken by the gate, and the request checked again once it is taken** (the owner,
   enforcing decision 3: no model call or callback once a request has answered or been cancelled). Only S7's mechanism
   changes: a call that waited for a permit while its request was cancelled is refused, unsent; the recorder, the last
-  start hook, claims each call's permit, which the gate gives back at the call's end; and a host's stop raised in a
-  later start hook gives the permit back as it ends the call, on the call's own thread, since each of a host's
-  callbacks is wrapped (`Guarded`) to see its start raise. A permit is never given back while its call may still run.
-  The wrapper passes on every attribute and equals and hashes as the host's callback, so a host finds or removes its
-  own by equality while a request runs; only an identity check (`is`) sees the wrapper.
+  of the request's start hooks, claims each call's permit, which the gate gives back at the call's end; and a host's
+  stop raised in a configured callback's start gives the permit back as it ends the call, on the call's own thread,
+  since each of the host's configured callbacks is wrapped (`Guarded`) to see its start raise. A permit is never given
+  back while its call may still run.
+- **A permit's wait is bounded by the host's deadline** (the owner, on the slice 4 review's S1). DSPy starts an LM's
+  own callbacks after the request's (`utils/callback.py:360`), and a callback added during a request starts after the
+  recorder too; neither is wrapped, since that would change the host's own objects. A stop one of them raises as a
+  call starts keeps that call's permit until the server restarts, which lowers concurrency and so is safe for money. A
+  call that finds no permit free within the host's deadline fails unsent, as `NoPermit` naming the cause, so no model
+  call, drain or exit waits for good. A load that keeps every permit busy for a whole deadline fails a call so too.
+- **`Guarded` reads as the host's callback** (the slice 4 review's nit 5): it passes on every attribute but its own
+  `host` and `gate`; its `repr` and `str` are the host's, as DSPy's warning for a failing hook prints them
+  (`utils/callback.py:337`); and it equals and hashes as the host's, so a host finds or removes its own by equality.
+  `is`, `isinstance` and `type` see the wrapper. A change a host makes to the callbacks in force during a request is
+  made to the host's own list as the request ends, so it lasts, as on DSPy's own list; requests already running keep
+  the list they started with.
 - **`DSPyRb.config.logging`** (the owner): DSPy's own switch (`dspy.disable_logging()`, `utils/logging_utils.py:40`)
   as one setting, on by default as in DSPy. A spawned Python applies it as it starts, from `--logging` or
   `--no-logging`; an attached host's logging stays the host's. The specs turn it off, and the one spec about a logged

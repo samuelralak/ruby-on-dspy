@@ -146,7 +146,7 @@ def gated(engine: Engine, recorder: facts.Recorder) -> None:
 
 def test_permits_keep_the_model_calls_in_flight_to_their_number_and_all_come_back(peer: Peer) -> None:
     """In attach mode a model call holds a permit from its start to its end, so no more run at once than there are."""
-    gate = Gate(permits=threading.Semaphore(PERMITS))
+    gate = Gate(permits=threading.Semaphore(PERMITS), deadline=WAIT)
     engine = Counting()
     asking = [
         threading.Thread(target=gated, args=(engine, facts.Recorder(peer.channel, Exchange(n), gate=gate)), daemon=True)

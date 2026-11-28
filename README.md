@@ -205,6 +205,7 @@ Every error is a `DSPyRb::Error`:
 - A Ruby timeout cancels the request, but a model call already running still finishes and is billed. Give the LM a `timeout:` to limit a single call.
 - Jobs on a thread pool keep your settings if you wrap them in `DSPyRb.capture { ... }`.
 - When a host stops a run, it unwinds your code with `throw`: `ensure` blocks run, `rescue` blocks don't, and a Rails transaction it leaves is committed, not rolled back. Keep model calls out of transactions, or roll back in an `ensure`.
+- On a host, a stop raised by an LM's own callback, or by one added during a request, keeps one of the host's model-call permits until the host restarts. A call that finds no permit free within the host's deadline fails with `NoPermit`.
 - The Python process uses about 250 MB of memory.
 
 ## Requirements

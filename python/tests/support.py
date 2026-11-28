@@ -73,9 +73,17 @@ class Engine:
         )
 
 
-def lm(engine: Engine) -> dspy.LM:
-    """Make a DSPy LM on `engine`, uncached and without retries."""
-    return dspy.LM("standin/model", engine=engine, cache=False, num_retries=0, temperature=1.0, max_tokens=1000)
+def lm(engine: Engine, **options: object) -> dspy.LM:
+    """Make a DSPy LM on `engine`, uncached and without retries, with any other of DSPy's options given."""
+    return dspy.LM(
+        "standin/model",
+        engine=engine,
+        cache=False,
+        num_retries=0,
+        temperature=1.0,
+        max_tokens=1000,
+        **options,
+    )
 
 
 class Peer:
