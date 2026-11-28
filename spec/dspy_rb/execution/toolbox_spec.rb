@@ -23,3 +23,22 @@ RSpec.describe DSPyRb::Execution::Toolbox do
     expect { described_class.new([]).call(metric) }.to raise_error(DSPyRb::Error, "a ReAct takes no metric callback")
   end
 end
+
+RSpec.describe DSPyRb::Execution::Toolbox, "with a tool's own dependencies" do
+  it "calls a tool made with the objects it needs, as dry-initializer makes it" do
+    indexed = Class.new(DSPyRb::Tool) do
+      extend Dry::Initializer
+
+      option :index
+
+      tool_name "indexed"
+      arg :query, String
+
+      def call(query:) = index.fetch(query)
+    end
+
+    asked = DSPyRb::Wire::ToolCall.new(id: 1, request: 2, tool: "indexed", args: { query: "tides" })
+
+    expect(described_class.new([indexed.new(index: { "tides" => "two a day" })]).call(asked)).to eq("two a day")
+  end
+end

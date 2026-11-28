@@ -78,7 +78,6 @@ module DSPyRb
           end
         end
 
-        # One line when it fits, else one member a line, as ruff format writes it.
         # On one line when it fits, else in parentheses on one line of its own, else one member a line, as ruff format
         # writes it.
         def union(name, shapes)

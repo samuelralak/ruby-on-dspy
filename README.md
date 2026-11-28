@@ -137,7 +137,26 @@ result.termination_reason   # => "submit"
 result.history["messages"]  # each turn, as DSPy's History holds it
 ```
 
-A default lives in `arg` alone: `call` takes every argument as a required keyword, and the gem fills in each default the model leaves out. A tool is named after its class in snake case (`search_docs`); `tool_name "..."` names it otherwise. `SearchDocs.new.args` gives the JSON schema DSPy shows the model. A tool that raises shows the model its error and traceback, as in Python, and the agent goes on; under `Evaluate`, a tool is called from several threads at once.
+A default lives in `arg` alone: `call` takes every argument as a required keyword, and the gem fills in each default the model leaves out. A tool is named after its class in snake case (`search_docs`); `tool_name "..."` names it otherwise. `SearchDocs.new.args` gives the JSON schema DSPy shows the model.
+
+A tool that needs other objects takes them as it is made:
+
+```ruby
+class SearchIndex < DSPyRb::Tool
+  extend Dry::Initializer
+
+  option :index
+
+  desc "Search the product documentation."
+  arg :query, String
+
+  def call(query:) = index.search(query)
+end
+
+DSPyRb::ReAct["question -> answer", tools: [SearchIndex.new(index: Docs.index)]]
+```
+
+`call` returns what JSON carries (text, numbers, `true`, `false`, `nil`, and Arrays and Hashes of them) or a `DSPyRb::Prediction`; anything else, a Symbol among them, reaches the model as an error. A tool that raises shows the model its error and traceback, as in Python, and the agent goes on; an `Interrupt`, a host's stop or a killed thread ends the agent instead. Under `Evaluate`, a tool is called from several threads at once.
 
 ## Evaluate
 

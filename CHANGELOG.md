@@ -65,9 +65,10 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **A masked write is bounded by a stall** (the owner, on the core review's R1, which found a masked write blocked for
   good on a Python that stopped reading). A line is always written whole, as M1 has it: a Timeout or Thread#kill that
   lands mid-line takes effect once the line is whole, and only a request's wait for another thread's line can be
-  interrupted; a cancel is written whole, however many interrupts follow the first. A write that makes no progress for 30 s (`Writer::STALL`) loses the channel, in attach mode too: Python's reader
-  drains the pipe while it lives, so only a stuck Python is lost. The bound is fixed and short, not the request's
-  window (up to 5,280 s), since it is how long a Timeout or Thread#kill waits on a stuck Python.
+  interrupted; a cancel is written whole, however many interrupts follow the first. A write that makes no progress for
+  30 s (`Writer::STALL`) loses the channel, in attach mode too: Python's reader drains the pipe while it lives, so only
+  a stuck Python is lost. The bound is fixed and short, not the request's window (up to 5,280 s), since it is how long
+  a Timeout or Thread#kill waits on a stuck Python.
 - **`RubyFailure`'s `from` is `of`:** `from` is a Python keyword, which no generated field may be.
 - **A describe carries no `within`:** Python answers a describe as it reads it, on no waiting thread, so only the
   requests that take a pool thread name the callback they are made within.
@@ -166,6 +167,10 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   for a Ruby predictor's own call, and Python sets no LM when a request names none. An evaluate or a metric with none
   runs as DSPy runs it: on a host, on the host's configured LM, so within the host's deadline (the slice 4 review's
   S2); in a spawned Python, DSPy's metrics that call no model and a Ruby Module score, and a predictor's rows each fail.
+- **A ReAct's tools are called back by `Execution::Toolbox`** (`execution/toolbox.rb`), a file design 4 lists no
+  place for, which also takes over filling defaults from `tool.rb`: it finds the tool DSPy names, the last of a name
+  winning as in DSPy's table, and fills its declared defaults, in the execution layer beside `Evaluation`, which calls
+  a ReAct's tools back for an evaluate too. `Tool` keeps what it declares.
 - **A tool's `description` and `defaults` are its class's**, as all it declares is: a tool's own options
   (dry-initializer) may take any name, and `args` and `text`, which read DSPy's view back, are an instance's.
   `Tool#text` reads `ToolDescribed`'s `text`, DSPy's `str(tool)`, so the wire carries nothing Ruby does not read.
@@ -195,7 +200,9 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   outcomes are compared with each frame's path, line and source left out, and a body's length counted again, since a
   path is the machine's. The golden file holds no path.
 - **The stand-in provider's tool calls have ids of their rule's place and their own** (`call_1_0`), so both runs of a
-  case send the same ids back.
+  case send the same ids back, in every shape but Gemini's: a `functionCall` carries none, so lm15 numbers them
+  (`tool_call_1`) and LiteLLM gives each a random one, and a Gemini case through LiteLLM could not match byte for
+  byte. No Gemini case exists.
 - **Known difference: a nested predictor's DSPy error let through a tool.** A tool that lets the error of a predictor
   it called pass is re-raised in Python as that very exception, which keeps the frames it first gathered, so the
   traceback DSPy shows the model differs from hand-written DSPy's from its fifth frame on. No parity case covers it.
