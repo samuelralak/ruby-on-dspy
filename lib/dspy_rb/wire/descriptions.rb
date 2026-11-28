@@ -10,13 +10,36 @@ module DSPyRb
       attribute? :desc, Types::Text
     end
 
+    # One argument of a Ruby tool, with its type and description only when given.
+    class ToolArg < Shape
+      attribute :name, Types::Name
+      attribute? :type, Types::Name
+      attribute? :desc, Types::Text
+      attribute :required, Types::Strict::Bool
+
+      # Left out for nil, which an argument that is not required defaults to when it declares none.
+      attribute? :default, Types::JsonValue
+    end
+
+    # A Ruby tool, for Python's stand-in that DSPy reads as it reads a function.
+    class Tool < Shape
+      attribute :name, Types::Name
+      attribute? :desc, Types::Text
+      attribute :args, Types::Strict::Array.of(ToolArg)
+    end
+
     # A predictor as DSPy builds it.
     class Predictor < Shape
-      attribute :kind, Types::Strict::String.enum("predict", "chain_of_thought")
+      attribute :kind, Types::Strict::String.enum("predict", "chain_of_thought", "react")
       attribute :fields, Types::Strict::Array.of(Field)
       attribute? :reasoning, Types::Strict::String.enum("written")
       attribute? :instructions, Types::Text
       attribute? :demos, Types::Strict::Array.of(Example)
+
+      # A ReAct's tools, its turn budget, and the signature's own instructions, which ReAct writes into its text.
+      attribute? :tools, Types::Strict::Array.of(Tool)
+      attribute? :max_iters, Types::Count
+      attribute? :task, Types::Text
     end
 
     # DSPyRb::Metric: one of DSPy's own metrics, run in Python, with the options DSPy takes for it.

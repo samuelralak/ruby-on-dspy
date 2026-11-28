@@ -125,7 +125,8 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   that program's, as a predictor call's does. Its window is its LM's call window, which each line restarts; a kept LM's
   history keeps an evaluate's workers' worth of calls (its call's `num_threads`, else its own, else DSPy's) when they
   outnumber the server's threads.
-- **`shapes.py` writes a union too long for a line one member a line**, as ruff format does.
+- **`shapes.py` writes a union too long for a line on a line of its own in parentheses, else one member a line**, as
+  ruff format does.
 - **The attach-mode permit is taken by the gate, and the request checked again once it is taken** (the owner,
   enforcing decision 3: no model call or callback once a request has answered or been cancelled). Only S7's mechanism
   changes: a call that waited for a permit while its request was cancelled is refused, unsent; the recorder, the last

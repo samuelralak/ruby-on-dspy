@@ -12,7 +12,7 @@ module DSPyRb
     # Each of DSPy's options by its name; nil leaves DSPy's default.
     def self.[](devset:, metric: nil, **options) = new(devset, metric, Wire::EvaluateOptions.new(options.compact))
 
-    # DSPy's EvaluationResult for a DSPyRb::Predict, ChainOfThought or Module; DSPy applies the call's overrides.
+    # DSPy's EvaluationResult for a DSPyRb::Predict, ChainOfThought, ReAct or Module; DSPy applies its overrides.
     def call(program, metric: nil, devset: nil, **overrides)
       evaluation = Execution::Evaluation.new(metric || self.metric, devset: devset || self.devset)
 
@@ -26,7 +26,7 @@ module DSPyRb
       case program
       when Predict then program.predictor
       when Module then nil
-      else raise ArgumentError, "Evaluate scores a DSPyRb::Predict, ChainOfThought or Module, not #{program.inspect}"
+      else raise ArgumentError, "Evaluate scores a DSPyRb::Predict, its kinds or a Module, not #{program.inspect}"
       end
     end
   end

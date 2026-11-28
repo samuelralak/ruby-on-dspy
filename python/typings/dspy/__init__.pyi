@@ -86,6 +86,8 @@ class Tool:
     name: str | None
     desc: str | None
     args: dict[str, Any] | None
+    arg_types: dict[str, Any] | None
+    has_kwargs: bool
     def __init__(
         self,
         func: Callable[..., object],
@@ -104,6 +106,21 @@ class ToolCalls:
         args: dict[str, Any]
 
     tool_calls: list[ToolCall]
+
+class History:
+    messages: list[dict[str, Any]]
+
+class ReAct(Module):
+    # DSPy 3.5's ReAct makes its model calls through one Predict (predict/react.py:79).
+    react: Predict
+    tools: dict[str, Tool]
+    max_iters: int
+    def __init__(
+        self,
+        signature: str | type[Signature],
+        tools: Iterable[Callable[..., object] | Tool],
+        max_iters: int = 20,
+    ) -> None: ...
 
 class Adapter:
     def __init__(self, **options: object) -> None: ...

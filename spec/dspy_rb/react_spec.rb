@@ -1,0 +1,90 @@
+# frozen_string_literal: true
+
+RSpec.describe DSPyRb::ReAct, "as it is made" do
+  let(:signature) do
+    Class.new(DSPyRb::Signature) do
+      instructions "Write a haiku about the location."
+      input :location
+      output :haiku
+    end
+  end
+
+  it "describes DSPy's ReAct: its tools, its turns, and the signature's instructions as its task, the leaf's left" do
+    react = described_class[signature, tools: [Support::Programs::SearchDocs.new], max_iters: 4]
+
+    expect(react.predictor.to_h.slice(:kind, :tools, :max_iters, :task, :instructions)).to eq(
+      kind: "react",
+      tools: [Support::Programs::SearchDocs.description.to_h],
+      max_iters: 4,
+      task: "Write a haiku about the location."
+    )
+    expect(described_class["question -> answer", tools: []].predictor.to_h.keys).to eq(%i[kind fields tools])
+  end
+
+  it "refuses tools that are not DSPyRb::Tool instances, by their place and class alone" do
+    expect { described_class[signature, tools: [Support::Programs::SearchDocs]] }
+      .to raise_error(DSPyRb::Error, "a ReAct's tools are DSPyRb::Tool instances: item 0 is a Class")
+
+    expect { described_class[signature, tools: [Support::Programs::Lookup.new], max_iter: 4] }
+      .to raise_error(ArgumentError, /max_iter/)
+  end
+end
+
+RSpec.describe DSPyRb::ReAct, "copied" do
+  it "copies itself with new instructions or demos, its tools kept, and is named by DSPy's react leaf" do
+    tools = [Support::Programs::Lookup.new]
+    react = described_class["location -> haiku", tools:]
+    copies = [react.with_instructions("New."), react.with_demos([DSPyRb::Example[location: "Rome"]])]
+
+    expect(copies.map(&:tools)).to eq([tools, tools])
+    expect([copies.first.given_instruction, copies.last.demos.size, react.component_name("agent")])
+      .to eq(["New.", 1, "agent.react"])
+  end
+end
+
+RSpec.describe DSPyRb::ReAct, "on a host" do
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  let(:host) { Support.calling_back_host }
+
+  it "answers DSPy's tool callback with the tool it names, its declared defaults filled in" do
+    result = described_class["question -> answer", tools: [Support::Programs::Lookup.new]].call(question: "?")
+
+    expect(result.answer).to eq("Paris")
+    expect(host.requests.size.times.map { host.requests.pop }.map { _1[:kind] }).to eq(%w[hello call returned])
+  end
+end
+
+RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
+  # A turn's reply in the chat format: a thought, and the tool calls the model makes.
+  def turn(match = "", *calls) = { match:, fields: { next_thought: "Next.", tool_calls: { tool_calls: calls } } }
+
+  def bodies = recorded.map { JSON.parse(_1["body"])["messages"].map { |message| message["content"] }.join("\n") }
+
+  it "calls each Ruby tool DSPy asks for, its defaults filled, and ends by submit with DSPy's history" do
+    script(
+      turn("Sunny in Paris", { name: "submit", args: { answer: "Sunny" } }),
+      turn("", { name: "lookup", args: {} })
+    )
+
+    weather = Class.new(Support::Programs::Lookup) { tool_name("lookup").then { def call(key:) = "Sunny in #{key}" } }
+    result = described_class["question -> answer", tools: [weather.new]].call(question: "Weather in Paris?")
+
+    expect([result.answer, result.termination_reason, result.spend.calls.size]).to eq(["Sunny", "submit", 2])
+    expect(result.history["messages"].first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value"))
+      .to eq("Sunny in Paris")
+  end
+
+  it "shows the model a raising tool's error as DSPy shows a function's, and a tool's own predictor call counts" do
+    script(turn("no such key", { name: "submit", args: { answer: "None" } }), turn("", { name: "lookup", args: {} }))
+
+    failing = Class.new(Support::Programs::Lookup) do
+      tool_name("lookup").then { def call(key:) = DSPyRb::Predict["key -> found"].call(key:) && raise("no such key") }
+    end
+
+    result = described_class["question -> answer", tools: [failing.new]].call(question: "?")
+
+    expect(bodies.last).to include('error in lookup: \nTraceback').and include('in lookup\n    raise outcome\ndspy_rb')
+    expect([result.answer, result.spend.calls.size]).to eq(["None", 3])
+  end
+end

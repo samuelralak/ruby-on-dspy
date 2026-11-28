@@ -6,8 +6,9 @@ import dspy
 import pytest
 
 from dspy_rb.server import build, facts
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.lines import RefusedError
-from dspy_rb.wire.shapes import LM, Adapter, Example, Field, Predictor
+from dspy_rb.wire.shapes import LM, Adapter, Example, Field, Predictor, Tool, ToolArg
 
 # Texts inspect.cleandoc reshapes: only applying them last keeps them raw.
 RESHAPED = [
@@ -40,41 +41,41 @@ def described(kind: str, reasoning: str | None, instructions: str | None = None)
 
 @pytest.mark.parametrize(("kind", "reasoning"), KINDS)
 @pytest.mark.parametrize("text", RESHAPED)
-def test_instructions_are_held_raw_on_every_kind(kind: str, reasoning: str | None, text: str) -> None:
+def test_instructions_are_held_raw_on_every_kind(kind: str, reasoning: str | None, text: str, ruby: Ruby) -> None:
     """Each reshaped text is held byte for byte, on every predictor kind."""
-    built = build.predictor(described(kind, reasoning, text))
+    built = build.predictor(described(kind, reasoning, text), ruby)
 
     assert facts.instruction(built.leaf) == text
 
 
 @pytest.mark.parametrize(("kind", "reasoning"), KINDS)
-def test_demos_are_set_on_the_leaf_in_order_with_their_input_keys(kind: str, reasoning: str | None) -> None:
+def test_demos_are_set_on_the_leaf_in_order_with_their_input_keys(kind: str, reasoning: str | None, ruby: Ruby) -> None:
     """Demos become DSPy's Examples on the leaf, in order, each with its input keys only when given."""
     demos = [
         Example(record={"question": "Capital of Peru?", "answer": "Lima"}, input_keys=["question"]),
         Example(record={"answer": "Rome", "dspy_split": "train"}),
     ]
-    built = build.predictor(dataclasses.replace(described(kind, reasoning), demos=demos))
+    built = build.predictor(dataclasses.replace(described(kind, reasoning), demos=demos), ruby)
 
     assert built.leaf.demos == [
         dspy.Example(question="Capital of Peru?", answer="Lima"),
         dspy.Example(answer="Rome", dspy_split="train"),
     ]
     assert built.leaf.demos[0].inputs().keys() == ["question"]
-    assert build.predictor(described(kind, reasoning)).leaf.demos == []
+    assert build.predictor(described(kind, reasoning), ruby).leaf.demos == []
 
 
 @pytest.mark.parametrize(("kind", "reasoning"), KINDS)
-def test_no_instructions_leave_dspys_default(kind: str, reasoning: str | None) -> None:
+def test_no_instructions_leave_dspys_default(kind: str, reasoning: str | None, ruby: Ruby) -> None:
     """No instructions leave DSPy's own default."""
-    built = build.predictor(described(kind, reasoning))
+    built = build.predictor(described(kind, reasoning), ruby)
 
     assert facts.instruction(built.leaf) == "Given the fields `question`, `passages`, produce the fields `answer`."
 
 
-def test_fields_keep_their_order_type_and_description_only_when_given() -> None:
+def test_fields_keep_their_order_type_and_description_only_when_given(ruby: Ruby) -> None:
     """Fields keep their order and type, and a description only when one was given."""
-    signature = build.predictor(described("predict", None)).leaf.signature
+    signature = build.predictor(described("predict", None), ruby).leaf.signature
 
     assert list(signature.fields) == ["question", "passages", "answer"]
     assert signature.fields["answer"].annotation is int
@@ -85,13 +86,36 @@ def test_fields_keep_their_order_type_and_description_only_when_given() -> None:
     assert descriptions == ["the user's question", "${passages}", "how many passages hold it"]
 
 
-def test_chain_of_thoughts_reasoning_is_written_or_dspys_default() -> None:
+def test_chain_of_thoughts_reasoning_is_written_or_dspys_default(ruby: Ruby) -> None:
     """Written reasoning asks for a string field; left out, DSPy's own Reasoning."""
-    written = build.predictor(described("chain_of_thought", "written")).leaf.signature
-    default = build.predictor(described("chain_of_thought", None)).leaf.signature
+    written = build.predictor(described("chain_of_thought", "written"), ruby).leaf.signature
+    default = build.predictor(described("chain_of_thought", None), ruby).leaf.signature
 
     assert written.fields["reasoning"].annotation is str
     assert default.fields["reasoning"].annotation is dspy.Reasoning
+
+
+def test_a_react_is_dspys_own_its_task_in_its_text_and_texts_given_last_on_its_leaf(ruby: Ruby) -> None:
+    """The signature's text goes into ReAct's own, as cleandoc reads it; a text given goes last, raw, on `react`."""
+    lookup = Tool(name="lookup", args=[ToolArg(name="key", type="str", required=True)])
+    fields = [Field(name="question", role="input"), Field(name="answer", role="output")]
+    react = Predictor(kind="react", fields=fields, tools=[lookup], max_iters=4, task=RESHAPED[1])
+    built = build.predictor(react, ruby)
+    module = built.module
+
+    assert isinstance(module, dspy.ReAct)
+    assert (built.leaf, module.max_iters, list(module.tools)) == (module.react, 4, ["lookup", "submit"])
+    assert facts.instruction(built.leaf).startswith("Answer from the passages.\n- be brief\n- say when")
+
+    given = build.predictor(dataclasses.replace(react, instructions=RESHAPED[2]), ruby)
+    plain = build.predictor(dataclasses.replace(react, max_iters=None, task=None), ruby).module
+
+    assert facts.instruction(given.leaf) == RESHAPED[2]
+    assert isinstance(plain, dspy.ReAct)
+    assert (plain.max_iters, facts.instruction(plain.react).split("\n")[0]) == (
+        20,
+        "Given the fields `question`, produce the fields `answer`.",
+    )
 
 
 def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(monkeypatch: pytest.MonkeyPatch) -> None:

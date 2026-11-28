@@ -6,8 +6,10 @@ from collections.abc import Callable, Iterator
 import dspy
 import pytest
 
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
-from tests.support import WAIT, Peer, shut
+from dspy_rb.server.traffic import Traffic
+from tests.support import WAIT, Peer, shut, unserved
 
 type Start = Callable[[Server], threading.Thread]
 
@@ -19,6 +21,12 @@ def peer() -> Iterator[Peer]:
 
     yield peer
     peer.end()
+
+
+@pytest.fixture
+def ruby(peer: Peer) -> Ruby:
+    """Give the Ruby side on the peer's channel, for code that calls back."""
+    return Ruby(peer.channel, Traffic(), serve=unserved)
 
 
 @pytest.fixture

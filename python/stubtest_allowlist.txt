@@ -19,7 +19,7 @@ dspy\.Evaluate\.(__init__|__call__)
 dspy\.make_signature
 
 # DSPy's and pydantic's metaclasses add nothing the type checkers read.
-dspy\.(ChainOfThought|Module|Predict|Reasoning|Signature|Tool|ToolCalls|ToolCalls\.ToolCall)
+dspy\.(ChainOfThought|History|Module|Predict|ReAct|Reasoning|Signature|Tool|ToolCalls|ToolCalls\.ToolCall)
 dspy\.evaluate\.(CompleteAndGrounded|SemanticF1)
 
 # lm15's records are read for their fields; the stub builds only the few the tests make.

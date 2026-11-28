@@ -9,6 +9,7 @@ from dspy.lm15 import RateLimitError, Request, Response
 
 from dspy_rb.server import build, facts, traffic
 from dspy_rb.server.gate import Gate
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import KEY_LIKE, Completed, Field, Predictor, Progress
@@ -59,10 +60,10 @@ def test_a_failure_gives_the_class_then_its_bases_and_dspys_retryable_verdict() 
     )
 
 
-def test_the_instruction_is_the_raw_text_the_leaf_holds() -> None:
+def test_the_instruction_is_the_raw_text_the_leaf_holds(ruby: Ruby) -> None:
     """The raw instruction is the leaf's text, byte for byte."""
     fields = [Field(name="q", role="input"), Field(name="a", role="output")]
-    built = build.predictor(Predictor(kind="chain_of_thought", fields=fields, instructions="Be brief.\n"))
+    built = build.predictor(Predictor(kind="chain_of_thought", fields=fields, instructions="Be brief.\n"), ruby)
 
     assert facts.instruction(built.leaf) == "Be brief.\n"
 

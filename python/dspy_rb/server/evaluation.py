@@ -34,7 +34,7 @@ def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
         case RubyProgram(ruby=name):
             return standins.program(name, ruby)
         case Predictor():
-            return build.predictor(description).module
+            return build.predictor(description, ruby).module
 
 
 def metric(description: Metric | RubyMetric, ruby: Ruby) -> Callable[..., object]:

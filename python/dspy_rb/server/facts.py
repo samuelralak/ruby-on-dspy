@@ -14,6 +14,12 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - a cached result's empty usage (clients/call_result.py:69-87, 97, 113-117);
 - toDict, Reasoning, Example's base, items and input keys, and a Predict's demos, read in conversion.py and build.py
   (primitives/example.py:91-126, 198-210, 252, 330-358, adapters/types/reasoning.py:10-17, predict/predict.py:156);
+- Tool's reading of a function (adapters/types/tool.py:148-190), and its parsing of the model's arguments before the
+  call (:192-223, 284-286), read in standins.py;
+- ReAct's one Predict at `react`, its writing of the signature's text into its own, its tools table, its History, its
+  termination reasons and the error text it shows the model (predict/react.py:52-137, 176, 245-251), read in build.py;
+- the adapters' native tool calls (adapters/base.py:113-158, 178-240; json_adapter.py:47; utils.py:29) and the
+  Responses choice (clients/backend_selection.py:76), which the parity harness's stand-in provider answers;
 - Evaluate's options, its call's overrides, its results and its metric's name (evaluate/evaluate.py:71-229),
   and ParallelExecutor's num_threads default (utils/parallelizer.py:50), read in evaluation.py and standins.py;
 - the built-in metrics' options and their modules' judges (evaluate/metrics.py:285, 320,

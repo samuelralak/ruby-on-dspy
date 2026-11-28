@@ -23,9 +23,9 @@ module DSPyRb
 
     def call(**inputs) = Execution::Step.new(self).call(predictor, inputs)
 
-    def with_instructions(text) = self.class.new(predictor.new(instructions: text))
+    def with_instructions(text) = rebuilt(predictor.new(instructions: text))
 
-    def with_demos(examples) = self.class.new(predictor.new(demos: Values::Types::Examples[examples].map(&:wire)))
+    def with_demos(examples) = rebuilt(predictor.new(demos: Values::Types::Examples[examples].map(&:wire)))
 
     # The Examples DSPy shows the model before the inputs.
     def demos = (predictor.demos || []).map { Values::Example.of(_1) }
@@ -37,5 +37,10 @@ module DSPyRb
     def instruction = given_instruction || Execution::Step.new(self).described(predictor)
 
     def component_name(name) = name
+
+    private
+
+    # A copy of it, built from `predictor`.
+    def rebuilt(predictor) = self.class.new(predictor)
   end
 end

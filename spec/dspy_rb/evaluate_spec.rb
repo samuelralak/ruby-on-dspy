@@ -37,7 +37,7 @@ RSpec.describe DSPyRb::Evaluate, "called wrongly" do
     evaluate = described_class[devset: [DSPyRb::Example[question: "?"].with_inputs(:question)]]
 
     expect { evaluate.call(Object.new, metric: ->(*) { 1 }) }
-      .to raise_error(ArgumentError, /scores a DSPyRb::Predict, ChainOfThought or Module/)
+      .to raise_error(ArgumentError, /scores a DSPyRb::Predict, its kinds or a Module/)
 
     expect { evaluate.call(DSPyRb::Predict["q -> a"], metric: ->(*) { 1 }, failure_score: 0.5) }
       .to raise_error(Dry::Struct::Error, /failure_score/)

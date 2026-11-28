@@ -18,10 +18,11 @@ from dspy.utils.callback import BaseCallback
 from dspy_rb.server import build
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
+from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Malformed
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import Call, FromPython, JsonValue, Predictor, Progress, ToolCall
+from dspy_rb.wire.shapes import Call, FromPython, JsonValue, Pooled, Predictor, Progress, ToolCall
 
 # The chat adapter's closing line names the output fields.
 OUTPUTS: Final = re.compile(r"Respond with the corresponding output fields, starting with the field (.*?), and then")
@@ -173,6 +174,11 @@ class Peer:
             self._writer.close()
 
 
+def unserved(request: Pooled, exchange: Exchange) -> None:
+    """Serve no nested request, for a test that makes none."""
+    del request, exchange
+
+
 def wait_until(condition: Callable[[], object], seconds: float = WAIT) -> None:
     """Return once `condition` holds; a test fails rather than waits for good."""
     ends = time.monotonic() + seconds
@@ -290,9 +296,9 @@ def asking(monkeypatch: pytest.MonkeyPatch, server: Server) -> AsksRuby:
     program = AsksRuby(server.ruby)
     original = build.predictor
 
-    def built(description: Predictor) -> build.Built:
+    def built(description: Predictor, ruby: Ruby) -> build.Built:
         if description.instructions != ASKS:
-            return original(description)
+            return original(description, ruby)
 
         return build.Built(module=program, leaf=program.answer)
 

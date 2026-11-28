@@ -63,6 +63,23 @@ module Support
       def forward(question:) = DSPyRb::Prediction[answer: question]
     end
 
+    # A tool with a typed argument, an optional one with a description, and one of no type.
+    class SearchDocs < DSPyRb::Tool
+      desc "Search the docs.\n\n    Use it before answering."
+      arg :query, String
+      arg :limit, Integer, default: 5, desc: "how many passages"
+      arg :raw
+
+      def call(query:, limit:, raw:) = { query:, limit:, raw: }
+    end
+
+    # The tool the calling-back host asks for, answering with its argument's default.
+    class Lookup < DSPyRb::Tool
+      arg :key, String, default: "Paris"
+
+      def call(key:) = key
+    end
+
     # Stops, fails or completes by the question asked.
     def self.reply(request)
       id = request[:id]

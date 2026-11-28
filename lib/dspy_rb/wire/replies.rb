@@ -42,6 +42,14 @@ module DSPyRb
       attribute :instruction, Types::Text
     end
 
+    # DSPy's own view of a Ruby tool: its arguments' JSON schema (Tool.args) and its text (str(tool)).
+    class ToolDescribed < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("tool_described")
+      attribute :args, Types::Values
+      attribute :text, Types::Text
+    end
+
     # A call that gave outputs.
     class Completed < Shape
       attribute :id, Types::Id
@@ -113,6 +121,7 @@ module DSPyRb
     REPLIES = [
       Welcome,
       Described,
+      ToolDescribed,
       Completed,
       Evaluated,
       Measured,

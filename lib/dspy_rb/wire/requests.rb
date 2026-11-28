@@ -16,6 +16,13 @@ module DSPyRb
       attribute :predictor, Predictor
     end
 
+    # A Ruby tool to read back DSPy's own schema of its arguments and its text for.
+    class DescribeTool < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("describe_tool")
+      attribute :tool, Tool
+    end
+
     # One predictor call.
     class CallRequest < Shape
       attribute :id, Types::Id
@@ -84,6 +91,7 @@ module DSPyRb
     REQUESTS = [
       Hello,
       Describe,
+      DescribeTool,
       CallRequest,
       Evaluate,
       Measure

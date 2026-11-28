@@ -1,0 +1,94 @@
+# frozen_string_literal: true
+
+module DSPyRb
+  # A Ruby tool DSPy's ReAct calls: its name, description and arguments declared, its work done in `call`.
+  class Tool
+    # What an argument declared with no default holds: the model must give it.
+    REQUIRED = Object.new.freeze
+
+    class << self
+      def inherited(subclass)
+        super
+        subclass.instance_variable_set(:@arguments, arguments.dup)
+        subclass.instance_variable_set(:@desc, desc)
+      end
+
+      # The name the model calls it by: the one given, else its class's own in snake case, as DSPy takes a function's.
+      def tool_name(name = nil)
+        return @tool_name || snake_case if name.nil?
+
+        @tool_name = Wire::Types::Name[name.to_s]
+      end
+
+      # Its description, given to DSPy exactly as written.
+      def desc(text = nil)
+        return @desc if text.nil?
+        raise ArgumentError, "a tool's description is text, not a #{text.class}" unless text.is_a?(::String)
+
+        @desc = text
+      end
+
+      # An argument, typed as a signature's field is; a default, declared here and nowhere else, makes it optional.
+      def arg(name, type = nil, default: REQUIRED, desc: nil)
+        name = name.to_s
+
+        raise ArgumentError, "#{name.inspect} is not an argument name DSPy takes" unless name.match?(Signature::NAME)
+        raise ArgumentError, "#{self} already has an argument #{name}" if arguments.any? { _1.name == name }
+
+        declared = { name:, type: type && Types.annotation(type), desc:, **given(default) }
+
+        (@arguments ||= []) << Wire::ToolArg.new(declared.compact)
+      end
+
+      def arguments = (@arguments || []).dup.freeze
+
+      # Python's description of it, once its `call` is checked to take what DSPy will give it.
+      def description
+        callable
+
+        Wire::Tool.new({ name: tool_name, desc:, args: arguments }.compact)
+      end
+
+      # The declared default of each argument that is not required, which DSPy leaves out when the model does.
+      def defaults = arguments.reject(&:required).to_h { [_1.name.to_sym, Values::Types.frozen(_1.default)] }
+
+      private
+
+      # Each declared argument, and only those, a required keyword of `call`: the gem fills each default it declares.
+      def callable
+        taken = instance_method(:call).parameters.filter_map { |kind, name| name.to_s if kind == :keyreq }
+        declared = arguments.map(&:name)
+
+        return if taken.sort == declared.sort
+
+        keywords = declared.map { "#{_1}:" }.join(", ")
+        reason = "#{tool_name}#call takes each declared argument, and only those, as a required keyword " \
+                 "(#{keywords}): a default is declared in arg alone"
+
+        raise Error, reason
+      end
+
+      def given(default)
+        return { required: true } if default.equal?(REQUIRED)
+
+        { required: false, default: }
+      end
+
+      def snake_case
+        raise Error, "a tool of a class with no name needs one: give it with tool_name" unless name
+
+        name.split("::").last.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2').gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+      end
+    end
+
+    def call(**)
+      raise NotImplementedError, "#{self.class} defines no call"
+    end
+
+    # DSPy's own JSON schema of its arguments, Tool.args, read back from Python.
+    def args = Execution::Step.new.tool(self.class.description).args
+
+    # DSPy's own text for it, str(tool), as ReAct shows it to a model that calls tools by text.
+    def text = Execution::Step.new.tool(self.class.description).text
+  end
+end

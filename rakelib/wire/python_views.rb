@@ -79,10 +79,14 @@ module DSPyRb
         end
 
         # One line when it fits, else one member a line, as ruff format writes it.
+        # On one line when it fits, else in parentheses on one line of its own, else one member a line, as ruff format
+        # writes it.
         def union(name, shapes)
-          line = "type #{name} = #{shapes.join(" | ")}"
+          joined = shapes.join(" | ")
+          line = "type #{name} = #{joined}"
 
           return line if line.size <= LINE
+          return "type #{name} = (\n    #{joined}\n)" if joined.size + 4 <= LINE
 
           "type #{name} = (\n    #{shapes.join("\n    | ")}\n)"
         end

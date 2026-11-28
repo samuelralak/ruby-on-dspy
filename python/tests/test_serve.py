@@ -16,7 +16,20 @@ from dspy_rb import current_component, serve
 from dspy_rb.server import build, conversion, facts, traffic
 from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
-from dspy_rb.wire.shapes import LM, PROTOCOL, Completed, Described, Failed, JsonValue, Refused, Stopped, Usage, Welcome
+from dspy_rb.wire.shapes import (
+    LM,
+    PROTOCOL,
+    Completed,
+    Described,
+    Failed,
+    JsonValue,
+    Refused,
+    Stopped,
+    ToolCall,
+    ToolDescribed,
+    Usage,
+    Welcome,
+)
 from tests.conftest import Start
 from tests.support import WAIT, Engine, Peer, lm, predictor, text, wait_until
 
@@ -654,3 +667,47 @@ def test_a_permit_is_held_to_its_calls_end_though_its_request_answers_first(peer
 
     for _ in range(2):
         permits.release()
+
+
+LOOKUP: dict[str, JsonValue] = {
+    "name": "lookup",
+    "desc": "Look a key up.",
+    "args": [{"name": "key", "type": "str", "required": False, "default": "Paris"}],
+}
+
+
+def test_a_tool_is_described_as_dspy_reads_it_with_no_lm(peer: Peer, running: Start) -> None:
+    """DSPy's own schema of a Ruby tool's arguments, and its own text for it, read as the line is."""
+    running(Server(peer.channel))
+
+    assert peer.ask({"id": 30, "kind": "describe_tool", "tool": LOOKUP}) == ToolDescribed(
+        id=30,
+        args={"key": {"type": "string", "default": "Paris"}},
+        text="lookup, whose description is <desc>Look a key up.</desc>. "
+        "It takes arguments {'key': {'type': 'string', 'default': 'Paris'}}.",
+    )
+
+
+def test_a_react_asks_ruby_for_each_tool_call_and_answers_once_submit_is_called(peer: Peer, running: Start) -> None:
+    """DSPy's own ReAct: a tool's call reaches Ruby with the arguments DSPy parsed; submit ends it, with its history."""
+    calls = [{"name": "lookup", "args": {"key": "France"}}, {"name": "submit", "args": {"answer": "Paris"}}]
+    called = json.dumps({"tool_calls": calls})
+    engine = Engine(answers={"next_thought": "Look it up.", "tool_calls": called})
+    react: dict[str, JsonValue] = {
+        "kind": "react",
+        "fields": [{"name": "question", "role": "input"}, {"name": "answer", "role": "output"}],
+        "tools": [LOOKUP],
+    }
+
+    running(Server(peer.channel, hosting=hosted(engine)))
+    peer.send_json(call(31, predictor=react))
+    asked = peer.reply()
+
+    assert asked == ToolCall(id=1, request=31, tool="lookup", args={"key": "France"})
+
+    peer.send_json({"id": 1, "kind": "returned", "value": "Paris, its capital"})
+    reply = peer.reply()
+
+    assert isinstance(reply, Completed)
+    assert (reply.outputs["answer"], reply.outputs["termination_reason"]) == ("Paris", "submit")
+    assert "Paris, its capital" in json.dumps(reply.outputs["history"])

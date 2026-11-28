@@ -106,6 +106,15 @@ class Describe:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class DescribeTool:
+    """The wire's DescribeTool, as the struct DSPyRb::Wire::DescribeTool defines it."""
+
+    id: int
+    kind: Literal["describe_tool"] = "describe_tool"
+    tool: Tool
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Described:
     """The wire's Described, as the struct DSPyRb::Wire::Described defines it."""
 
@@ -300,11 +309,14 @@ class MetricCall:
 class Predictor:
     """The wire's Predictor, as the struct DSPyRb::Wire::Predictor defines it."""
 
-    kind: Literal["predict", "chain_of_thought"]
+    kind: Literal["predict", "chain_of_thought", "react"]
     fields: list[Field]
     reasoning: Literal["written"] | None = None
     instructions: str | None = None
     demos: list[Example] | None = None
+    tools: list[Tool] | None = None
+    max_iters: int | None = None
+    task: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -424,6 +436,26 @@ class Stopped:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Tool:
+    """The wire's Tool, as the struct DSPyRb::Wire::Tool defines it."""
+
+    name: str
+    desc: str | None = None
+    args: list[ToolArg]
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ToolArg:
+    """The wire's ToolArg, as the struct DSPyRb::Wire::ToolArg defines it."""
+
+    name: str
+    type: str | None = None
+    desc: str | None = None
+    required: bool
+    default: JsonValue | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class ToolCall:
     """The wire's ToolCall, as the struct DSPyRb::Wire::ToolCall defines it."""
 
@@ -432,6 +464,16 @@ class ToolCall:
     request: int
     tool: str
     args: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ToolDescribed:
+    """The wire's ToolDescribed, as the struct DSPyRb::Wire::ToolDescribed defines it."""
+
+    id: int
+    kind: Literal["tool_described"] = "tool_described"
+    args: Values
+    text: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -459,10 +501,11 @@ class Welcome:
     host: Host | None = None
 
 
-type FromRuby = Hello | Describe | CallRequest | Evaluate | Measure | Returned | Raised | Cancel
+type FromRuby = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Returned | Raised | Cancel
 type FromPython = (
     Welcome
     | Described
+    | ToolDescribed
     | Completed
     | Evaluated
     | Measured
@@ -475,8 +518,10 @@ type FromPython = (
     | MetricCall
     | ProgramCall
 )
-type Request = Hello | Describe | CallRequest | Evaluate | Measure
-type Reply = Welcome | Described | Completed | Evaluated | Measured | Failed | Stopped | Cancelled | Refused
+type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure
+type Reply = (
+    Welcome | Described | ToolDescribed | Completed | Evaluated | Measured | Failed | Stopped | Cancelled | Refused
+)
 type Callback = ToolCall | MetricCall | ProgramCall
 type Pooled = CallRequest | Evaluate | Measure
 
@@ -489,6 +534,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Completed": Completed,
     "Defaults": Defaults,
     "Describe": Describe,
+    "DescribeTool": DescribeTool,
     "Described": Described,
     "Evaluate": Evaluate,
     "EvaluateOptions": EvaluateOptions,
@@ -521,7 +567,10 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Settings": Settings,
     "Stop": Stop,
     "Stopped": Stopped,
+    "Tool": Tool,
+    "ToolArg": ToolArg,
     "ToolCall": ToolCall,
+    "ToolDescribed": ToolDescribed,
     "Usage": Usage,
     "Welcome": Welcome,
 }

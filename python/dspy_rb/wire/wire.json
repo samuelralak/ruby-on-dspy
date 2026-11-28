@@ -11,6 +11,7 @@
     "shapes": {
       "hello": "Hello",
       "describe": "Describe",
+      "describe_tool": "DescribeTool",
       "call": "CallRequest",
       "evaluate": "Evaluate",
       "measure": "Measure",
@@ -25,6 +26,7 @@
     "shapes": {
       "welcome": "Welcome",
       "described": "Described",
+      "tool_described": "ToolDescribed",
       "completed": "Completed",
       "evaluated": "Evaluated",
       "measured": "Measured",
@@ -42,6 +44,7 @@
     "Request": [
       "Hello",
       "Describe",
+      "DescribeTool",
       "CallRequest",
       "Evaluate",
       "Measure"
@@ -49,6 +52,7 @@
     "Reply": [
       "Welcome",
       "Described",
+      "ToolDescribed",
       "Completed",
       "Evaluated",
       "Measured",
@@ -427,6 +431,34 @@
         "value": {
           "type": "shape",
           "name": "Predictor"
+        }
+      }
+    },
+    "DescribeTool": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "describe_tool"
+          ]
+        },
+        "default": "describe_tool"
+      },
+      "tool": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Tool"
         }
       }
     },
@@ -1229,7 +1261,8 @@
           "type": "enum",
           "values": [
             "predict",
-            "chain_of_thought"
+            "chain_of_thought",
+            "react"
           ]
         }
       },
@@ -1266,6 +1299,31 @@
             "type": "shape",
             "name": "Example"
           }
+        }
+      },
+      "tools": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Tool"
+          }
+        }
+      },
+      "max_iters": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        }
+      },
+      "task": {
+        "required": false,
+        "value": {
+          "type": "string"
         }
       }
     },
@@ -1612,6 +1670,71 @@
         "default": 0
       }
     },
+    "Tool": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "desc": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "args": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "ToolArg"
+          }
+        }
+      }
+    },
+    "ToolArg": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "type": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "desc": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": {
+        "required": true,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "default": {
+        "required": false,
+        "value": {
+          "type": "value"
+        }
+      }
+    },
     "ToolCall": {
       "id": {
         "required": true,
@@ -1654,6 +1777,39 @@
         "required": true,
         "value": {
           "type": "values"
+        }
+      }
+    },
+    "ToolDescribed": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "tool_described"
+          ]
+        },
+        "default": "tool_described"
+      },
+      "args": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "text": {
+        "required": true,
+        "value": {
+          "type": "string"
         }
       }
     },

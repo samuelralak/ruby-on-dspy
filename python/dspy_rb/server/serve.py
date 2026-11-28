@@ -10,7 +10,7 @@ from typing import Final, assert_never
 
 import dspy
 
-from dspy_rb.server import build, conversion, evaluation, facts, traffic
+from dspy_rb.server import build, conversion, evaluation, facts, standins, traffic
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
@@ -27,6 +27,7 @@ from dspy_rb.wire.shapes import (
     Completed,
     Describe,
     Described,
+    DescribeTool,
     Evaluate,
     Evaluated,
     Failed,
@@ -43,6 +44,7 @@ from dspy_rb.wire.shapes import (
     Request,
     Returned,
     Stopped,
+    ToolDescribed,
     Welcome,
 )
 
@@ -138,7 +140,7 @@ class Server:
                     self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
             case CallRequest() | Evaluate() | Measure():
                 self._pool.submit(self._call, message, self._traffic.open(message))
-            case Hello() | Describe():
+            case Hello() | Describe() | DescribeTool():
                 self._respond(message, self._traffic.open(message))
             case _:
                 assert_never(message)
@@ -200,7 +202,11 @@ class Server:
             case Hello():
                 return self._welcome(request)
             case Describe():
-                return Described(id=request.id, instruction=facts.instruction(build.predictor(request.predictor).leaf))
+                built = build.predictor(request.predictor, self.ruby)
+
+                return Described(id=request.id, instruction=facts.instruction(built.leaf))
+            case DescribeTool():
+                return self._tool(request)
             case CallRequest():
                 return self._complete(request, exchange, recorder)
             case Evaluate():
@@ -227,8 +233,14 @@ class Server:
 
         return Host(lms=sorted(self.hosting.lms), threads=self.threads, deadline=self.hosting.deadline)
 
+    def _tool(self, request: DescribeTool) -> ToolDescribed:
+        described = standins.tool(request.tool, self.ruby)
+        args = {name: conversion.value(schema, f"args.{name}") for name, schema in (described.args or {}).items()}
+
+        return ToolDescribed(id=request.id, args=args, text=str(described))
+
     def _complete(self, request: CallRequest, exchange: Exchange, recorder: facts.Recorder) -> Completed:
-        built = build.predictor(request.predictor)
+        built = build.predictor(request.predictor, self.ruby)
 
         with dspy.context(**self._context(request, exchange, recorder)):
             prediction = built.module(**request.inputs)

@@ -10,9 +10,9 @@ module DSPyRb
       param :program, Wire::Types.Interface(:component_name).optional, default: proc {}, reader: :private
       option :context, default: proc { Context.current }, reader: :private
 
-      # A predictor's call, its outputs a Prediction.
-      def call(predictor, inputs)
-        ask(Wire::CallRequest, Wire::Completed, predictor:, inputs:) do |reply, spend|
+      # A predictor's call, its outputs a Prediction; `serve` answers its callbacks, a ReAct's tools.
+      def call(predictor, inputs, serve: nil)
+        ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:) do |reply, spend|
           Values::Prediction.of(reply.outputs, spend)
         end
       end
@@ -24,6 +24,15 @@ module DSPyRb
         raise exchange.error unless exchange.reply.is_a?(Wire::Described)
 
         exchange.reply.instruction
+      end
+
+      # DSPy's own view of a Ruby tool, read back; it needs no LM.
+      def tool(description)
+        exchange = Context.ask(Wire::DescribeTool, tool: description)
+
+        raise exchange.error unless exchange.reply.is_a?(Wire::ToolDescribed)
+
+        exchange.reply
       end
 
       # Gives the reply of the kind asked for to the block, with what the request spent; each model call reached the

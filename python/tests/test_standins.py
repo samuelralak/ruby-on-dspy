@@ -1,8 +1,10 @@
-"""Stand-ins for Ruby's callables: a metric and a program DSPy reads with its own code, each asking Ruby."""
+"""Stand-ins for Ruby's callables: a metric, a program and a tool DSPy reads with its own code, each asking Ruby."""
 
 import threading
+import traceback
 import types
 from collections.abc import Callable
+from typing import Any, Literal, Optional
 
 import dspy
 import pytest
@@ -10,15 +12,21 @@ import pytest
 from dspy_rb.server import standins, traffic
 from dspy_rb.server.ruby import Ruby, RubyError
 from dspy_rb.server.traffic import Exchange, Traffic
-from dspy_rb.wire.shapes import Callback, Example, MetricCall, Pooled, ProgramCall, Raised, Returned, RubyFailure
-from tests.support import Peer
+from dspy_rb.wire.shapes import (
+    Callback,
+    Example,
+    MetricCall,
+    ProgramCall,
+    Raised,
+    Returned,
+    RubyFailure,
+    Tool,
+    ToolArg,
+    ToolCall,
+)
+from tests.support import Peer, unserved
 
 EXAMPLE = dspy.Example(question="?", answer="Paris").with_inputs("question")
-
-
-def unserved(request: Pooled, exchange: Exchange) -> None:
-    """Serve no nested request, since no test here makes one."""
-    del request, exchange
 
 
 def asked(ruby: Ruby, peer: Peer, call: Callable[[], object], answer: Returned | Raised) -> tuple[Callback, object]:
@@ -37,7 +45,7 @@ def asked(ruby: Ruby, peer: Peer, call: Callable[[], object], answer: Returned |
     thread.start()
     callback = peer.reply()
 
-    assert isinstance(callback, MetricCall | ProgramCall)
+    assert isinstance(callback, MetricCall | ProgramCall | ToolCall)
 
     ruby.deliver(callback.id, answer)
     thread.join(5)
@@ -112,3 +120,151 @@ def test_a_program_asks_ruby_with_an_examples_inputs_and_gives_its_prediction(pe
     assert callback == ProgramCall(id=1, request=7, inputs={"question": "?"})
     assert isinstance(predicted, dspy.Prediction)
     assert predicted.a == 1
+
+
+def get_weather(city: str) -> str:
+    """Get the current weather for a city."""
+    return city
+
+
+def search_docs(query: str, k: int = 3) -> list[str]:
+    """Search the docs; returns the top k passages."""
+    return [query] * k
+
+
+def book_room(  # noqa: PLR0913 - a tool of many arguments, as a user writes one.
+    name: str,
+    nights: int,
+    smoking: bool = False,  # noqa: FBT001, FBT002 - a tool's flag, as the model passes it.
+    note: Optional[str] = None,  # noqa: UP045 - the form DSPy parses Ruby's Optional[...] into.
+    tags: list[str] = [],  # noqa: B006 - a default as a user writes it, never changed here.
+    rate: float = 1.5,
+    kind: Literal["single", "double"] = "single",
+    prefs: dict[str, int] = {},  # noqa: B006 - as above.
+) -> str:
+    """Book a hotel room.
+
+    Use it once the guest has confirmed."""  # noqa: D209 - the raw text its description gives, closing quotes included.
+    del nights, smoking, note, tags, rate, kind, prefs
+
+    return name
+
+
+def what_time() -> str:
+    """Tell the time now."""
+    return "noon"
+
+
+# Hinted Any, which DSPy reads exactly as no hint (adapters/types/tool.py:165).
+def untyped(x: Any, y: Any = 2) -> object:  # noqa: ANN401 - an argument of any type, as the model passes it.
+    """Echo what it is given."""
+    return x, y
+
+
+HAND: list[Callable[..., object]] = [get_weather, search_docs, book_room, what_time, untyped]
+
+# The same tools as Ruby describes them: each argument's type as DSPy parses a signature's, its default, its place.
+DESCRIBED = [
+    Tool(
+        name="get_weather",
+        desc="Get the current weather for a city.",
+        args=[ToolArg(name="city", type="str", required=True)],
+    ),
+    Tool(
+        name="search_docs",
+        desc="Search the docs; returns the top k passages.",
+        args=[
+            ToolArg(name="query", type="str", required=True),
+            ToolArg(name="k", type="int", desc="how many passages", required=False, default=3),
+        ],
+    ),
+    Tool(
+        name="book_room",
+        desc="Book a hotel room.\n\n    Use it once the guest has confirmed.",
+        args=[
+            ToolArg(name="name", type="str", required=True),
+            ToolArg(name="nights", type="int", required=True),
+            ToolArg(name="smoking", type="bool", required=False, default=False),
+            ToolArg(name="note", type="Optional[str]", required=False),
+            ToolArg(name="tags", type="list[str]", required=False, default=[]),
+            ToolArg(name="rate", type="float", required=False, default=1.5),
+            ToolArg(name="kind", type='Literal["single", "double"]', required=False, default="single"),
+            ToolArg(name="prefs", type="dict[str, int]", required=False, default={}),
+        ],
+    ),
+    Tool(name="what_time", desc="Tell the time now.", args=[]),
+    Tool(
+        name="untyped",
+        desc="Echo what it is given.",
+        args=[ToolArg(name="x", required=True), ToolArg(name="y", required=False, default=2)],
+    ),
+]
+
+
+def viewed(tool: dspy.Tool) -> tuple[object, ...]:
+    """Give what DSPy reads of a tool: its name, description, arguments' schema and types, and the text ReAct shows."""
+    return (tool.name, tool.desc, tool.args, repr(tool.arg_types), tool.has_kwargs, str(tool))
+
+
+def hand_written(function: Callable[..., object]) -> dspy.Tool:
+    """Give DSPy's Tool for a function, as a Python user makes it, search_docs's argument described."""
+    return dspy.Tool(function, arg_desc={"k": "how many passages"} if function is search_docs else None)
+
+
+def test_a_tools_stand_in_reads_to_dspy_as_the_function_it_stands_for(ruby: Ruby) -> None:
+    """Five tools, every kind of argument among them: DSPy reads each stand-in as it reads the function."""
+    assert [viewed(standins.tool(each, ruby)) for each in DESCRIBED] == [viewed(hand_written(each)) for each in HAND]
+
+
+def test_a_tools_stand_in_departs_from_its_function_for_each_mistake(ruby: Ruby) -> None:
+    """A default left out, an int sent as a float, arguments reordered, the description cleaned: each reads apart."""
+    search, book = DESCRIBED[1], DESCRIBED[2]
+    mistakes = [
+        Tool(name=search.name, desc=search.desc, args=[search.args[0], ToolArg(name="k", type="int", required=True)]),
+        Tool(
+            name=search.name,
+            desc=search.desc,
+            args=[search.args[0], ToolArg(name="k", type="float", required=False, default=3)],
+        ),
+        Tool(name=search.name, desc=search.desc, args=search.args[::-1]),
+        Tool(name=book.name, desc="Book a hotel room.\n\nUse it once the guest has confirmed.", args=book.args),
+    ]
+    hands: list[Callable[..., object]] = [search_docs, search_docs, search_docs, book_room]
+
+    assert [
+        viewed(standins.tool(each, ruby)) != viewed(hand_written(hand))
+        for each, hand in zip(mistakes, hands, strict=True)
+    ] == [True] * 4
+
+
+def test_a_tool_asks_ruby_with_the_arguments_dspy_parsed_and_gives_its_value(peer: Peer, ruby: Ruby) -> None:
+    """DSPy parses the model's arguments first, a float for an int among them; Ruby's value comes back as it is."""
+    tool = standins.tool(DESCRIBED[1], ruby)
+    callback, outcome = asked(ruby, peer, lambda: tool(query="tides", k=2.0), Returned(id=1, value=["a", "b"]))
+
+    assert callback == ToolCall(id=1, request=7, tool="search_docs", args={"query": "tides", "k": 2})
+    assert outcome == ["a", "b"]
+
+
+def test_a_tools_error_is_raised_in_its_own_frame_named_as_the_tool(peer: Peer, ruby: Ruby) -> None:
+    """The traceback DSPy shows the model has a function's frames, the last named as the tool, and Ruby's message."""
+    tool = standins.tool(DESCRIBED[0], ruby)
+    failure = RubyFailure(ruby_class="ArgumentError", message="no such city", fatal=False)
+    _, raised = asked(ruby, peer, lambda: tool(city="Nowhere"), Raised(id=1, error=failure))
+
+    assert isinstance(raised, RubyError)
+
+    def raising(city: str) -> str:
+        message = f"ArgumentError: no such city {city}"
+
+        raise RubyError(message)
+
+    raising.__name__ = "get_weather"
+    hand: list[str] = []
+
+    try:
+        dspy.Tool(raising)(city="Nowhere")
+    except RubyError as error:
+        hand = [frame.name for frame in traceback.extract_tb(error.__traceback__)]
+
+    assert [frame.name for frame in traceback.extract_tb(raised.__traceback__)][-3:] == [*hand[-3:-1], "get_weather"]

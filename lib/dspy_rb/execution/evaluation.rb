@@ -59,6 +59,9 @@ module DSPyRb
       # A callback's Ruby code: the program on an example's inputs, or the metric on an example and the program's
       # outputs, Evaluate passing no trace (dspy/evaluate/evaluate.py:174-175).
       def served(program, message)
+        # Only a ReAct's tools are called back for the evaluate's own request.
+        return Toolbox.new(program.tools).call(message) if message.is_a?(Wire::ToolCall)
+
         returned = case message
                    when Wire::ProgramCall then program.call(**message.inputs)
                    when Wire::MetricCall then scored(message)

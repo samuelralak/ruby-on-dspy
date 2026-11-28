@@ -10,7 +10,8 @@ from typing import Final, assert_never
 
 import dspy
 
-from dspy_rb.server import conversion
+from dspy_rb.server import conversion, standins
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.lines import RefusedError, dump
 from dspy_rb.wire.shapes import LM, Adapter, Field, Predictor
 
@@ -32,9 +33,9 @@ class Built:
     leaf: dspy.Predict
 
 
-def predictor(description: Predictor) -> Built:
+def predictor(description: Predictor, ruby: Ruby) -> Built:
     """DSPy's own predictor for `description`, its instructions applied last and its demos set, on the leaf."""
-    built = _kind(description, _signature(description.fields))
+    built = _kind(description, _signature(description.fields), ruby)
 
     if description.instructions is not None:
         # Applied earlier, as GEPA applies them, a signature rebuild would reshape the raw text
@@ -78,7 +79,7 @@ class LMTable:
             return lm
 
 
-def _kind(description: Predictor, signature: type[dspy.Signature]) -> Built:
+def _kind(description: Predictor, signature: type[dspy.Signature], ruby: Ruby) -> Built:
     match description.kind:
         case "predict":
             leaf = dspy.Predict(signature)
@@ -89,6 +90,14 @@ def _kind(description: Predictor, signature: type[dspy.Signature]) -> Built:
             module = dspy.ChainOfThought(signature, rationale_field_type=written)
 
             return Built(module=module, leaf=module.predict)
+        case "react":
+            # The signature's own text goes in first, since ReAct writes it into its own (predict/react.py:127-135).
+            task = signature if description.task is None else signature.with_instructions(description.task)
+            tools = [standins.tool(each, ruby) for each in description.tools or []]
+            turns = {} if description.max_iters is None else {"max_iters": description.max_iters}
+            react = dspy.ReAct(task, tools=tools, **turns)
+
+            return Built(module=react, leaf=react.react)
 
     assert_never(description.kind)
 
