@@ -1,16 +1,19 @@
 """The parity harness's stand-in provider: DSPy reads the tool calls it makes natively, in each provider's shape."""
 
 import json
+import socket
 import subprocess
 import sys
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
+from socketserver import BaseRequestHandler
 from typing import Final, cast
 
 import dspy
 import pytest
 
+from parity.provider import Server
 from tests.support import WAIT
 
 PROVIDER: Final = Path(__file__).parent.parent / "parity" / "provider.py"
@@ -88,3 +91,24 @@ def test_dspy_reads_the_tool_calls_a_reply_makes_natively(
 
     assert [request["path"].endswith(path) for request in recorded] == [True]
     assert [(call.name, call.args) for call in calls] == [("weather", {"city": "Paris"})]
+
+
+def test_a_client_that_hung_up_before_its_reply_is_no_error_but_any_other_is(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A spec's timeout or a killed Python hangs up on a call the provider still answers, which prints nothing."""
+    server = Server(("127.0.0.1", 0), BaseRequestHandler)
+
+    try:
+        for error in (BrokenPipeError(), ConnectionResetError(), ValueError("a fault in the provider")):
+            with socket.socket() as client:
+                try:
+                    raise error
+                except (OSError, ValueError):
+                    server.handle_error(client, ("127.0.0.1", 0))
+    finally:
+        server.server_close()
+
+    printed = capsys.readouterr().err
+
+    assert (printed.count("Exception occurred"), "ValueError: a fault in the provider" in printed) == (1, True)

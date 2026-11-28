@@ -2,12 +2,13 @@
 
 import json
 import re
+import socket
 import sys
 import threading
 import time
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Final, cast
+from typing import Final, cast, override
 
 type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
 
@@ -273,6 +274,18 @@ class Server(ThreadingHTTPServer):
 
     # The default backlog of 5 lets a burst of calls be reset.
     request_queue_size = 128
+
+    @override
+    def handle_error(
+        self,
+        request: socket.socket | tuple[bytes, socket.socket],
+        client_address: tuple[str, int],
+    ) -> None:
+        """Print a fault, but no client that hung up before its reply, as a spec's timeout or a killed Python does."""
+        if isinstance(sys.exception(), BrokenPipeError | ConnectionResetError):
+            return
+
+        super().handle_error(request, client_address)
 
 
 def main() -> None:
