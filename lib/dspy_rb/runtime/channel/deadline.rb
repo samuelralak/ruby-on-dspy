@@ -18,7 +18,7 @@ module DSPyRb
         def for(shape, fields)
           return HELLO if shape == Wire::Hello
 
-          # A request with no LM makes no model call of its own: a describe, or a metric or Ruby program needing none.
+          # A request with no LM makes no model call: a describe, or an evaluate or metric DSPy runs with none.
           return DESCRIBE unless fields.key?(:lm)
           return welcome.host.deadline if welcome.host
 

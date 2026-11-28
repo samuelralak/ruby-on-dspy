@@ -149,9 +149,9 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   over ReAct came with the tools slice. The harness compares an evaluate's calls sorted, takes the warnings a case
   expects (a raising metric's), and leaves the calls of a metric's judges, which each case names, out of its
   instruction check.
-- **`lm` is optional on `evaluate` and `measure`** (the slice 3 review's S2): a request names an LM only where one of
-  Ruby's predictors runs, so Ruby refuses "no LM" only then, and Python sets no LM when none is named. DSPy's metrics
-  that call no model, and an evaluate of a Ruby Module, run as DSPy runs them; a predictor still needs one.
+- **`lm` is optional on `evaluate` and `measure`** (the owner, on the slice 3 review's S2): Ruby refuses "no LM" only
+  for a Ruby predictor's own call, and Python sets no LM when a request names none. An evaluate or a metric with none
+  runs as DSPy runs it: DSPy's metrics that call no model and a Ruby Module score, and a predictor's rows each fail.
 - **A tool's `description` and `defaults` are its class's**, as all it declares is: a tool's own options
   (dry-initializer) may take any name, and `args` and `text`, which read DSPy's view back, are an instance's.
   `Tool#text` reads `ToolDescribed`'s `text`, DSPy's `str(tool)`, so the wire carries nothing Ruby does not read.

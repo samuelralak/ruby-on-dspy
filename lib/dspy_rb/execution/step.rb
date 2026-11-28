@@ -10,8 +10,11 @@ module DSPyRb
       param :program, Wire::Types.Interface(:component_name).optional, default: proc {}, reader: :private
       option :context, default: proc { Context.current }, reader: :private
 
-      # A predictor's call, its outputs a Prediction; `serve` answers its callbacks, a ReAct's tools.
+      # A predictor's call, its outputs a Prediction; `serve` answers its callbacks, a ReAct's tools. Only this needs an
+      # LM: an evaluate or a metric with none runs as DSPy runs it, failing where a model is called.
       def call(predictor, inputs, serve: nil)
+        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless lm
+
         ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:) do |reply, spend|
           Values::Prediction.of(reply.outputs, spend)
         end
@@ -62,14 +65,7 @@ module DSPyRb
         }.compact
       end
 
-      # Needed only where a predictor of Ruby's runs: DSPy's own metrics and a Ruby program run without one.
-      def lm
-        configured = context.lm || DSPyRb.config.lm
-
-        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless configured || program.nil?
-
-        configured
-      end
+      def lm = context.lm || DSPyRb.config.lm
 
       def failed(error, collector)
         return collector.stop(error) if collector && error.is_a?(Stopped)

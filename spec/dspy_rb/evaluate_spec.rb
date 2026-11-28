@@ -44,12 +44,6 @@ RSpec.describe DSPyRb::Evaluate, "called wrongly" do
 
     expect { evaluate.call(DSPyRb::Predict["q -> a"]) }.to raise_error(DSPyRb::Error, /no metric/)
   end
-
-  it "refuses a predictor to score with no LM configured, as a predictor's own call does" do
-    evaluate = described_class[devset: [DSPyRb::Example[q: "?"].with_inputs(:q)], metric: ->(*) { 1 }]
-
-    expect { evaluate.call(DSPyRb::Predict["q -> a"]) }.to raise_error(DSPyRb::Error, /no LM/)
-  end
 end
 
 RSpec.describe DSPyRb::Evaluate, "on a host" do
@@ -195,11 +189,24 @@ RSpec.describe DSPyRb::Evaluate, "run by DSPy", :one_python do
     expect([result.score, result.results.first[1].to_h.keys]).to eq([100.0, %i[reasoning answer]])
     expect(result.spend.calls.map(&:component)).to eq(%w[query answer.predict])
   end
+end
 
-  it "scores a Ruby program that makes no model call with no LM configured, as DSPy needs none for it" do
-    devset = [DSPyRb::Example[question: "Paris", answer: "Paris"].with_inputs(:question)]
+RSpec.describe DSPyRb::Evaluate, "run by DSPy with no LM configured", :one_python do
+  let(:devset) { [DSPyRb::Example[question: "Paris", answer: "Paris"].with_inputs(:question)] }
+
+  let(:exact) { ->(example, prediction) { example[:answer] == prediction.answer } }
+
+  it "scores a Ruby program that makes no model call, as DSPy needs no LM for it" do
     result = without_lm { described_class[devset:, metric: exact].call(Support::Programs::Echoing.new) }
 
     expect([result.score, result.spend.calls]).to eq([100.0, []])
+  end
+
+  it "sends a predictor to score, each of whose rows DSPy fails for want of an LM, as DSPy runs it" do
+    result = without_lm { described_class[devset:, metric: exact].call(DSPyRb::Predict["question -> answer"]) }
+
+    expect(result.results.map { |example, prediction, score| [example, prediction.to_h, score] })
+      .to eq([[devset[0], {}, 0]])
+    expect([result.score, result.spend.calls]).to eq([0.0, []])
   end
 end
