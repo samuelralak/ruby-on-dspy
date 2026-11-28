@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "open3"
+
 RSpec.describe DSPyRb::Signature, "declared as a class" do
   let(:ticket) do
     Class.new(described_class) do
@@ -72,6 +74,24 @@ RSpec.describe DSPyRb::Signature, "refusing" do
     signature = Class.new(described_class) { input :question }
 
     expect(described_class.for(signature)).to equal(signature)
+  end
+end
+
+RSpec.describe DSPyRb::Signature, "naming fields" do
+  it "refuses a field named as a Python keyword, in either form, and takes a soft keyword" do
+    expect { Class.new(described_class) { input :from } }
+      .to raise_error(ArgumentError, "\"from\" is a Python keyword: DSPy takes no field by that name")
+
+    expect { described_class.parse("question -> class") }.to raise_error(ArgumentError, /"class" is a Python keyword/)
+    expect(described_class.parse("match -> type").fields.map(&:name)).to eq(%w[match type])
+  end
+
+  it "knows Python's keywords as the environment's own Python does, no more and no fewer" do
+    listed = "import keyword; print(*keyword.kwlist)"
+    python, status = Open3.capture2(DSPyRb::Setup::Environment.python, "-I", "-c", listed)
+
+    expect(status).to be_success
+    expect(described_class::KEYWORDS).to eq(python.split)
   end
 end
 

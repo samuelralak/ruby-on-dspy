@@ -246,6 +246,24 @@ def test_a_tool_asks_ruby_with_the_arguments_dspy_parsed_and_gives_its_value(pee
     assert outcome == ["a", "b"]
 
 
+def test_a_tool_asks_ruby_with_only_the_arguments_dspys_call_gave(peer: Peer, ruby: Ruby) -> None:
+    """An argument the model leaves out stays out, for Ruby to fill with the default it declares."""
+    tool = standins.tool(DESCRIBED[1], ruby)
+    callback, _ = asked(ruby, peer, lambda: tool(query="tides"), Returned(id=1, value=[]))
+
+    assert callback == ToolCall(id=1, request=7, tool="search_docs", args={"query": "tides"})
+
+
+def test_a_tool_gives_rubys_prediction_as_dspys_own(peer: Peer, ruby: Ruby) -> None:
+    """A prediction a Ruby tool returned is DSPy's Prediction, as a Python tool's own would be."""
+    tool = standins.tool(DESCRIBED[0], ruby)
+    answer = Returned(id=1, prediction={"verdict": "Sunny", "confidence": 0.9})
+    _, outcome = asked(ruby, peer, lambda: tool(city="Paris"), answer)
+
+    assert isinstance(outcome, dspy.Prediction)
+    assert str(outcome) == str(dspy.Prediction(verdict="Sunny", confidence=0.9))
+
+
 def test_a_tools_error_is_raised_in_its_own_frame_named_as_the_tool(peer: Peer, ruby: Ruby) -> None:
     """The traceback DSPy shows the model has a function's frames, the last named as the tool, and Ruby's message."""
     tool = standins.tool(DESCRIBED[0], ruby)
@@ -268,3 +286,39 @@ def test_a_tools_error_is_raised_in_its_own_frame_named_as_the_tool(peer: Peer, 
         hand = [frame.name for frame in traceback.extract_tb(error.__traceback__)]
 
     assert [frame.name for frame in traceback.extract_tb(raised.__traceback__)][-3:] == [*hand[-3:-1], "get_weather"]
+
+
+def later(first: str = "a", *, second: int) -> object:
+    """Take a required argument after a default, as Python takes one only by keyword."""
+    return first, second
+
+
+LATER = Tool(
+    name="later",
+    desc="Take a required argument after a default, as Python takes one only by keyword.",
+    args=[
+        ToolArg(name="first", type="str", required=False, default="a"),
+        ToolArg(name="second", type="int", required=True),
+    ],
+)
+
+
+def missing(tool: dspy.Tool, **args: object) -> tuple[list[str], str]:
+    """Call `tool` as DSPy calls it, an argument left out: the traceback's frames and the error DSPy shows the model."""
+    try:
+        tool(**args)
+    except TypeError as error:
+        return [frame.name for frame in traceback.extract_tb(error.__traceback__)], f"{type(error).__name__}: {error}"
+
+    return [], "no error"
+
+
+def test_a_tool_called_without_an_argument_fails_with_pythons_own_error_as_its_function_does(ruby: Ruby) -> None:
+    """DSPy calls a tool with the model's arguments alone, so one left out is Python's TypeError, in DSPy's frame."""
+    assert missing(standins.tool(DESCRIBED[0], ruby)) == missing(hand_written(get_weather))
+    assert missing(standins.tool(DESCRIBED[2], ruby), name="Ann") == missing(hand_written(book_room), name="Ann")
+    assert missing(standins.tool(LATER, ruby), first="b") == missing(dspy.Tool(later), first="b")
+    assert (
+        missing(dspy.Tool(later), first="b")[1]
+        == "TypeError: later() missing 1 required keyword-only argument: 'second'"
+    )

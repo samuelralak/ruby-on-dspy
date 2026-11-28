@@ -118,6 +118,22 @@ def test_a_react_is_dspys_own_its_task_in_its_text_and_texts_given_last_on_its_l
     )
 
 
+def test_a_key_only_one_kind_takes_is_refused_on_any_other(ruby: Ruby) -> None:
+    """A ReAct's tools, turns and task, and a ChainOfThought's reasoning: DSPy would build another kind without."""
+    plain = described("predict", None)
+    strays = [
+        (dataclasses.replace(plain, tools=[]), "a predict takes no tools"),
+        (dataclasses.replace(plain, max_iters=4), "a predict takes no max_iters"),
+        (dataclasses.replace(described("chain_of_thought", None), task="Answer."), "a chain_of_thought takes no task"),
+        (dataclasses.replace(plain, reasoning="written"), "a predict takes no reasoning"),
+        (Predictor(kind="react", fields=FIELDS, reasoning="written"), "a react takes no reasoning"),
+    ]
+
+    for stray, reason in strays:
+        with pytest.raises(RefusedError, match=f"^{reason}: those are another kind's$"):
+            build.predictor(stray, ruby)
+
+
 def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each description's LM is built once and kept, the least recently used dropped past the bound."""
     monkeypatch.setattr(build, "KEPT_LMS", 2)

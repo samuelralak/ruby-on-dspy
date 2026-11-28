@@ -1,15 +1,17 @@
 """Stand-ins: Python callables for Ruby's, so DSPy reads each with its own code, and each call asks Ruby."""
 
 import inspect
+import threading
+import types
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import cast
+from dataclasses import dataclass, field
+from typing import Final, cast
 
 import dspy
 
 from dspy_rb.server import conversion
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.shapes import MetricCall, ProgramCall, Returned, Tool, ToolCall
+from dspy_rb.wire.shapes import MetricCall, ProgramCall, Returned, Tool, ToolArg, ToolCall
 
 type Metric = Callable[[dspy.Example, dspy.Prediction], object]
 
@@ -57,48 +59,86 @@ def program(name: str, ruby: Ruby) -> dspy.Module:
     return cast("type[_Program]", type(name, (_Program,), {}))(ruby)
 
 
-def tool(description: Tool, ruby: Ruby) -> dspy.Tool:
-    """Give DSPy's Tool for a Ruby tool: a function DSPy reads as it reads a Python user's, each call asking Ruby."""
-    name = description.name
+# The default of each argument a tool's stand-in takes that is not required: one DSPy's call leaves out, which Ruby
+# fills with the default it declares.
+LEFT_OUT: Final = object()
 
-    def standin(**args: object) -> object:
+
+@dataclass(eq=False)
+class _Answers(threading.local):
+    """A Ruby tool asked by its stand-in, and its last answer on each thread, which the stand-in keeps in no local."""
+
+    name: str
+    ruby: Ruby
+    _answer: Returned | BaseException | None = field(init=False, default=None)
+
+    def standin(self) -> object:
+        """Ask Ruby's tool, its code given the tool's arguments after `self` as its only other locals (see `tool`)."""
+        # Raised in this frame, named as the tool, so the traceback DSPy shows the model ends as a function's own.
+        if self.failed(locals()):
+            raise self.error()
+
+        return self.value()
+
+    def failed(self, args: dict[str, object]) -> bool:
+        """Ask Ruby's tool with the arguments DSPy's call gave, any left out dropped; whether its answer is raised."""
+        given = {key: item for key, item in args.items() if item is not self and item is not LEFT_OUT}
+
         def asked(callback: int, request: int) -> ToolCall:
-            values = {key: conversion.value(item, key) for key, item in args.items()}
+            values = {key: conversion.value(item, key) for key, item in given.items()}
 
-            return ToolCall(id=callback, request=request, tool=name, args=values)
+            return ToolCall(id=callback, request=request, tool=self.name, args=values)
 
-        outcome = ruby.ask(asked)
+        self._answer = self.ruby.ask(asked)
 
-        # Raised in this frame, renamed as the tool, so the traceback DSPy shows the model ends as a function's own.
-        if isinstance(outcome, BaseException):
-            raise outcome
+        return isinstance(self._answer, BaseException)
 
-        return returned(outcome)
+    def error(self) -> BaseException:
+        """Give what Ruby's answer stands for, to raise."""
+        return cast("BaseException", self._answer)
 
-    keyword = inspect.Parameter.KEYWORD_ONLY
-    empty = inspect.Parameter.empty
+    def value(self) -> object:
+        """Give what Ruby's tool returned."""
+        return returned(cast("Returned", self._answer))
+
+
+def tool(description: Tool, ruby: Ruby) -> dspy.Tool:
+    """Give DSPy's Tool for a Ruby tool: a function DSPy reads and calls as a Python user's, each call asking Ruby."""
+    name = description.name
+    names = [each.name for each in description.args]
+    positional = _positional(description.args)
+
+    # A name no argument has, for the receiver its code reads by its place, ahead of the arguments.
+    receiver = "self"
+
+    while receiver in names:
+        receiver = f"_{receiver}"
+
+    # The code of _Answers.standin, given the tool's arguments as a function written in their order takes them, so
+    # Python binds DSPy's call as it binds a hand-written function's, raising an absent one as its own TypeError.
+    template = _Answers.standin
+    code = template.__code__.replace(
+        co_argcount=1 + positional,
+        co_kwonlyargcount=len(names) - positional,
+        co_nlocals=1 + len(names),
+        co_varnames=(receiver, *names),
+        co_name=name,
+        co_qualname=name,
+    )
+    function = types.FunctionType(code, template.__globals__)
     hints = {each.name: _annotation(each.type) for each in description.args if each.type is not None}
-    parameters = [
-        inspect.Parameter(
-            each.name,
-            keyword,
-            default=empty if each.required else each.default,
-            annotation=hints.get(each.name, empty),
-        )
-        for each in description.args
-    ]
     described = {each.name: each.desc for each in description.args if each.desc is not None}
 
-    # Each read by dspy.Tool, as a hand-written function's are (adapters/types/tool.py:155-163); the code's name is the
-    # one the traceback of a raising call shows the model.
-    standin.__name__ = name
-    standin.__qualname__ = name
-    standin.__doc__ = description.desc
-    standin.__code__ = standin.__code__.replace(co_name=name, co_qualname=name)
-    standin.__annotations__ = hints
-    setattr(standin, "__signature__", inspect.Signature(parameters))  # noqa: B010 - functions declare no such attribute.
+    # Each read by dspy.Tool, as a hand-written function's are (adapters/types/tool.py:155-163).
+    function.__doc__ = description.desc
+    function.__annotations__ = hints
+    function.__defaults__ = tuple(LEFT_OUT for each in description.args[:positional] if not each.required) or None
+    function.__kwdefaults__ = {
+        each.name: LEFT_OUT for each in description.args[positional:] if not each.required
+    } or None
+    setattr(function, "__signature__", _signature(receiver, description.args, positional, hints))  # noqa: B010 - functions declare no such attribute.
 
-    return dspy.Tool(standin, arg_desc=described or None)
+    return dspy.Tool(types.MethodType(function, _Answers(name, ruby)), arg_desc=described or None)
 
 
 def returned(outcome: Returned | BaseException) -> object:
@@ -107,6 +147,37 @@ def returned(outcome: Returned | BaseException) -> object:
         raise outcome
 
     return outcome.value if outcome.prediction is None else dspy.Prediction(**outcome.prediction)
+
+
+# Python takes no required positional parameter after one with a default, so a function written in the arguments'
+# order takes them by keyword alone from there.
+def _positional(args: list[ToolArg]) -> int:
+    defaulted = False
+
+    for index, each in enumerate(args):
+        if each.required and defaulted:
+            return index
+
+        defaulted = defaulted or not each.required
+
+    return len(args)
+
+
+# What DSPy reads of the stand-in, its receiver dropped as a bound method's: each argument of the kind its code takes
+# it, with the default Ruby declares.
+def _signature(receiver: str, args: list[ToolArg], positional: int, hints: dict[str, object]) -> inspect.Signature:
+    empty = inspect.Parameter.empty
+    parameters = [
+        inspect.Parameter(
+            each.name,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD if index < positional else inspect.Parameter.KEYWORD_ONLY,
+            default=empty if each.required else each.default,
+            annotation=hints.get(each.name, empty),
+        )
+        for index, each in enumerate(args)
+    ]
+
+    return inspect.Signature([inspect.Parameter(receiver, inspect.Parameter.POSITIONAL_OR_KEYWORD), *parameters])
 
 
 def _annotation(text: str) -> object:

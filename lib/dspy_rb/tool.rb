@@ -33,6 +33,8 @@ module DSPyRb
         name = name.to_s
 
         raise ArgumentError, "#{name.inspect} is not an argument name DSPy takes" unless name.match?(Signature::NAME)
+
+        Signature.refuse_keyword(name, "argument")
         raise ArgumentError, "#{self} already has an argument #{name}" if arguments.any? { _1.name == name }
 
         declared = { name:, type: type && Types.annotation(type), desc:, **given(default) }
@@ -54,18 +56,23 @@ module DSPyRb
 
       private
 
-      # Each declared argument, and only those, a required keyword of `call`: the gem fills each default it declares.
       def callable
-        taken = instance_method(:call).parameters.filter_map { |kind, name| name.to_s if kind == :keyreq }
-        declared = arguments.map(&:name)
+        return if declared_only?
 
-        return if taken.sort == declared.sort
-
-        keywords = declared.map { "#{_1}:" }.join(", ")
+        keywords = arguments.map { "#{_1.name}:" }.join(", ")
         reason = "#{tool_name}#call takes each declared argument, and only those, as a required keyword " \
                  "(#{keywords}): a default is declared in arg alone"
 
         raise Error, reason
+      end
+
+      # Each declared argument, and only those, a required keyword of `call`: the gem fills each default it declares,
+      # and DSPy gives no argument by its place.
+      def declared_only?
+        parameters = instance_method(:call).parameters
+        taken = parameters.filter_map { |kind, name| name.to_s if kind == :keyreq }
+
+        taken.sort == arguments.map(&:name).sort && parameters.none? { |kind, _| %i[req opt].include?(kind) }
       end
 
       def given(default)

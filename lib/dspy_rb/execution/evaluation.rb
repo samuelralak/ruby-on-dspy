@@ -62,13 +62,11 @@ module DSPyRb
         # Only a ReAct's tools are called back for the evaluate's own request.
         return Toolbox.new(program.tools).call(message) if message.is_a?(Wire::ToolCall)
 
-        returned = case message
-                   when Wire::ProgramCall then program.call(**message.inputs)
-                   when Wire::MetricCall then scored(message)
-                   else raise Error, "an evaluate takes no #{message.kind} callback"
-                   end
-
-        returned.is_a?(Values::Prediction) ? { prediction: returned.to_h } : { value: returned }
+        case message
+        when Wire::ProgramCall then program.call(**message.inputs)
+        when Wire::MetricCall then scored(message)
+        else raise Error, "an evaluate takes no #{message.kind} callback"
+        end
       end
 
       def scored(message) = metric.call(Values::Example.of(message.example), Values::Prediction[**message.prediction])

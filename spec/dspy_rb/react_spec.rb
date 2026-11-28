@@ -41,6 +41,15 @@ RSpec.describe DSPyRb::ReAct, "copied" do
     expect([copies.first.given_instruction, copies.last.demos.size, react.component_name("agent")])
       .to eq(["New.", 1, "agent.react"])
   end
+
+  it "keeps its own frozen copy of its tools, as Python holds the ones it was described with" do
+    tools = [Support::Programs::Lookup.new]
+    react = described_class["location -> haiku", tools:]
+
+    tools.clear
+
+    expect([react.tools.size, react.tools.frozen?, react.predictor.tools.size]).to eq([1, true, 1])
+  end
 end
 
 RSpec.describe DSPyRb::ReAct, "on a host" do
@@ -77,7 +86,8 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
 
     result = described_class["question -> answer", tools: [Support::Programs::Failing.new]].call(question: "?")
 
-    expect(bodies.last).to include('error in lookup: \nTraceback').and include('in lookup\n    raise outcome\ndspy_rb')
+    expect(bodies.last).to include('error in lookup: \nTraceback')
+      .and include('in lookup\n    raise self.error()\ndspy_rb')
     expect([result.answer, result.spend.calls.size]).to eq(["None", 3])
   end
 

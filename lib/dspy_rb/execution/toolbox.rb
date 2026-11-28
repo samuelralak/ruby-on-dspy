@@ -8,13 +8,13 @@ module DSPyRb
 
       param :tools, Wire::Types::Strict::Array, reader: :private
 
-      # What the tool DSPy names returns, as a value JSON carries.
+      # What the tool DSPy names returns.
       def call(message)
         raise Error, "a ReAct takes no #{message.kind} callback" unless message.is_a?(Wire::ToolCall)
 
         tool = named.fetch(message.tool) { raise Error, "no tool is named #{message.tool}" }
 
-        { value: tool.call(**tool.class.defaults, **message.args) }
+        tool.call(**tool.class.defaults, **message.args)
       end
 
       private

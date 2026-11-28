@@ -75,6 +75,37 @@ RSpec.describe DSPyRb::Tool, "checked" do
   end
 end
 
+RSpec.describe DSPyRb::Tool, "checked as Python takes a function" do
+  it "refuses a call that takes an argument by its place, which DSPy never gives one" do
+    required = Class.new(described_class) do
+      tool_name "required"
+      arg :query
+
+      def call(extra, query:) = [extra, query]
+    end
+
+    optional = Class.new(described_class) do
+      tool_name "optional"
+      arg :query
+
+      def call(extra = 1, query:) = [extra, query]
+    end
+
+    expect { required.description }.to raise_error(DSPyRb::Error, /\Arequired#call takes each declared argument/)
+    expect { optional.description }.to raise_error(DSPyRb::Error, /\Aoptional#call takes each declared argument/)
+  end
+
+  it "refuses an argument named as a Python keyword, which no Python function takes, and takes a soft keyword" do
+    tool = Class.new(described_class)
+
+    expect { tool.arg(:from) }
+      .to raise_error(ArgumentError, "\"from\" is a Python keyword: DSPy takes no argument by that name")
+
+    expect { tool.arg(:class) }.to raise_error(ArgumentError, /"class" is a Python keyword/)
+    expect(tool.arg(:match).last.name).to eq("match")
+  end
+end
+
 RSpec.describe DSPyRb::Tool, "read back from DSPy", :one_python do
   it "gives DSPy's own JSON schema of its arguments, and DSPy's own text for it" do
     tool = Support::Programs::SearchDocs.new

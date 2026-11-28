@@ -80,6 +80,8 @@ class LMTable:
 
 
 def _kind(description: Predictor, signature: type[dspy.Signature], ruby: Ruby) -> Built:
+    _refuse_strays(description)
+
     match description.kind:
         case "predict":
             leaf = dspy.Predict(signature)
@@ -100,6 +102,22 @@ def _kind(description: Predictor, signature: type[dspy.Signature], ruby: Ruby) -
             return Built(module=react, leaf=react.react)
 
     assert_never(description.kind)
+
+
+# Each key only one kind takes, refused on any other, which DSPy would build without it.
+def _refuse_strays(description: Predictor) -> None:
+    owned = {
+        "reasoning": ("chain_of_thought", description.reasoning),
+        "tools": ("react", description.tools),
+        "max_iters": ("react", description.max_iters),
+        "task": ("react", description.task),
+    }
+    strays = [key for key, (kind, given) in owned.items() if given is not None and kind != description.kind]
+
+    if strays:
+        reason = f"a {description.kind} takes no {', '.join(strays)}: those are another kind's"
+
+        raise RefusedError(reason)
 
 
 def _lm(description: LM) -> dspy.LM:

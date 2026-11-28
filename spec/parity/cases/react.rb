@@ -4,8 +4,8 @@ module Parity
   module Cases
     WEATHER_CALL = [{ name: "get_weather", args: { city: "Paris" } }].freeze
 
-    # ReAct: the signature's reshaped text, tools' values, a raising tool, a forced submit, a ReAct in a Module with its
-    # leaf's text replaced, and a tool's own predictor call between the turns.
+    # ReAct: the signature's reshaped text, tools' values, a raising tool and one called without its argument, a forced
+    # submit, a ReAct in a Module with its leaf's text replaced, and a tool's own predictor call between the turns.
     REACT = [
       Case.new(
         name: "a ReAct whose signature's text cleandoc reshapes",
@@ -33,6 +33,15 @@ module Parity
         program: -> { Programs.react(Programs::GetWeather) },
         runs: WEATHER,
         script: [turn(SUBMIT, match: "no such city"), turn([{ name: "get_weather", args: { city: "Nowhere" } }])],
+        adapter: DSPyRb::Adapter.chat,
+        tracebacks: true
+      ),
+      Case.new(
+        name: "a tool called without its argument, Python's own error",
+        reference: "react.raising",
+        program: -> { Programs.react(Programs::GetWeather) },
+        runs: WEATHER,
+        script: [turn(SUBMIT, match: "missing 1 required"), turn([{ name: "get_weather", args: {} }])],
         adapter: DSPyRb::Adapter.chat,
         tracebacks: true
       ),

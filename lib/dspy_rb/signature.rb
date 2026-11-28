@@ -5,6 +5,12 @@ module DSPyRb
   class Signature
     NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/
 
+    # Python 3.12's keywords (keyword.kwlist), which no Python field or parameter may be named.
+    KEYWORDS = <<~NAMES.split.freeze
+      False None True and as assert async await break class continue def del elif else except finally for from global
+      if import in is lambda nonlocal not or pass raise return try while with yield
+    NAMES
+
     class << self
       def inherited(subclass)
         super
@@ -42,6 +48,13 @@ module DSPyRb
         end
       end
 
+      # Refused as it is declared, for a field or a tool's argument (`noun`): no Python function or class takes it.
+      def refuse_keyword(name, noun)
+        return unless KEYWORDS.include?(name)
+
+        raise ArgumentError, "#{name.inspect} is a Python keyword: DSPy takes no #{noun} by that name"
+      end
+
       def for(signature)
         return parse(signature) if signature.is_a?(::String)
         return signature if signature.is_a?(::Class) && signature <= Signature
@@ -58,6 +71,7 @@ module DSPyRb
           raise ArgumentError, "#{name.inspect} is not a field name DSPy takes (the string form names fields only)"
         end
 
+        refuse_keyword(name, "field")
         raise ArgumentError, "#{self} already has a field #{name}" if fields.any? { _1.name == name }
 
         refuse_hidden(name) if role == "output"

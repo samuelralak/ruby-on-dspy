@@ -14,7 +14,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
   it "runs the Ruby code under the context its request was asked in, under that callback, outside any program" do
     seen = []
     program = described_class.current.new(collector: DSPyRb::Execution::Collector.new({}))
-    serve = ->(_) { { value: "Paris" }.tap { seen << described_class.current } }
+    serve = ->(_) { "Paris".tap { seen << described_class.current } }
 
     exchange = described_class.within(program) { DSPyRb.context(lm: DSPyRb::LM.host(:special)) { asked(serve) } }
 
@@ -24,10 +24,32 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
   end
 
   it "sends a predictor called in the Ruby code on its callback's channel, naming the callback" do
-    serve = ->(_) { { value: DSPyRb::Predict["question -> answer"].call(question: "inner").answer } }
+    serve = ->(_) { DSPyRb::Predict["question -> answer"].call(question: "inner").answer }
 
     expect(asked(serve).reply.outputs).to eq(answer: "ok")
     expect(Support.calls_asked(host).map { _1[:within] }).to eq([nil, 102])
+  end
+end
+
+RSpec.describe DSPyRb::Execution::Context, "answering a callback" do
+  let(:host) { Support.calling_back_host }
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  def asked(serve)
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task), inputs: { q: "?" } }
+
+    described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
+  end
+
+  it "answers with a Prediction's outputs and any other value as itself, as DSPy takes a tool's or a metric's" do
+    asked(->(_) { DSPyRb::Prediction[verdict: "sunny"] })
+    asked(->(_) { "Paris" })
+
+    answered = host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "returned" }
+
+    expect(answered.map { _1.slice(:value, :prediction) })
+      .to eq([{ prediction: { verdict: "sunny" } }, { value: "Paris" }])
   end
 end
 
@@ -43,7 +65,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback that describes" d
   end
 
   it "sends a describe from the Ruby code on its callback's channel, naming no callback, which Python reads inline" do
-    serve = ->(_) { { value: DSPyRb::Predict["question -> answer"].instruction } }
+    serve = ->(_) { DSPyRb::Predict["question -> answer"].instruction }
 
     expect(asked(serve).reply.outputs).to eq(answer: "Described by the host.")
 
@@ -72,7 +94,7 @@ RSpec.describe DSPyRb::Execution::Context, "forked while serving a callback" do
 
       Process.kill("KILL", child) unless reader.wait_readable(10)
       Process.wait(child)
-      { value: "parent" }
+      "parent"
     end
 
     expect(asked(serve).reply.outputs).to eq(answer: "parent")
@@ -102,7 +124,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback of a Python since
       DSPyRb::Predict["question -> answer"].call(question: "?")
     rescue DSPyRb::Error => e
       met << e
-      { value: "dropped" }
+      "dropped"
     end
 
     serve = DSPyRb::Execution::Context.serving(handler)

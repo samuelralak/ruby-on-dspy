@@ -169,8 +169,25 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **A tool's `description` and `defaults` are its class's**, as all it declares is: a tool's own options
   (dry-initializer) may take any name, and `args` and `text`, which read DSPy's view back, are an instance's.
   `Tool#text` reads `ToolDescribed`'s `text`, DSPy's `str(tool)`, so the wire carries nothing Ruby does not read.
-- **The stand-in's name, text, code name and annotations are plain attributes**; only `__signature__`, which a
-  function does not declare, is set with `setattr`. `build.predictor` takes the server's `Ruby`, for a ReAct's tools.
+- **The stand-in's text and annotations are plain attributes, and its names its code's**; only `__signature__`, which
+  a function does not declare, is set with `setattr`. `build.predictor` takes the server's `Ruby`, for a ReAct's tools.
+- **A tool's stand-in is bound by Python as a function written in its arguments' order** (the owner, on the slice 4
+  review's nit 1), in place of the design's keyword-only signature over `**args`. Its code is `_Answers.standin`'s,
+  given the tool's arguments as its locals, positional until a required one follows a default and keyword-only from
+  there, as Python takes them, and bound to its answers. So a required argument the model leaves out fails with
+  Python's own `TypeError`, in DSPy's frame, as a hand-written tool's does. Each default in its code marks an argument
+  left out, so only those DSPy gave cross and Ruby still fills its declared defaults, which `__signature__` shows DSPy.
+- **A callback's `DSPyRb::Prediction` crosses as its outputs, whatever returns it** (nit 2): one rule, in
+  `Execution::Context.serving`, so a tool's reaches DSPy as its own `Prediction`, as a metric's and a program's do. As
+  in Python, a ReAct's History holding one then dumps its messages as text, with Pydantic's warning on stderr
+  (`adapters/types/history.py:79-87`); since the checks print no warning, no parity case covers it.
+- **A field or a tool's argument named as a Python keyword is refused as it is declared** (nit 3), since no
+  hand-written Python signature or function takes one; a soft keyword (`match`, `type`) is a name. A spec checks the
+  list against the environment's `keyword.kwlist`.
+- **A tool's `call` that takes an argument by its place is refused** (nit 4), since DSPy gives none so, and a ReAct
+  holds a frozen copy of its tools, as Python holds those it was described with.
+- **A key one predictor kind takes is refused on any other** (nit 7): Python's builder refuses a ReAct's `tools`,
+  `max_iters` and `task`, and a ChainOfThought's `reasoning`, on another kind, which DSPy would build without them.
 - **The tools parity cases' five tools differ from P-T1's** in shape, not in kind: `book_room`'s eight arguments are
   split between it and `search_docs`, and `k`, `x` and `y` are `limit`, `first` and `second`, since the specs keep
   RuboCop's limits on a method's parameters and their names. Every kind of argument P-T1 had is still among them.
