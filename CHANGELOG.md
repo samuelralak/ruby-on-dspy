@@ -146,6 +146,22 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **The evaluate parity cases** follow 5.3 with these changes. The threads case is made with 8 workers and called
   with 4, since 8 is DSPy's default and dropping it would change nothing; its metric's peak of calls in flight shows
   the workers DSPy ran, and its saved file the metric's name, so both controls fail for their own reason. Evaluate
-  over ReAct waits for the tools slice. The harness compares an evaluate's calls sorted, takes the warnings a case
+  over ReAct came with the tools slice. The harness compares an evaluate's calls sorted, takes the warnings a case
   expects (a raising metric's), and leaves the calls of a metric's judges, which each case names, out of its
   instruction check.
+- **`lm` is optional on `evaluate` and `measure`** (the slice 3 review's S2): a request names an LM only where one of
+  Ruby's predictors runs, so Ruby refuses "no LM" only then, and Python sets no LM when none is named. DSPy's metrics
+  that call no model, and an evaluate of a Ruby Module, run as DSPy runs them; a predictor still needs one.
+- **A tool's `description` and `defaults` are its class's**, as all it declares is: a tool's own options
+  (dry-initializer) may take any name, and `args` and `text`, which read DSPy's view back, are an instance's.
+  `Tool#text` reads `ToolDescribed`'s `text`, DSPy's `str(tool)`, so the wire carries nothing Ruby does not read.
+- **The stand-in's name, text, code name and annotations are plain attributes**; only `__signature__`, which a
+  function does not declare, is set with `setattr`. `build.predictor` takes the server's `Ruby`, for a ReAct's tools.
+- **The tools parity cases' five tools differ from P-T1's** in shape, not in kind: `book_room`'s eight arguments are
+  split between it and `search_docs`, and `k`, `x` and `y` are `limit`, `first` and `second`, since the specs keep
+  RuboCop's limits on a method's parameters and their names. Every kind of argument P-T1 had is still among them.
+- **A raising tool's parity case compares its traceback by its frames' functions and its last line**: bodies and
+  outcomes are compared with each frame's path, line and source left out, and a body's length counted again, since a
+  path is the machine's. The golden file holds no path.
+- **The stand-in provider's tool calls have ids of their rule's place and their own** (`call_1_0`), so both runs of a
+  case send the same ids back.

@@ -116,9 +116,32 @@ answer = DSPyRb::Predict["question -> answer", demos: [example]]
 Answer.new.with_demos("answer.predict" => [example])   # a copy, demos set by predictor name
 ```
 
+## Tools and ReAct
+
+`ReAct` is DSPy's agent: the model calls your tools, reads what they return, and ends by calling `submit` with the outputs. A tool is a Ruby class: declare its arguments, typed as a signature's fields are, and do its work in `call`, which takes each of them as a keyword.
+
+```ruby
+class SearchDocs < DSPyRb::Tool
+  desc "Search the product documentation."
+  arg :query, String
+  arg :limit, Integer, default: 5, desc: "how many passages"
+
+  def call(query:, limit:) = Docs.search(query).first(limit)
+end
+
+agent = DSPyRb::ReAct["question -> answer", tools: [SearchDocs.new], max_iters: 4]
+result = agent.call(question: "How do I export a report?")
+
+result.answer
+result.termination_reason   # => "submit"
+result.history["messages"]  # each turn, as DSPy's History holds it
+```
+
+A default lives in `arg` alone: `call` takes every argument as a required keyword, and the gem fills in each default the model leaves out. A tool is named after its class in snake case (`search_docs`); `tool_name "..."` names it otherwise. `SearchDocs.new.args` gives the JSON schema DSPy shows the model. A tool that raises shows the model its error and traceback, as in Python, and the agent goes on; under `Evaluate`, a tool is called from several threads at once.
+
 ## Evaluate
 
-`Evaluate` scores a program on a devset of examples with your metric, as DSPy's `Evaluate` does: DSPy runs the program on each example, several at once, and calls your Ruby metric with the example and the prediction. The program is a predictor or your own `DSPyRb::Module`. It returns DSPy's score, a percentage, and each example with its prediction and score.
+`Evaluate` scores a program on a devset of examples with your metric, as DSPy's `Evaluate` does: DSPy runs the program on each example, several at once, and calls your Ruby metric with the example and the prediction. The program is a predictor, a `ReAct` among them, or your own `DSPyRb::Module`. It returns DSPy's score, a percentage, and each example with its prediction and score.
 
 ```ruby
 devset = [DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)]
