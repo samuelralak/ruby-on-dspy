@@ -133,6 +133,8 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   start hook, claims each call's permit, which the gate gives back at the call's end; and a host's stop raised in a
   later start hook gives the permit back as it ends the call, on the call's own thread, since each of a host's
   callbacks is wrapped (`Guarded`) to see its start raise. A permit is never given back while its call may still run.
+  The wrapper passes on every attribute and equals and hashes as the host's callback, so a host finds or removes its
+  own by equality while a request runs; only an identity check (`is`) sees the wrapper.
 - **`DSPyRb.config.logging`** (the owner): DSPy's own switch (`dspy.disable_logging()`, `utils/logging_utils.py:40`)
   as one setting, on by default as in DSPy. A spawned Python applies it as it starts, from `--logging` or
   `--no-logging`; an attached host's logging stays the host's. The specs turn it off, and the one spec about a logged
@@ -165,3 +167,6 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   path is the machine's. The golden file holds no path.
 - **The stand-in provider's tool calls have ids of their rule's place and their own** (`call_1_0`), so both runs of a
   case send the same ids back.
+- **Known difference: a nested predictor's DSPy error let through a tool.** A tool that lets the error of a predictor
+  it called pass is re-raised in Python as that very exception, which keeps the frames it first gathered, so the
+  traceback DSPy shows the model differs from hand-written DSPy's from its fifth frame on. No parity case covers it.

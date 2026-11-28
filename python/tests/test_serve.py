@@ -593,6 +593,33 @@ def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_permit(p
     assert (taken, isinstance(peer.reply(), Completed)) == (False, True)
 
 
+@pytest.mark.usefixtures("host_config")
+def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_runs(peer: Peer, running: Start) -> None:
+    """A host's callback, guarded while a request runs, still equals itself in DSPy's list, so a host finds it there."""
+    seen: list[tuple[bool, bool]] = []
+
+    class Finding(BaseCallback):
+        """A host's callback that looks for itself among the callbacks in force, as a host's own code may."""
+
+        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+            """Note whether it is in the callbacks, hashed as itself, and whether a copy of them can drop it."""
+            del call_id, instance, inputs
+            callbacks = list(dspy.settings.callbacks)
+            found = [each for each in callbacks if each == self]
+            hashed = [hash(each) == hash(self) for each in found]
+
+            callbacks.remove(self)
+            seen.append((self in found and hashed == [True], self not in callbacks))
+
+    host = Finding()
+
+    dspy.configure(callbacks=[host])
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
+
+    assert isinstance(peer.ask(call(28)), Completed)
+    assert seen == [(True, True)]
+
+
 @dataclass
 class Failing(Engine):
     """An engine that fails a question holding "boom", once `ready` is set, and answers the rest."""

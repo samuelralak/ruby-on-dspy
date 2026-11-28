@@ -88,7 +88,8 @@ class Gate(BaseCallback):
             raise traffic.Halted
 
 
-@dataclass(frozen=True)
+# Equal to the host's callback, so a host finds or removes its own by equality; only `is` tells them apart.
+@dataclass(frozen=True, eq=False)
 class Guarded:
     """A host's own callback, its every hook the host's, a start that raises past DSPy first giving back the permit."""
 
@@ -107,6 +108,16 @@ class Guarded:
                 self.gate.abandon(call_id)
 
             raise
+
+    @override
+    def __eq__(self, other: object) -> bool:
+        """Equal the host's callback, and any guard of it."""
+        return self.host == (other.host if isinstance(other, Guarded) else other)
+
+    @override
+    def __hash__(self) -> int:
+        """Hash as the host's callback does."""
+        return hash(self.host)
 
     def __getattr__(self, name: str) -> object:
         """Give the host's own hook, any but a model call's start; no dunder, which copying looks up before host."""
