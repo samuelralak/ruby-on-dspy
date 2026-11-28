@@ -35,10 +35,31 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup" do
     expect(Support::StandInUv.calls(uv)).to eq(
       [
         "python install --no-bin #{DSPyRb::PYTHON_VERSION} | #{settings}",
-        "sync --locked --no-dev --project #{described_class::PROJECT} | #{settings}"
+        "sync --locked --no-default-groups --compile-bytecode --project #{described_class::PROJECT} | #{settings}"
       ]
     )
     expect([File.read(pth), out.string]).to match(["#{described_class::PROJECT}\n", /the environment is at #{venv}/])
+  end
+
+  it "installs an optional group only when it is asked for, and refuses one the lock does not hold" do
+    uv = Support::StandInUv.place(managed_uv)
+
+    isolated { described_class.setup(out:, groups: ["data"]) }
+
+    expect(Support::StandInUv.calls(uv).last).to start_with("sync --locked --no-default-groups --group data --compile")
+    expect { described_class.setup(out:, groups: ["dev"]) }.to raise_error(DSPyRb::SetupError, /no group dev: data/)
+  end
+end
+
+RSpec.describe DSPyRb::Setup::Environment, "its optional groups" do
+  it "names each by the packages python/pyproject.toml's own group of that name adds" do
+    groups = Support.python_json(<<~PYTHON)
+      import json, re, tomllib
+      groups = tomllib.load(open("#{described_class::PROJECT}/pyproject.toml", "rb"))["dependency-groups"]
+      print(json.dumps({g: [re.split(r"[ =@<>]", r)[0].replace("-", "_") for r in groups[g]] for g in groups if g != "dev"}))
+    PYTHON
+
+    expect(described_class::GROUPS).to eq(groups)
   end
 end
 

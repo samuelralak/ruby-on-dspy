@@ -78,6 +78,30 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
+    # One split of a loaded dataset: its Examples, or the error DSPy raised as it was read.
+    class Split < Shape
+      attribute :name, Types::Name
+      attribute? :examples, Types::Strict::Array.of(Example)
+      attribute? :error, Failure
+    end
+
+    # What a load gave: a dataset's splits, or the one list of Examples DSPy gave.
+    class Loaded < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("loaded")
+      attribute? :splits, Types::Strict::Array.of(Split)
+      attribute? :examples, Types::Strict::Array.of(Example)
+      attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
+    end
+
+    # The rows' indices in Python's order: one list, or a split's train and test.
+    class Permuted < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("permuted")
+      attribute :parts, Types::Strict::Array.of(Types::Strict::Array.of(Types::Count))
+    end
+
     # A request that raised.
     class Failed < Shape
       attribute :id, Types::Id
@@ -125,6 +149,8 @@ module DSPyRb
       Completed,
       Evaluated,
       Measured,
+      Loaded,
+      Permuted,
       Failed,
       Stopped,
       Cancelled,

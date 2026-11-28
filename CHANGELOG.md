@@ -206,3 +206,40 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **Known difference: a nested predictor's DSPy error let through a tool.** A tool that lets the error of a predictor
   it called pass is re-raised in Python as that very exception, which keeps the frames it first gathered, so the
   traceback DSPy shows the model differs from hand-written DSPy's from its fifth frame on. No parity case covers it.
+
+### Phase A: datasets
+
+These change the datasets slice of the Phase A design (2.10, 3 and 4), each for the reason given.
+
+- **A load names its source as one of three typed shapes**, in place of the design's `loader`, `arguments` and
+  `options: Values`, by the owner's rule that options crossing the wire mirror DSPy's own signature:
+  `Wire::Dataset` (DSPy's four datasets, by name, with every option their classes and DSPy's `Dataset` take, as
+  `Wire::Metric` holds every metric's), `Wire::HubDataset` (`from_huggingface`, load_dataset's own open arguments and
+  options as values) and `Wire::DataFile`. A spec checks each against DSPy's signatures; a key one dataset does not take
+  is DSPy's to refuse.
+- **A permute names its `draw`, not its `method`**, which would hide `Object#method`, with typed keys (`seed`, `k`,
+  `train_size`, `test_size`, `random_state`) in place of `options: Values`. A seed gives `random.Random(seed)`'s order;
+  none, DSPy's DataLoader's on Python's global random, under one lock, so a seed and its draws run together. A key the
+  draw does not take is refused.
+- **`DSPyRb::Dataset` is a value in `values/`, its factories in `Loading`**, as `Metric`'s call is in `Measurement`,
+  since structs live in `values/` and `wire/` alone; `Execution::Rows` asks for loads and permutes, for `Loading`,
+  `DataLoader` and `PythonRandom`. Split names are Symbols, as Ruby's names are elsewhere (`split[:train]`).
+- **A loader Hugging Face's `datasets` serves, and `Metric.math_metric`, are refused without the data group**, naming
+  `dspy-rb setup --with data`, where DSPy would raise `ModuleNotFoundError` or advise `pip install`. Colors needs no
+  group.
+- **`Metric.math_metric` is the method of a MATH never loaded**, as a Python user takes `dataset.metric`: it reads
+  nothing of its dataset (`datasets/math.py:27-33`), and DSPy names its column `metric`.
+- **`setup` syncs with `--no-default-groups`**, in place of `--no-dev`: the checks' environment holds every group
+  (`default-groups`), and `setup` adds only the group it is asked for (`--with data`). Without the group no git runs:
+  checked with a `git` on the PATH that logs and fails. `bundle exec rake setup` builds the specs' environment with
+  it.
+- **`setup` compiles the environment as it installs it** (`--compile-bytecode`), and `rake python` the checks' own
+  first: `math_equivalence` holds an invalid escape, which Python warns of the first time it compiles the file.
+- **A Hub dataset's local folder is named in full** when it exists from Ruby's working folder, as a file loader's path
+  is, since Python's may differ.
+- **The data parity cases' controls are a Python reference with another seed, and one taking other fields**, since a
+  control changes the Python side alone; Ruby's own shuffle, the design's control, is a planted mistake instead.
+- **The specs keep Hugging Face's datasets offline, to a cache of the run's own** (`HF_HOME`, `HF_HUB_OFFLINE`), and
+  the datasets of DSPy's that download stand in, in Python's tests, as small made-up rows in each dataset's shape;
+  `rake conformance:fetch` is slice 7's.
+- **`shapes.py` writes a `Literal` too long for its line one value a line**, as ruff format does.

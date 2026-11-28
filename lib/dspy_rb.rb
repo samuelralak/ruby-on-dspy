@@ -14,6 +14,7 @@ require_relative "dspy_rb/values/spend"
 require_relative "dspy_rb/values/prediction"
 require_relative "dspy_rb/values/example"
 require_relative "dspy_rb/values/evaluation_result"
+require_relative "dspy_rb/values/dataset"
 require_relative "dspy_rb/values/context"
 require_relative "dspy_rb/values/fault"
 require_relative "dspy_rb/values/loss"
@@ -46,6 +47,7 @@ require_relative "dspy_rb/execution/context"
 require_relative "dspy_rb/execution/step"
 require_relative "dspy_rb/execution/evaluation"
 require_relative "dspy_rb/execution/toolbox"
+require_relative "dspy_rb/execution/rows"
 require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
 require_relative "dspy_rb/tool"
@@ -53,6 +55,9 @@ require_relative "dspy_rb/react"
 require_relative "dspy_rb/module"
 require_relative "dspy_rb/evaluate"
 require_relative "dspy_rb/measurement"
+require_relative "dspy_rb/loading"
+require_relative "dspy_rb/data_loader"
+require_relative "dspy_rb/python_random"
 
 # Python DSPy from Ruby, in a Python process the gem manages.
 module DSPyRb
@@ -86,6 +91,7 @@ module DSPyRb
   Prediction = Values::Prediction
   Example = Values::Example
   EvaluationResult = Values::EvaluationResult
+  Dataset = Values::Dataset.extend(Loading)
   Spend = Values::Spend
 
   class << self

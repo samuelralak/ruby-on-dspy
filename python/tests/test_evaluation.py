@@ -1,8 +1,10 @@
 """DSPy's Evaluate served: a predictor scored by Ruby's metric, each example asked about, DSPy's score and rows."""
 
+import importlib.util
 import json
 import threading
 import time
+from importlib.machinery import ModuleSpec
 from pathlib import Path
 
 import dspy
@@ -14,6 +16,7 @@ from dspy.utils.callback import BaseCallback
 from dspy_rb.server import build, evaluation, facts
 from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
+from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
     LM,
     Cancelled,
@@ -350,6 +353,28 @@ def test_dspys_own_metrics_are_built_as_a_python_user_builds_them() -> None:
     assert (type(fractional).__name__, getattr(fractional, "keywords", None)) == ("partial", {"frac": 0.5})
     assert isinstance(semantic, SemanticF1)
     assert vars(semantic)["threshold"] == 0.5  # noqa: PLR2004 - the threshold given.
+
+
+def test_maths_metric_is_the_method_of_dspys_math_as_a_python_user_takes_it() -> None:
+    """DSPy's MATH metric, its method as a loaded MATH gives it, so DSPy names it `metric`; it scores by equivalence."""
+    metric = evaluation.builtin(Metric(name="math_metric"))
+    example = dspy.Example(question="Half of one?", answer="\\frac{1}{2}")
+
+    assert getattr(metric, "__name__", None) == "metric"
+    assert [metric(example, dspy.Prediction(answer=answer)) for answer in ("\\frac12", "0.6")] == [True, False]
+
+
+def test_maths_metric_is_refused_without_the_data_group(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MATH's metric needs math_equivalence, which only the data group installs."""
+    found = importlib.util.find_spec
+
+    def missing(name: str, package: str | None = None) -> ModuleSpec | None:
+        return None if name == "math_equivalence" else found(name, package)
+
+    monkeypatch.setattr(importlib.util, "find_spec", missing)
+
+    with pytest.raises(RefusedError, match=r"^the data group is not installed: run `dspy-rb setup --with data`$"):
+        evaluation.builtin(Metric(name="math_metric"))
 
 
 def test_a_metric_modules_judges_are_named_by_its_class_and_dspys_path() -> None:

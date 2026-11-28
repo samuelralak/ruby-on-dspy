@@ -50,11 +50,20 @@ module DSPyRb
         private
 
         def view(shape, keys)
-          fields = keys.map { |key, rule| "    #{key}: #{field(rule)}" }
+          fields = keys.map { |key, rule| attribute(key, rule) }
 
           "@dataclass(frozen=True, kw_only=True, slots=True)\nclass #{shape}:\n    " \
             "#{docstring("The wire's #{shape}, as the struct DSPyRb::Wire::#{shape} defines it.")}\n\n" \
             "#{fields.join("\n")}"
+        end
+
+        # On one line when it fits, else a required Literal one value a line, as ruff format writes it.
+        def attribute(key, rule)
+          line = "    #{key}: #{field(rule)}"
+
+          return line if line.size <= LINE || rule["value"]["type"] != "enum" || !rule["required"]
+
+          "    #{key}: Literal[\n#{rule["value"]["values"].map { "        #{JSON.generate(_1)},\n" }.join}    ]"
         end
 
         # JSON escapes read the same in Python.

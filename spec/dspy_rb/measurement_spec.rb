@@ -27,6 +27,7 @@ RSpec.describe DSPyRb::Metric, "and DSPy's own" do
   it "takes DSPy's own options for each metric, no more and no fewer" do
     signatures = <<~PYTHON
       import inspect, json
+      from dspy.datasets import MATH
       from dspy.datasets.gsm8k import gsm8k_metric
       from dspy.evaluate import CompleteAndGrounded, SemanticF1, answer_exact_match, answer_passage_match
       taken = {"self", "example", "gold", "pred", "trace"}
@@ -36,6 +37,7 @@ RSpec.describe DSPyRb::Metric, "and DSPy's own" do
           "semantic_f1": SemanticF1.__init__,
           "complete_and_grounded": CompleteAndGrounded.__init__,
           "gsm8k_metric": gsm8k_metric,
+          "math_metric": MATH.metric,
       }
       print(json.dumps({name: [p for p in inspect.signature(m).parameters if p not in taken] for name, m in metrics.items()}))
     PYTHON
@@ -94,6 +96,13 @@ RSpec.describe DSPyRb::Metric, "run by DSPy", :one_python do
              .call(DSPyRb::Predict["question -> response"])
 
     expect([result.score, result.spend.calls.map(&:component)]).to eq([66.67, [nil, "SemanticF1.module.predict"]])
+  end
+
+  it "scores by MATH's own equivalence, in Python, which the data group installs" do
+    example = DSPyRb::Example[question: "Half of one?", answer: "\\frac{1}{2}"]
+    scores = ["\\frac12", "0.6"].map { described_class.math_metric.call(example, DSPyRb::Prediction[answer: _1]) }
+
+    expect(scores).to eq([true, false])
   end
 
   it "runs one of DSPy's metrics that makes no model call with no LM configured, as DSPy needs none for it" do

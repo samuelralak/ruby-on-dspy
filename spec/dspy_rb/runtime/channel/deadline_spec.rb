@@ -25,8 +25,9 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline do
     expect(call(DSPyRb::LM["openai/m"])).to eq(4 * 2 * 6060)
   end
 
-  it "gives hello its own window before any welcome" do
+  it "gives hello its own window before any welcome, and a load the long one a download needs" do
     expect(described_class.new.for(DSPyRb::Wire::Hello, {})).to eq(described_class::HELLO)
+    expect(deadline.for(DSPyRb::Wire::Load, {})).to eq(described_class::LOAD)
   end
 
   it "gives a describe its own short wait, as it does an evaluate that names no LM, which makes no model call" do
@@ -38,9 +39,10 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Deadline, "on a host" do
   let(:attached) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1))) }
 
-  it "gives a call the host's deadline, and a describe its own short wait" do
+  it "gives a call the host's deadline, a describe and a permute their own short wait, and a load its long one" do
     expect(attached.for(DSPyRb::Wire::CallRequest, { lm: DSPyRb::LM.host(:task) })).to eq(0.5)
-    expect(attached.for(DSPyRb::Wire::DescribeTool, {})).to eq(described_class::DESCRIBE)
+    expect([DSPyRb::Wire::DescribeTool, DSPyRb::Wire::Permute].map { attached.for(_1, {}) }).to all(eq(60))
+    expect(attached.for(DSPyRb::Wire::Load, {})).to eq(described_class::LOAD)
   end
 
   it "gives an evaluate or a metric that names no LM the host's deadline, since the host's own LM serves it" do

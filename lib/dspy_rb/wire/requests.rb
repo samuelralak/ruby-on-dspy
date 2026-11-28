@@ -90,20 +90,45 @@ module DSPyRb
       attribute? :within, Types::Id
     end
 
+    # Rows DSPy's own code loads: one of its datasets, a Hugging Face dataset, or a file.
+    class Load < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("load")
+      attribute :source, Dataset | HubDataset | DataFile
+      attribute? :within, Types::Id
+    end
+
+    # An order of a count of rows by indices: random.Random(seed)'s shuffle or sample, or with no seed DSPy's
+    # DataLoader's sample or train_test_split on Python's global random (dspy/datasets/dataloader.py:123-200).
+    class Permute < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("permute")
+      attribute :draw, Types::Strict::String.enum("shuffle", "sample", "train_test_split")
+      attribute :count, Types::Count
+      attribute? :seed, Types::Strict::Integer
+      attribute? :k, Types::Count
+      attribute? :train_size, Types::Number
+      attribute? :test_size, Types::Number
+      attribute? :random_state, Types::Strict::Integer
+    end
+
     REQUESTS = [
       Hello,
       Describe,
       DescribeTool,
       CallRequest,
       Evaluate,
-      Measure
+      Measure,
+      Load,
+      Permute
     ].freeze
 
     # Served on Python's pool, so Ruby admits at most `threads` of them that serve no callback.
     POOLED = [
       CallRequest,
       Evaluate,
-      Measure
+      Measure,
+      Load
     ].freeze
   end
 end

@@ -9,6 +9,9 @@ module DSPyRb
 
         HELLO = 120
         DESCRIBE = 60
+
+        # A Hub download writes nothing meanwhile: HotPotQA's fullwiki is 387 MB.
+        LOAD = 3_600
         ATTEMPT_SLACK = 60
 
         # None until the welcome, before which only hello is asked.
@@ -17,6 +20,7 @@ module DSPyRb
         # A request that makes model calls waits as long as one may take: each call's line starts its window again.
         def for(shape, fields)
           return HELLO if shape == Wire::Hello
+          return LOAD if shape == Wire::Load
 
           # On a host, a pooled request that names no LM runs on the host's own configured one, as DSPy runs it.
           return welcome.host.deadline if welcome.host && Wire::POOLED.include?(shape)
@@ -24,13 +28,17 @@ module DSPyRb
           # Elsewhere a request with no LM makes no model call: a describe, or an evaluate or metric run with none.
           return DESCRIBE unless fields.key?(:lm)
 
-          lm = fields.fetch(:lm)
-          options = lm.is_a?(Wire::LM) ? lm.options : {}
-
-          attempts(options, fields[:adapter]) * (timeout(options) + ATTEMPT_SLACK)
+          called(fields.fetch(:lm), fields[:adapter])
         end
 
         private
+
+        # As long as every attempt DSPy may make with `lm` and `adapter` may take.
+        def called(lm, adapter)
+          options = lm.is_a?(Wire::LM) ? lm.options : {}
+
+          attempts(options, adapter) * (timeout(options) + ATTEMPT_SLACK)
+        end
 
         def defaults = welcome.defaults
 

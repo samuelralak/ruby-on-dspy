@@ -13,6 +13,12 @@ dependencies = [
 ]
 
 [dependency-groups]
+# DSPy's dataset loaders' Hugging Face datasets, and MATH's metric's math_equivalence, on no index, so from git at a
+# pinned commit. `dspy-rb setup --with data` alone installs them.
+data = [
+    "datasets==5.2.0",
+    "math-equivalence @ git+https://github.com/hendrycks/math@985bdc1696e88e8643f081a0ff4719da39f2ae2a",
+]
 dev = [
     "mypy==2.4.1",
     "pyright==1.1.414",
@@ -22,6 +28,8 @@ dev = [
 
 [tool.uv]
 package = false
+# The checks' own environment holds every group; setup installs none but the one it is asked for.
+default-groups = ["dev", "data"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

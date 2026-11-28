@@ -23,6 +23,8 @@ from dspy_rb.wire.shapes import (
     Described,
     Failed,
     JsonValue,
+    Loaded,
+    Permuted,
     Refused,
     Stopped,
     ToolCall,
@@ -148,6 +150,36 @@ def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, runnin
 
     assert isinstance(described, Described)
     assert isinstance(peer.reply(), Completed)
+
+
+def test_a_permute_is_answered_while_every_pool_thread_is_busy_and_a_load_runs_on_the_pool(
+    peer: Peer,
+    running: Start,
+) -> None:
+    """A permute, as a describe, never waits behind the calls that fill the pool; a load waits its turn on it."""
+    gate = threading.Event()
+    engine = Engine(gate=gate)
+
+    running(Server(peer.channel, threads=1, hosting=hosted(engine)))
+    peer.send_json(call(1))
+
+    wait_until(lambda: engine.requests)
+
+    peer.send_json({"id": 2, "kind": "load", "source": {"name": "colors", "train_size": 2}})
+    peer.send_json({"id": 3, "kind": "permute", "draw": "shuffle", "count": 3, "seed": 0})
+
+    try:
+        permuted = peer.reply_within(2)
+    finally:
+        gate.set()
+
+    assert permuted == Permuted(id=3, parts=[[0, 2, 1]])
+    assert isinstance(peer.reply(), Completed)
+
+    loaded = peer.reply()
+
+    assert isinstance(loaded, Loaded)
+    assert [(split.name, len(split.examples or [])) for split in loaded.splits or []][:2] == [("train", 2), ("dev", 55)]
 
 
 def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:

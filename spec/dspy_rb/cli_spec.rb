@@ -12,8 +12,9 @@ RSpec.describe DSPyRb::CLI, "doctor" do
   it "passes on a built environment, after a round trip with Python", :python do
     expect(described_class.run(["doctor"], out:, err:)).to eq(0)
     expect(out.string.lines.map { _1[/\A\S+ [^:]+/] }).to eq(
-      ["ok   uv", "ok   python folder", "ok   environment", "ok   hello", "ok   describe"]
+      ["ok   uv", "ok   python folder", "ok   environment", "ok   data group", "ok   hello", "ok   describe"]
     )
+    expect(out.string).to include("data group: installed")
     expect(out.string).to include("hello: dspy-rb #{DSPyRb::VERSION}, DSPy #{DSPyRb::DSPY_VERSION}, Python 3.12")
   end
 
@@ -25,6 +26,7 @@ RSpec.describe DSPyRb::CLI, "doctor" do
     end
 
     expect(out.string).to include("FAIL environment:", "FAIL Python: no dspy-rb environment")
+    expect(out.string).to include("ok   data group: not installed: `dspy-rb setup --with data` adds")
   end
 end
 
@@ -36,16 +38,24 @@ RSpec.describe DSPyRb::CLI, "setup and usage" do
   let(:err) { StringIO.new }
 
   it "answers anything but setup or doctor with its usage, as sysexits' EX_USAGE" do
-    expect([described_class.run(["bogus"], out:, err:), described_class.run([], out:, err:)]).to eq([64, 64])
-    expect(err.string).to eq("usage: dspy-rb setup | dspy-rb doctor\n" * 2)
+    runs = [["bogus"], [], %w[setup --with], %w[setup --with dev]].map { described_class.run(_1, out:, err:) }
+
+    expect(runs).to eq([64] * 4)
+    expect(err.string).to eq("usage: dspy-rb setup [--with data] | dspy-rb doctor\n" * 4)
   end
 
-  it "runs setup and reports it done" do
-    Support::StandInUv.place(managed_uv)
+  it "runs setup, with the data group when asked, and reports it done" do
+    uv = Support::StandInUv.place(managed_uv)
 
-    isolated { expect(described_class.run(["setup"], out:, err:)).to eq(0) }
+    isolated do
+      expect(described_class.run(["setup"], out:, err:)).to eq(0)
+      expect(described_class.run(%w[setup --with data], out:, err:)).to eq(0)
+    end
+
+    synced = Support::StandInUv.calls(uv).select { _1.start_with?("sync") }
 
     expect(out.string).to include("dspy-rb setup: the environment is at")
+    expect(synced.map { _1.include?("--group data") }).to eq([false, true])
   end
 end
 

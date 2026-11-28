@@ -8,6 +8,7 @@ import inspect
 import json
 import logging
 import os
+import random
 import sys
 import tempfile
 import threading
@@ -22,6 +23,7 @@ from typing import Any, Final, Literal, NotRequired, Optional, TypedDict, cast
 
 import dspy
 import pydantic
+from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
 
@@ -306,6 +308,44 @@ class _Evaluated(dspy.Module):
         rows = [[dict(prediction.items()), _score(score)] for _, prediction, score in results]
 
         return dspy.Prediction(score=result.score, rows=rows, calls=len(lm.history), **extras)
+
+
+# Twenty rows, as the Ruby case orders them.
+ROWS: Final = list(range(20))
+
+
+@dataclass(eq=False)
+class _Drawn(dspy.Module):
+    """Twenty rows in Python's orders: random.Random's shuffle and sample, and DSPy's train_test_split, by a seed."""
+
+    seed: int = 0
+
+    def forward(self) -> dspy.Prediction:
+        """Order the rows as the Ruby case does, each draw from a fresh Random."""
+        shuffled = list(ROWS)
+
+        random.Random(self.seed).shuffle(shuffled)  # noqa: S311 - Python's own order is what is compared.
+        sampled = random.Random(self.seed).sample(ROWS, 5)  # noqa: S311 - as above.
+        rows = cast("list[dspy.Example]", list(ROWS))
+        split = DataLoader().train_test_split(rows, train_size=0.75, random_state=self.seed)
+
+        return dspy.Prediction(shuffled=shuffled, sampled=sampled, train=split["train"], test=split["test"])
+
+
+@dataclass(eq=False)
+class _FromCsv(dspy.Module):
+    """A CSV file as DSPy's DataLoader reads it: each row's fields and input keys."""
+
+    fields: list[str] | None = None
+
+    def forward(self, path: str) -> dspy.Prediction:
+        """Read the file, its tickets the inputs."""
+        rows = DataLoader().from_csv(path, fields=self.fields, input_keys=("ticket",))
+
+        return dspy.Prediction(
+            rows=[dict(row.items()) for row in rows],
+            inputs=[list(row.inputs().keys()) for row in rows],
+        )
 
 
 def _score(score: object) -> object:
@@ -669,6 +709,10 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "react.forced": lambda texts: _gepa(_react([get_weather], max_iters=1), texts),
     "react.module": lambda texts: _gepa(_Agent(), texts),
     "react.nested": lambda texts: _gepa(_react([ask_expert]), texts),
+    "data.drawn": lambda _: _Drawn(),
+    "data.drawn.seed": lambda _: _Drawn(seed=1),
+    "data.csv": lambda _: _FromCsv(),
+    "data.csv.fields": lambda _: _FromCsv(fields=["ticket", "category"]),
 }
 
 

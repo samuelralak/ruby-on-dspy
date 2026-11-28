@@ -12,7 +12,7 @@ from typing import Final, assert_never, cast
 
 import dspy
 
-from dspy_rb.server import build, conversion, evaluation, facts, standins, traffic
+from dspy_rb.server import build, conversion, data, evaluation, facts, standins, traffic
 from dspy_rb.server.gate import Gate, NoPermit
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
@@ -37,8 +37,11 @@ from dspy_rb.wire.shapes import (
     Hello,
     Host,
     HostLM,
+    Load,
+    Loaded,
     Measure,
     Measured,
+    Permute,
     Pooled,
     Raised,
     Refused,
@@ -55,6 +58,9 @@ DEFAULT_THREADS: Final = 8
 
 # Ruby's own answers to a callback, whose id is Python's.
 ANSWERS: Final = ("returned", "raised")
+
+# The requests whose DSPy code may call a model, each under its own settings.
+type Called = CallRequest | Evaluate | Measure
 
 
 def current_component() -> str | None:
@@ -138,14 +144,15 @@ class Server:
                 CallRequest(within=int() as callback)
                 | Evaluate(within=int() as callback)
                 | Measure(within=int() as callback)
+                | Load(within=int() as callback)
             ):
                 if not self.ruby.nest(callback, message):
                     reason = f"no callback {callback} is waiting"
 
                     self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
-            case CallRequest() | Evaluate() | Measure():
+            case CallRequest() | Evaluate() | Measure() | Load():
                 self._pool.submit(self._call, message, self._traffic.open(message))
-            case Hello() | Describe() | DescribeTool():
+            case Hello() | Describe() | DescribeTool() | Permute():
                 self._respond(message, self._traffic.open(message))
             case _:
                 assert_never(message)
@@ -212,6 +219,17 @@ class Server:
                 return Described(id=request.id, instruction=facts.instruction(built.leaf))
             case DescribeTool():
                 return self._tool(request)
+            case CallRequest() | Evaluate() | Measure():
+                return self._called(request, exchange, recorder)
+            case Load():
+                return data.load(request)
+            case Permute():
+                return data.permute(request)
+
+        assert_never(request)
+
+    def _called(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> Reply:
+        match request:
             case CallRequest():
                 return self._complete(request, exchange, recorder)
             case Evaluate():
@@ -271,7 +289,7 @@ class Server:
             return evaluation.measure(request, metric)
 
     @contextmanager
-    def _settings(self, request: Pooled, exchange: Exchange, recorder: facts.Recorder) -> Generator[None]:
+    def _settings(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> Generator[None]:
         # Each host's own guarded, so a stop raised as a call starts gives back the permit the gate took for it.
         hosts = [
             self.gate.guarded(each) for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)
@@ -287,7 +305,7 @@ class Server:
         finally:
             _kept(given, callbacks)
 
-    def _context(self, request: Pooled, exchange: Exchange) -> dict[str, object]:
+    def _context(self, request: Called, exchange: Exchange) -> dict[str, object]:
         context: dict[str, object] = {traffic.KEY: exchange}
 
         # Left as it is when none is named: a host's configured LM serves it, as in DSPy; else it runs with none, as a
@@ -339,7 +357,7 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
     # A reply that spends carries the counts beside the calls written before it.
     counted = reply
 
-    if isinstance(reply, Completed | Evaluated | Measured | Failed | Stopped | Cancelled):
+    if isinstance(reply, Completed | Evaluated | Measured | Loaded | Failed | Stopped | Cancelled):
         counted = dataclasses.replace(reply, unrecorded=unrecorded, running=running)
 
     written = lines.line(counted)

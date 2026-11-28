@@ -13,6 +13,11 @@ DSPyRb.config.logging = false
 
 RSpec::Matchers.define_negated_matcher(:exclude, :include)
 
+# The run's own Hugging Face cache, removed by the process that made it, not a forked child.
+owner = Process.pid
+
+at_exit { FileUtils.rm_rf(File.dirname(Support::HUGGING_FACE.fetch("HF_HOME"))) if Process.pid == owner }
+
 RSpec.configure do |config|
   config.disable_monkey_patching!
 

@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+require "open3"
+
+RSpec.describe DSPyRb::DataLoader, "reading files", :one_python do
+  let(:fixtures) { File.join(Support::ROOT, "spec", "fixtures", "data") }
+
+  def read(kind) = described_class.public_send(:"from_#{kind}", File.join(fixtures, "tickets.#{kind}"), **taken)
+
+  def taken = { fields: %i[ticket priority], input_keys: [:ticket] }
+
+  it "reads a CSV, a JSON lines and a Parquet file as DSPy's DataLoader does, with the fields and input keys given" do
+    read = %w[csv json parquet].map { read(_1) }
+
+    expect(read.map { _1.first.to_h }).to eq([{ ticket: "The export button crashes the app.", priority: 2 }] * 3)
+    expect(read.map(&:size)).to eq([4, 3, 2])
+    expect(read.map { _1.first.input_keys }).to eq([[:ticket]] * 3)
+  end
+
+  it "loads a Hugging Face dataset by split, or as one list when one is named, a relative path named in full" do
+    every = Dir.chdir(fixtures) { described_class.from_huggingface("hub", input_keys: [:text]) }
+    named = described_class.from_huggingface(File.join(fixtures, "hub"), split: "test")
+
+    expect(every.transform_values(&:size)).to eq(train: 2, test: 1)
+    expect(every[:train].first.inputs.to_h).to eq(text: "Where is my card?")
+    expect(named.map(&:to_h)).to eq([{ text: "Can I change my PIN?", label: "change_pin" }])
+  end
+end
+
+RSpec.describe DSPyRb::DataLoader, "sampling", :one_python do
+  let(:rows) { (0...10).map { DSPyRb::Example[n: _1] } }
+
+  # Each order DSPy's own, as the parity harness's data case shows.
+  it "splits and samples the rows given, the same for one random_state, by a share or by counts" do
+    splits = [0, 0, 1].map { described_class.train_test_split(rows, train_size: 0.8, random_state: _1) }
+    sampled = described_class.sample(rows, 4)
+
+    expect([splits[0] == splits[1], splits[0] == splits[2], splits[0].transform_values(&:size)])
+      .to eq([true, false, { train: 8, test: 2 }])
+    expect(described_class.train_test_split(rows, train_size: 3, test_size: 2).transform_values(&:size))
+      .to eq(train: 3, test: 2)
+    expect([sampled.size, sampled - rows, sampled.uniq.size]).to eq([4, [], 4])
+  end
+
+  it "raises DSPy's own error for a size it refuses" do
+    expect { described_class.train_test_split(rows, train_size: 1.5) }
+      .to raise_error(DSPyRb::DSPyError, /\AValueError: Invalid `train_size`/)
+  end
+end
+
+RSpec.describe DSPyRb::DataLoader, "and DSPy's own" do
+  # A parameter by name, unless it takes the rest, as DSPy's *args and **kwargs do.
+  def taken(kind, name) = %i[rest keyrest].include?(kind) ? nil : name.to_s
+
+  it "takes DSPy's own options for each of its methods, no more and no fewer" do
+    dspys = Support.python_json(<<~PYTHON)
+      import inspect, json
+      from dspy.datasets import DataLoader
+      kept = lambda p: p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD) and p.name != "self"
+      methods = ["from_huggingface", "from_csv", "from_json", "from_parquet", "sample", "train_test_split"]
+      print(json.dumps({m: [p.name for p in inspect.signature(getattr(DataLoader, m)).parameters.values() if kept(p)] for m in methods}))
+    PYTHON
+    rubys = dspys.keys.to_h { [_1, described_class.method(_1).parameters.filter_map { |kind, arg| taken(kind, arg) }] }
+
+    expect(rubys).to eq(dspys)
+  end
+end

@@ -14,6 +14,16 @@ from tests.support import WAIT, Peer, shut, unserved
 type Start = Callable[[Server], threading.Thread]
 
 
+@pytest.fixture(autouse=True, scope="session")
+def hugging_face(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Keep Hugging Face's datasets offline, to a cache of the run's own, set before the first test imports it."""
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setenv("HF_HOME", str(tmp_path_factory.mktemp("huggingface")))
+        patched.setenv("HF_HUB_OFFLINE", "1")
+        patched.setenv("HF_DATASETS_DISABLE_PROGRESS_BARS", "1")
+        yield
+
+
 @pytest.fixture
 def peer() -> Iterator[Peer]:
     """Give a stand-in Ruby peer, its request end closed at the end."""

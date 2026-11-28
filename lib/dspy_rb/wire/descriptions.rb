@@ -50,23 +50,60 @@ module DSPyRb
                   "answer_passage_match",
                   "semantic_f1",
                   "complete_and_grounded",
-                  "gsm8k_metric"
+                  "gsm8k_metric",
+                  "math_metric"
                 )
       attribute? :frac, Types::Number
       attribute? :threshold, Types::Number
       attribute? :decompositional, Types::Strict::Bool
 
       # Each by DSPy's own name and options (dspy/evaluate/metrics.py:285, 320; evaluate/auto_evaluation.py:50, 109;
-      # datasets/gsm8k.py:79); nil leaves DSPy's default.
+      # datasets/gsm8k.py:79; MATH's metric, datasets/math.py:27-33); nil leaves DSPy's default.
       def self.answer_exact_match(frac: nil) = built("answer_exact_match", frac:)
       def self.answer_passage_match = built("answer_passage_match")
       def self.semantic_f1(threshold: nil, decompositional: nil) = built("semantic_f1", threshold:, decompositional:)
       def self.complete_and_grounded(threshold: nil) = built("complete_and_grounded", threshold:)
       def self.gsm8k_metric = built("gsm8k_metric")
+      def self.math_metric = built("math_metric")
 
       def self.built(name, **options) = new(name:, **options.compact)
 
       private_class_method :built
+    end
+
+    # One of DSPy's own datasets (dspy/datasets/), by its class's name in snake case, with the options its class takes:
+    # DSPy's Dataset's (dataset.py:12-20), HotPotQA's and Colors' own, and MATH's subset; nil leaves DSPy's default.
+    class Dataset < Shape
+      attribute :name, Types::Strict::String.enum("hot_pot_qa", "gsm8k", "math", "colors")
+      attribute? :train_seed, Types::Strict::Integer
+      attribute? :train_size, Types::Strict::Integer
+      attribute? :eval_seed, Types::Strict::Integer
+      attribute? :dev_size, Types::Strict::Integer
+      attribute? :test_size, Types::Strict::Integer
+      attribute? :input_keys, Types::Strict::Array.of(Types::Name)
+      attribute? :only_hard_examples, Types::Strict::Bool
+      attribute? :keep_details, Types::Strict::Bool | Types::Text
+      attribute? :unofficial_dev, Types::Strict::Bool
+      attribute? :sort_by_suffix, Types::Strict::Bool
+      attribute? :subset, Types::Name
+    end
+
+    # A dataset DSPy's DataLoader loads through Hugging Face's load_dataset (dspy/datasets/dataloader.py:16-61), with
+    # load_dataset's own arguments and options, and the fields and input keys DSPy gives each Example.
+    class HubDataset < Shape
+      attribute :dataset_name, Types::Name
+      attribute :arguments, Types::Strict::Array.of(Types::JsonValue)
+      attribute :options, Types::Values
+      attribute? :fields, Types::Strict::Array.of(Types::Name)
+      attribute? :input_keys, Types::Strict::Array.of(Types::Name)
+    end
+
+    # A file DSPy's DataLoader reads (dspy/datasets/dataloader.py:63-121), with the fields and input keys it keeps.
+    class DataFile < Shape
+      attribute :format, Types::Strict::String.enum("csv", "json", "parquet")
+      attribute :file_path, Types::Path
+      attribute? :fields, Types::Strict::Array.of(Types::Name)
+      attribute? :input_keys, Types::Strict::Array.of(Types::Name)
     end
 
     # A Ruby metric, by the name DSPy shows for it.

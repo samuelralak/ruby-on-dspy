@@ -5,20 +5,23 @@ from functools import partial
 from typing import Final, cast
 
 import dspy
+from dspy.datasets import MATH
 from dspy.datasets.gsm8k import gsm8k_metric
 from dspy.evaluate import CompleteAndGrounded, SemanticF1, answer_exact_match, answer_passage_match
 
-from dspy_rb.server import build, conversion, standins
+from dspy_rb.server import build, conversion, data, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.traffic import Judges
 from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import Evaluate, Evaluated, Measure, Measured, Metric, Predictor, Row, RubyMetric, RubyProgram
 
-# DSPy's metric functions, by the names Ruby's factories give them.
+# DSPy's metric functions, by the names Ruby's factories give them. MATH's is a method of a loaded MATH, as a Python
+# user takes it, which reads nothing of its dataset (datasets/math.py:27-33), so it is one of a MATH never loaded.
 FUNCTIONS: Final[dict[str, Callable[..., object]]] = {
     "answer_exact_match": answer_exact_match,
     "answer_passage_match": answer_passage_match,
     "gsm8k_metric": gsm8k_metric,
+    "math_metric": MATH.__new__(MATH).metric,
 }
 
 # DSPy's metric modules, whose judges are predictors of their own.
@@ -48,6 +51,9 @@ def metric(description: Metric | RubyMetric, ruby: Ruby) -> Callable[..., object
 
 def builtin(description: Metric) -> Callable[..., object]:
     """Give DSPy's own metric, its options passed as a Python user passes them, for DSPy to check."""
+    if description.name == "math_metric":
+        data.need("math_equivalence")
+
     options = cast("dict[str, object]", lines.dump(description))
 
     del options["name"]

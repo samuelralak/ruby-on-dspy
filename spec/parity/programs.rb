@@ -229,6 +229,27 @@ module Parity
       def call(topic:) = EXPERT.call(topic:).briefing
     end
 
+    # Twenty rows in Python's orders: random.Random's shuffle and sample, and DSPy's train_test_split, by seed 0.
+    class Drawn < DSPyRb::Module
+      ROWS = (0...20).to_a.freeze
+
+      def forward
+        random = DSPyRb::PythonRandom[0]
+        split = DSPyRb::DataLoader.train_test_split(ROWS, train_size: 0.75, random_state: 0)
+
+        DSPyRb::Prediction[shuffled: random.shuffle(ROWS), sampled: random.sample(ROWS, 5), **split]
+      end
+    end
+
+    # A CSV file as DSPy's DataLoader reads it: each row's fields and input keys.
+    class FromCsv < DSPyRb::Module
+      def forward(path:)
+        rows = DSPyRb::DataLoader.from_csv(path, input_keys: [:ticket])
+
+        DSPyRb::Prediction[rows: rows.map(&:to_h), inputs: rows.map { _1.inputs.keys }]
+      end
+    end
+
     # Instructions cleandoc reshapes, as a Python class's docstring holds them.
     class Reshaped < DSPyRb::Signature
       instructions "Answer from the weather.\n    - be brief\n    - say when it is unknown"

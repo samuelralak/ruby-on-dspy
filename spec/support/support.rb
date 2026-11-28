@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "net/http"
+require "open3"
 require "timeout"
+require "tmpdir"
 
 # What the specs share.
 module Support
@@ -11,6 +13,13 @@ module Support
     "OPENAI_API_KEY" => "spec-openai-key",
     "ANTHROPIC_API_KEY" => "spec-anthropic-key",
     "GEMINI_API_KEY" => "spec-gemini-key"
+  }.freeze
+
+  # Hugging Face's datasets offline, to a cache of the run's own, which the run removes, and drawing no progress bars.
+  HUGGING_FACE = {
+    "HF_HOME" => File.join(Dir.tmpdir, "dspy-rb-specs-#{Process.pid}", "huggingface"),
+    "HF_HUB_OFFLINE" => "1",
+    "HF_DATASETS_DISABLE_PROGRESS_BARS" => "1"
   }.freeze
 
   # Seconds a spec waits for any one thing before it fails, so a mistake fails the run and never hangs it.
@@ -92,7 +101,7 @@ module Support
     DSPyRb::Runtime::Registry.shutdown
     saved = DSPyRb.config.to_h.slice(:lm, :adapter, :env, :threads, :logging, :attach, :environment)
 
-    configure(adapter: DSPyRb::Adapter.chat, env: KEYS, **settings)
+    configure(adapter: DSPyRb::Adapter.chat, env: KEYS.merge(HUGGING_FACE), **settings)
     saved
   end
 
@@ -139,6 +148,15 @@ module Support
     true
   rescue Errno::ESRCH
     false
+  end
+
+  # What a script run on the environment's Python prints, as JSON.
+  def python_json(script)
+    printed, status = Open3.capture2(DSPyRb::Setup::Environment.python, "-I", "-c", script)
+
+    raise "the script failed: #{status}" unless status.success?
+
+    JSON.parse(printed)
   end
 
   def configure(**settings)

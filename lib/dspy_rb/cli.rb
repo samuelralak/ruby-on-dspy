@@ -9,10 +9,11 @@ module DSPyRb
     class << self
       def run(arguments, out: $stdout, err: $stderr)
         case arguments
-        in ["setup"] then setup(out)
+        in ["setup"] then setup(out, [])
+        in ["setup", "--with", group] if Setup::Environment::GROUPS.key?(group) then setup(out, [group])
         in ["doctor"] then doctor(out)
         else
-          err.puts("usage: dspy-rb setup | dspy-rb doctor")
+          err.puts("usage: dspy-rb setup [--with data] | dspy-rb doctor")
           USAGE
         end
       end
@@ -22,14 +23,15 @@ module DSPyRb
           uv,
           check("python folder", Dir.exist?(Setup::Environment.python_folder), Setup::Environment.python_folder),
           environment,
+          data,
           *served
         ]
       end
 
       private
 
-      def setup(out)
-        Setup::Environment.setup(out:)
+      def setup(out, groups)
+        Setup::Environment.setup(out:, groups:)
         0
       end
 
@@ -55,6 +57,13 @@ module DSPyRb
         check("environment", true, Setup::Environment.venv)
       rescue SetupError => e
         check("environment", false, e.message)
+      end
+
+      # Optional, so it passes either way.
+      def data
+        return check("data group", true, "installed") if Setup::Environment.installed?("data")
+
+        check("data group", true, "not installed: `dspy-rb setup --with data` adds DSPy's dataset loaders")
       end
 
       def served

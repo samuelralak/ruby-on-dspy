@@ -88,6 +88,34 @@ class Completed:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class DataFile:
+    """The wire's DataFile, as the struct DSPyRb::Wire::DataFile defines it."""
+
+    format: Literal["csv", "json", "parquet"]
+    file_path: str
+    fields: list[str] | None = None
+    input_keys: list[str] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Dataset:
+    """The wire's Dataset, as the struct DSPyRb::Wire::Dataset defines it."""
+
+    name: Literal["hot_pot_qa", "gsm8k", "math", "colors"]
+    train_seed: int | None = None
+    train_size: int | None = None
+    eval_seed: int | None = None
+    dev_size: int | None = None
+    test_size: int | None = None
+    input_keys: list[str] | None = None
+    only_hard_examples: bool | None = None
+    keep_details: bool | str | None = None
+    unofficial_dev: bool | None = None
+    sort_by_suffix: bool | None = None
+    subset: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Defaults:
     """The wire's Defaults, as the struct DSPyRb::Wire::Defaults defines it."""
 
@@ -242,12 +270,45 @@ class HostLM:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class HubDataset:
+    """The wire's HubDataset, as the struct DSPyRb::Wire::HubDataset defines it."""
+
+    dataset_name: str
+    arguments: list[JsonValue]
+    options: Values
+    fields: list[str] | None = None
+    input_keys: list[str] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class LM:
     """The wire's LM, as the struct DSPyRb::Wire::LM defines it."""
 
     model: str
     options: Values
     api_key_env: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Load:
+    """The wire's Load, as the struct DSPyRb::Wire::Load defines it."""
+
+    id: int
+    kind: Literal["load"] = "load"
+    source: Dataset | HubDataset | DataFile
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Loaded:
+    """The wire's Loaded, as the struct DSPyRb::Wire::Loaded defines it."""
+
+    id: int
+    kind: Literal["loaded"] = "loaded"
+    splits: list[Split] | None = None
+    examples: list[Example] | None = None
+    unrecorded: int = 0
+    running: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -288,7 +349,14 @@ class Message:
 class Metric:
     """The wire's Metric, as the struct DSPyRb::Wire::Metric defines it."""
 
-    name: Literal["answer_exact_match", "answer_passage_match", "semantic_f1", "complete_and_grounded", "gsm8k_metric"]
+    name: Literal[
+        "answer_exact_match",
+        "answer_passage_match",
+        "semantic_f1",
+        "complete_and_grounded",
+        "gsm8k_metric",
+        "math_metric",
+    ]
     frac: float | None = None
     threshold: float | None = None
     decompositional: bool | None = None
@@ -303,6 +371,30 @@ class MetricCall:
     request: int
     example: Example
     prediction: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Permute:
+    """The wire's Permute, as the struct DSPyRb::Wire::Permute defines it."""
+
+    id: int
+    kind: Literal["permute"] = "permute"
+    draw: Literal["shuffle", "sample", "train_test_split"]
+    count: int
+    seed: int | None = None
+    k: int | None = None
+    train_size: float | None = None
+    test_size: float | None = None
+    random_state: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Permuted:
+    """The wire's Permuted, as the struct DSPyRb::Wire::Permuted defines it."""
+
+    id: int
+    kind: Literal["permuted"] = "permuted"
+    parts: list[list[int]]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -417,6 +509,15 @@ class Settings:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Split:
+    """The wire's Split, as the struct DSPyRb::Wire::Split defines it."""
+
+    name: str
+    examples: list[Example] | None = None
+    error: Failure | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Stop:
     """The wire's Stop, as the struct DSPyRb::Wire::Stop defines it."""
 
@@ -501,7 +602,9 @@ class Welcome:
     host: Host | None = None
 
 
-type FromRuby = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Returned | Raised | Cancel
+type FromRuby = (
+    Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Load | Permute | Returned | Raised | Cancel
+)
 type FromPython = (
     Welcome
     | Described
@@ -509,6 +612,8 @@ type FromPython = (
     | Completed
     | Evaluated
     | Measured
+    | Loaded
+    | Permuted
     | Failed
     | Stopped
     | Cancelled
@@ -518,12 +623,23 @@ type FromPython = (
     | MetricCall
     | ProgramCall
 )
-type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure
+type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Load | Permute
 type Reply = (
-    Welcome | Described | ToolDescribed | Completed | Evaluated | Measured | Failed | Stopped | Cancelled | Refused
+    Welcome
+    | Described
+    | ToolDescribed
+    | Completed
+    | Evaluated
+    | Measured
+    | Loaded
+    | Permuted
+    | Failed
+    | Stopped
+    | Cancelled
+    | Refused
 )
 type Callback = ToolCall | MetricCall | ProgramCall
-type Pooled = CallRequest | Evaluate | Measure
+type Pooled = CallRequest | Evaluate | Measure | Load
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
@@ -532,6 +648,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Cancel": Cancel,
     "Cancelled": Cancelled,
     "Completed": Completed,
+    "DataFile": DataFile,
+    "Dataset": Dataset,
     "Defaults": Defaults,
     "Describe": Describe,
     "DescribeTool": DescribeTool,
@@ -547,12 +665,17 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Hello": Hello,
     "Host": Host,
     "HostLM": HostLM,
+    "HubDataset": HubDataset,
     "LM": LM,
+    "Load": Load,
+    "Loaded": Loaded,
     "Measure": Measure,
     "Measured": Measured,
     "Message": Message,
     "Metric": Metric,
     "MetricCall": MetricCall,
+    "Permute": Permute,
+    "Permuted": Permuted,
     "Predictor": Predictor,
     "ProgramCall": ProgramCall,
     "Progress": Progress,
@@ -565,6 +688,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "RubyProgram": RubyProgram,
     "Score": Score,
     "Settings": Settings,
+    "Split": Split,
     "Stop": Stop,
     "Stopped": Stopped,
     "Tool": Tool,

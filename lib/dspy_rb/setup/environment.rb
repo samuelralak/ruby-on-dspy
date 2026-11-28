@@ -6,6 +6,9 @@ module DSPyRb
     module Environment
       PROJECT = File.expand_path("../../../python", __dir__)
 
+      # Each optional group of python/pyproject.toml, by the packages it adds, which setup installs only when asked.
+      GROUPS = { "data" => %w[datasets math_equivalence] }.freeze
+
       class << self
         def root = DSPyRb.config.environment
 
@@ -31,17 +34,39 @@ module DSPyRb
                 "`dspy-rb setup`"
         end
 
-        def setup(out: $stdout, releases: Uv::RELEASES, checksums: Uv::CHECKSUMS)
+        def setup(out: $stdout, releases: Uv::RELEASES, checksums: Uv::CHECKSUMS, groups: [])
+          refuse_unknown(groups)
           uv = Uv.found(uv_path) || fetch_uv(releases, checksums, out)
 
           out.puts("dspy-rb setup: uv #{Uv.version(uv)} at #{uv}")
           run(uv, "python", "install", "--no-bin", PYTHON_VERSION)
-          run(uv, "sync", "--locked", "--no-dev", "--project", PROJECT)
+          sync(uv, groups)
           File.write(File.join(site_packages, "dspy_rb.pth"), "#{PROJECT}\n")
           out.puts("dspy-rb setup: the environment is at #{venv}")
         end
 
+        # Whether the environment holds each package `group` adds.
+        def installed?(group)
+          GROUPS.fetch(group).all? do |package|
+            Dir.glob(File.join(venv, "lib", "python*", "site-packages", "#{package}-*.dist-info")).any?
+          end
+        end
+
         private
+
+        def refuse_unknown(groups)
+          unknown = groups - GROUPS.keys
+
+          raise SetupError, "no group #{unknown.join(", ")}: #{GROUPS.keys.join(", ")} can be added" if unknown.any?
+        end
+
+        # The locked packages with the groups asked for, and no other, compiled as installed: Python warns of
+        # math_equivalence's invalid escape the first time it compiles it.
+        def sync(program, groups)
+          asked = groups.flat_map { ["--group", _1] }
+
+          run(program, "sync", "--locked", "--no-default-groups", *asked, "--compile-bytecode", "--project", PROJECT)
+        end
 
         def fetch_uv(releases, checksums, out)
           out.puts("dspy-rb setup: no uv #{Uv::RELEASE} or later on the PATH; fetching it from #{releases}")

@@ -37,15 +37,18 @@ task :python do
     "UV_PYTHON_PREFERENCE" => "only-managed"
   }
 
+  # Compiled first, as setup compiles an environment, so no source is warned of as a check first imports it.
+  sh(environment, "uv", "sync", "--locked", "--compile-bytecode", "--quiet", chdir: "python")
+
   PYTHON_CHECKS.each { sh(environment, "uv", "run", "--locked", *_1, chdir: "python") }
 end
 
-desc "Build the specs' Python environment (Support::ENVIRONMENT)"
+desc "Build the specs' Python environment (Support::ENVIRONMENT), its data group included"
 
 task :setup do
   require_relative "lib/dspy_rb"
   DSPyRb.config.environment = Support::ENVIRONMENT
-  DSPyRb::Setup::Environment.setup
+  DSPyRb::Setup::Environment.setup(groups: ["data"])
 end
 
 task default: %i[spec rubocop python]
