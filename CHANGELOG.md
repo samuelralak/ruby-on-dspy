@@ -141,8 +141,9 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   call starts keeps that call's permit until the server restarts, which lowers concurrency and so is safe for money. A
   call that finds no permit free within the host's deadline fails unsent, so no model call, drain or exit waits for
   good: a `DSPyError` whose message starts `NoPermit:` and names both causes, every permit busy that long or one kept
-  by a stop. Ruby's window on a host is the host's deadline and a minute more (`ATTEMPT_SLACK`), so that reply
-  arrives within it and the host stays attached (the slice 5 review's S1).
+  by a stop. Ruby's window on a host is twice the host's deadline and a minute more (`ATTEMPT_SLACK`), since a call
+  may wait the deadline for a permit and then run as long (the owner), so that reply arrives within it and the host
+  stays attached (the slice 5 review's S1).
 - **`Guarded` reads as the host's callback** (the slice 4 review's nit 5): it passes on every attribute but its own
   `host` and `gate`; its `repr` and `str` are the host's, as DSPy's warning for a failing hook prints them
   (`utils/callback.py:337`); and it equals and hashes as the host's, so a host finds or removes its own by equality.

@@ -45,16 +45,16 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Deadline, "on a host" do
   let(:attached) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1))) }
 
-  # The host's deadline of 0.5 s, and the minute more that lets a NoPermit from a call's whole wait for a permit in.
-  let(:hosted) { 0.5 + described_class::ATTEMPT_SLACK }
+  # A whole wait for a permit and a whole call, each the host's deadline of 0.5 s, and a minute more.
+  let(:hosted) { (2 * 0.5) + described_class::ATTEMPT_SLACK }
 
-  it "gives a call the host's deadline and slack, a describe and a permute their own short wait, a load its long one" do
+  it "gives a call two host deadlines and slack, a describe and a permute their own short wait, a load its long one" do
     expect(attached.for(DSPyRb::Wire::CallRequest, { lm: DSPyRb::LM.host(:task) })).to eq(hosted)
     expect([DSPyRb::Wire::DescribeTool, DSPyRb::Wire::Permute].map { attached.for(_1, {}) }).to all(eq(60))
     expect(attached.for(DSPyRb::Wire::Load, {})).to eq(described_class::LOAD)
   end
 
-  it "gives an evaluate or a metric naming no LM the host's deadline and slack, since the host's own LM serves it" do
+  it "gives an evaluate or a metric naming no LM a call's window, since the host's own LM serves it" do
     expect([DSPyRb::Wire::Evaluate, DSPyRb::Wire::Measure].map { attached.for(_1, {}) }).to eq([hosted, hosted])
   end
 end

@@ -139,6 +139,26 @@ RSpec.describe "A Python host whose permit a stop keeps" do
   end
 end
 
+RSpec.describe "An attached host whose call waits its deadline for a permit, then runs as long" do
+  # Silent for nearly twice the welcome's deadline of 0.5 s, as a call that waits out a permit and then runs.
+  let(:host) do
+    Support::Host.new do |request|
+      sleep 0.95 if request[:kind] == "call"
+
+      Support.answer(request)
+    end
+  end
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  # The slack small, so only twice the deadline keeps the window open.
+  before { stub_const("DSPyRb::Runtime::Channel::Deadline::ATTEMPT_SLACK", 0.2) }
+
+  it "keeps the call's window open for both, so its reply arrives" do
+    expect(DSPyRb::Predict["question -> answer"].call(question: "?").answer).to eq("ok")
+  end
+end
+
 RSpec.describe "A spawned Python and fork", :python do
   include Support::Owners
 
