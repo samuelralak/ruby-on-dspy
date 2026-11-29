@@ -70,6 +70,24 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 - **A commented statement stands apart:** among declarations or steps, one with a comment above it has an empty line above that comment, and uncommented ones stay together, as `runtime/child.rb`'s options do.
 - **Zero offenses** as an editor shows them, with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its reason.
 
+## The docs site
+
+Mintlify builds the site from `docs/`, and a page changes in the same commit as the code it describes.
+
+- **Every fact from the source:** an API fact is checked in the gem's code or specs before it is written, and DSPy's behaviour links DSPy's docs or source at the pinned tag. A page shows only what the gem has; a feature gets its page when it ships.
+- **Four tabs:** Guides (the Helpdesk tutorial and the topic guides), Examples (DSPy's own examples in Ruby), API reference (one page for each public name) and Resources. A guide links the reference rather than repeating it.
+- **A guide's shape:** "After reading this guide, you will know" and three to five bullets; the concept in a few lines; the code; what happens; "Good to know"; the next page.
+- **The voice:** short and plain, the example first, "you", everyday words. No em dashes, no colon in a heading or a one-line blurb, and no internal codes or review terms on a page.
+- **Mintlify's components where they help:** `Steps` for setup, `CodeGroup` for alternatives, `Note` or `Warning` for "Good to know".
+- **One source for each example:** every Ruby block on a page is a file under `docs/examples/`, which a rake task writes into the snippet the page imports, so the page shows exactly what runs. The snippets are generated and say so, and a spec fails when one is stale.
+- **Every example runs, offline:** a spec runs each one on `DSPyRb::DummyLM`'s scripted answers, so a broken example fails `bundle exec rake` and nothing calls a model. A tool that needs the network or a server has a stand-in there while the page shows the real one, and nothing downloads while the specs run: data is small fixtures or files fetched beforehand.
+- **Cost and budget examples** run on the specs' priced stand-in instead, so their arithmetic is checked on every run. `rake docs:live`, never part of `bundle exec rake`, checks them against a real model under a cap.
+- **The Helpdesk tutorial is a Rails app in a repo of its own,** whose tests run its code on `DSPyRb::DummyLM`. A chapter page shows that app's files as they are at the chapter's tag. This repo holds no Rails app and no Rails gem.
+- **The examples' specs, helpers and fixtures follow "Where tests live".**
+- **DSPy's examples, whole pages, in DSPy's order and titles:** a page of DSPy's live docs whose every example the gem runs is a page in Examples, its code in idiomatic Ruby under `docs/examples/dspy/` and its prose in our own words, never copied. A block incidental to the page's point that never runs in Ruby (a pip install, an MLflow cell, an excerpt of DSPy's source, a Python-only aside) is left out, and the page says in one line what it leaves out; a page whose point is Python-only is never ported. The page links its DSPy source and credits DSPy, and each copy of DSPy's code points to `LICENSE-DSPy`. A page with any example that waits for a gem feature is a line on the "Coming to Ruby" page naming the features, and gets its page when they ship.
+- **The tutorial and the examples agree:** a Helpdesk chapter that follows a ported DSPy page links it, and both do a thing the same way.
+- **Before a docs push,** `mint broken-links` passes and the pages are previewed with `mint dev`, Mintlify's CLI kept outside the repo.
+
 ## Tests and checks
 
 - **Every behaviour starts with a test that fails first,** for its own reason.
