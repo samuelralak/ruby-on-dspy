@@ -5,7 +5,7 @@ require_relative "conformance"
 RSpec.describe Conformance::Fixtures, "fetching a case's files" do
   let(:folder) { Dir.mktmpdir("dspy-rb-fixtures-") }
 
-  before { allow(described_class).to receive(:files).and_return(folder) }
+  before { stub_const("Conformance::Fixtures::FOLDER", folder) }
 
   after { FileUtils.rm_rf(folder) }
 
@@ -20,17 +20,18 @@ RSpec.describe Conformance::Fixtures, "fetching a case's files" do
     expect(described_class.missing(kase)).to eq(["__recorded"])
 
     described_class.fetch([url])
-    fetched = File.read(File.join(folder, "__recorded"))
+    fetched = File.read(File.join(described_class.files, "__recorded"))
 
     Net::HTTP.post(URI("#{Support.provider}/v1/responses"), JSON.generate(model: "m", input: "Hi"))
     described_class.fetch([url])
 
-    expect([described_class.missing(kase), File.read(File.join(folder, "__recorded"))]).to eq([[], fetched])
+    expect([described_class.missing(kase), File.read(File.join(described_class.files, "__recorded"))])
+      .to eq([[], fetched])
     expect(Support.recorded.size).to eq(1)
   end
 
   it "leaves no file for a download that fails, so it is fetched again" do
     expect { described_class.fetch(["http://127.0.0.1:1/missing.jsonl"]) }.to raise_error(SystemCallError)
-    expect(Dir.children(folder)).to eq([])
+    expect(Dir.children(described_class.files)).to eq([])
   end
 end

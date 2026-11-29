@@ -18,7 +18,7 @@ module Conformance
 
       # The files a case reads that no fetch has downloaded.
       def missing(kase)
-        kase.data.map { name(_1) }.reject { File.exist?(File.join(files, _1)) }
+        kase.data.map { file_name(_1) }.reject { File.exist?(File.join(files, _1)) }
       end
 
       # Each URL's file, once: one fetched already is kept, and one cut short is never taken for fetched.
@@ -26,7 +26,7 @@ module Conformance
         FileUtils.mkdir_p(files)
 
         urls.each do |url|
-          path = File.join(files, name(url))
+          path = File.join(files, file_name(url))
 
           next if File.exist?(path)
 
@@ -37,7 +37,7 @@ module Conformance
 
       private
 
-      def name(url)
+      def file_name(url)
         File.basename(URI(url).path)
       end
     end
