@@ -57,7 +57,7 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 
 - **The same rules:** one concern per module, dataclasses for values and objects alike, full type hints. No class writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named class method (`tests/test_style.py` checks it).
 - **ruff format, and ruff with every rule; mypy and pyright strict.** DSPy's missing types go in `python/typings/`, checked with stubtest.
-- **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: D203 and D213, the halves of pairs ruff cannot enforce together; in `tests/`, S101 (pytest's `assert` is how a test checks) and S603 (the tests start their own children); in `typings/`, the library's own names and the `Any` DSPy returns.
+- **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: D203 and D213, the halves of pairs ruff cannot enforce together; for the tests and their helpers, S101 (pytest's `assert` is how a test checks) and S603 (the tests start their own children), but never for the code the Ruby specs run as DSPy (the references, the stand-in provider) or the inventory; in `typings/`, the library's own names and the `Any` DSPy returns.
 - **COM812 runs in a step of its own** before formatting, since `ruff format` warns while it is selected: `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
 - **The wire's definition is generated** from the Ruby structs: change a struct, then run `bundle exec rake wire`; never edit the generated files.
 
@@ -74,15 +74,16 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 
 - **Every behaviour starts with a test that fails first,** for its own reason.
 - **Planted mistakes,** in proportion to the risk, each caught by the test meant for it. A test fails; it never hangs: bound every wait.
-- **Fidelity:** the parity harness compares every request (path, all headers, body) byte for byte with hand-written DSPy, and the outputs and raw instructions, per pinned DSPy version (`spec/fixtures/parity/`). Each control states how it must differ and fails for that reason.
+- **Fidelity:** the parity harness compares every request (path, all headers, body) byte for byte with hand-written DSPy, and the outputs and raw instructions, per pinned DSPy version (`spec/fixtures/golden/parity/`). Each control states how it must differ and fails for that reason.
 - **No network and no paid calls in tests:** stand-in providers on 127.0.0.1.
 - **`bundle exec rake` runs every suite and checker** on both sides and exits 0 with no warning. Report what it printed, never just "clean".
 
 ## Where tests live
 
-- **Every folder holds one kind of file:** specs, helpers or data, never two. In `spec/` and `python/tests/` alike, helpers are in `support/`, data in `fixtures/`, and every other folder holds only specs (`*_spec.rb`; `test_*.py` and pytest's `conftest.py`).
+- **Every folder holds one kind of file:** specs, helpers or data, never two. In `spec/` and `python/tests/` alike, helpers are in `support/`, data in `fixtures/`, and every other folder holds only specs (`*_spec.rb`, `test_*.py`). The files a tool needs in a folder are not a kind: `spec_helper.rb`, pytest's `conftest.py`, a package's `__init__.py`, a `.rubocop.yml`.
+- **Data both sides read is in `spec/fixtures/`.** Saved request bodies are in `spec/fixtures/golden/<comparison>/<DSPy version>/`.
 - **A spec sits at its subject's path:** `lib/dspy_rb/wire/facts.rb` is specced in `spec/dspy_rb/wire/facts_spec.rb`, `rakelib/wire/manifest.rb` in `spec/rakelib/wire/manifest_spec.rb`, and `python/dspy_rb/server/facts.py` in `python/tests/dspy_rb/server/test_facts.py`. A helper's own spec has the helper's path without `support/`: `spec/support/conformance/live.rb` is specced in `spec/conformance/live_spec.rb`.
-- **One subject a spec file,** named by its top `describe`. Checks on the gem as a whole (its gemspec, its layers, the run's caches) are in `spec/gem/`.
+- **One subject a spec file,** named by its top `describe`. Checks on the gem as a whole (its gemspec, its layers, where values live, the run's caches) are in `spec/gem/`, and specs that follow several parts working together (a Python's life, a host's calls) in `spec/integration/`, named for what they follow.
 - **One helper a job,** kept once, in the folder of what shares it: what both comparisons use is in `spec/support/comparison/`.
 - **DSPy's code, where a test copies it** (a docs block, a translation, a saved request), points to the one copy of DSPy's notice, `LICENSE-DSPy` at the root.
 
