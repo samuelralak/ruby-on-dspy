@@ -7,7 +7,7 @@ from typing import Final
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 CHECKED = sorted(path for folder in ("dspy_rb", "tests") for path in (ROOT / folder).rglob("*.py"))
 
 # The tests' fakes may write __init__, to stand in for what they fake; the stand-in provider and the references may not.

@@ -58,7 +58,7 @@ ignore = [
 # The tests and their helpers, but not the stand-in provider, the references or the inventory: pytest's assert is how
 # a test checks (S101), and the tests start their own Python children, with arguments they write themselves (S603).
 "tests/{__init__,conftest,test_*}.py" = ["S101", "S603"]
-"tests/{dspy_rb,conformance}/**" = ["S101", "S603"]
+"tests/{dspy_rb,conformance,gem}/**" = ["S101", "S603"]
 "tests/support/{__init__,bounds,engine,guarding_host,peer,programs,stopping_host}.py" = ["S101", "S603"]
 
 [tool.mypy]
