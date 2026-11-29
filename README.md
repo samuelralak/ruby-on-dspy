@@ -90,7 +90,9 @@ class Answer < DSPyRb::Module
     @answer = DSPyRb::ChainOfThought["question -> answer"]
   end
 
-  def forward(question:) = @answer.call(question:)
+  def forward(question:)
+    @answer.call(question:)
+  end
 end
 
 Answer.new.call(question: "Who wrote Hamlet?").answer
@@ -126,7 +128,9 @@ class SearchDocs < DSPyRb::Tool
   arg :query, String
   arg :limit, Integer, default: 5, desc: "how many passages"
 
-  def call(query:, limit:) = Docs.search(query).first(limit)
+  def call(query:, limit:)
+    Docs.search(query).first(limit)
+  end
 end
 
 agent = DSPyRb::ReAct["question -> answer", tools: [SearchDocs.new], max_iters: 4]
@@ -147,7 +151,9 @@ class SearchIndex < DSPyRb::Tool
   desc "Search the product documentation."
   arg :query, String
 
-  def call(query:) = index.search(query)
+  def call(query:)
+    index.search(query)
+  end
 end
 
 DSPyRb::ReAct["question -> answer", tools: [SearchIndex.new(index: Docs.index)]]
