@@ -107,10 +107,16 @@ module DSPyRb
     end
 
     # A reused pool thread would otherwise keep the first caller's context.
-    def capture(&) = Execution::Context.capture(&)
+    def capture(&)
+      Execution::Context.capture(&)
+    end
 
-    def start = Runtime::Registry.current
+    def start
+      Runtime::Registry.current
+    end
 
-    def shutdown = Runtime::Registry.shutdown
+    def shutdown
+      Runtime::Registry.shutdown
+    end
   end
 end

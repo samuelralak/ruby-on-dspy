@@ -20,10 +20,14 @@ RSpec.describe DSPyRb::Values do
   end
 
   # A type that is no struct, whose own class the first example places.
-  def type?(value) = value.is_a?(Dry::Types::Type) && !value.is_a?(Module)
+  def type?(value)
+    value.is_a?(Dry::Types::Type) && !value.is_a?(Module)
+  end
 
   # Read by Module's own name, which a module may hide with a method of its own.
-  def gem?(value) = value.is_a?(Module) && Module.instance_method(:name).bind_call(value)&.start_with?("DSPyRb::")
+  def gem?(value)
+    value.is_a?(Module) && Module.instance_method(:name).bind_call(value)&.start_with?("DSPyRb::")
+  end
 
   # Each constant under the gem's modules, as its owner and name, the modules' own included.
   def constants(owner, seen = [])

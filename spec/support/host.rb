@@ -16,10 +16,14 @@ module Support
       @thread = Support.quietly { serve(answer) }
     end
 
-    def stop = @reply_writer.close
+    def stop
+      @reply_writer.close
+    end
 
     # Whether Ruby ended the host's input within the seconds given.
-    def ended?(seconds = 2) = !@thread.join(seconds).nil?
+    def ended?(seconds = 2)
+      !@thread.join(seconds).nil?
+    end
 
     private
 
@@ -57,11 +61,15 @@ module Support
   end
 
   # A host that answers every request, each output field "ok", and records what it was asked.
-  def completing_host = Host.new { |request| Support.answer(request) }
+  def completing_host
+    Host.new { |request| Support.answer(request) }
+  end
 
   # A host whose call asks Ruby's `lookup` first, by callback 100 more than its id, and answers with what Ruby said; a
   # call made within a callback it answers at once.
-  def calling_back_host = Host.new { |request| Support.calling_back(request) }
+  def calling_back_host
+    Host.new { |request| Support.calling_back(request) }
+  end
 
   def calling_back(request)
     id = request[:id]
@@ -74,7 +82,9 @@ module Support
     end
   end
 
-  def asking(request) = { id: request + 100, kind: "tool", request:, tool: "lookup", args: {} }
+  def asking(request)
+    { id: request + 100, kind: "tool", request:, tool: "lookup", args: {} }
+  end
 
   # A host whose evaluate makes one model call, then asks Ruby's metric about every example at once, each prediction's
   # answer "ok", and answers with the scores Ruby gave; a call made within a metric it answers at once.
@@ -126,10 +136,14 @@ module Support
     { prediction: OK, score: answer.slice(:value, :prediction) }
   end
 
-  def percentage(rows) = (100 * rows.sum { points(_1[:score]) }.to_f / rows.size).round(2)
+  def percentage(rows)
+    (100 * rows.sum { points(_1[:score]) }.to_f / rows.size).round(2)
+  end
 
   # A score as a number: Python counts true as 1, and a prediction by its score.
-  def points(score) = { true => 1, false => 0 }.fetch(score.fetch(:value) { score[:prediction][:score] }) { _1 }
+  def points(score)
+    { true => 1, false => 0 }.fetch(score.fetch(:value) { score[:prediction][:score] }) { _1 }
+  end
 
   def answer(request)
     id = request[:id]
@@ -161,7 +175,9 @@ module Support
     }.compact
   end
 
-  def calls_asked(host) = host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "call" }
+  def calls_asked(host)
+    host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "call" }
+  end
 
   def welcome(id, **changes)
     {

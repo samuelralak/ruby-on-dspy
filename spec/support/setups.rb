@@ -3,11 +3,17 @@
 module Support
   # An environment root of the example's own, with the machine's uv off the PATH.
   module Setups
-    def root = @root ||= Dir.mktmpdir
+    def root
+      @root ||= Dir.mktmpdir
+    end
 
-    def managed_uv = File.join(root, "uv", DSPyRb::Setup::Uv::RELEASE, "uv")
+    def managed_uv
+      File.join(root, "uv", DSPyRb::Setup::Uv::RELEASE, "uv")
+    end
 
-    def releases = File.join(root, "releases")
+    def releases
+      File.join(root, "releases")
+    end
 
     def with_path(*directories)
       saved = ENV.fetch("PATH")
@@ -28,6 +34,8 @@ module Support
       DSPyRb.config.environment = saved
     end
 
-    def self.included(group) = group.after { FileUtils.rm_rf(root) }
+    def self.included(group)
+      group.after { FileUtils.rm_rf(root) }
+    end
   end
 end

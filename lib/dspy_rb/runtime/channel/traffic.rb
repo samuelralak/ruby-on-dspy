@@ -27,9 +27,13 @@ module DSPyRb
           end
         end
 
-        def [](id) = lock.synchronize { exchanges[id] }
+        def [](id)
+          lock.synchronize { exchanges[id] }
+        end
 
-        def lost = lock.synchronize { losses.first }
+        def lost
+          lock.synchronize { losses.first }
+        end
 
         # Registers it, after waiting at most one window for a slot of Python's pool when it takes one.
         def admit(exchange)
@@ -99,12 +103,18 @@ module DSPyRb
         end
 
         # Raised before the request is sent, so it spent nothing.
-        def unavailable(exchange, reason) = Unavailable.new(reason, Values::Spend.new, exchange.id)
+        def unavailable(exchange, reason)
+          Unavailable.new(reason, Values::Spend.new, exchange.id)
+        end
 
         # A loss ends the wait for room.
-        def full? = pool.size >= limit && losses.empty?
+        def full?
+          pool.size >= limit && losses.empty?
+        end
 
-        def now = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+        def now
+          ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+        end
       end
     end
   end

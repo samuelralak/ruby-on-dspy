@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Runtime::Channel::Meter do
-  def made(model) = DSPyRb::Wire::Call.new(Support.model_call({}).merge(model:))
+  def made(model)
+    DSPyRb::Wire::Call.new(Support.model_call({}).merge(model:))
+  end
 
   it "gives its own calls, then the nested requests', counting with Python's counts the calls it could not read" do
     meter = described_class.new

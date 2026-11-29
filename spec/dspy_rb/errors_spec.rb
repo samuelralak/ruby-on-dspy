@@ -56,9 +56,13 @@ RSpec.describe DSPyRb::Stopped do
 end
 
 RSpec.describe DSPyRb::DSPyError, "for a failure" do
-  def failure(*ancestry, retryable: false) = DSPyRb::Wire::Failure.new(ancestry:, message: "it broke", retryable:)
+  def failure(*ancestry, retryable: false)
+    DSPyRb::Wire::Failure.new(ancestry:, message: "it broke", retryable:)
+  end
 
-  def spend = DSPyRb::Spend.new
+  def spend
+    DSPyRb::Spend.new
+  end
 
   it "is the most specific class declared for the failure's ancestry, with DSPy's own account" do
     error = described_class.for(failure("LMAuthError", "LMProviderError", "LMError", "DSPyError", "Exception"), spend)

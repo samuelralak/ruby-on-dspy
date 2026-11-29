@@ -49,10 +49,18 @@ RSpec.describe DSPyRb::Tool, "checked" do
       tool_name "optional"
       arg :limit, Integer, default: 5
 
-      def call(limit: 5) = limit
+      def call(limit: 5)
+        limit
+      end
     end
 
-    undeclared = Class.new(described_class) { tool_name("undeclared").then { def call(extra:) = extra } }
+    undeclared = Class.new(described_class) do
+      tool_name "undeclared"
+
+      def call(extra:)
+        extra
+      end
+    end
 
     expect { optional.description }.to raise_error(DSPyRb::Error, /\Aoptional#call takes each declared .*\(limit:\)/)
     expect { undeclared.description }.to raise_error(DSPyRb::Error, /\Aundeclared#call takes each declared argument/)
@@ -81,14 +89,18 @@ RSpec.describe DSPyRb::Tool, "checked as Python takes a function" do
       tool_name "required"
       arg :query
 
-      def call(extra, query:) = [extra, query]
+      def call(extra, query:)
+        [extra, query]
+      end
     end
 
     optional = Class.new(described_class) do
       tool_name "optional"
       arg :query
 
-      def call(extra = 1, query:) = [extra, query]
+      def call(extra = 1, query:)
+        [extra, query]
+      end
     end
 
     expect { required.description }.to raise_error(DSPyRb::Error, /\Arequired#call takes each declared argument/)

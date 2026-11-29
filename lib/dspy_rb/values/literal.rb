@@ -10,7 +10,9 @@ module DSPyRb
                 Wire::Types::Strict::Array.of(Wire::Types::Strict::String | Wire::Types::Strict::Integer)
                                           .constrained(min_size: 1)
 
-      def self.[](*values) = new(values:)
+      def self.[](*values)
+        new(values:)
+      end
     end
   end
 end

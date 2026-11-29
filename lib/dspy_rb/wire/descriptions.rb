@@ -57,16 +57,39 @@ module DSPyRb
       attribute? :threshold, Types::Number
       attribute? :decompositional, Types::Strict::Bool
 
-      # Each by DSPy's own name and options (dspy/evaluate/metrics.py:285, 320; evaluate/auto_evaluation.py:50, 109;
-      # datasets/gsm8k.py:79; MATH's metric, datasets/math.py:27-33); nil leaves DSPy's default.
-      def self.answer_exact_match(frac: nil) = built("answer_exact_match", frac:)
-      def self.answer_passage_match = built("answer_passage_match")
-      def self.semantic_f1(threshold: nil, decompositional: nil) = built("semantic_f1", threshold:, decompositional:)
-      def self.complete_and_grounded(threshold: nil) = built("complete_and_grounded", threshold:)
-      def self.gsm8k_metric = built("gsm8k_metric")
-      def self.math_metric = built("math_metric")
+      # DSPy's own, by its name and options (dspy/evaluate/metrics.py:285); nil leaves DSPy's default.
+      def self.answer_exact_match(frac: nil)
+        built("answer_exact_match", frac:)
+      end
 
-      def self.built(name, **options) = new(name:, **options.compact)
+      # DSPy's own, by its name (dspy/evaluate/metrics.py:320).
+      def self.answer_passage_match
+        built("answer_passage_match")
+      end
+
+      # DSPy's SemanticF1, by its options (dspy/evaluate/auto_evaluation.py:50); nil leaves DSPy's default.
+      def self.semantic_f1(threshold: nil, decompositional: nil)
+        built("semantic_f1", threshold:, decompositional:)
+      end
+
+      # DSPy's CompleteAndGrounded, by its options (dspy/evaluate/auto_evaluation.py:109); nil leaves DSPy's default.
+      def self.complete_and_grounded(threshold: nil)
+        built("complete_and_grounded", threshold:)
+      end
+
+      # DSPy's own, by its name (dspy/datasets/gsm8k.py:79).
+      def self.gsm8k_metric
+        built("gsm8k_metric")
+      end
+
+      # MATH's own metric (dspy/datasets/math.py:27-33).
+      def self.math_metric
+        built("math_metric")
+      end
+
+      def self.built(name, **options)
+        new(name:, **options.compact)
+      end
 
       private_class_method :built
     end
@@ -136,9 +159,13 @@ module DSPyRb
       attribute? :api_key_env, Types::Name
 
       # As DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0].
-      def self.[](model, api_key_env: nil, **options) = new({ model:, options:, api_key_env: }.compact)
+      def self.[](model, api_key_env: nil, **options)
+        new({ model:, options:, api_key_env: }.compact)
+      end
 
-      def self.host(name) = HostLM.new(host: name.to_s)
+      def self.host(name)
+        HostLM.new(host: name.to_s)
+      end
     end
 
     # DSPy's chat, JSON or XML adapter with its options.
@@ -146,9 +173,17 @@ module DSPyRb
       attribute :kind, Types::Strict::String.enum("chat", "json", "xml")
       attribute :options, Types::Values
 
-      def self.chat(**options) = new(kind: "chat", options:)
-      def self.json(**options) = new(kind: "json", options:)
-      def self.xml(**options) = new(kind: "xml", options:)
+      def self.chat(**options)
+        new(kind: "chat", options:)
+      end
+
+      def self.json(**options)
+        new(kind: "json", options:)
+      end
+
+      def self.xml(**options)
+        new(kind: "xml", options:)
+      end
     end
   end
 end

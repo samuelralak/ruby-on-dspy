@@ -29,7 +29,9 @@ module Support
         @answer = DSPyRb::ChainOfThought["question -> answer"]
       end
 
-      def forward(question:) = @answer.call(question:)
+      def forward(question:)
+        @answer.call(question:)
+      end
     end
 
     # A Predict at `first`, held again at `again`, and an Inner at `inner`.
@@ -55,12 +57,16 @@ module Support
         @answer = DSPyRb::ChainOfThought["question, query -> answer"]
       end
 
-      def forward(question:) = @answer.call(question:, query: @query.call(question:).query)
+      def forward(question:)
+        @answer.call(question:, query: @query.call(question:).query)
+      end
     end
 
     # Answers with the question, making no model call.
     class Echoing < DSPyRb::Module
-      def forward(question:) = DSPyRb::Prediction[answer: question]
+      def forward(question:)
+        DSPyRb::Prediction[answer: question]
+      end
     end
 
     # A tool with a typed argument, an optional one with a description, and one of no type.
@@ -70,28 +76,36 @@ module Support
       arg :limit, Integer, default: 5, desc: "how many passages"
       arg :raw
 
-      def call(query:, limit:, raw:) = { query:, limit:, raw: }
+      def call(query:, limit:, raw:)
+        { query:, limit:, raw: }
+      end
     end
 
     # The tool the calling-back host asks for, answering with its argument's default.
     class Lookup < DSPyRb::Tool
       arg :key, String, default: "Paris"
 
-      def call(key:) = key
+      def call(key:)
+        key
+      end
     end
 
     # The weather at its key, under the calling-back host's tool name.
     class Weather < Lookup
       tool_name "lookup"
 
-      def call(key:) = "Sunny in #{key}"
+      def call(key:)
+        "Sunny in #{key}"
+      end
     end
 
     # A lookup that asks a predictor of its own, then raises.
     class Failing < Lookup
       tool_name "lookup"
 
-      def call(key:) = DSPyRb::Predict["key -> found"].call(key:) && raise("no such key")
+      def call(key:)
+        DSPyRb::Predict["key -> found"].call(key:) && raise("no such key")
+      end
     end
 
     # Stops, fails or completes by the question asked.
@@ -109,18 +123,32 @@ module Support
       end
     end
 
-    def stopping_host = @stopping_host ||= Host.new { |request| Programs.reply(request) }
+    def stopping_host
+      @stopping_host ||= Host.new { |request| Programs.reply(request) }
+    end
 
-    def on_stopping_host(example) = fresh_python(attach: stopping_host.attach, lm: DSPyRb::LM.host(:task), &example)
+    def on_stopping_host(example)
+      fresh_python(attach: stopping_host.attach, lm: DSPyRb::LM.host(:task), &example)
+    end
 
-    def completing = @completing ||= Support.completing_host
+    def completing
+      @completing ||= Support.completing_host
+    end
 
-    def on_completing_host(example) = fresh_python(attach: completing.attach, lm: DSPyRb::LM.host(:task), &example)
+    def on_completing_host(example)
+      fresh_python(attach: completing.attach, lm: DSPyRb::LM.host(:task), &example)
+    end
 
-    def program(&) = Class.new(Logged, &).new
+    def program(&)
+      Class.new(Logged, &).new
+    end
 
-    def nested_program = Nested.new
+    def nested_program
+      Nested.new
+    end
 
-    def calls_to_host = Support.calls_asked(stopping_host).size
+    def calls_to_host
+      Support.calls_asked(stopping_host).size
+    end
   end
 end

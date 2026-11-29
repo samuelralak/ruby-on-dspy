@@ -58,7 +58,9 @@ module Parity
     # Its bodies and outcomes show a tool's traceback, compared by its frames' functions and its last line alone.
     attribute :tracebacks, Types::Bool.default(false)
 
-    def seen(value) = tracebacks ? Traceback.shown(value) : value
+    def seen(value)
+      tracebacks ? Traceback.shown(value) : value
+    end
 
     # Its body as seen, its length that body's own, since a path's length is the machine's.
     def seen_request(request)

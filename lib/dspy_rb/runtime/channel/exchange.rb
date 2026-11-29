@@ -37,23 +37,37 @@ module DSPyRb
         option :touched, default: proc { now }, reader: :private
         option :kept, default: proc {}, reader: :private
 
-        def id = request.id
+        def id
+          request.id
+        end
 
         # Its whole line reached the pipe: a cancel now has a request to stop.
-        def written! = lock.synchronize { @written = true }
+        def written!
+          lock.synchronize { @written = true }
+        end
 
-        def written? = lock.synchronize { written }
+        def written?
+          lock.synchronize { written }
+        end
 
         # Its caller stopped waiting: none of its callbacks runs from now on.
-        def cancel! = lock.synchronize { @cancelled = true }
+        def cancel!
+          lock.synchronize { @cancelled = true }
+        end
 
-        def answered? = lock.synchronize { !answer.nil? }
+        def answered?
+          lock.synchronize { !answer.nil? }
+        end
 
         # Answered or cancelled: Ruby waits for nothing of it but its late lines.
-        def stopped? = lock.synchronize { cancelled || !answer.nil? }
+        def stopped?
+          lock.synchronize { cancelled || !answer.nil? }
+        end
 
         # Its last line, a reply or the Fault a broken one read as.
-        def reply = lock.synchronize { answer }
+        def reply
+          lock.synchronize { answer }
+        end
 
         # Python wrote a line for it, so its window starts again.
         def deliver(item)
@@ -73,7 +87,9 @@ module DSPyRb
         end
 
         # The first fatal exception one of its callbacks raised, for its caller to raise after the reply.
-        def keep(error) = lock.synchronize { @kept = error unless kept }
+        def keep(error)
+          lock.synchronize { @kept = error unless kept }
+        end
 
         # Its last line, giving each model call to `report` as it arrives; a missed window is the block's to answer.
         def wait
@@ -99,7 +115,9 @@ module DSPyRb
           end
         end
 
-        def late? = late.positive?
+        def late?
+          late.positive?
+        end
 
         # What it spent as far as Ruby knows, with Python's counts once a reply carries them.
         def spend
@@ -139,7 +157,9 @@ module DSPyRb
           end
         end
 
-        def touch = lock.synchronize { @touched = now }
+        def touch
+          lock.synchronize { @touched = now }
+        end
 
         def add(call)
           meter.add(call)
@@ -161,11 +181,17 @@ module DSPyRb
           reply.respond_to?(:running) ? reply.running : 0
         end
 
-        def remaining = lock.synchronize { serving.positive? ? window : [window - (now - touched), 0].max }
+        def remaining
+          lock.synchronize { serving.positive? ? window : [window - (now - touched), 0].max }
+        end
 
-        def alive? = lock.synchronize { serving.positive? || now - touched < window }
+        def alive?
+          lock.synchronize { serving.positive? || now - touched < window }
+        end
 
-        def now = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+        def now
+          ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+        end
       end
     end
   end

@@ -64,12 +64,21 @@ RSpec.describe DSPyRb::Module, "its forward" do
   around { |example| on_completing_host(example) }
 
   it "refuses a forward that gives anything but a Prediction" do
-    expect { program { def forward(question:) = question }.call(question: "?") }
-      .to raise_error(TypeError, /forward returned a String, not a DSPyRb::Prediction/)
+    bare = program do
+      def forward(question:)
+        question
+      end
+    end
+
+    expect { bare.call(question: "?") }.to raise_error(TypeError, /forward returned a String, not a DSPyRb::Prediction/)
   end
 
   it "refuses a predictor called in forward that it does not hold" do
-    loose = program { def forward(question:) = DSPyRb::Predict["question -> answer"].call(question:) }
+    loose = program do
+      def forward(question:)
+        DSPyRb::Predict["question -> answer"].call(question:)
+      end
+    end
 
     expect { loose.call(question: "?") }.to raise_error(DSPyRb::Error, /is not one of its predictors/)
   end

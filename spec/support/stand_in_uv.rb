@@ -29,9 +29,13 @@ module Support
       path
     end
 
-    def calls(program) = File.readlines(File.join(File.dirname(program), "calls.log"), chomp: true)
+    def calls(program)
+      File.readlines(File.join(File.dirname(program), "calls.log"), chomp: true)
+    end
 
-    def target = DSPyRb::Setup::Uv.send(:target)
+    def target
+      DSPyRb::Setup::Uv.send(:target)
+    end
 
     # This machine's archive with its .sha256 beside it, as uv publishes them; the checksums that pin it.
     def release(root, binary: true, archive: tarball(binary))

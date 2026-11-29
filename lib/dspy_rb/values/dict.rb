@@ -9,7 +9,9 @@ module DSPyRb
       attribute :key, Wire::Types::Any
       attribute :value, Wire::Types::Any
 
-      def self.[](key, value) = new(key:, value:)
+      def self.[](key, value)
+        new(key:, value:)
+      end
     end
   end
 end

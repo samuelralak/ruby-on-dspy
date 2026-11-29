@@ -72,7 +72,14 @@ RSpec.describe DSPyRb::Evaluate, "on a host" do
   end
 
   it "takes a metric's Prediction as its score, and names a Proc and an object as Python names theirs" do
-    stub_const("Judges::Halving", Class.new { def call(*) = DSPyRb::Prediction[score: 0.5, feedback: "half"] })
+    stub_const(
+      "Judges::Halving",
+      Class.new do
+        def call(*)
+          DSPyRb::Prediction[score: 0.5, feedback: "half"]
+        end
+      end
+    )
 
     halved = described_class[devset:, metric: Judges::Halving.new].call(predict)
 
@@ -108,7 +115,14 @@ RSpec.describe DSPyRb::Evaluate, "on a host, given a Module" do
   include Support::EvaluatingHost
 
   it "sends a Module as a Ruby program, by its class's own name" do
-    stub_const("Programs::Answering", Class.new(DSPyRb::Module) { def forward(**) = DSPyRb::Prediction[answer: "ok"] })
+    stub_const(
+      "Programs::Answering",
+      Class.new(DSPyRb::Module) do
+        def forward(**)
+          DSPyRb::Prediction[answer: "ok"]
+        end
+      end
+    )
 
     described_class[devset:, metric: method(:scored)].call(Programs::Answering.new)
 

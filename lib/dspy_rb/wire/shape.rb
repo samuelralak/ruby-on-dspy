@@ -6,9 +6,13 @@ module DSPyRb
     class Shape < Dry::Struct
       schema schema.strict
 
-      def self.kind_type(name) = Types::Strict::String.default(name).enum(name)
+      def self.kind_type(name)
+        Types::Strict::String.default(name).enum(name)
+      end
 
-      def self.kind = schema.key(:kind).type.values.first
+      def self.kind
+        schema.key(:kind).type.values.first
+      end
 
       # Each key-like value hidden, so no key reaches a console, a log or an error tracker. Read by `[]`, since
       # Stop's own `attributes` hides dry-struct's reader of that name.

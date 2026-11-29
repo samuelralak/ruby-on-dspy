@@ -69,7 +69,9 @@ module DSPyRb
           0 if io.wait_writable([ends - now, PAUSE].min.clamp(0..)) || now < ends
         end
 
-        def now = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+        def now
+          ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+        end
       end
     end
   end

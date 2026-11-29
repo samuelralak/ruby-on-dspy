@@ -31,7 +31,9 @@ module Parity
     end
 
     # Each tool's calls in a turn, then submit once "Sunny in Paris" comes back, newest first.
-    def self.turns(calls, native: false) = [turn(SUBMIT, match: "Sunny in Paris", native:), turn(calls, native:)]
+    def self.turns(calls, native: false)
+      [turn(SUBMIT, match: "Sunny in Paris", native:), turn(calls, native:)]
+    end
 
     # The adapters, each with whether it calls tools natively.
     ADAPTED = [

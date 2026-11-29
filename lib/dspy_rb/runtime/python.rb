@@ -18,18 +18,26 @@ module DSPyRb
         child&.stop
       end
 
-      def pid = child&.pid
+      def pid
+        child&.pid
+      end
 
-      def ask(shape, **) = channel.ask(shape, **)
+      def ask(shape, **)
+        channel.ask(shape, **)
+      end
 
-      def replaceable? = !child.nil? && channel.lost?
+      def replaceable?
+        !child.nil? && channel.lost?
+      end
 
       def stop(grace)
         channel.drain(grace)
         self.class.finish(channel, child)
       end
 
-      def forget = channel.forget
+      def forget
+        channel.forget
+      end
     end
   end
 end

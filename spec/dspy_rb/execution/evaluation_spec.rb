@@ -4,7 +4,11 @@ RSpec.describe DSPyRb::Execution::Evaluation, "on a host" do
   include Support::EvaluatingHost
 
   it "names each Ruby metric as Python names its counterpart, an object of a class with no name by that class" do
-    anonymous = Class.new { def call(*) = 1 }.new
+    anonymous = Class.new do
+      def call(*)
+        1
+      end
+    end.new
     options = DSPyRb::Wire::EvaluateOptions.new({})
     overrides = DSPyRb::Wire::EvaluateOverrides.new({})
 

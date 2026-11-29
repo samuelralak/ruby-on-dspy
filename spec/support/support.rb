@@ -38,7 +38,9 @@ module Support
   # The stand-in provider, started once for the whole run, whichever object asks for it.
   module Provider
     class << self
-      def url = @url ||= start
+      def url
+        @url ||= start
+      end
 
       private
 
@@ -68,14 +70,18 @@ module Support
     end
   end
 
-  def provider = Provider.url
+  def provider
+    Provider.url
+  end
 
   def script(*rules)
     Net::HTTP.post(URI("#{provider}/__reset"), "{}")
     Net::HTTP.post(URI("#{provider}/__script"), JSON.generate(rules:))
   end
 
-  def recorded = JSON.parse(Net::HTTP.get(URI("#{provider}/__recorded")))["requests"]
+  def recorded
+    JSON.parse(Net::HTTP.get(URI("#{provider}/__recorded")))["requests"]
+  end
 
   def openai(**)
     DSPyRb::LM[
@@ -132,7 +138,9 @@ module Support
   end
 
   # The next line `io` gives, or a failure once the seconds pass without one.
-  def line(io, seconds = WAIT) = Timeout.timeout(seconds, Timeout::Error, "no line within #{seconds} s") { io.gets }
+  def line(io, seconds = WAIT)
+    Timeout.timeout(seconds, Timeout::Error, "no line within #{seconds} s") { io.gets }
+  end
 
   # The status a process exits with, or a failure once the seconds pass without it.
   def exited(pid, seconds = WAIT)

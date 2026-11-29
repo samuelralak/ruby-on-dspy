@@ -44,7 +44,9 @@ module DSPyRb
       end
 
       # The metric as the request names it: one of DSPy's own, or a Ruby one by its name.
-      def sent_metric = metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
+      def sent_metric
+        metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
+      end
 
       # The name Python gives its counterpart of a Ruby callable: a method's, `<lambda>` for a Proc, else its class's
       # own, which DSPy names a metric's column by (dspy/evaluate/evaluate.py:190).
@@ -69,7 +71,9 @@ module DSPyRb
         end
       end
 
-      def scored(message) = metric.call(Values::Example.of(message.example), Values::Prediction[**message.prediction])
+      def scored(message)
+        metric.call(Values::Example.of(message.example), Values::Prediction[**message.prediction])
+      end
 
       # Each example given, with the outputs and score of its row, rows coming in devset order.
       def results(rows)

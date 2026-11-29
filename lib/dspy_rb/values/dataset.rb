@@ -30,11 +30,17 @@ module DSPyRb
         )
       end
 
-      def train = split(:train)
+      def train
+        split(:train)
+      end
 
-      def dev = split(:dev)
+      def dev
+        split(:dev)
+      end
 
-      def test = split(:test)
+      def test
+        split(:test)
+      end
 
       private
 

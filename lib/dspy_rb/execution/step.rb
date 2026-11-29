@@ -66,7 +66,9 @@ module DSPyRb
         }.compact
       end
 
-      def lm = context.lm || DSPyRb.config.lm
+      def lm
+        context.lm || DSPyRb.config.lm
+      end
 
       def failed(error, collector)
         return collector.stop(error) if collector && error.is_a?(Stopped)

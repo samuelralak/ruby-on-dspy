@@ -42,7 +42,9 @@ module RuboCop
           parent&.const_type? && parent.const_name.match?(/(Error|Exception)\z/)
         end
 
-        def in_lib? = processed_source.file_path.to_s.split(File::SEPARATOR).include?("lib")
+        def in_lib?
+          processed_source.file_path.to_s.split(File::SEPARATOR).include?("lib")
+        end
       end
     end
   end

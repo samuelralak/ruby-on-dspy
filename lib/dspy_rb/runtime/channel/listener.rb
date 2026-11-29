@@ -107,7 +107,9 @@ module DSPyRb
         end
 
         # A callback's own id is Python's, so it names the Ruby request it serves in `request`.
-        def id(data, key) = Wire::Types::Id.valid?(data[key]) ? data[key] : nil
+        def id(data, key)
+          Wire::Types::Id.valid?(data[key]) ? data[key] : nil
+        end
 
         def call_back(id, **)
           Callback.new(id, channel:, **).start

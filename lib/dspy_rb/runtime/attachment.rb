@@ -11,10 +11,14 @@ module DSPyRb
       # A forked child holds copies of its parent's ends, which only the parent may use.
       option :pid, Wire::Types::Strict::Integer, default: proc { ::Process.pid }, reader: :private
 
-      def self.of(ends) = ends.is_a?(Attachment) ? ends : new(ends)
+      def self.of(ends)
+        ends.is_a?(Attachment) ? ends : new(ends)
+      end
 
       # The ends this process was started with, taken from `env`: no process started here gets the variable or the ends.
-      def self.claim(env) = env.delete(Wire::ATTACH)&.then { new(_1).tap(&:hide) }
+      def self.claim(env)
+        env.delete(Wire::ATTACH)&.then { new(_1).tap(&:hide) }
+      end
 
       # Ends this process does not hold are left for `open` to refuse.
       def hide
@@ -40,7 +44,9 @@ module DSPyRb
 
       private
 
-      def parsed = ends.split(",").map { Integer(_1, exception: false) }.map { _1&.negative? ? nil : _1 }
+      def parsed
+        ends.split(",").map { Integer(_1, exception: false) }.map { _1&.negative? ? nil : _1 }
+      end
 
       def numbers
         found = parsed

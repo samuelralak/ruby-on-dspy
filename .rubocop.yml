@@ -21,6 +21,10 @@ Style/StringLiterals:
 Style/StringLiteralsInInterpolation:
   EnforcedStyle: double_quotes
 
+# A method is always written in long form, never as an endless `def x = ...`.
+Style/EndlessMethod:
+  EnforcedStyle: disallow
+
 Layout/LineLength:
   Max: 120
 

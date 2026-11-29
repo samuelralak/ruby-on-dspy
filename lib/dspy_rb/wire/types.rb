@@ -20,7 +20,9 @@ module DSPyRb
       Path = Strict::String.constructor { |path| path.is_a?(::String) ? File.expand_path(path) : path }
 
       class << self
-        def values(hash) = keyed(hash).to_h { |key, value| [key, json(value, key.to_s)] }
+        def values(hash)
+          keyed(hash).to_h { |key, value| [key, json(value, key.to_s)] }
+        end
 
         # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol.
         def keyed(hash)
@@ -33,7 +35,9 @@ module DSPyRb
           end
         end
 
-        def json_value(value) = json(value, "value")
+        def json_value(value)
+          json(value, "value")
+        end
 
         private
 

@@ -15,9 +15,13 @@ module RuboCop
         BLOCKS = %i[block numblock itblock].freeze
         ASSIGNMENTS = %i[lvasgn ivasgn cvasgn gvasgn casgn masgn op_asgn or_asgn and_asgn].freeze
 
-        def on_begin(node) = check(node.children)
+        def on_begin(node)
+          check(node.children)
+        end
 
-        def on_kwbegin(node) = check(node.children)
+        def on_kwbegin(node)
+          check(node.children)
+        end
 
         private
 
@@ -68,7 +72,9 @@ module RuboCop
           !(node.respond_to?(:modifier_form?) && node.modifier_form?) && !(node.if_type? && node.ternary?)
         end
 
-        def block?(node) = BLOCKS.include?(node.type)
+        def block?(node)
+          BLOCKS.include?(node.type)
+        end
 
         def chained_block?(node)
           while node&.call_type?
@@ -90,7 +96,9 @@ module RuboCop
         end
 
         # A commented statement stands apart from the one before it, so it reads with its reason.
-        def commented?(node) = start_line(node) < node.first_line
+        def commented?(node)
+          start_line(node) < node.first_line
+        end
 
         # A comment directly above a statement goes with it, so the empty line goes above the comment.
         def start_line(node)

@@ -10,37 +10,63 @@ module DSPyRb
       attribute?(:input_keys, Wire::Types::Strict::Array.constructor { |names| named(names) })
 
       # DSPy's Example(**fields), as Example[question: "What is 2+2?", answer: "4"].
-      def self.[](**fields) = new(record: fields)
+      def self.[](**fields)
+        new(record: fields)
+      end
 
-      def self.of(wire) = new({ record: wire.record, input_keys: wire.input_keys&.map(&:to_sym) }.compact)
+      def self.of(wire)
+        new({ record: wire.record, input_keys: wire.input_keys&.map(&:to_sym) }.compact)
+      end
 
       # Its fields as JSON carries them, none hidden by its readers, copied and frozen through.
-      def self.recorded(fields) = Types.frozen(Types.shown(Wire::Types.values(fields), Example, "a field"))
+      def self.recorded(fields)
+        Types.frozen(Types.shown(Wire::Types.values(fields), Example, "a field"))
+      end
 
-      def self.named(names) = names.map { Wire::Types::Strict::Symbol[_1] }.freeze
+      def self.named(names)
+        names.map { Wire::Types::Strict::Symbol[_1] }.freeze
+      end
 
       private_class_method :recorded, :named
 
-      def wire = Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s) }.compact)
+      def wire
+        Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s) }.compact)
+      end
 
       # DSPy holds its input keys as a set.
-      def with_inputs(*names) = new(input_keys: names.map(&:to_sym).uniq)
+      def with_inputs(*names)
+        new(input_keys: names.map(&:to_sym).uniq)
+      end
 
       # DSPy's get: nil when absent.
-      def [](name) = record[name.to_sym]
+      def [](name)
+        record[name.to_sym]
+      end
 
       # DSPy's example["k"]: raises when absent, unless given a default as Hash#fetch is.
-      def fetch(name, *default, &) = record.fetch(name.to_sym, *default, &)
+      def fetch(name, *default, &)
+        record.fetch(name.to_sym, *default, &)
+      end
 
-      def key?(name) = record.key?(name.to_sym)
+      def key?(name)
+        record.key?(name.to_sym)
+      end
 
-      def keys(include_dspy: false) = shown(include_dspy).keys
+      def keys(include_dspy: false)
+        shown(include_dspy).keys
+      end
 
-      def values(include_dspy: false) = shown(include_dspy).values
+      def values(include_dspy: false)
+        shown(include_dspy).values
+      end
 
-      def items(include_dspy: false) = shown(include_dspy).to_a
+      def items(include_dspy: false)
+        shown(include_dspy).to_a
+      end
 
-      def size = shown(false).size
+      def size
+        shown(false).size
+      end
 
       # Its input fields, in its own order, keeping its input keys.
       def inputs
@@ -54,7 +80,9 @@ module DSPyRb
         Example.new(record: record.except(*inputs.keys))
       end
 
-      def copy(**fields) = new(record: record.merge(fields))
+      def copy(**fields)
+        new(record: record.merge(fields))
+      end
 
       def without(*names)
         names = names.map(&:to_sym)
@@ -65,19 +93,27 @@ module DSPyRb
       end
 
       # DSPy's toDict.
-      def to_h = record
+      def to_h
+        record
+      end
 
       # Dry::Struct's own to_hash reads the struct's attributes through [].
       alias to_hash to_h
 
       # Its fields alone, never its input keys (dspy/primitives/example.py:164-168).
-      def ==(other) = other.is_a?(Example) && record == other.record
+      def ==(other)
+        other.is_a?(Example) && record == other.record
+      end
 
       alias eql? ==
 
-      def hash = record.hash
+      def hash
+        record.hash
+      end
 
-      def respond_to_missing?(name, include_private = false) = record.key?(name) || super
+      def respond_to_missing?(name, include_private = false)
+        record.key?(name) || super
+      end
 
       def method_missing(name, *arguments)
         return record[name] if arguments.empty? && record.key?(name)
@@ -88,7 +124,9 @@ module DSPyRb
       private
 
       # DSPy hides its own dspy_ fields from its readers (dspy/primitives/example.py:153-154, 170-210).
-      def shown(include_dspy) = include_dspy ? record : record.reject { |name, _| name.start_with?("dspy_") }
+      def shown(include_dspy)
+        include_dspy ? record : record.reject { |name, _| name.start_with?("dspy_") }
+      end
     end
   end
 end

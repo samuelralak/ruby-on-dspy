@@ -37,7 +37,9 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
     param :parent, Wire::Types.Instance(Collector).optional, default: proc {}, reader: :private
     option :lock, default: proc { Mutex.new }, reader: :private
 
-    def root = parent ? parent.root : self
+    def root
+      parent ? parent.root : self
+    end
   end
   ```
 

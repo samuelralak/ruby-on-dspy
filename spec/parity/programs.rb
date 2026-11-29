@@ -101,7 +101,9 @@ module Parity
         @answer = DSPyRb::Predict["question -> answer"]
       end
 
-      def forward(question:) = @answer.call(question:)
+      def forward(question:)
+        @answer.call(question:)
+      end
     end
 
     # Both kinds: a Predict at `answer`, a ChainOfThought at `reason`.
@@ -151,7 +153,9 @@ module Parity
       desc "Get the current weather for a city."
       arg :city, String
 
-      def call(city:) = city == "Nowhere" ? raise(ArgumentError, "no such city") : "Sunny in #{city}"
+      def call(city:)
+        city == "Nowhere" ? raise(ArgumentError, "no such city") : "Sunny in #{city}"
+      end
     end
 
     # Passages as many as its limit, with what it searched by.
@@ -177,14 +181,18 @@ module Parity
       arg :note, DSPyRb::Types::Optional[String], default: nil
       arg :kind, DSPyRb::Types::Literal["single", "double"], default: "single"
 
-      def call(name:, nights:, smoking:, note:, kind:) = { booked: name, nights:, smoking:, note:, kind: }
+      def call(name:, nights:, smoking:, note:, kind:)
+        { booked: name, nights:, smoking:, note:, kind: }
+      end
     end
 
     # No arguments.
     class WhatTime < DSPyRb::Tool
       desc "Tell the time now."
 
-      def call = "noon"
+      def call
+        "noon"
+      end
     end
 
     # No types.
@@ -193,7 +201,9 @@ module Parity
       arg :first
       arg :second, default: 2
 
-      def call(first:, second:) = [first, second]
+      def call(first:, second:)
+        [first, second]
+      end
     end
 
     FIVE = [GetWeather, SearchDocs, BookRoom, WhatTime, Untyped].freeze
@@ -202,21 +212,27 @@ module Parity
     class Passages < DSPyRb::Tool
       desc "Give the passages."
 
-      def call = PASSAGES.fetch("tides")
+      def call
+        PASSAGES.fetch("tides")
+      end
     end
 
     # A Hash.
     class Facts < DSPyRb::Tool
       desc "Give the facts."
 
-      def call = { tides: 2, cause: "the Moon" }
+      def call
+        { tides: 2, cause: "the Moon" }
+      end
     end
 
     # A number.
     class Count < DSPyRb::Tool
       desc "Count the tides."
 
-      def call = 2
+      def call
+        2
+      end
     end
 
     # A tool that asks a predictor of its own.
@@ -226,7 +242,9 @@ module Parity
       desc "Ask an expert about a topic."
       arg :topic, String
 
-      def call(topic:) = EXPERT.call(topic:).briefing
+      def call(topic:)
+        EXPERT.call(topic:).briefing
+      end
     end
 
     # Twenty rows in Python's orders: random.Random's shuffle and sample, and DSPy's train_test_split, by seed 0.
@@ -264,7 +282,9 @@ module Parity
         @agent = DSPyRb::ReAct["question -> answer", tools: [GetWeather.new], max_iters: 3]
       end
 
-      def forward(question:) = @agent.call(question:)
+      def forward(question:)
+        @agent.call(question:)
+      end
     end
 
     # A ReAct over the tools given, by their classes, with three turns at most unless said.
@@ -307,7 +327,9 @@ module Parity
         arrived.wait(lock, ends - now) while present < CROWD && now < ends
       end
 
-      def now = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+      def now
+        ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+      end
     end
 
     # DSPy's Evaluate of a program, its result as outputs: the score, each row's outputs and score, and the calls made;
@@ -329,7 +351,9 @@ module Parity
 
       private
 
-      def row(score) = score.is_a?(DSPyRb::Prediction) ? score.to_h : score
+      def row(score)
+        score.is_a?(DSPyRb::Prediction) ? score.to_h : score
+      end
 
       def extras
         saved = overrides[:save_as_json]

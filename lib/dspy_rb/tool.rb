@@ -42,7 +42,9 @@ module DSPyRb
         (@arguments ||= []) << Wire::ToolArg.new(declared.compact)
       end
 
-      def arguments = (@arguments || []).dup.freeze
+      def arguments
+        (@arguments || []).dup.freeze
+      end
 
       # Python's description of it, once its `call` is checked to take what DSPy will give it.
       def description
@@ -52,7 +54,9 @@ module DSPyRb
       end
 
       # The declared default of each argument that is not required, which DSPy leaves out when the model does.
-      def defaults = arguments.reject(&:required).to_h { [_1.name.to_sym, Values::Types.frozen(_1.default)] }
+      def defaults
+        arguments.reject(&:required).to_h { [_1.name.to_sym, Values::Types.frozen(_1.default)] }
+      end
 
       private
 
@@ -93,9 +97,13 @@ module DSPyRb
     end
 
     # DSPy's own JSON schema of its arguments, Tool.args, read back from Python.
-    def args = Execution::Step.new.tool(self.class.description).args
+    def args
+      Execution::Step.new.tool(self.class.description).args
+    end
 
     # DSPy's own text for it, str(tool), as ReAct shows it to a model that calls tools by text.
-    def text = Execution::Step.new.tool(self.class.description).text
+    def text
+      Execution::Step.new.tool(self.class.description).text
+    end
   end
 end

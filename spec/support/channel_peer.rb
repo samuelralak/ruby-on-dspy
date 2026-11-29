@@ -19,17 +19,27 @@ module Support
 
     # Every request's window, whatever it asks.
     Window = Struct.new(:seconds) do
-      def for(*) = seconds
+      def for(*)
+        seconds
+      end
     end
 
     # Each example's pipes end with it, so no thread it left writing to Python or reading from it outlives it.
-    def self.included(group) = group.after { [@requests&.first, @replies&.last].compact.each(&:close) }
+    def self.included(group)
+      group.after { [@requests&.first, @replies&.last].compact.each(&:close) }
+    end
 
-    def requests = @requests ||= IO.pipe
+    def requests
+      @requests ||= IO.pipe
+    end
 
-    def replies = @replies ||= IO.pipe
+    def replies
+      @replies ||= IO.pipe
+    end
 
-    def losses = @losses ||= Queue.new
+    def losses
+      @losses ||= Queue.new
+    end
 
     def channel(limit: 8, window: 5)
       on_loss = ->(_) { losses << :lost }
@@ -39,7 +49,9 @@ module Support
     end
 
     # Ruby's next line, or a failure once the seconds pass without one.
-    def requested(seconds = 3) = JSON.parse(Support.line(requests.first, seconds))
+    def requested(seconds = 3)
+      JSON.parse(Support.line(requests.first, seconds))
+    end
 
     # What reaches the request pipe within the time given, up to the end of a line.
     def drained(seconds)
@@ -60,21 +72,35 @@ module Support
       replies.last.flush
     end
 
-    def described(id, text = "d") = { id:, kind: "described", instruction: text }
+    def described(id, text = "d")
+      { id:, kind: "described", instruction: text }
+    end
 
-    def progress(id, **call) = { id:, kind: "progress", call: Support.model_call({}).merge(call) }
+    def progress(id, **call)
+      { id:, kind: "progress", call: Support.model_call({}).merge(call) }
+    end
 
-    def tool(id, request, **args) = { id:, kind: "tool", request:, tool: "lookup", args: }
+    def tool(id, request, **args)
+      { id:, kind: "tool", request:, tool: "lookup", args: }
+    end
 
-    def describing(subject) = quietly { replied(subject.ask(DSPyRb::Wire::Describe, predictor: PREDICTOR)) }
+    def describing(subject)
+      quietly { replied(subject.ask(DSPyRb::Wire::Describe, predictor: PREDICTOR)) }
+    end
 
-    def calling(subject, **) = quietly { replied(subject.ask(DSPyRb::Wire::CallRequest, **CALL, **)) }
+    def calling(subject, **)
+      quietly { replied(subject.ask(DSPyRb::Wire::CallRequest, **CALL, **)) }
+    end
 
     # An exchange's reply, or the error of an end that is none: a loss, or a reply that breaks the wire.
-    def replied(exchange) = exchange.reply.is_a?(DSPyRb::Wire::Shape) ? exchange.reply : raise(exchange.error)
+    def replied(exchange)
+      exchange.reply.is_a?(DSPyRb::Wire::Shape) ? exchange.reply : raise(exchange.error)
+    end
 
     # A call whose callbacks `serve` answers, asked on a thread of its own.
-    def serving(subject, serve) = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
+    def serving(subject, serve)
+      quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
+    end
 
     # A call whose callback, after one model call, makes a call of its own: the thread asking it, its id, and the
     # inner request's id.

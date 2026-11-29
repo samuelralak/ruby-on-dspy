@@ -38,10 +38,14 @@ module DSPyRb
       super("stopped by the host: #{stop.python_class}", spend, request)
     end
 
-    def python_class = stop.python_class
+    def python_class
+      stop.python_class
+    end
 
     # Dry::Struct#attributes is the struct's own hash, so the stop's field is read by its key.
-    def attributes = stop[:attributes]
+    def attributes
+      stop[:attributes]
+    end
   end
 
   # An error that would recur on every call, so a driver stops on it.
@@ -65,11 +69,17 @@ module DSPyRb
       super("#{python_class}: #{failure.message}", spend, request)
     end
 
-    def python_class = failure.ancestry.first
+    def python_class
+      failure.ancestry.first
+    end
 
-    def ancestry = failure.ancestry
+    def ancestry
+      failure.ancestry
+    end
 
-    def retryable = failure.retryable
+    def retryable
+      failure.retryable
+    end
 
     # A Python class's name is a Ruby constant's only when it starts with a capital (zlib.error, _Private are not).
     CONSTANT = /\A[A-Z]\w*\z/

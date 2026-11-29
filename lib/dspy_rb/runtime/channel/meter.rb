@@ -13,15 +13,23 @@ module DSPyRb
         option :nested, default: proc { Values::Spend.new }, reader: :private
 
         # A model call that arrived before the end; a later one is only reported.
-        def add(call) = lock.synchronize { calls << call unless calls.frozen? }
+        def add(call)
+          lock.synchronize { calls << call unless calls.frozen? }
+        end
 
         # A model call Ruby could not read, counted beside those Python could not record.
-        def miss = lock.synchronize { @missed += 1 }
+        def miss
+          lock.synchronize { @missed += 1 }
+        end
 
         # What a request made within one of the request's callbacks spent, counted until the end.
-        def nest(spend) = lock.synchronize { @nested += spend unless calls.frozen? }
+        def nest(spend)
+          lock.synchronize { @nested += spend unless calls.frozen? }
+        end
 
-        def close = lock.synchronize { calls.freeze }
+        def close
+          lock.synchronize { calls.freeze }
+        end
 
         # Its own calls, then the nested requests', the counts summed with the ones Python gave for it.
         def spend(unrecorded, running)

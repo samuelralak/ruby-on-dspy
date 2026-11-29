@@ -49,9 +49,13 @@ module DSPyRb
           }
         end
 
-        def write = files.each { |path, content| File.write(path, content) }
+        def write
+          files.each { |path, content| File.write(path, content) }
+        end
 
-        def stale = files.reject { |path, content| File.exist?(path) && File.read(path) == content }.keys
+        def stale
+          files.reject { |path, content| File.exist?(path) && File.read(path) == content }.keys
+        end
 
         def to_h
           {
@@ -89,7 +93,9 @@ module DSPyRb
           end
         end
 
-        def tagged(shapes) = { "type" => "tagged", "tag" => "kind", "shapes" => shapes.to_h { [_1.kind, name(_1)] } }
+        def tagged(shapes)
+          { "type" => "tagged", "tag" => "kind", "shapes" => shapes.to_h { [_1.kind, name(_1)] } }
+        end
 
         def keys(shape)
           shape.schema.keys.to_h do |key|
@@ -100,7 +106,9 @@ module DSPyRb
           end
         end
 
-        def default(type) = (type.is_a?(Dry::Types::Enum) ? type.type : type).value
+        def default(type)
+          (type.is_a?(Dry::Types::Enum) ? type.type : type).value
+        end
 
         def descriptor(type)
           if type.is_a?(::Class) && type < Shape then { "type" => "shape", "name" => name(type) }
@@ -126,7 +134,9 @@ module DSPyRb
           end
         end
 
-        def json(argument) = argument.is_a?(::Symbol) ? argument.to_s : argument
+        def json(argument)
+          argument.is_a?(::Symbol) ? argument.to_s : argument
+        end
 
         def union(type)
           forms = [descriptor(type.left), descriptor(type.right)].uniq
@@ -134,7 +144,9 @@ module DSPyRb
           forms.one? ? forms.first : { "type" => "union", "of" => forms }
         end
 
-        def name(shape) = shape.name.split("::").last
+        def name(shape)
+          shape.name.split("::").last
+        end
       end
     end
   end

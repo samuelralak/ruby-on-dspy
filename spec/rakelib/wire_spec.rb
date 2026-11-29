@@ -76,7 +76,9 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
 end
 
 RSpec.describe DSPyRb::Wire::Manifest, "its constraints" do
-  def value(shape, key) = described_class.to_h["shapes"].fetch(shape).fetch(key).fetch("value")
+  def value(shape, key)
+    described_class.to_h["shapes"].fetch(shape).fetch(key).fetch("value")
+  end
 
   it "carries each struct's constraints, so Python's reader refuses what Ruby's would" do
     expect(value("Call", "model")).to eq("type" => "string", "constraints" => { "min_size" => 1 })

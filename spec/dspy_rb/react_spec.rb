@@ -67,9 +67,13 @@ end
 
 RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
   # A turn's reply in the chat format: a thought, and the tool calls the model makes.
-  def turn(match = "", *calls) = { match:, fields: { next_thought: "Next.", tool_calls: { tool_calls: calls } } }
+  def turn(match = "", *calls)
+    { match:, fields: { next_thought: "Next.", tool_calls: { tool_calls: calls } } }
+  end
 
-  def bodies = recorded.map { JSON.parse(_1["body"])["messages"].map { |message| message["content"] }.join("\n") }
+  def bodies
+    recorded.map { JSON.parse(_1["body"])["messages"].map { |message| message["content"] }.join("\n") }
+  end
 
   it "calls each Ruby tool DSPy asks for, its defaults filled, and ends by submit with DSPy's history" do
     script(turn("Sunny", { name: "submit", args: { answer: "Sunny" } }), turn("", { name: "lookup", args: {} }))

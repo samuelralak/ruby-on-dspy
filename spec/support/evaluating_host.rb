@@ -16,10 +16,16 @@ module Support
       group.around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
     end
 
-    def scored(example, prediction) = example[:answer] == prediction.answer ? 1 : 0
+    def scored(example, prediction)
+      example[:answer] == prediction.answer ? 1 : 0
+    end
 
-    def asked(kind) = host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == kind }
+    def asked(kind)
+      host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == kind }
+    end
 
-    def predict = DSPyRb::Predict["question -> answer"]
+    def predict
+      DSPyRb::Predict["question -> answer"]
+    end
   end
 end

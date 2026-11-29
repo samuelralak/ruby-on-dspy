@@ -25,6 +25,8 @@ module DSPyRb
     FROM_PYTHON = [*REPLIES, Progress, *CALLBACKS].freeze
     KINDS = FROM_PYTHON.to_h { [_1.kind, _1] }.freeze
 
-    def self.write(message) = JSON.generate(message.to_h)
+    def self.write(message)
+      JSON.generate(message.to_h)
+    end
   end
 end

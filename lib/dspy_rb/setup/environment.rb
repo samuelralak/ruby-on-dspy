@@ -10,14 +10,22 @@ module DSPyRb
       GROUPS = { "data" => %w[datasets math_equivalence] }.freeze
 
       class << self
-        def root = DSPyRb.config.environment
+        def root
+          DSPyRb.config.environment
+        end
 
-        def python_folder = File.join(root, "python")
+        def python_folder
+          File.join(root, "python")
+        end
 
-        def venv = File.join(root, VERSION, "venv")
+        def venv
+          File.join(root, VERSION, "venv")
+        end
 
         # A uv placed here beforehand serves offline.
-        def uv_path = File.join(root, "uv", Uv::RELEASE, "uv")
+        def uv_path
+          File.join(root, "uv", Uv::RELEASE, "uv")
+        end
 
         # Never built at runtime.
         def python

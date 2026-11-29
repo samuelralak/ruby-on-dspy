@@ -29,7 +29,9 @@ module Parity
       end
 
       # Run once a case, since every control is held up against it.
-      def ruby(kase) = @ruby[kase.name] ||= kase.seen(run_ruby(kase))
+      def ruby(kase)
+        @ruby[kase.name] ||= kase.seen(run_ruby(kase))
+      end
 
       def python(kase, control = nil)
         runs = control&.runs || kase.runs
@@ -119,7 +121,9 @@ module Parity
         DSPyRb::LM[kase.model, api_base: base, cache: false, num_retries: 0, **options, api_key_env: key]
       end
 
-      def adapter(kase, control) = control&.adapter || kase.adapter
+      def adapter(kase, control)
+        control&.adapter || kase.adapter
+      end
 
       # One line for reference.py: the reference to build, and the same LM, adapter and runs Ruby's side had.
       def line(kase, control, runs)
@@ -138,7 +142,9 @@ module Parity
         runs.size > 1 || kase.at_once ? recorded.sort_by { _1["body"] } : recorded
       end
 
-      def errors(result) = result[:outcomes].filter_map { _1["error"] }
+      def errors(result)
+        result[:outcomes].filter_map { _1["error"] }
+      end
 
       def departure(sent, other)
         return "made #{other.size} requests, not #{sent.size}" if sent.size != other.size

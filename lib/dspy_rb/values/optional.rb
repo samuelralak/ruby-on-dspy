@@ -8,7 +8,9 @@ module DSPyRb
 
       attribute :of, Wire::Types::Any
 
-      def self.[](of) = new(of:)
+      def self.[](of)
+        new(of:)
+      end
     end
   end
 end

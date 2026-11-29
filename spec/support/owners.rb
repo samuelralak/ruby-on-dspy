@@ -23,9 +23,13 @@ module Support
       $stdout.flush
     RUBY
 
-    def self.included(group) = group.before { script(*SCRIPT) }
+    def self.included(group)
+      group.before { script(*SCRIPT) }
+    end
 
-    def predictor = DSPyRb::Predict["question -> answer"]
+    def predictor
+      DSPyRb::Predict["question -> answer"]
+    end
 
     def spawn_owner(body)
       reader, writer = IO.pipe
@@ -37,6 +41,8 @@ module Support
       [pid, Integer(Support.line(reader, 60))]
     end
 
-    def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    def now
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
   end
 end

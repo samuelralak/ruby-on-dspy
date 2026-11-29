@@ -35,7 +35,9 @@ module DSPyRb
         traffic.limit = limit
       end
 
-      def lost? = !traffic.lost.nil?
+      def lost?
+        !traffic.lost.nil?
+      end
 
       # A missed window loses the channel: the request may still be running in Python. `parent` is the exchange whose
       # callback it is made within.
@@ -54,7 +56,9 @@ module DSPyRb
         settle(exchange) if exchange
       end
 
-      def drain(grace) = traffic.drain(grace)
+      def drain(grace)
+        traffic.drain(grace)
+      end
 
       # Python reads the end of its input, and each request still waiting fails at once.
       def close
@@ -70,9 +74,13 @@ module DSPyRb
       end
 
       # A line of Python's, for the request it belongs to.
-      def deliver(id, item) = traffic[id]&.deliver(item)
+      def deliver(id, item)
+        traffic[id]&.deliver(item)
+      end
 
-      def exchange(id) = traffic[id]
+      def exchange(id)
+        traffic[id]
+      end
 
       # Writes a line Python answers nothing to, such as a callback's answer; once Python has gone, nothing is written.
       def notify(message)
@@ -88,10 +96,14 @@ module DSPyRb
       private
 
       # Started in a fiber with no storage, so the reader holds no caller's context for good.
-      def listen = Fiber.new(storage: {}) { Thread.new { Listener.new(replies, channel: self).read } }.resume
+      def listen
+        Fiber.new(storage: {}) { Thread.new { Listener.new(replies, channel: self).read } }.resume
+      end
 
       # A plain counter under a lock: an Enumerator cannot be advanced from more than one thread.
-      def next_id = numbering.synchronize { @last_id += 1 }
+      def next_id
+        numbering.synchronize { @last_id += 1 }
+      end
 
       def exchange_for(shape, fields, **)
         request = shape.new(id: next_id, **fields)
@@ -100,10 +112,14 @@ module DSPyRb
       end
 
       # A request made while serving a callback takes no pool thread: Python serves it on the thread that waits.
-      def pooled?(shape, fields) = !fields.key?(:within) && Wire::POOLED.include?(shape)
+      def pooled?(shape, fields)
+        !fields.key?(:within) && Wire::POOLED.include?(shape)
+      end
 
       # A loss in the write reaches the exchange, admitted already, as its last line.
-      def post(exchange) = writer.put(Wire.write(exchange.request)) { exchange.written! }
+      def post(exchange)
+        writer.put(Wire.write(exchange.request)) { exchange.written! }
+      end
 
       # Its reply frees its slot; a request left without one is cancelled, its slot held until the reply.
       def settle(exchange)

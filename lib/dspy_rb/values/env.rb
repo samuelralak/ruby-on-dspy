@@ -8,9 +8,13 @@ module DSPyRb
 
       attribute :variables, Wire::Types::Strict::Hash.map(Wire::Types::Strict::String, Wire::Types::Strict::String)
 
-      def self.of(env) = env.is_a?(Env) ? env : new(variables: env)
+      def self.of(env)
+        env.is_a?(Env) ? env : new(variables: env)
+      end
 
-      def inspect = "#<#{self.class.name} #{variables.keys.join(" ")}>"
+      def inspect
+        "#<#{self.class.name} #{variables.keys.join(" ")}>"
+      end
     end
   end
 end

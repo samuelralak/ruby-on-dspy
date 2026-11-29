@@ -28,9 +28,13 @@ module DSPyRb
         parent&.add(spend)
       end
 
-      def spend = lock.synchronize { spent }
+      def spend
+        lock.synchronize { spent }
+      end
 
-      def stopped = root.first_stop
+      def stopped
+        root.first_stop
+      end
 
       # Thrown on the outermost call's fiber, where no rescue can take it; raised on any other.
       def stop(error)
@@ -46,11 +50,17 @@ module DSPyRb
 
       protected
 
-      def root = parent ? parent.root : self
+      def root
+        parent ? parent.root : self
+      end
 
-      def keep(error) = lock.synchronize { stops << error }
+      def keep(error)
+        lock.synchronize { stops << error }
+      end
 
-      def first_stop = lock.synchronize { stops.first }
+      def first_stop
+        lock.synchronize { stops.first }
+      end
     end
   end
 end

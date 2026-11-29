@@ -57,9 +57,13 @@ module DSPyRb
           false
         end
 
-        def here(path) = path || TOP
+        def here(path)
+          path || TOP
+        end
 
-        def join(path, key) = [path, key].compact.join(".")
+        def join(path, key)
+          [path, key].compact.join(".")
+        end
       end
     end
   end

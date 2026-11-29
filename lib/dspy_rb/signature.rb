@@ -25,10 +25,17 @@ module DSPyRb
         @instructions = text
       end
 
-      def input(name, type = nil, desc: nil) = declare(name, "input", type, desc)
-      def output(name, type = nil, desc: nil) = declare(name, "output", type, desc)
+      def input(name, type = nil, desc: nil)
+        declare(name, "input", type, desc)
+      end
 
-      def fields = (@fields || []).dup.freeze
+      def output(name, type = nil, desc: nil)
+        declare(name, "output", type, desc)
+      end
+
+      def fields
+        (@fields || []).dup.freeze
+      end
 
       # Names only: a typed or described field takes the class form.
       def parse(text)
@@ -82,7 +89,9 @@ module DSPyRb
       end
 
       # Refused as it is declared, by the rule every Prediction keeps.
-      def refuse_hidden(name) = Values::Types.shown({ name => nil }, Prediction, "an output")
+      def refuse_hidden(name)
+        Values::Types.shown({ name => nil }, Prediction, "an output")
+      end
     end
   end
 end

@@ -33,7 +33,9 @@ module DSPyRb
         reply.splits.to_h { [_1.name.to_sym, examples(_1.examples)] }.freeze
       end
 
-      def examples(examples) = examples.map { Values::Example.of(_1) }.freeze
+      def examples(examples)
+        examples.map { Values::Example.of(_1) }.freeze
+      end
     end
   end
 end

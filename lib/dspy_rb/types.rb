@@ -19,7 +19,9 @@ module DSPyRb
     }.freeze
 
     class << self
-      def annotation(type) = ANNOTATIONS.fetch(type) { composite(type) }
+      def annotation(type)
+        ANNOTATIONS.fetch(type) { composite(type) }
+      end
 
       private
 

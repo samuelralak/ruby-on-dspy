@@ -75,7 +75,9 @@ module DSPyRb
         [check("Python", false, e.message)]
       end
 
-      def check(name, passed, detail) = Values::Check.new(name:, passed:, detail:)
+      def check(name, passed, detail)
+        Values::Check.new(name:, passed:, detail:)
+      end
     end
   end
 end

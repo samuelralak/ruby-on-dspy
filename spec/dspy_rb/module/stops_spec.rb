@@ -127,7 +127,9 @@ RSpec.describe DSPyRb::Module, "keeping the spend of a call that failed or stopp
 
   around { |example| on_stopping_host(example) }
 
-  def seen_by_on_call(&) = [].tap { |seen| DSPyRb.context(on_call: ->(call) { seen << call }, &) }
+  def seen_by_on_call(&)
+    [].tap { |seen| DSPyRb.context(on_call: ->(call) { seen << call }, &) }
+  end
 
   it "gives a failed call's model calls to on_call and to the program's calls" do
     rescued = program do
@@ -145,7 +147,12 @@ RSpec.describe DSPyRb::Module, "keeping the spend of a call that failed or stopp
   end
 
   it "gives a stopped call's model calls to on_call, and to the stop" do
-    stopped = program { def forward(question:) = @answer.call(question:) }
+    stopped = program do
+      def forward(question:)
+        @answer.call(question:)
+      end
+    end
+
     raised = nil
 
     seen = seen_by_on_call do

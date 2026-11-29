@@ -67,7 +67,9 @@ module DSPyRb
         end
 
         # JSON escapes read the same in Python.
-        def docstring(text) = %("""#{JSON.generate(text)[1...-1]}""")
+        def docstring(text)
+          %("""#{JSON.generate(text)[1...-1]}""")
+        end
 
         def field(rule)
           annotation = type(rule["value"])

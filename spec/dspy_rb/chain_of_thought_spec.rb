@@ -25,7 +25,9 @@ RSpec.describe DSPyRb::ChainOfThought do
         @think = DSPyRb::ChainOfThought["question -> answer"]
       end
 
-      def forward(question:) = @think.call(question:)
+      def forward(question:)
+        @think.call(question:)
+      end
     end.new
 
     expect(program.named_predictors.map(&:first)).to eq(["think.predict"])

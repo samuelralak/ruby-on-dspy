@@ -20,7 +20,9 @@ module DSPyRb
       private
 
       # The last of a name wins, as in DSPy's own table of them (dspy/predict/react.py:74).
-      def named = tools.to_h { [_1.class.tool_name, _1] }
+      def named
+        tools.to_h { [_1.class.tool_name, _1] }
+      end
     end
   end
 end

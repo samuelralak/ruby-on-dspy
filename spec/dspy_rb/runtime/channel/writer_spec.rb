@@ -104,5 +104,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Writer, "given a Python that stops read
     expect([writing.value, closing.value, now - started < 2]).to eq(["the request pipe is closed (IOError)", nil, true])
   end
 
-  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  def now
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  end
 end

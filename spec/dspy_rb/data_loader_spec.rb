@@ -5,9 +5,13 @@ require "open3"
 RSpec.describe DSPyRb::DataLoader, "reading files", :one_python do
   let(:fixtures) { File.join(Support::ROOT, "spec", "fixtures", "data") }
 
-  def read(kind) = described_class.public_send(:"from_#{kind}", File.join(fixtures, "tickets.#{kind}"), **taken)
+  def read(kind)
+    described_class.public_send(:"from_#{kind}", File.join(fixtures, "tickets.#{kind}"), **taken)
+  end
 
-  def taken = { fields: %i[ticket priority], input_keys: [:ticket] }
+  def taken
+    { fields: %i[ticket priority], input_keys: [:ticket] }
+  end
 
   it "reads a CSV, a JSON lines and a Parquet file as DSPy's DataLoader does, with the fields and input keys given" do
     read = %w[csv json parquet].map { read(_1) }
@@ -50,7 +54,9 @@ end
 
 RSpec.describe DSPyRb::DataLoader, "and DSPy's own" do
   # A parameter by name, unless it takes the rest, as DSPy's *args and **kwargs do.
-  def taken(kind, name) = %i[rest keyrest].include?(kind) ? nil : name.to_s
+  def taken(kind, name)
+    %i[rest keyrest].include?(kind) ? nil : name.to_s
+  end
 
   it "takes DSPy's own options for each of its methods, no more and no fewer" do
     dspys = Support.python_json(<<~PYTHON)

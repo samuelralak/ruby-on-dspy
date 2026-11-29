@@ -5,7 +5,9 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline do
 
   let(:deadline) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1, defaults:).except(:host))) }
 
-  def call(lm, adapter = nil) = deadline.for(DSPyRb::Wire::CallRequest, { lm:, adapter: }.compact)
+  def call(lm, adapter = nil)
+    deadline.for(DSPyRb::Wire::CallRequest, { lm:, adapter: }.compact)
+  end
 
   it "allows every attempt DSPy may make, each its LM's timeout and a minute more" do
     lm = DSPyRb::LM["openai/m", timeout: 300, num_retries: 5]

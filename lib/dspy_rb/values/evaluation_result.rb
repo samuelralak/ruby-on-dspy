@@ -22,7 +22,9 @@ module DSPyRb
         Types.frozen(rows)
       end
 
-      def self.row?(row) = row.is_a?(::Array) && row.size == 3 && row[0].is_a?(Example) && row[1].is_a?(Prediction)
+      def self.row?(row)
+        row.is_a?(::Array) && row.size == 3 && row[0].is_a?(Example) && row[1].is_a?(Prediction)
+      end
 
       private_class_method :rows, :row?
     end

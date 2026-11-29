@@ -15,15 +15,25 @@ module DSPyRb
       raise NotImplementedError, "#{self.class} defines no forward"
     end
 
-    def named_predictors = names.map { |predictor, name| [name, predictor] }
+    def named_predictors
+      names.map { |predictor, name| [name, predictor] }
+    end
 
-    def instructions = named_predictors.to_h { |name, predictor| [name, predictor.instruction] }
+    def instructions
+      named_predictors.to_h { |name, predictor| [name, predictor.instruction] }
+    end
 
-    def with_instructions(texts) = replaced(texts, &:with_instructions)
+    def with_instructions(texts)
+      replaced(texts, &:with_instructions)
+    end
 
-    def demos = named_predictors.to_h { |name, predictor| [name, predictor.demos] }
+    def demos
+      named_predictors.to_h { |name, predictor| [name, predictor.demos] }
+    end
 
-    def with_demos(demos) = replaced(demos, &:with_demos)
+    def with_demos(demos)
+      replaced(demos, &:with_demos)
+    end
 
     protected
 
@@ -84,7 +94,9 @@ module DSPyRb
       end
     end
 
-    def part?(value) = value.is_a?(Predict) || value.is_a?(Module)
+    def part?(value)
+      value.is_a?(Predict) || value.is_a?(Module)
+    end
 
     def holds_parts?(value)
       items = value.is_a?(::Hash) ? value.values : value

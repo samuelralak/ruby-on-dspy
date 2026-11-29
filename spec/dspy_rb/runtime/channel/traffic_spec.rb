@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Runtime::Channel::Traffic do
-  def exchange(id) = DSPyRb::Runtime::Channel::Exchange.new(DSPyRb::Wire::Hello.new(id:, protocol: 2), window: 5)
+  def exchange(id)
+    DSPyRb::Runtime::Channel::Exchange.new(DSPyRb::Wire::Hello.new(id:, protocol: 2), window: 5)
+  end
 
   it "gives the first loss to every exchange it holds, and refuses every later one with it" do
     subject = described_class.new(2)

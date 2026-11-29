@@ -6,7 +6,11 @@ RSpec.describe DSPyRb::Execution::Step, "given a reply" do
   around { |example| on_stopping_host(example) }
 
   it "gives the reply asked for with what it spent, and adds that to the program's spend" do
-    prediction = program { def forward(question:) = @answer.call(question:) }.call(question: "?")
+    prediction = program do
+      def forward(question:)
+        @answer.call(question:)
+      end
+    end.call(question: "?")
 
     expect([prediction.answer, prediction.spend.calls.map(&:component)]).to eq(["ok", ["answer"]])
   end

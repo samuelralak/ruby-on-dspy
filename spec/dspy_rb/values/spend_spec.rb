@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Spend do
-  def call(model) = DSPyRb::Call.new(Support.model_call({}).merge(model:))
+  def call(model)
+    DSPyRb::Call.new(Support.model_call({}).merge(model:))
+  end
 
   it "spends nothing until told, and sums two spends as one, a program's from its predictors'" do
     first = described_class.new(calls: [call("a")], unrecorded: 1)

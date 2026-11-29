@@ -25,7 +25,9 @@ RSpec.describe DSPyRb::LM, "as it is made" do
 end
 
 RSpec.describe DSPyRb::LM, "given a key" do
-  def refused = raise_error(DSPyRb::Error, /\Aapi_key: is refused: set the key in DSPyRb.config.env/)
+  def refused
+    raise_error(DSPyRb::Error, /\Aapi_key: is refused: set the key in DSPyRb.config.env/)
+  end
 
   it "refuses it on every path a request is made by, without repeating it" do
     expect { described_class["openai/gpt-4.1-mini", api_key: "sk-test"] }.to refused

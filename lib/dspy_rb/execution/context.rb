@@ -7,7 +7,9 @@ module DSPyRb
       KEY = :dspy_rb_context
 
       class << self
-        def current = Fiber[KEY] || Values::Context::NONE
+        def current
+          Fiber[KEY] || Values::Context::NONE
+        end
 
         def within(context)
           outer = Fiber[KEY]
@@ -43,7 +45,9 @@ module DSPyRb
 
         # What the Ruby code returned as it crosses: a Prediction as its outputs, which DSPy reads as its own, any other
         # value as itself.
-        def returned(value) = value.is_a?(Values::Prediction) ? { prediction: value.to_h } : { value: }
+        def returned(value)
+          value.is_a?(Values::Prediction) ? { prediction: value.to_h } : { value: }
+        end
       end
     end
   end

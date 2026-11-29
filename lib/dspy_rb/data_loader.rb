@@ -13,14 +13,22 @@ module DSPyRb
         Execution::Rows.new.load(Wire::HubDataset.new(source.compact))
       end
 
-      def from_csv(file_path, fields: nil, input_keys: nil) = file("csv", file_path, fields, input_keys)
+      def from_csv(file_path, fields: nil, input_keys: nil)
+        file("csv", file_path, fields, input_keys)
+      end
 
-      def from_json(file_path, fields: nil, input_keys: nil) = file("json", file_path, fields, input_keys)
+      def from_json(file_path, fields: nil, input_keys: nil)
+        file("json", file_path, fields, input_keys)
+      end
 
-      def from_parquet(file_path, fields: nil, input_keys: nil) = file("parquet", file_path, fields, input_keys)
+      def from_parquet(file_path, fields: nil, input_keys: nil)
+        file("parquet", file_path, fields, input_keys)
+      end
 
       # n of the rows, as DSPy's sample draws them from Python's global random.
-      def sample(dataset, n) = Execution::Rows.new.permute(dataset, "sample", k: n).first
+      def sample(dataset, n)
+        Execution::Rows.new.permute(dataset, "sample", k: n).first
+      end
 
       # The rows split as DSPy's train_test_split splits them, seeded by random_state; nil leaves DSPy's default.
       def train_test_split(dataset, train_size: nil, test_size: nil, random_state: nil)
@@ -38,7 +46,9 @@ module DSPyRb
         Execution::Rows.new.load(Wire::DataFile.new(source.compact))
       end
 
-      def names(given) = given&.map(&:to_s)
+      def names(given)
+        given&.map(&:to_s)
+      end
     end
   end
 end

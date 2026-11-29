@@ -40,7 +40,9 @@ module DSPyRb
           attempts(options, adapter) * (timeout(options) + ATTEMPT_SLACK)
         end
 
-        def defaults = welcome.defaults
+        def defaults
+          welcome.defaults
+        end
 
         # A chat or XML adapter retries once as JSON (dspy/adapters/chat_adapter.py:92).
         def attempts(options, adapter)

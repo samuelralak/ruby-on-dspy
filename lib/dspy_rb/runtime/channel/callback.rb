@@ -23,7 +23,9 @@ module DSPyRb
         option :refusal, Wire::Types::Text.optional, default: proc {}, reader: :private
 
         # Given itself as the thread's argument, so the thread serves this callback whatever the reader takes next.
-        def start = Thread.new(self, &:serve)
+        def start
+          Thread.new(self, &:serve)
+        end
 
         # A request made while serving it goes on its own channel, to the Python thread that waits for it, its spend
         # counted in its request's; a describe, which Python answers as it reads it, names no callback.
@@ -55,7 +57,9 @@ module DSPyRb
           Wire::Returned.new(id:, **exchange.serving_callback { exchange.serve.call(self, message) })
         end
 
-        def refused(reason) = raised(Error.name, reason, fatal: true)
+        def refused(reason)
+          raised(Error.name, reason, fatal: true)
+        end
 
         def failed(exchange, error)
           return raised("Thread", "the callback's thread was killed", fatal: true) unless error

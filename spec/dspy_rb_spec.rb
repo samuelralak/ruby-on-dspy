@@ -7,7 +7,9 @@ RSpec.describe DSPyRb, ".context" do
 
   let(:predictor) { DSPyRb::Predict["question -> answer"] }
 
-  def asked = Support.calls_asked(completing).map { [_1[:lm], _1[:adapter]] }
+  def asked
+    Support.calls_asked(completing).map { [_1[:lm], _1[:adapter]] }
+  end
 
   it "sends a context's LM and adapter inside it and in the threads started there, the configured ones after" do
     described_class.context(lm: DSPyRb::LM.host(:other), adapter: DSPyRb::Adapter.json) do

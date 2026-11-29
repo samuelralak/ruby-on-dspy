@@ -7,7 +7,9 @@ module DSPyRb
       schema schema.strict
 
       # Its type checks its default with it, so it comes first.
-      def self.frozen(calls) = Ractor.make_shareable(calls.map(&Wire::Call))
+      def self.frozen(calls)
+        Ractor.make_shareable(calls.map(&Wire::Call))
+      end
 
       # Frozen, so a prediction's or an error's spend stays as it was.
       attribute :calls, Wire::Types::Strict::Array.constructor { |calls| Spend.frozen(calls) }.default([].freeze)

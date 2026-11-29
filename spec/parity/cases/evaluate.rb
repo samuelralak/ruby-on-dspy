@@ -7,7 +7,9 @@ module Parity
     CAPITAL = [{ fields: { reasoning: "It is the capital.", answer: "Paris" } }].freeze
 
     # A case whose one run evaluates under the chat adapter, its calls made at once.
-    def self.evaluated(**) = Case.new(runs: EVALUATED, adapter: DSPyRb::Adapter.chat, at_once: true, **)
+    def self.evaluated(**)
+      Case.new(runs: EVALUATED, adapter: DSPyRb::Adapter.chat, at_once: true, **)
+    end
 
     # Exact answers, over the first two capitals.
     def self.evaluating(program, metric = ->(example, prediction) { example[:answer] == prediction.answer }, **options)

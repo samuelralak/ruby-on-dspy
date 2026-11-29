@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Execution::Toolbox do
-  def asked(tool, **args) = DSPyRb::Wire::ToolCall.new(id: 1, request: 2, tool:, args:)
+  def asked(tool, **args)
+    DSPyRb::Wire::ToolCall.new(id: 1, request: 2, tool:, args:)
+  end
 
   it "calls the tool DSPy names with the arguments it parsed, and the declared default of each it left out" do
     box = described_class.new([Support::Programs::SearchDocs.new])
@@ -12,7 +14,13 @@ RSpec.describe DSPyRb::Execution::Toolbox do
 
   it "calls the last tool of a name, as DSPy keeps the last in its table" do
     first = Support::Programs::Lookup.new
-    last = Class.new(Support::Programs::Lookup) { tool_name("lookup").then { def call(key:) = "last #{key}" } }.new
+    last = Class.new(Support::Programs::Lookup) do
+      tool_name "lookup"
+
+      def call(key:)
+        "last #{key}"
+      end
+    end.new
 
     expect(described_class.new([first, last]).call(asked("lookup"))).to eq("last Paris")
   end
@@ -34,7 +42,9 @@ RSpec.describe DSPyRb::Execution::Toolbox, "with a tool's own dependencies" do
       tool_name "indexed"
       arg :query, String
 
-      def call(query:) = index.fetch(query)
+      def call(query:)
+        index.fetch(query)
+      end
     end
 
     asked = DSPyRb::Wire::ToolCall.new(id: 1, request: 2, tool: "indexed", args: { query: "tides" })

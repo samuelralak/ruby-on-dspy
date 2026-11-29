@@ -10,9 +10,13 @@ module DSPyRb
       built(signature, kind: "chain_of_thought", instructions:, demos:, reasoning:)
     end
 
-    def reasoning = predictor.reasoning&.to_sym
+    def reasoning
+      predictor.reasoning&.to_sym
+    end
 
     # DSPy holds its leaf at `predict` (dspy/predict/chain_of_thought.py:54).
-    def component_name(name) = "#{name}.predict"
+    def component_name(name)
+      "#{name}.predict"
+    end
   end
 end
