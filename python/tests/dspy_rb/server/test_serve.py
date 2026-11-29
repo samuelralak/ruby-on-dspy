@@ -262,7 +262,7 @@ def test_a_direct_call_gives_dspys_outputs_its_options_whole_and_one_call_of_no_
 
 
 def test_a_direct_call_dspy_refuses_fails_as_in_python(peer: Peer, running: Start) -> None:
-    """A direct call with DSPy's removed messages= fails with DSPy's own error, and no model call is made."""
+    """A direct call with DSPy's removed messages= fails with DSPy's own error; no model call is made or counted."""
     engine = Engine(raw="Paris.")
 
     running(Server(peer.channel, hosting=hosted(engine)))
@@ -272,7 +272,7 @@ def test_a_direct_call_dspy_refuses_fails_as_in_python(peer: Peer, running: Star
     assert isinstance(reply, Failed)
     assert reply.error.ancestry[0] == "TypeError"
     assert "lm(messages=[...]) was removed" in reply.error.message
-    assert engine.requests == []
+    assert (engine.requests, reply.unrecorded, reply.running) == ([], 0, 0)
 
 
 def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running: Start) -> None:
