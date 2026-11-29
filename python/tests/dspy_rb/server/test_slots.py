@@ -1,6 +1,7 @@
 """The host's slots: a frame's turn, lent one call at a time and given back once that call ends, or a free slot."""
 
 import asyncio
+import contextvars
 import gc
 import threading
 import time
@@ -369,6 +370,52 @@ def test_a_send_queued_behind_other_waits_still_sees_its_turn_come_back() -> Non
 
     assert asyncio.run(both()) < DEADLINE
     assert slots.free == 1
+
+
+class Interrupted(asyncio.SelectorEventLoop):
+    """A loop whose next wake from a release meets a release made inside it, as a frame the collector closes there."""
+
+    inside: Callable[[], None] | None = None
+
+    def call_soon_threadsafe[*Ts](
+        self,
+        callback: Callable[[*Ts], object],
+        *args: *Ts,
+        context: contextvars.Context | None = None,
+    ) -> asyncio.Handle:
+        """Make the release it was given, once, then schedule the wake."""
+        inside, self.inside = self.inside, None
+
+        if inside is not None:
+            inside()
+
+        return super().call_soon_threadsafe(callback, *args, context=context)
+
+
+def test_a_release_made_while_another_wakes_the_waiters_leaves_each_release_whole() -> None:
+    """A frame closed inside a release's wakes, as the collector may close one: both releases end, the waiter wins."""
+    slots = Slots(BOTH, WAIT)
+    first, second = slots.take(None), slots.take(None)
+    loop = Interrupted()
+    running = threading.Thread(target=loop.run_forever, daemon=True)
+
+    running.start()
+
+    try:
+        waiter = asyncio.run_coroutine_threadsafe(slots.atake(None), loop)
+
+        time.sleep(SETTLE)
+        loop.inside = lambda: slots.leave(second)
+        slots.leave(first)
+        won = waiter.result(WAIT)
+    finally:
+        loop.call_soon_threadsafe(loop.stop)
+        running.join(WAIT)
+        loop.close()
+
+    slots.leave(won)
+
+    assert slots.free == BOTH
 
 
 class Never:
