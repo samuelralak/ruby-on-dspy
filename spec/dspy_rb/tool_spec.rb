@@ -74,7 +74,9 @@ RSpec.describe DSPyRb::Tool, "checked" do
     expect { tool.arg(:at, default: Time.at(0)) }.to raise_error(DSPyRb::Error, /value is a Time/)
     expect { tool.desc(1) }.to raise_error(ArgumentError, "a tool's description is text, not a Integer")
   end
+end
 
+RSpec.describe DSPyRb::Tool, "subclassed" do
   it "passes its arguments and description to a subclass, which takes a name of its own" do
     stub_const("NarrowSearch", Class.new(Support::Programs::SearchDocs))
 
