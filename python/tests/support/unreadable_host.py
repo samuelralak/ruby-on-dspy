@@ -22,4 +22,8 @@ if __name__ == "__main__":
 
     # The environment the host runs on has no pytest to plant it with.
     setattr(facts, "_settings", moved)  # noqa: B010 - an internal replaced, which no type checker types.
+
+    # Each fault is logged with its traceback, which the specs' output has no use for.
+    facts.LOGGER.disabled = True
+
     runpy.run_path(str(Path(__file__).with_name("stopping_host.py")), run_name="__main__")
