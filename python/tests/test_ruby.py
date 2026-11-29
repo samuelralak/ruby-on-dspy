@@ -20,7 +20,18 @@ from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Cancelled as CancelledReply
-from dspy_rb.wire.shapes import Completed, Failed, JsonValue, Raised, Refused, Returned, RubyFailure, ToolCall, Welcome
+from dspy_rb.wire.shapes import (
+    Completed,
+    Failed,
+    Generated,
+    JsonValue,
+    Raised,
+    Refused,
+    Returned,
+    RubyFailure,
+    ToolCall,
+    Welcome,
+)
 from tests.conftest import Start
 from tests.support import ASKS, WAIT, Engine, Meter, Peer, asking, lm, predictor, shut, text, wait_until
 
@@ -156,6 +167,39 @@ def test_a_nested_request_is_served_on_the_thread_waiting_for_its_callback_befor
 
     assert isinstance(inner, Completed)
     assert inner.outputs == {"answer": "Shakespeare"}
+
+    peer.send_json({"id": 1, "kind": "returned", "value": "ok"})
+
+    assert isinstance(peer.reply(), Completed)
+    assert engine.threads == [program.threads[0], program.threads[0]]
+
+
+def test_a_nested_direct_call_is_served_on_the_thread_waiting_for_its_callback_too(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A direct call made while a callback is served runs where the callback's DSPy code waits, as a call does."""
+    engine = Engine(answers={"answer": "Paris"})
+    server = Server(peer.channel, hosting=hosting(("standin", engine)))
+    program = asking(monkeypatch, server)
+    generate: dict[str, JsonValue] = {
+        "id": 2,
+        "kind": "generate",
+        "lm": {"host": "standin"},
+        "prompt": "the inner question",
+        "options": {},
+        "within": 1,
+    }
+
+    running(server)
+    peer.send_json(call(1))
+    peer.reply()
+    peer.send_json(generate)
+    inner = peer.reply()
+
+    assert isinstance(inner, Generated)
+    assert (inner.id, len(inner.outputs)) == (2, 1)
 
     peer.send_json({"id": 1, "kind": "returned", "value": "ok"})
 

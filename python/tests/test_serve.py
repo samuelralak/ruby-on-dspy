@@ -494,6 +494,27 @@ def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
     assert (reply.outputs, peer.calls(21), reply.unrecorded) == ({"answer": "Paris"}, [], 1)
 
 
+def test_a_direct_call_whose_facts_cannot_be_read_counts_its_call_unrecorded(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A direct call's reply carries the count of its calls the recorder could not read, as a predictor call's does."""
+
+    def moved(*_: object) -> None:
+        message = "an internal DSPy moved"
+
+        raise KeyError(message)
+
+    monkeypatch.setattr(facts, "_leaf", moved)
+    running(Server(peer.channel, hosting=hosted(Engine(raw="Paris."))))
+
+    reply = peer.ask(generate(23))
+
+    assert isinstance(reply, Generated)
+    assert (reply.outputs, peer.calls(23), reply.unrecorded) == (["Paris."], [], 1)
+
+
 def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     peer: Peer,
     running: Start,
