@@ -1,7 +1,7 @@
 """Build the docs inventory: `python -m tests.support.conformance.inventory --tag 3.5.0 CHECKOUT NOTEBOOK...`.
 
-It reads, never runs, the code of every example in DSPy's docs at a tag, and writes two files in
-tests/fixtures/conformance/:
+It reads, never runs, the code of every example in DSPy's docs at a tag, and writes two files in the repo's
+spec/fixtures/conformance/:
 - `examples.json`, one record for each example: where it is, what it does, what it needs, which earlier
   examples it continues, and what dspy-rb needs to run it, from which `rake conformance:index` writes the index;
 - `docs/<tag>.json`, the code of each example on the site, by its id, which the conformance cases run.
@@ -31,7 +31,7 @@ from tests.support.conformance.inventory.blocks import read
 from tests.support.conformance.inventory.docstrings import Source
 from tests.support.conformance.inventory.records import Json, record
 
-FIXTURES: Final = Path(__file__).parents[3] / "fixtures" / "conformance"
+FIXTURES: Final = Path(__file__).parents[5] / "spec" / "fixtures" / "conformance"
 
 # The site's own examples: on a page of the navigation, live though out of it, or in the notebook a page is.
 SITE: Final = frozenset({"nav", "live-not-in-nav", "linked-notebook"})

@@ -338,7 +338,7 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
 2026-11-27), each for the reason given.
 
 - **The 39 first cases run in the default `rake`, offline** (`spec/conformance/`): each docs example's own code, from
-  `python/tests/fixtures/conformance/docs/3.5.0.json`, run by `python/tests/support/conformance/reference.py`, beside
+  `spec/fixtures/conformance/docs/3.5.0.json`, run by `python/tests/support/conformance/reference.py`, beside
   its page's Ruby translation, on the stand-in provider's OpenAI Responses shape under the docs' `openai/gpt-4o-mini`.
   Every request is compared whole, path, headers and body, in the order made, as the design has it; only a case marked
   `concurrent`, whose calls run at once on threads and so arrive in any order (`cheatsheet#9` and `tutorials/rag#14`,
@@ -384,7 +384,7 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
 - **The docs inventory is the suite's own** (decision 5, as the owner approved it): its scripts are
   `python/tests/support/conformance/inventory/`, held to the repo's Python standards, and
   `python -m tests.support.conformance.inventory` writes `examples.json` and `docs/3.5.0.json`, in
-  `python/tests/fixtures/conformance/`, from DSPy's checkout at the tag and the notebooks its pages link,
+  `spec/fixtures/conformance/`, from DSPy's checkout at the tag and the notebooks its pages link,
   both under DSPy's MIT licence. The modules are the inventory's `extract.py` (`blocks`), `api_extract.py`
   (`docstrings`), `analyze.py` (`rules` and `analysis`), `overrides.py` and `report.py`'s writer of `examples.json`
   (`records`); its report scripts, which write `inventory.md`, stay with it. On the repo's Python 3.12 they write the
