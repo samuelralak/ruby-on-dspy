@@ -141,23 +141,6 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   checker returns it, and `lines.line` gives the line or it. The recorder counts such a call unrecorded, and a reply
   fails its own request, its error named `Mismatch`. `MismatchError` is raised only by `line_or_raise`, for a line made
   of values already read or checked, where a break is a fault in the gem.
-- **A start with no end is counted `running` only while its thread can still end it:** DSPy runs every end hook once
-  the recorder's start has run (`utils/callback.py:406-422`), so an evaluate's straggler is still running as the reply
-  is written. A start that a host's stop, raised by an LM's own callback or one added during a request, leaves open
-  (`:406-414`) never ends, on whichever thread it was made: it is counted `unrecorded` and let go once its thread has
-  left it. That is when the call DSPy has active as it starts, a module, ends on its thread, since DSPy ends one in a
-  finally (`:420-422`), which on an evaluate's worker thread comes before the stop reaches the thread that replies; when
-  the reply's own thread made it; or once its thread has ended, at the reply or at any later beat of the pulse. So the
-  host's Python falls silent and Ruby follows nothing past the reply (the slice 6 review's round 2, S1r2, and the slice
-  7 review's S1). The call DSPy has active is the innermost it wraps with callbacks (a module, a tool, an evaluate, or
-  a custom LM's own call), read as the start hooks run, since DSPy makes the new call active only after them
-  (`:406-410`): a model call or a module a host's hook runs inside a call yet to be made leaves that call to run
-  and be recorded, and a call a module runs on another thread, which carries its id (`utils/parallelizer.py:72`),
-  runs on past its end. A thread can so have two calls open, and its later call lets go none before it (the slice 7
-  review's round 2, R2-S1). Ruby follows a reply's running calls for at most `Traffic::ADMISSION`, an hour, however
-  long Python writes. The spec's stopping host runs LiteLLM offline, as the gem's own Python does, so its priced calls
-  fetch no price map; the spec's guarding host has its LMs run a guard call or a plain module as each call starts, for
-  a predictor's call and for a direct one, which DSPy has no call active around (the slice 7 review's round 3, nit 2).
 - **`DSPyRb::Example` is a value in `values/`, beside the wire's own `Wire::Example`** (the owner): the design made
   it one wire struct, but the wire names nothing above it, and DSPy's readers (`[]`, `to_h`) would replace the ones
   dry-struct writes a message with. Both hold `record` and `input_keys`; `Example#wire` and `Example.of` cross between
@@ -186,27 +169,14 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   call's `num_threads`, else its own, else DSPy's) when they outnumber the server's threads.
 - **`shapes.py` writes a union too long for a line on a line of its own in parentheses, else one member a line**, as
   ruff format does.
-- **The attach-mode permit is taken by the gate, and the request checked again once it is taken** (the owner,
-  enforcing decision 3: no model call or callback once a request has answered or been cancelled). Only S7's mechanism
-  changes: a call that waited for a permit while its request was cancelled is refused, unsent; the recorder, the last
-  of the request's start hooks, claims each call's permit, which the gate gives back at the call's end; and a host's
-  stop raised in a configured callback's start gives the permit back as it ends the call, on the call's own thread,
-  since each of the host's configured callbacks is wrapped (`Guarded`) to see its start raise. A permit is never given
-  back while its call may still run.
-- **A permit's wait is bounded by the host's deadline** (the owner, on the slice 4 review's S1). DSPy starts an LM's
-  own callbacks after the request's (`utils/callback.py:360`), and a callback added during a request starts after the
-  recorder too; neither is wrapped, since that would change the host's own objects. A stop one of them raises as a
-  call starts keeps that call's permit until the server restarts, which lowers concurrency and so is safe for money. A
-  call that finds no permit free within the host's deadline fails unsent, so no model call, drain or exit waits for
-  good: a `DSPyError` whose message starts `NoPermit:` and names both causes, every permit busy that long or one kept
-  by a stop. The host's alive lines keep Ruby's window open while a call waits for its permit and then runs, so its
+- **The attach-mode slot is taken as each call's frame opens, and the request checked again once it is taken** (the
+  owner, enforcing decision 3: no model call or callback once a request has answered or been cancelled). Only S7's
+  mechanism changes: a call that waited for a slot while its request was cancelled is refused, unsent, before any
+  host hook runs. A slot is never given back while its call may still run (Phase A: certain call ends).
+- **A slot's wait is bounded by the host's deadline** (the owner, on the slice 4 review's S1). A call that finds no
+  slot free within it fails unsent, so no model call, drain or exit waits for good: a `DSPyError` whose message starts
+  `NoPermit:`. The host's alive lines keep Ruby's window open while a call waits for its slot and then runs, so its
   reply arrives and the host stays attached (the slice 5 review's S1).
-- **`Guarded` reads as the host's callback** (the slice 4 review's nit 5): it passes on every attribute but its own
-  `host` and `gate`; its `repr` and `str` are the host's, as DSPy's warning for a failing hook prints them
-  (`utils/callback.py:337`); and it equals and hashes as the host's, so a host finds or removes its own by equality.
-  `is`, `isinstance` and `type` see the wrapper. A change a host makes to the callbacks in force during a request is
-  made to the host's own list as the request ends, so it lasts, as on DSPy's own list; requests already running keep
-  the list they started with.
 - **`DSPyRb.config.logging`** (the owner): DSPy's own switch (`dspy.disable_logging()`, `utils/logging_utils.py:40`)
   as one setting, on by default as in DSPy. A spawned Python applies it as it starts, from `--logging` or
   `--no-logging`; an attached host's logging stays the host's. The specs turn it off, and the one spec about a logged
@@ -442,11 +412,11 @@ These change the direct calls slice of the Phase A design (2.13, 3 and 4), each 
 - **The prompt and the options are refused in Ruby, before any Python starts**: a prompt that is no text, or no text
   in UTF-8, names the call (`DSPyRb::LM#call takes a prompt of text, not an Integer`), and the options go through the
   LM's own `Wire::LM::Options`, so `api_key:` is refused as it is for the LM.
-- **A direct call's messages and settings are read from its history entry**, since its prompt is a string and DSPy
-  builds its request after the call starts (`dspy/clients/execution.py:94-131`). A failed direct call is still
-  recorded, with no messages and no settings. A call of several candidates records one assistant message for each
-  output, where DSPy's `inspect_history` prints the first (the slice 6 review's nit 1), and its kept LM's history is
-  bounded as a predictor's is.
+- **A direct call's messages and settings are read from its prepared request as it is sent**, since its prompt is a
+  string and DSPy builds its request after the call starts (`dspy/clients/execution.py:94-131`). A failed direct call
+  is still recorded, with the messages it sent (Phase A: certain call ends). A call of several candidates records one
+  assistant message for each output, where DSPy's `inspect_history` prints the first (the slice 6 review's nit 1),
+  and its kept LM's history is bounded as a predictor's is.
 - **`generate` is served in `server/serve.py`, beside a predictor's call**, in place of the design's
   `server/generation.py`: it is one call of DSPy's under the request's settings, and a module of its own would hold
   nothing else.
@@ -461,3 +431,53 @@ These change the direct calls slice of the Phase A design (2.13, 3 and 4), each 
   which DSPy reads once a process, keeping its bundled one when the map holds under half as many models: a spec proves
   it with a `file://` copy and a made-up model, and no network. No setting of the gem's repeats them, and the gem sums
   no cost.
+
+### Phase A: certain call ends
+
+These replace how the callbacks slice followed each model call (its let-go rules, the gate's permits and `Guarded`),
+on the owner's approval of `dspy-rb-call-ends-design.md` with its critique's changes, M1 to M4 and S1 to S5.
+
+- **Each model call is seen at DSPy's two seams, never through a callback** (`server/calls.py`): a frame around
+  `BaseLM.__call__` and `acall` as installed, and a mark at `execution.execute` and `aexecute`, which each call's body
+  imports as it runs, inside DSPy's callback layer's `try` (`clients/base_lm.py:206, 223`). The mark counts a call as
+  it goes out and writes its `Call` as `execute` returns or raises, so a call a stop ends in any hook is never counted,
+  and every call counted ends for certain. The let-go rules, parent call ids, `_retired`, the gate's claim and
+  abandon, `Guarded`, the request's callback list and `_kept` are gone. The gem puts no callback in force: a host's
+  callbacks, their list and their order are DSPy's own. The request's recorder rides in DSPy's context under a key of
+  its own beside the exchange (the owner, departing from the critique: reached through the exchange, it would have
+  `traffic.py` import the recorder, which sits above it).
+- **A slot is held from before a call's first hook to after its last** (M2), so a ledger in an LM's own hooks admits
+  at most the host's threads' worth of calls at once, as the owner's permit ruling has it, and a stop in any hook
+  gives the slot back: README.md:286's lost slot is gone. A call made in a call's own hooks borrows its slot, one call
+  at a time (the owner, beyond the critique: shared at once, calls made together in one hook would go out on fewer
+  slots than calls), and a call whose lent slot is still out as it is sent goes out on another. A call made inside a
+  send, as an engine that calls another LM, takes its own, which on a host of one slot fails `NoPermit` after the
+  deadline (C1).
+- **The stop is checked before a call's slot, again once it has it, and at the mark under the reply's lock** (M3), so
+  no host hook runs for a stopped request's call, and a call is counted `running` exactly when it can still go out:
+  the late-stop race is gone. An async call waits for its slot off its loop and off the loop's default executor,
+  whose threads DSPy's own steps need (M4), a slot won after its caller is cancelled goes straight back, and the
+  deadline counts from the first wait.
+- **A call's facts are read at the mark from `execute`'s `PreparedCall` and `CallResult`** (M1), the values DSPy
+  writes its own history entry from, so DSPy's history is never read, and a server runs with it off. What users see
+  changes in three ways (C3): `duration_ms` runs from the send to the end, so it leaves out the host's hook time and
+  its guard calls; a failed direct call carries the messages it sent; and, as before, no host hook runs for a stopped
+  request's call.
+- **`unrecorded` counts only the gem's own faults**: a call whose facts it could not read, or which Ruby would refuse.
+  One that ends after its request replied writes a `Progress` with no `call` (S1), and Ruby counts it, or a late
+  `Progress` it cannot read, unrecorded, so its follow of the call ends at once; `Progress.call` is optional on the
+  wire. Embedder calls are not counted at all (C7).
+- **The seams are wrapped once a process, by the first server to run, and proven by a self-test** (C2, S5): a call and
+  an acall of DSPy's `DummyLM`, made through BaseLM's own seams under no callbacks, history or usage tracker, must
+  each open a frame before their hooks, reach the mark between them and write one line; else the server refuses to
+  start and DSPy is put back as found. A forked child passes every call through (S4). A call that reaches the mark
+  with no frame, as one of a class a tracer wrapped before the gem, takes its slot there (S3), so no LM class is
+  refused; one whose own `__call__` calls BaseLM's, as a metering LM's does, is framed as any other.
+- **Other tools that patch DSPy, read from their source**: OpenInference's DSPy instrumentor, which LangFuse's DSPy
+  tracing uses (`cookbook/integration_dspy.ipynb` in `langfuse-docs`), sets a wrapper of `LM.__call__`, `LM.acall` and
+  `DummyLM`'s on each class (`_instrument`, through wrapt's `wrap_object`); MLflow's DSPy autolog adds a callback to
+  DSPy's settings (`mlflow/dspy/autolog.py`). Set after the gem, a wrapper wraps the frame; before it, it hides the
+  frame for its class, whose calls take their slot at the mark. Every call is counted and recorded either way, and a
+  test runs both orders.
+- **The one-hour follow stays as a backstop** (C8): a call on an event loop stopped and kept, or in a hung engine,
+  never ends.
