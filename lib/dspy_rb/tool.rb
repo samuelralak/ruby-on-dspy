@@ -17,13 +17,13 @@ module DSPyRb
       def tool_name(name = nil)
         return @tool_name || snake_case if name.nil?
 
-        @tool_name = Wire::Departure.taken(Wire::Types::Name, name.to_s, "#{self}.tool_name")
+        @tool_name = Wire::Departure.taken(Wire::Types::Name, name.to_s, place_of("tool_name"))
       end
 
       # Its description, given to DSPy exactly as written.
       def desc(text = nil)
         return @desc if text.nil?
-        raise Error, "#{self}.desc takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
+        raise Error, "#{place_of("desc")} takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
 
         @desc = text
       end
@@ -31,10 +31,10 @@ module DSPyRb
       # An argument, typed as a signature's field is; a default, declared here and nowhere else, makes it optional.
       def arg(name, type = nil, default: REQUIRED, desc: nil)
         name = name.to_s
-        place = "#{self}.arg"
+        place = place_of("arg")
 
         Signature.refuse_name(name, place, "argument")
-        raise Error, "#{self} already has an argument #{name}" if arguments.any? { _1.name == name }
+        raise Error, "#{place} takes no second argument named #{name}" if arguments.any? { _1.name == name }
 
         declared = { name:, type: type && Types.annotation(type, place), desc:, **given(default) }
 
@@ -88,6 +88,11 @@ module DSPyRb
         raise Error, "a tool of a class with no name needs one: give it with tool_name" unless name
 
         name.split("::").last.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2').gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+      end
+
+      # Where a refusal says `member` was given: SearchDocs.arg, or plainly for a class with no name.
+      def place_of(member)
+        name ? "#{name}.#{member}" : "an unnamed tool's #{member}"
       end
     end
 

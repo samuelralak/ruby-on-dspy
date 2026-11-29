@@ -6,8 +6,11 @@ module DSPyRb
     class Literal < Dry::Struct
       schema schema.strict
 
+      NONE = "DSPyRb::Types::Literal needs at least one value"
+
+      # Refused with none, saying so, however it is built.
       VALUES = Wire::Types::Strict::Array.of(Wire::Types::Strict::String | Wire::Types::Strict::Integer)
-                                         .constrained(min_size: 1)
+                                         .constructor { |values| values == [] ? raise(Error, NONE) : values }
 
       attribute :values, VALUES
 

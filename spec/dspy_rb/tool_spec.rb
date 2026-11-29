@@ -71,7 +71,7 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
   it "refuses an argument declared twice or of no name DSPy takes, a default JSON cannot carry, a desc of no text" do
     stub_const("LookUp", Class.new(described_class) { arg :query })
 
-    expect { LookUp.arg(:query) }.to raise_error(DSPyRb::Error, "LookUp already has an argument query")
+    expect { LookUp.arg(:query) }.to raise_error(DSPyRb::Error, "LookUp.arg takes no second argument named query")
 
     expect { LookUp.arg(:"no name") }.to raise_error(
       DSPyRb::Error,
@@ -91,11 +91,16 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
 end
 
 RSpec.describe DSPyRb::Tool, "given a declaration it cannot take" do
-  it "refuses an argument's desc of no text, or a name of none, naming the declaration" do
+  it "refuses an argument's desc of no text, or a name of none, naming the declaration, an unnamed tool plainly" do
     tool = Class.new(described_class)
 
-    expect { tool.arg(:limit, desc: 3) }.to raise_error(DSPyRb::Error, /\A#<Class:.*>\.arg cannot take desc as given\z/)
-    expect { tool.tool_name("") }.to raise_error(DSPyRb::Error, /\A#<Class:.*>\.tool_name cannot take the value/)
+    expect { tool.arg(:limit, desc: 3) }
+      .to raise_error(DSPyRb::Error, "an unnamed tool's arg cannot take desc as given")
+
+    expect { tool.tool_name("") }
+      .to raise_error(DSPyRb::Error, "an unnamed tool's tool_name cannot take the value given")
+
+    expect { tool.desc(1) }.to raise_error(DSPyRb::Error, "an unnamed tool's desc takes text, not an Integer")
   end
 end
 

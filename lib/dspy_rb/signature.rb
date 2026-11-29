@@ -20,17 +20,17 @@ module DSPyRb
 
       def instructions(text = nil)
         return @instructions if text.nil?
-        raise Error, "#{self}.instructions takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
+        raise Error, "#{place_of("instructions")} takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
 
         @instructions = text
       end
 
       def input(name, type = nil, desc: nil)
-        declare(name, "input", type, desc)
+        declare(name, "input", type, desc, place_of("input"))
       end
 
       def output(name, type = nil, desc: nil)
-        declare(name, "output", type, desc)
+        declare(name, "output", type, desc, place_of("output"))
       end
 
       def fields
@@ -47,10 +47,11 @@ module DSPyRb
                 "described field takes the class form"
         end
 
+        # Each field refused naming the builder, never the class made here, which has no name.
         Class.new(self) do
-          inputs.each { input(_1) }
+          inputs.each { declare(_1, "input", nil, nil, place) }
 
-          outputs.each { output(_1) }
+          outputs.each { declare(_1, "output", nil, nil, place) }
         end
       end
 
@@ -76,14 +77,14 @@ module DSPyRb
 
       private
 
-      def declare(name, role, type, desc)
+      # A field declared at `place`, which a refusal names.
+      def declare(name, role, type, desc, place)
         name = name.to_s
-        place = "#{self}.#{role}"
 
         refuse_name(name, place, "field")
-        raise Error, "#{self} already has a field #{name}" if fields.any? { _1.name == name }
+        raise Error, "#{place} takes no second field named #{name}" if fields.any? { _1.name == name }
 
-        refuse_hidden(name) if role == "output"
+        refuse_hidden(name, place) if role == "output"
 
         field = { name:, role:, type: type && Types.annotation(type, place), desc: }.compact
 
@@ -91,8 +92,13 @@ module DSPyRb
       end
 
       # Refused as it is declared, by the rule every Prediction keeps.
-      def refuse_hidden(name)
-        Values::Types.shown({ name => nil }, Prediction, "an output")
+      def refuse_hidden(name, place)
+        Values::Types.shown({ name => nil }, Prediction, "an output", remedy: "name it otherwise in #{place}")
+      end
+
+      # Where a refusal says `member` was given: TriageTicket.input, or plainly for a class with no name.
+      def place_of(member)
+        name ? "#{name}.#{member}" : "an unnamed signature's #{member}"
       end
     end
   end

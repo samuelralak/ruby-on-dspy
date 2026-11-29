@@ -66,8 +66,10 @@ ruling or for the reason given.
   shows no variable. The gem raises nothing but a `DSPyRb::Error` of its own: the signature and tool declarations,
   `Evaluate#call`, a Module's copies and a Module or Tool with no `forward` or `call` name their place
   (`TriageTicket.input takes no field named from, a Python keyword`), and `new` of `Evaluate`, `ReAct` and
-  `PythonRandom` refuses as their builders do. A name is quoted only when it has a name's form (a field declared
-  twice, a Python keyword), since any other may be a value given by mistake.
+  `PythonRandom` refuses as their builders do, `ReAct.new` without `tools:` too. A string form's refusals name the
+  builder given it (`DSPyRb::Predict takes no second field named a`), and a signature or tool class of no name is
+  named plainly (`an unnamed signature's input`), never as its class prints. A name is quoted only when it has a
+  name's form (a field declared twice, a Python keyword), since any other may be a value given by mistake.
 - **`Predict.new(signature, **options)` became `Predict[signature, instructions: ...]`**, and the same for
   `ChainOfThought` (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for
   `instructions:` was dropped without a word; the builder's Ruby keywords raise for it instead. Each is an object over

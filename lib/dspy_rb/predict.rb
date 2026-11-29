@@ -24,15 +24,18 @@ module DSPyRb
       new(Wire::Departure.taken(Wire::Predictor, described.compact, name))
     end
 
-    # The description `new` takes for `kind`; a signature, among all else, is its builder's, named by what it needs.
+    # Its builder's call, by the arguments it needs, as a refusal of `new` advises it: DSPyRb::ReAct[signature, tools:].
+    def self.builder
+      needed = method(:[]).parameters.filter_map { |kind, argument| { req: argument, keyreq: "#{argument}:" }[kind] }
+
+      "#{name}[#{needed.join(", ")}]"
+    end
+
+    # The description `new` takes for `kind`; a signature, among all else, is its builder's.
     def self.described(given, kind)
       return given if given.is_a?(Wire::Predictor)
 
-      needed = kind.method(:[]).parameters.filter_map { |type, name| { req: name.to_s, keyreq: "#{name}:" }[type] }
-
-      raise Error,
-            "#{kind.name}.new takes the description Python builds it from: make one with " \
-            "#{kind.name}[#{needed.join(", ")}]"
+      raise Error, "#{kind.name}.new takes the description Python builds it from: make one with #{kind.builder}"
     end
 
     private_class_method :built, :described

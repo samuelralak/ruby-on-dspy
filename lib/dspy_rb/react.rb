@@ -4,9 +4,10 @@ module DSPyRb
   # DSPy's ReAct over Ruby tools, ending by submit: DSPyRb::ReAct[signature, tools: [Search.new], max_iters: 4].
   class ReAct < Predict
     # The Ruby tools DSPy calls back, by their names: its own frozen copy, as Python holds those it was described with;
-    # any but an Array refused by the place alone.
+    # any but an Array refused by the place alone, and none by the builder, where dry-initializer's own is a KeyError.
     option :tools,
-           proc { |given| Values::Types.frozen(Wire::Departure.taken(Wire::Types::Strict::Array, given, "#{name}.new")) }
+           ->(given) { Values::Types.frozen(Wire::Departure.taken(Wire::Types::Strict::Array, given, "#{name}.new")) },
+           default: proc { raise Error, "#{self.class.name}.new needs tools: make one with #{self.class.builder}" }
 
     # The signature's instructions go into ReAct's own text as its task; no max_iters leaves DSPy's 20.
     def self.[](signature, tools:, max_iters: nil)

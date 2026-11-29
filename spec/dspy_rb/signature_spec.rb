@@ -55,12 +55,27 @@ RSpec.describe DSPyRb::Signature, "in its string form" do
   end
 end
 
+RSpec.describe DSPyRb::Signature, "in its string form, naming a field it cannot take" do
+  it "refuses it naming the builder given the string, never the class it makes" do
+    expect { described_class.for("a, a -> b", "DSPyRb::Predict") }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict takes no second field named a")
+
+    expect { described_class.for("question -> class", "DSPyRb::Predict") }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict takes no field named class, a Python keyword")
+
+    expect { described_class.for("question -> spend", "DSPyRb::Predict") }.to raise_error(
+      DSPyRb::Error,
+      "an output named spend would be hidden by DSPyRb::Prediction#spend: name it otherwise in DSPyRb::Predict"
+    )
+  end
+end
+
 RSpec.describe DSPyRb::Signature, "refusing a declaration" do
   before { stub_const("TriageTicket", Class.new(described_class)) }
 
   it "refuses a repeated field, a name or a type outside the vocabulary, or a desc of no text, naming where" do
     expect { 2.times { TriageTicket.input :question } }
-      .to raise_error(DSPyRb::Error, "TriageTicket already has a field question")
+      .to raise_error(DSPyRb::Error, "TriageTicket.input takes no second field named question")
 
     expect { TriageTicket.input :"the ticket" }.to raise_error(
       DSPyRb::Error,
@@ -77,6 +92,21 @@ RSpec.describe DSPyRb::Signature, "refusing a declaration" do
   it "refuses instructions that are not text, as they are written" do
     expect { TriageTicket.instructions 42 }
       .to raise_error(DSPyRb::Error, "TriageTicket.instructions takes text, not an Integer")
+  end
+end
+
+RSpec.describe DSPyRb::Signature, "declared with no name" do
+  it "is named plainly in a refusal, never as its class prints" do
+    unnamed = Class.new(described_class)
+
+    expect { unnamed.input :question, desc: 42 }
+      .to raise_error(DSPyRb::Error, "an unnamed signature's input cannot take desc as given")
+
+    expect { unnamed.output :from }
+      .to raise_error(DSPyRb::Error, "an unnamed signature's output takes no field named from, a Python keyword")
+
+    expect { unnamed.instructions 42 }
+      .to raise_error(DSPyRb::Error, "an unnamed signature's instructions takes text, not an Integer")
   end
 end
 
@@ -101,7 +131,7 @@ RSpec.describe DSPyRb::Signature, "naming fields" do
       .to raise_error(DSPyRb::Error, "TriageTicket.input takes no field named from, a Python keyword")
 
     expect { described_class.for("question -> class", "DSPyRb::Predict") }
-      .to raise_error(DSPyRb::Error, /\.output takes no field named class, a Python keyword\z/)
+      .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict takes no field named class, a Python keyword\z/)
 
     expect(described_class.for("match -> type", "DSPyRb::Predict").fields.map(&:name)).to eq(%w[match type])
   end

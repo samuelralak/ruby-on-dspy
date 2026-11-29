@@ -36,6 +36,8 @@ RSpec.describe DSPyRb::Types, "a Literal" do
       .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take [1] as given")
 
     expect { described_class::Literal[] }
-      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take the value given")
+      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal needs at least one value")
+
+    expect { DSPyRb::Values::Literal.new(values: []) }.to raise_error(DSPyRb::Error, /\ADSPyRb::Types::Literal needs/)
   end
 end
