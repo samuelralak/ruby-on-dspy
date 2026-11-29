@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "conformance"
-require_relative "harness"
-require_relative "ledger"
-require_relative "live"
+require_relative "../support/conformance/conformance"
+require_relative "../support/conformance/harness"
+require_relative "../support/conformance/ledger"
+require_relative "../support/conformance/live"
 
 RSpec.describe Conformance::Live, "without what it needs" do
   before { allow(DSPyRb::Runtime::Registry).to receive(:current).and_raise("a Python was started") }

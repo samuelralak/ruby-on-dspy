@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-module Parity
+# What both comparisons share: the parity harness and the conformance suite.
+module Comparison
   # Each case's bodies as this DSPy version sends them, which `rake parity:golden` rewrites from Ruby's; DSPy's text in
   # them is under its notice, LICENSE-DSPy.
   module Golden
-    FOLDER = File.join(__dir__, "golden", DSPyRb::DSPY_VERSION)
+    FOLDER = File.join(Support::ROOT, "spec", "fixtures", "parity", DSPyRb::DSPY_VERSION)
 
     class << self
       # The bodies as DSPy sent them, readable: the release note of a DSPy bump is their diff.

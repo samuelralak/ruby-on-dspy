@@ -26,11 +26,11 @@ with `bundle exec rake parity:golden` only after a DSPy bump; their diff is the 
 
 ## The conformance suite
 
-`spec/conformance/` and `python/conformance/` run DSPy's own docs examples the same way: each docs block's code as
-DSPy wrote it, beside a Ruby translation of its page, compared request by request and outcome by outcome.
-`spec/conformance/index.yml` gives every docs example's status. `bundle exec rake conformance:live` runs the cases
-that call a model on real providers, with keys from the environment, under a $1 cap; it costs money, so it is never
-part of `bundle exec rake`.
+`spec/conformance/` and `python/conformance/` run DSPy's own docs examples the same way: each docs block's code as DSPy
+wrote it, beside a Ruby translation of its page, compared request by request and outcome by outcome.
+`spec/fixtures/conformance/index.yml` gives every docs example's status. `bundle exec rake conformance:live` runs the
+cases that call a model on real providers, with keys from the environment, under a $1 cap; it costs money, so it is
+never part of `bundle exec rake`.
 
 ## Bumping DSPy
 

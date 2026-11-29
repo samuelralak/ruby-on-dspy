@@ -6,7 +6,7 @@ module Conformance
   # Every Python example on DSPy's site, once, with its status: a case, a Ruby port, pending the additions it waits
   # for, or Python's alone, with the docs inventory's reasons verbatim.
   module Index
-    FILE = File.join(__dir__, "index.yml")
+    FILE = File.join(Support::ROOT, "spec", "fixtures", "conformance", "index.yml")
 
     # The docs inventory python -m conformance.inventory writes.
     EXAMPLES = File.join(Support::ROOT, "python", "conformance", "inventory", "examples.json")

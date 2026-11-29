@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "conformance"
+require_relative "../support/conformance/conformance"
 
 RSpec.describe Conformance::Fixtures, "fetching a case's files" do
   let(:folder) { Dir.mktmpdir("dspy-rb-fixtures-") }

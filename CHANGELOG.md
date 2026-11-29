@@ -336,7 +336,7 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   whole, path, headers and body, in the order made, as the design has it; only a case marked `concurrent`, whose
   calls run at once on threads and so arrive in any order (`cheatsheet#9` and `tutorials/rag#14`, each an evaluate),
   has its compared sorted (the slice 7 review's S4). Every outcome is compared as JSON, and the bodies of the 6 cases
-  that call a model and read no fetched data against golden files (`spec/conformance/golden/`), in the same order,
+  that call a model and read no fetched data against golden files (`spec/fixtures/conformance/`), in the same order,
   which `rake parity:golden` rewrites with parity's. The RAG cases' bodies hold their dataset's text, whose source
   states no licence, so they keep none.
 - **One translation for each page, a plain class with one method for each docs block**: `block12` for `#12` and
@@ -345,7 +345,7 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   stands in for.
 - **What a reader is shown is an outcome of its own, `shown`**: each top-level expression's value, as a notebook, a
   doctest and the interactive interpreter display it, and what each `print` is given; a translation shows them with
-  `show`. Both sides give a value one JSON form (`python/conformance/seen.py`, `spec/conformance/seen.rb`): an
+  `show`. Both sides give a value one JSON form (`python/conformance/seen.py`, `spec/support/conformance/seen.rb`): an
   Example's and a Prediction's fields as ordered pairs, a tool by its name, description and DSPy's arguments, and a
   program whole, as DSPy builds it: each predictor's instructions, demos and fields, each field's role, type, prefix
   and description, and each ReAct's tools, DSPy's `submit` among them, and `max_iters` (the slice 7 review's S2). Only
@@ -366,12 +366,12 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   the translation's own method for the block, since Ruby code in a string would need `eval`, so `Swap` holds no
   `ruby`. The one swap opens `tutorials/rag#8`'s file where its code downloads it.
 - **Every LM takes the stand-in's address, with DSPy's cache and retries off**, as the design has it (the slice 7
-  review's nit 1): `reference.py` patches `dspy.LM`'s constructor, so a docs block's own LM reaches no network, and
-  the harness prepends the same options to `DSPyRb::LM.[]` while it runs (`spec/conformance/stand_in.rb`). OpenAI's
+  review's nit 1): `reference.py` patches `dspy.LM`'s constructor, so a docs block's own LM reaches no network, and the
+  harness prepends the same options to `DSPyRb::LM.[]` while it runs (`spec/support/conformance/stand_in.rb`). OpenAI's
   requests go under `/v1`, every other provider's to the address itself. A spec pins the reference's offline settings,
-  LiteLLM's variables and Hugging Face's, and an LM a docs block makes on the stand-in (nit 2). The stand-in's
-  Anthropic usage carries the cache counts every real reply has, without which lm15 reads the input as unknown, so its
-  calls are priced as a real one's are (nit 4).
+  LiteLLM's variables and Hugging Face's, and an LM a docs block makes on the stand-in (nit 2). The stand-in's Anthropic
+  usage carries the cache counts every real reply has, without which lm15 reads the input as unknown, so its calls are
+  priced as a real one's are (nit 4).
 - **The docs inventory is the suite's own** (decision 5, as the owner approved it): its scripts are
   `python/conformance/inventory/`, held to the repo's Python standards, and `python -m conformance.inventory` writes
   `inventory/examples.json` and `docs/3.5.0.json` from DSPy's checkout at the tag and the notebooks its pages link,
@@ -387,7 +387,7 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
 - **DSPy's MIT notice goes with every copy of its docs code** (the slice 7 review's S6): `LICENSE-DSPy` at the root
   holds it once, the two JSON files carry it whole, and `overrides.py`, whose home-page blocks are DSPy's, and each
   translation, with the Python its cases run beside it, point to it at the top.
-- **The index**, `spec/conformance/index.yml`, lists all 633 site examples once each with a status (`case`,
+- **The index**, `spec/fixtures/conformance/index.yml`, lists all 633 site examples once each with a status (`case`,
   `ruby_port`, `pending` with what it waits for, `python_only` with the inventory's reasons verbatim), written by
   `rake conformance:index` from the repo's `examples.json`; a spec writes it again and compares, so a clone does too.
   A pending example the gem already runs waits for a case of its own and for what the inventory says that case needs:

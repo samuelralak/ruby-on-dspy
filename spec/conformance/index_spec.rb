@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "conformance"
-require_relative "index"
+require_relative "../support/conformance/conformance"
+require_relative "../support/conformance/index"
 
 RSpec.describe Conformance::Index do
   let(:index) { described_class.read }

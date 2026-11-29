@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "conformance"
+require_relative "../support/conformance/conformance"
 
 RSpec.describe Conformance::Translation, "reading a case" do
   # A page whose first block raises, as a notebook cell may, and whose second runs on.

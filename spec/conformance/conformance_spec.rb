@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../parity/golden"
-require_relative "conformance"
-require_relative "harness"
+require_relative "../support/comparison/golden"
+require_relative "../support/conformance/conformance"
+require_relative "../support/conformance/harness"
 
 RSpec.shared_context "with the harness running" do
   before(:all) { Conformance::Harness.start }
@@ -34,9 +34,9 @@ RSpec.describe "Conformance with DSPy's own docs examples" do
       # A case that calls no model has no bodies to keep, and one that reads fetched data keeps none: its bodies hold
       # that data, which is never committed.
       if ruby[:requests].any? && kase.data.empty?
-        golden = Parity::Golden.for(kase, ruby[:requests], Conformance::Harness::GOLDEN)
+        golden = Comparison::Golden.for(kase, ruby[:requests], Conformance::Harness::GOLDEN)
 
-        expect(Parity::Golden.bodies(ruby[:requests])).to eq(golden)
+        expect(Comparison::Golden.bodies(ruby[:requests])).to eq(golden)
       end
     end
   end

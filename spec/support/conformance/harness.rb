@@ -5,7 +5,7 @@ module Conformance
   module Harness
     REFERENCE = File.join(Support::ROOT, "python", "conformance", "reference.py")
     VARIABLES = Support::KEYS.merge(Fixtures::HUGGING_FACE).freeze
-    GOLDEN = File.join(__dir__, "golden", DSPyRb::DSPY_VERSION)
+    GOLDEN = File.join(Support::ROOT, "spec", "fixtures", "conformance", DSPyRb::DSPY_VERSION)
 
     # The docs' own model, which no first case replaces with one of its own.
     MODEL = "openai/gpt-4o-mini"

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "conformance"
+require_relative "../support/conformance/conformance"
 
 RSpec.describe Conformance::Docs, "chaining a case's blocks" do
   it "runs each block its example continues, and each a swap stands in for, in page order" do

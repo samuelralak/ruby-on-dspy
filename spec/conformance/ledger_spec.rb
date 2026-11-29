@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "conformance"
-require_relative "ledger"
+require_relative "../support/conformance/conformance"
+require_relative "../support/conformance/ledger"
 
 RSpec.shared_context "with five calls under a ledger" do
   # gpt-4o-mini's price for the stand-in's 40 tokens in and 8 out, by the run's table.
