@@ -1,0 +1,260 @@
+{
+ "about": "The code of each DSPy 3.5.0 docs example the conformance cases run, by the docs inventory's id, from stanfordnlp/dspy at the tag 3.5.0: its docs pages, home page and docstrings. Copied under DSPy's licence below.",
+ "license": "MIT License\n\nCopyright (c) 2023 Stanford Future Data Systems\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+ "blocks": {
+  "api/primitives/Example#doc0": {
+   "source": "dspy/primitives/example.py:306",
+   "code": ">>> import dspy\n>>> ex = dspy.Example(question=\"Why?\", answer=\"Because.\")\n>>> ex.copy(answer=\"No reason.\")\nExample({'question': 'Why?', 'answer': 'No reason.'}) (input_keys=None)",
+   "continues": []
+  },
+  "api/primitives/Example#doc1": {
+   "source": "dspy/primitives/example.py:220",
+   "code": ">>> import dspy\n>>> ex = dspy.Example(name=\"Alice\")\n>>> ex.get(\"name\")\n'Alice'\n>>> ex.get(\"city\", \"Unknown\")\n'Unknown'",
+   "continues": []
+  },
+  "api/primitives/Example#doc2": {
+   "source": "dspy/primitives/example.py:264",
+   "code": ">>> import dspy\n>>> ex = dspy.Example(question=\"Why?\", answer=\"Because.\").with_inputs(\"question\")\n>>> ex.inputs()\nExample({'question': 'Why?'}) (input_keys={'question'})",
+   "continues": []
+  },
+  "api/primitives/Example#doc3": {
+   "source": "dspy/primitives/example.py:206",
+   "code": ">>> import dspy\n>>> dspy.Example(question=\"Why?\", answer=\"Because.\").items()\n[('question', 'Why?'), ('answer', 'Because.')]",
+   "continues": []
+  },
+  "api/primitives/Example#doc4": {
+   "source": "dspy/primitives/example.py:178",
+   "code": ">>> import dspy\n>>> dspy.Example(question=\"Why?\", answer=\"Because.\").keys()\n['question', 'answer']",
+   "continues": []
+  },
+  "api/primitives/Example#doc5": {
+   "source": "dspy/primitives/example.py:286",
+   "code": ">>> import dspy\n>>> ex = dspy.Example(question=\"Why?\", answer=\"Because.\").with_inputs(\"question\")\n>>> ex.labels()\nExample({'answer': 'Because.'}) (input_keys=None)",
+   "continues": []
+  },
+  "api/primitives/Example#doc6": {
+   "source": "dspy/primitives/example.py:337",
+   "code": ">>> import dspy\n>>> dspy.Example(question=\"Why?\", answer=\"Because.\").toDict()\n{'question': 'Why?', 'answer': 'Because.'}",
+   "continues": []
+  },
+  "api/primitives/Example#doc7": {
+   "source": "dspy/primitives/example.py:192",
+   "code": ">>> import dspy\n>>> dspy.Example(question=\"Why?\", answer=\"Because.\").values()\n['Why?', 'Because.']",
+   "continues": []
+  },
+  "api/primitives/Example#doc8": {
+   "source": "dspy/primitives/example.py:244",
+   "code": ">>> import dspy\n>>> ex = dspy.Example(question=\"Why?\", answer=\"Because.\").with_inputs(\"question\")\n>>> ex.inputs().keys()\n['question']\n>>> ex.labels().keys()\n['answer']",
+   "continues": []
+  },
+  "api/primitives/Example#doc9": {
+   "source": "dspy/primitives/example.py:320",
+   "code": ">>> import dspy\n>>> ex = dspy.Example(question=\"Why?\", answer=\"Because.\", source=\"web\")\n>>> ex.without(\"source\")\nExample({'question': 'Why?', 'answer': 'Because.'}) (input_keys=None)",
+   "continues": []
+  },
+  "api/primitives/Example#doc10": {
+   "source": "dspy/primitives/example.py:24",
+   "code": ">>> import dspy\n>>> example = dspy.Example(\n...     question=\"What is the capital of France?\",\n...     answer=\"Paris\",\n... ).with_inputs(\"question\")\n>>> example.question\n'What is the capital of France?'\n>>> example.answer\n'Paris'\n>>> example.inputs().toDict()\n{'question': 'What is the capital of France?'}",
+   "continues": []
+  },
+  "api/primitives/Example#doc11": {
+   "source": "dspy/primitives/example.py:38",
+   "code": ">>> record = {\"question\": \"What is 2+2?\", \"answer\": \"4\"}\n>>> example = dspy.Example(**record).with_inputs(\"question\")\n>>> example[\"question\"]\n'What is 2+2?'\n>>> example.labels().answer\n'4'",
+   "continues": []
+  },
+  "api/primitives/Example#doc12": {
+   "source": "dspy/primitives/example.py:47",
+   "code": ">>> example = dspy.Example(\n...     question=\"What is the weather?\",\n...     answer=\"It's sunny\",\n... ).with_inputs(\"question\")\n>>> example.inputs().question\n'What is the weather?'\n>>> example.labels().answer\n\"It's sunny\"",
+   "continues": []
+  },
+  "api/primitives/Example#doc13": {
+   "source": "dspy/primitives/example.py:58",
+   "code": ">>> trainset = [\n...     dspy.Example(question=\"What is 2+2?\", answer=\"4\").with_inputs(\"question\"),\n...     dspy.Example(question=\"What is 3+3?\", answer=\"6\").with_inputs(\"question\"),\n... ]\n>>> trainset[0].inputs().toDict()\n{'question': 'What is 2+2?'}",
+   "continues": []
+  },
+  "api/primitives/Example#doc14": {
+   "source": "dspy/primitives/example.py:67",
+   "code": ">>> def exact_match_metric(example, pred, trace=None):\n...     return example.answer.lower() == pred.answer.lower()\n>>> gold = dspy.Example(question=\"What is 1+1?\", answer=\"2\").with_inputs(\"question\")\n>>> pred = dspy.Prediction(answer=\"2\")\n>>> exact_match_metric(gold, pred)\nTrue",
+   "continues": []
+  },
+  "api/primitives/Example#doc15": {
+   "source": "dspy/primitives/example.py:76",
+   "code": ">>> example = dspy.Example(name=\"Alice\", age=30).with_inputs(\"name\")\n>>> \"name\" in example\nTrue\n>>> example.get(\"city\", \"Unknown\")\n'Unknown'",
+   "continues": []
+  },
+  "api/evaluation/answer_exact_match#doc0": {
+   "source": "dspy/evaluate/metrics.py:302",
+   "code": "import dspy\n\nexample = dspy.Example(answer=[\"Eiffel Tower\", \"Louvre\"])\npred = dspy.Prediction(answer=\"The Eiffel Tower\")\n\nanswer_exact_match(example, pred, frac=1.0)  # equivalent to EM, True\nanswer_exact_match(example, pred, frac=0.5)  # True",
+   "continues": []
+  },
+  "api/evaluation/answer_passage_match#doc0": {
+   "source": "dspy/evaluate/metrics.py:334",
+   "code": "import dspy\n\nexample = dspy.Example(answer=\"Eiffel Tower\")\npred = dspy.Prediction(context=[\"The Eiffel Tower is in Paris.\", \"...\"])\n\nanswer_passage_match(example, pred)  # True",
+   "continues": []
+  },
+  "api/primitives/Tool#doc0": {
+   "source": "dspy/adapters/types/tool.py:136",
+   "code": "def foo(x: int, y: str = \"hello\"):\n    return str(x) + y\n\ntool = Tool(foo)\nprint(tool.args)\n# Expected output: {'x': {'type': 'integer'}, 'y': {'type': 'string', 'default': 'hello'}}",
+   "continues": []
+  },
+  "index#2": {
+   "source": "docs/docs/js/hero-interactive.js:20",
+   "code": "class ExtractEvent(dspy.Signature):\n    \"\"\"Extract event details from an email.\"\"\"\n    email: str = dspy.InputField()\n    event_name: str = dspy.OutputField()\n    date: str = dspy.OutputField()\n    location: str = dspy.OutputField()\n    rsvp_required: bool = dspy.OutputField()\n    attendees: list[str] = dspy.OutputField()\n    urgency: Literal[\"low\", \"medium\", \"high\"] = dspy.OutputField()\n    duration_minutes: int = dspy.OutputField()\n    is_virtual: bool = dspy.OutputField()\n    calendar: Literal[\"work\", \"personal\"] = dspy.OutputField()\n    subject: str = dspy.InputField()",
+   "continues": []
+  },
+  "index#3": {
+   "source": "docs/docs/js/hero-interactive.js:71",
+   "code": "def check_calendar(date: str) -> bool:\n    \"\"\"Check for scheduling conflicts.\"\"\"\n    return calendar.has_conflict(date)\n\nextract = dspy.ReAct(ExtractEvent, tools=[check_calendar])\nextract(email=inbox_message)",
+   "continues": [
+    "index#2"
+   ]
+  },
+  "index#4": {
+   "source": "docs/overrides/home.html:164",
+   "code": "class Triage(dspy.Signature):\n    \"\"\"Route a support ticket.\"\"\"\n    ticket: str = dspy.InputField()\n    urgency: Literal[\"low\", \"high\"] = dspy.OutputField()\n    team: str = dspy.OutputField()",
+   "continues": []
+  },
+  "index#5": {
+   "source": "docs/overrides/home.html:184",
+   "code": "# Direct completion\nclassify = dspy.Predict(Triage)\n\n# Add step-by-step reasoning\nclassify = dspy.ChainOfThought(Triage)\n\n# Add tools and a reasoning loop\nclassify = dspy.ReAct(Triage, tools=[search])",
+   "continues": [
+    "index#4"
+   ]
+  },
+  "diving-deeper/tools#0": {
+   "source": "docs/docs/diving-deeper/tools.md:15",
+   "code": "def search(query: str, limit: int = 5) -> list[str]:\n    \"\"\"Search the knowledge base for relevant passages.\"\"\"\n    return index.search(query, limit=limit)",
+   "continues": []
+  },
+  "diving-deeper/tools#1": {
+   "source": "docs/docs/diving-deeper/tools.md:23",
+   "code": "agent = dspy.ReAct(\"question -> answer\", tools=[search])",
+   "continues": [
+    "diving-deeper/tools#0"
+   ]
+  },
+  "diving-deeper/tools#2": {
+   "source": "docs/docs/diving-deeper/tools.md:29",
+   "code": "search_tool = dspy.Tool(\n    search,\n    name=\"search_docs\",\n    desc=\"Search the product documentation.\",\n)",
+   "continues": [
+    "diving-deeper/tools#0"
+   ]
+  },
+  "diving-deeper/tools#4": {
+   "source": "docs/docs/diving-deeper/tools.md:64",
+   "code": "adapter = dspy.ChatAdapter(use_native_function_calling=True)\n\nwith dspy.context(adapter=adapter):\n    result = agent(question=\"What changed in DSPy 3.3?\")",
+   "continues": [
+    "diving-deeper/tools#1"
+   ]
+  },
+  "diving-deeper/react#0": {
+   "source": "docs/docs/diving-deeper/react.md:15",
+   "code": "import dspy\n\ndef lookup(query: str) -> str:\n    \"\"\"Look up information relevant to a query.\"\"\"\n    return search_index(query)\n\nagent = dspy.ReAct(\"question -> answer\", tools=[lookup], max_iters=10)\nresult = agent(question=\"What is DSPy?\")",
+   "continues": []
+  },
+  "diving-deeper/react#2": {
+   "source": "docs/docs/diving-deeper/react.md:87",
+   "code": "adapter = dspy.ChatAdapter(\n    use_native_function_calling=True,\n    parallel_tool_calls=True,\n)\n\nwith dspy.context(adapter=adapter):\n    result = agent(question=\"Compare two releases.\")",
+   "continues": [
+    "diving-deeper/react#0"
+   ]
+  },
+  "cheatsheet#1": {
+   "source": "docs/docs/cheatsheet.md:24",
+   "code": "class BasicQA(dspy.Signature):\n    \"\"\"Answer questions with short factoid answers.\"\"\"\n\n    question: str = dspy.InputField()\n    answer: str = dspy.OutputField(desc=\"often between 1 and 5 words\")",
+   "continues": []
+  },
+  "cheatsheet#4": {
+   "source": "docs/docs/cheatsheet.md:58",
+   "code": "react_module = dspy.ReAct(BasicQA, tools=[])\n\nquestion = 'Sarah has 5 apples. She buys 7 more apples from the store. How many apples does Sarah have now?'\nresult = react_module(question=question)\n\nprint(f\"Question: {question}\")\nprint(f\"Final Predicted Answer (after ReAct process): {result.answer}\")",
+   "continues": [
+    "cheatsheet#1"
+   ]
+  },
+  "cheatsheet#9": {
+   "source": "docs/docs/cheatsheet.md:151",
+   "code": "from dspy.evaluate import Evaluate\n\nevaluate_program = Evaluate(devset=devset, metric=your_defined_metric, num_threads=NUM_THREADS, display_progress=True, display_table=num_rows_to_display)\n\nevaluate_program(your_dspy_program)",
+   "continues": []
+  },
+  "cheatsheet#25": {
+   "source": "docs/docs/cheatsheet.md:389",
+   "code": "import dspy\n\ndef search_web(query: str) -> str:\n    \"\"\"Search the web for information\"\"\"\n    return f\"Search results for: {query}\"\n\ntool = dspy.Tool(search_web)\nresult = tool(query=\"Python programming\")",
+   "continues": []
+  },
+  "deep-dive/data-handling/examples#0": {
+   "source": "docs/docs/deep-dive/data-handling/examples.md:19",
+   "code": "qa_pair = dspy.Example(question=\"This is a question?\", answer=\"This is an answer.\")\n\nprint(qa_pair)\nprint(qa_pair.question)\nprint(qa_pair.answer)",
+   "continues": []
+  },
+  "deep-dive/data-handling/examples#1": {
+   "source": "docs/docs/deep-dive/data-handling/examples.md:45",
+   "code": "# Single Input.\nprint(qa_pair.with_inputs(\"question\"))\n\n# Multiple Inputs; be careful about marking your labels as inputs unless you mean it.\nprint(qa_pair.with_inputs(\"question\", \"answer\"))",
+   "continues": [
+    "deep-dive/data-handling/examples#0"
+   ]
+  },
+  "deep-dive/data-handling/examples#2": {
+   "source": "docs/docs/deep-dive/data-handling/examples.md:64",
+   "code": "article_summary = dspy.Example(article= \"This is an article.\", summary= \"This is a summary.\").with_inputs(\"article\")\n\ninput_key_only = article_summary.inputs()\nnon_input_key_only = article_summary.labels()\n\nprint(\"Example object with Input fields only:\", input_key_only)\nprint(\"Example object with Non-Input fields only:\", non_input_key_only)",
+   "continues": []
+  },
+  "deep-dive/data-handling/examples#3": {
+   "source": "docs/docs/deep-dive/data-handling/examples.md:82",
+   "code": "article_summary = dspy.Example(context=\"This is an article.\", question=\"This is a question?\", answer=\"This is an answer.\", rationale= \"This is a rationale.\").with_inputs(\"context\", \"question\")\n\nprint(\"Example object without answer & rationale keys:\", article_summary.without(\"answer\", \"rationale\"))",
+   "continues": []
+  },
+  "deep-dive/data-handling/examples#4": {
+   "source": "docs/docs/deep-dive/data-handling/examples.md:95",
+   "code": "article_summary.context = \"new context\"",
+   "continues": [
+    "deep-dive/data-handling/examples#3"
+   ]
+  },
+  "deep-dive/data-handling/examples#5": {
+   "source": "docs/docs/deep-dive/data-handling/examples.md:103",
+   "code": "for k, v in article_summary.items():\n    print(f\"{k} = {v}\")",
+   "continues": [
+    "deep-dive/data-handling/examples#3"
+   ]
+  },
+  "tutorials/rag#7": {
+   "source": "docs/docs/tutorials/rag/index.ipynb:209",
+   "code": "cot = dspy.ChainOfThought('question -> response')\ncot(question=\"should curly braces appear on their own line?\")",
+   "continues": []
+  },
+  "tutorials/rag#8": {
+   "source": "docs/docs/tutorials/rag/index.ipynb:262",
+   "code": "import orjson\nfrom dspy.utils import download\n\n# Download question--answer pairs from the RAG-QA Arena \"Tech\" dataset.\ndownload(\"https://huggingface.co/dspy/cache/resolve/main/ragqa_arena_tech_examples.jsonl\")\n\nwith open(\"ragqa_arena_tech_examples.jsonl\") as f:\n    data = [orjson.loads(line) for line in f]",
+   "continues": []
+  },
+  "tutorials/rag#10": {
+   "source": "docs/docs/tutorials/rag/index.ipynb:312",
+   "code": "data = [dspy.Example(**d).with_inputs('question') for d in data]\n\n# Let's pick an `example` here from the data.\nexample = data[2]\nexample",
+   "continues": []
+  },
+  "tutorials/rag#11": {
+   "source": "docs/docs/tutorials/rag/index.ipynb:355",
+   "code": "import random\n\nrandom.Random(0).shuffle(data)\ntrainset, devset, testset = data[:200], data[200:500], data[500:1000]\n\nlen(trainset), len(devset), len(testset)",
+   "continues": [
+    "tutorials/rag#10"
+   ]
+  },
+  "tutorials/rag#12": {
+   "source": "docs/docs/tutorials/rag/index.ipynb:391",
+   "code": "from dspy.evaluate import SemanticF1\n\n# Instantiate the metric.\nmetric = SemanticF1(decompositional=True)\n\n# Produce a prediction from our `cot` module, using the `example` above as input.\npred = cot(**example.inputs())\n\n# Compute the metric score for the prediction.\nscore = metric(example, pred)\n\nprint(f\"Question: \\t {example.question}\\n\")\nprint(f\"Gold Response: \\t {example.response}\\n\")\nprint(f\"Predicted Response: \\t {pred.response}\\n\")\nprint(f\"Semantic F1 Score: {score:.2f}\")",
+   "continues": [
+    "tutorials/rag#10",
+    "tutorials/rag#7"
+   ]
+  },
+  "tutorials/rag#14": {
+   "source": "docs/docs/tutorials/rag/index.ipynb:566",
+   "code": "# Define an evaluator that we can re-use.\nevaluate = dspy.Evaluate(devset=devset, metric=metric, num_threads=24,\n                         display_progress=True, display_table=2)\n\n# Evaluate the Chain-of-Thought program.\nevaluate(cot)",
+   "continues": [
+    "tutorials/rag#11",
+    "tutorials/rag#12",
+    "tutorials/rag#7"
+   ]
+  }
+ }
+}

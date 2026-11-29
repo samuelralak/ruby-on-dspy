@@ -1,0 +1,11 @@
+inherit_from: ../../.rubocop.yml
+
+inherit_mode:
+  merge:
+    - AllowedNames
+
+# A tool's keywords are its arguments' names, and api/primitives/Tool#doc0's are x and y.
+Naming/MethodParameterName:
+  AllowedNames:
+    - x
+    - y

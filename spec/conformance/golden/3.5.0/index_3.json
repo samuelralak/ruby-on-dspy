@@ -1,0 +1,243 @@
+[
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4o-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<email>\nTeam offsite on Friday, 4 December, at 10am in Building 4.\n</email>\n\n<turn_budget>\nTurn 1 of 20 (19 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "<next_thought>\nCheck.\n</next_thought>"
+            }
+          ]
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_0",
+          "name": "check_calendar",
+          "arguments": "{\"date\":\"2026-12-04\"}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_0",
+          "output": "false"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<turn_budget>\nTurn 2 of 20 (18 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `email` (Union[str, NoneType]): \n2. `subject` (Union[str, NoneType]): \n3. `history` (History): \n4. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\nIn adhering to this structure, your objective is: \n        Extract event details from an email.\n        You are an Agent. Use the supplied tools to produce `event_name`, `date`, `location`, `rsvp_required`, `attendees`, `urgency`, `duration_minutes`, `is_virtual`, `calendar` from `email`, `subject`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `event_name`, `date`, `location`, `rsvp_required`, `attendees`, `urgency`, `duration_minutes`, `is_virtual`, `calendar`.\n        The available tools are: `check_calendar`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "check_calendar",
+          "description": "Check for scheduling conflicts.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "event_name": {
+                "type": "string",
+                "description": "${event_name}"
+              },
+              "date": {
+                "type": "string",
+                "description": "${date}"
+              },
+              "location": {
+                "type": "string",
+                "description": "${location}"
+              },
+              "rsvp_required": {
+                "type": "boolean",
+                "description": "${rsvp_required}"
+              },
+              "attendees": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "description": "${attendees}"
+              },
+              "urgency": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type": "string",
+                "description": "${urgency}"
+              },
+              "duration_minutes": {
+                "type": "integer",
+                "description": "${duration_minutes}"
+              },
+              "is_virtual": {
+                "type": "boolean",
+                "description": "${is_virtual}"
+              },
+              "calendar": {
+                "enum": [
+                  "work",
+                  "personal"
+                ],
+                "type": "string",
+                "description": "${calendar}"
+              }
+            },
+            "required": [
+              "event_name",
+              "date",
+              "location",
+              "rsvp_required",
+              "attendees",
+              "urgency",
+              "duration_minutes",
+              "is_virtual",
+              "calendar"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4o-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<email>\nTeam offsite on Friday, 4 December, at 10am in Building 4.\n</email>\n\n<turn_budget>\nTurn 1 of 20 (19 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `email` (Union[str, NoneType]): \n2. `subject` (Union[str, NoneType]): \n3. `history` (History): \n4. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\nIn adhering to this structure, your objective is: \n        Extract event details from an email.\n        You are an Agent. Use the supplied tools to produce `event_name`, `date`, `location`, `rsvp_required`, `attendees`, `urgency`, `duration_minutes`, `is_virtual`, `calendar` from `email`, `subject`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `event_name`, `date`, `location`, `rsvp_required`, `attendees`, `urgency`, `duration_minutes`, `is_virtual`, `calendar`.\n        The available tools are: `check_calendar`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "check_calendar",
+          "description": "Check for scheduling conflicts.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "event_name": {
+                "type": "string",
+                "description": "${event_name}"
+              },
+              "date": {
+                "type": "string",
+                "description": "${date}"
+              },
+              "location": {
+                "type": "string",
+                "description": "${location}"
+              },
+              "rsvp_required": {
+                "type": "boolean",
+                "description": "${rsvp_required}"
+              },
+              "attendees": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "description": "${attendees}"
+              },
+              "urgency": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type": "string",
+                "description": "${urgency}"
+              },
+              "duration_minutes": {
+                "type": "integer",
+                "description": "${duration_minutes}"
+              },
+              "is_virtual": {
+                "type": "boolean",
+                "description": "${is_virtual}"
+              },
+              "calendar": {
+                "enum": [
+                  "work",
+                  "personal"
+                ],
+                "type": "string",
+                "description": "${calendar}"
+              }
+            },
+            "required": [
+              "event_name",
+              "date",
+              "location",
+              "rsvp_required",
+              "attendees",
+              "urgency",
+              "duration_minutes",
+              "is_virtual",
+              "calendar"
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

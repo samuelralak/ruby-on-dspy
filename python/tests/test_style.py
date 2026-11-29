@@ -8,10 +8,12 @@ from typing import Final
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-CHECKED = sorted(path for folder in ("dspy_rb", "parity", "tests") for path in (ROOT / folder).rglob("*.py"))
+CHECKED = sorted(
+    path for folder in ("dspy_rb", "parity", "conformance", "tests") for path in (ROOT / folder).rglob("*.py")
+)
 
 # The tests' fakes may write __init__, to stand in for what they fake.
-BUILT = sorted(path for folder in ("dspy_rb", "parity") for path in (ROOT / folder).rglob("*.py"))
+BUILT = sorted(path for folder in ("dspy_rb", "parity", "conformance") for path in (ROOT / folder).rglob("*.py"))
 BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Match)
 BEFORE = "add an empty line before this block statement"
 AFTER = "add an empty line after this block statement"

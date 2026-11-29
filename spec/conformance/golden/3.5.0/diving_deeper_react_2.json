@@ -1,0 +1,291 @@
+[
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4o-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<question>\nWhat is DSPy?\n</question>\n\n<turn_budget>\nTurn 1 of 10 (9 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "<next_thought>\nLook it up.\n</next_thought>"
+            }
+          ]
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_3_0",
+          "name": "lookup",
+          "arguments": "{\"query\":\"DSPy\"}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_3_0",
+          "output": "Notes on DSPy."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<turn_budget>\nTurn 2 of 10 (8 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `lookup`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "lookup",
+          "description": "Look up information relevant to a query.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "${answer}"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4o-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<question>\nWhat is DSPy?\n</question>\n\n<turn_budget>\nTurn 1 of 10 (9 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `lookup`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "lookup",
+          "description": "Look up information relevant to a query.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "${answer}"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4o-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "[[ ## question ## ]]\nCompare two releases.\n\n[[ ## turn_budget ## ]]\nTurn 1 of 10 (9 more after this one).\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]` (must be formatted as a valid Python str), and then ending with the marker for `[[ ## completed ## ]]`."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "[[ ## next_thought ## ]]\nBoth.\n\n[[ ## completed ## ]]\n"
+            }
+          ]
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_0",
+          "name": "lookup",
+          "arguments": "{\"query\":\"DSPy 3.2\"}"
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_1",
+          "name": "lookup",
+          "arguments": "{\"query\":\"DSPy 3.3\"}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_0",
+          "output": "Notes on DSPy 3.2."
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_1",
+          "output": "Notes on DSPy 3.3."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "[[ ## turn_budget ## ]]\nTurn 2 of 10 (8 more after this one).\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]` (must be formatted as a valid Python str), and then ending with the marker for `[[ ## completed ## ]]`."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\n[[ ## next_thought ## ]]\n{next_thought}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `lookup`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "lookup",
+          "description": "Look up information relevant to a query.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "${answer}"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ],
+      "tool_choice": "auto",
+      "parallel_tool_calls": true
+    }
+  },
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4o-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "[[ ## question ## ]]\nCompare two releases.\n\n[[ ## turn_budget ## ]]\nTurn 1 of 10 (9 more after this one).\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]` (must be formatted as a valid Python str), and then ending with the marker for `[[ ## completed ## ]]`."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\n[[ ## next_thought ## ]]\n{next_thought}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `lookup`, `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "lookup",
+          "description": "Look up information relevant to a query.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "${answer}"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ],
+      "tool_choice": "auto",
+      "parallel_tool_calls": true
+    }
+  }
+]

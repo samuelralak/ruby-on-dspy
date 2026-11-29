@@ -1,0 +1,40 @@
+[
+  {
+    "path": "/v1/responses",
+    "body": {
+      "model": "gpt-4o-mini",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<question>\nSarah has 5 apples. She buys 7 more apples from the store. How many apples does Sarah have now?\n</question>\n\n<turn_budget>\nTurn 1 of 20 (19 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "instructions": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\nIn adhering to this structure, your objective is: \n        Answer questions with short factoid answers.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `submit`.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "submit",
+          "description": "Submit the final outputs for the task.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "often between 1 and 5 words"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

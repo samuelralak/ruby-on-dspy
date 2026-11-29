@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+# The conformance cases' Ruby side, which the rake tasks run outside rspec.
+def conformance
+  require_relative "../lib/dspy_rb"
+  require_relative "../spec/conformance/conformance"
+
+  DSPyRb.config.environment = Support::ENVIRONMENT
+end
+
+desc "Download the conformance cases' data files once, into tmp/conformance or DSPY_RB_CONFORMANCE_DATA"
+
+task "conformance:fetch" do
+  conformance
+  Conformance::Fixtures.fetch(Conformance::CASES.flat_map(&:data).uniq)
+end
+
+desc "Run each conformance case that calls a model, and the per-shape smoke, on every provider: paid, under a $1 cap"
+
+task "conformance:live" do
+  conformance
+  require_relative "../spec/conformance/ledger"
+  require_relative "../spec/conformance/live"
+
+  abort "conformance:live did not complete" unless Conformance::Live.new.run
+rescue ArgumentError => e
+  abort e.message
+end
+
+desc "Write spec/conformance/index.yml from the docs inventory's examples.json, after a DSPy bump reruns the inventory"
+
+task "conformance:index", [:examples] do |_, arguments|
+  conformance
+  require_relative "../spec/conformance/index"
+
+  Conformance::Index.write(arguments.fetch(:examples))
+end

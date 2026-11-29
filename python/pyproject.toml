@@ -69,6 +69,7 @@ files = [
     "dspy_rb",
     "tests",
     "parity",
+    "conformance",
 ]
 # DSPy and tqdm ship no types, nor does one LiteLLM module this reads; typings/ declares that surface for mypy and
 # pyright.
@@ -79,6 +80,7 @@ include = [
     "dspy_rb",
     "tests",
     "parity",
+    "conformance",
 ]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"

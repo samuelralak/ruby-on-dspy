@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+require_relative "conformance"
+require_relative "ledger"
+
+RSpec.describe Conformance::Ledger, "pricing the stand-in's calls", :python do
+  # gpt-4o-mini's price for the stand-in's 40 tokens in and 8 out, by the run's table.
+  let(:price) { ((40 * 0.15) + (8 * 0.60)) / 1_000_000.0 }
+
+  # Five calls on `model` under the ledger: why it stopped, the requests the provider saw, and what it counted.
+  def spend(ledger, model)
+    lm = DSPyRb::LM[model, api_base: "#{Support.provider}/v1", cache: false, num_retries: 0]
+
+    Support.script({ fields: { answer: "Paris" } })
+
+    reason = catch(described_class::STOP) do
+      DSPyRb.context(lm:, on_call: ledger) { 5.times { DSPyRb::Predict["question -> answer"].call(question: "?") } }
+
+      nil
+    end
+
+    [reason, Support.recorded.size, ledger.spent]
+  end
+
+  it "stops the run before the next call once that call could pass the cap" do
+    reason, made, spent = spend(described_class.new(cap: 2.5 * price), "openai/gpt-4o-mini")
+
+    expect([made, spent]).to eq([2, 2 * price])
+    expect(reason).to start_with("the next call could pass the $0.00 cap")
+  end
+
+  it "stops at a call whose model the run's table lacks, counting it as no spend" do
+    reason, made, spent = spend(described_class.new(prices: {}), "openai/gpt-4o-mini")
+
+    expect([reason, made, spent]).to eq(["a call to openai/gpt-4o-mini has no known price", 1, 0.0])
+  end
+
+  it "stops at a call DSPy gives no cost, though the table prices its model, counting it as no spend" do
+    ledger = described_class.new(prices: { "openai/gpt-unpriced" => [0.15, 0.60] })
+
+    expect(spend(ledger, "openai/gpt-unpriced")).to eq(["a call to openai/gpt-unpriced has no known price", 1, 0.0])
+  end
+end
+
+RSpec.describe Conformance::Ledger, "once stopped" do
+  it "stops at every call after, a priced one too, as an evaluate's late call reports on a thread of its own" do
+    ledger = described_class.new(prices: { "openai/priced" => [0.15, 0.60] })
+    usage = { prompt_tokens: 40, completion_tokens: 8, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 }
+    calls = [{ model: "openai/unpriced" }, { model: "openai/priced", usage:, cost: 0.0 }]
+
+    reasons = calls.map { |call| catch(described_class::STOP) { ledger.call(DSPyRb::Call.new(Support.model_call({}).merge(call))) } }
+
+    expect(reasons).to eq(["a call to openai/unpriced has no known price"] * 2)
+  end
+end

@@ -316,6 +316,60 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   the home folder (the slice 5 review's nit 10).
 - **`shapes.py` writes a `Literal` too long for its line one value a line**, as ruff format does.
 
+### Phase A: the first conformance cases
+
+These change the approved Phase A design's conformance suite (5.4, 5.5, decision 5, and the change after approval of
+2026-11-27), each for the reason given.
+
+- **The 39 first cases run in the default `rake`, offline** (`spec/conformance/`): each docs example's own code, from
+  `python/conformance/docs/3.5.0.json`, run by `python/conformance/reference.py`, beside its page's Ruby translation,
+  on the stand-in provider's OpenAI Responses shape under the docs' `openai/gpt-4o-mini`. Every request is compared
+  whole and sorted, path, headers and body; every outcome as JSON; and the bodies of the 6 cases that call a model and
+  read no fetched data against golden files (`spec/conformance/golden/`), which `rake parity:golden` rewrites with
+  parity's. The RAG cases' bodies hold their dataset's text, whose source states no licence, so they keep none.
+- **One translation for each page, a plain class with one method for each docs block**: `block12` for `#12` and
+  `doc3` for a docstring's `#doc3`, since RuboCop's `Naming/VariableNumber` refuses the design's `block_12`. A case
+  runs its chain in page order: its block, each it continues by the docs inventory's `continues`, and each a swap
+  stands in for.
+- **What a reader is shown is an outcome of its own, `shown`**: each top-level expression's value, as a notebook, a
+  doctest and the interactive interpreter display it, and what each `print` is given; a translation shows them with
+  `show`. Both sides give a value one JSON form: an Example's and a Prediction's fields as ordered pairs, a tool by
+  its name, description and DSPy's arguments, a ReAct by its predictor's raw text. Python's named outcomes are read
+  from the namespace, with no `exec`'d epilogue.
+- **A block that raises shows its error's class, and the next block runs**, as a notebook shows a cell's error and a
+  doctest runs its next example. `tutorials/rag#12` is broken as written in DSPy 3.5.0: `SemanticF1` gives a
+  `Prediction` (`dspy/evaluate/auto_evaluation.py:62`), which its `f"{score:.2f}"` cannot format (`Prediction` has
+  `__float__`, no `__format__`), a `TypeError` in Python and in Ruby alike; `rag#14`, which needs its metric, runs.
+- **`Given` holds the Python a fragment leaves undefined**, beside the design's `Swap`: an import, the home page's
+  message, calendar and search, the tools pages' index and search index, and `cheatsheet#9`'s devset, metric, threads
+  and program, each with its reason, run before the first block; the translation gives its own. A swap's Ruby side is
+  the translation's own method for the block, since Ruby code in a string would need `eval`, so `Swap` holds no
+  `ruby`. The one swap opens `tutorials/rag#8`'s file where its code downloads it.
+- **No LM option is prepended or patched**: no first case builds an LM, so both sides run under the one the harness
+  sets, with the stand-in's address, `cache: false` and `num_retries: 0`.
+- **The docs JSON holds the 45 blocks the cases run**, copied with DSPy's MIT licence from the docs inventory's
+  extraction at the tag, the docstrings' checked against DSPy as installed, not every block of the docs. The index,
+  `spec/conformance/index.yml`, lists all 633 site examples once each with a status (`case`, `ruby_port`, `pending`
+  with what it waits for, `python_only` with the inventory's reasons verbatim), written by
+  `rake conformance:index[path]` from the inventory's `examples.json`, which stays with the inventory, as do its
+  scripts: decision 5's copy of both is not taken. No example is marked pending on saving for a `dspy.Retrieve`, since
+  the inventory marks none.
+- **`rake conformance:fetch` downloads each case's files once** into `tmp/conformance/files/`, or
+  `DSPY_RB_CONFORMANCE_DATA`, never committed: today the RAG tutorial's `ragqa_arena_tech_examples.jsonl`. A case
+  whose file is missing fails, naming the task. Both sides run with `HF_HUB_OFFLINE` and `HF_DATASETS_OFFLINE`.
+- **`rake conformance:live`, paid and never in the default `rake`**, runs the Ruby side of the 8 cases that call a
+  model on `openai/gpt-4o-mini` (Responses), `anthropic/claude-haiku-5-5` and `gemini/gemini-2.5-flash-lite`, and the
+  smoke: one question on each of the four request shapes under each adapter, 12 calls. It checks completion and
+  parsing: a case fails at an error of the gem's or DSPy's, never at the docs' own bug the stand-in shows too, nor at
+  a score. Each evaluate is cut to 5 rows, in that process alone. Keys come only from the environment, and without
+  one it refuses before anything starts, naming each missing variable. Its `on_call` ledger prices each call by its
+  usage against the run's dated table, and stops the run by `throw`, past every rescue, once the next call, taken to
+  cost as much as the dearest so far, could pass the $1 cap, and at any call whose price is unknown (a model outside
+  the table, no usage, or DSPy's `cost` nil), which it never counts as nothing; specs prove both stops on the
+  stand-in.
+- **The suite's Python writes its output to a log**: the gem's Python starts for it with its stderr in the run's
+  caches, since a docs evaluate asks DSPy to draw its progress and table, which the gem sends to stderr.
+
 ### Phase A: direct LM calls
 
 These change the direct calls slice of the Phase A design (2.13, 3 and 4), each for the reason given.

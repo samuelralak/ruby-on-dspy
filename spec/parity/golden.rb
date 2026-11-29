@@ -11,9 +11,10 @@ module Parity
         requests.map { |request| { "path" => request["path"], "body" => JSON.parse(request["body"]) } }
       end
 
-      # The case's golden bodies, written first from `requests` when the run rewrites them.
-      def for(kase, requests)
-        path = File.join(FOLDER, "#{kase.name.downcase.gsub(/[^a-z0-9]+/, "_").delete_suffix("_")}.json")
+      # The case's golden bodies, written first from `requests` when the run rewrites them; a conformance case's are in
+      # a folder of their own.
+      def for(kase, requests, folder = FOLDER)
+        path = File.join(folder, "#{kase.name.downcase.gsub(/[^a-z0-9]+/, "_").delete_suffix("_")}.json")
 
         File.write(path, "#{JSON.pretty_generate(bodies(requests))}\n") if ENV["PARITY_GOLDEN"] == "write"
 

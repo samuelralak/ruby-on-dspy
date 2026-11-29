@@ -1,0 +1,2961 @@
+# Generated from the docs inventory's examples.json by `bundle exec rake conformance:index[path]`:
+# every Python example on DSPy 3.5.0's site, once, with its status.
+index#0:
+  status: pending
+  waits_for: []
+index#1:
+  status: pending
+  waits_for: []
+index#2:
+  status: pending
+  waits_for: []
+index#3:
+  status: case
+index#4:
+  status: pending
+  waits_for: []
+index#5:
+  status: case
+index#6:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+index#7:
+  status: pending
+  waits_for: []
+index#8:
+  status: python_only
+  because:
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+  - the calc tool runs DSPy's PythonInterpreter (Deno sandbox)
+index#9:
+  status: pending
+  waits_for: []
+index#10:
+  status: pending
+  waits_for:
+  - More field types (Any, Annotated, bare list/dict)
+  - Multimodal types (Image, Audio, File)
+index#11:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+getting-started/installation#0:
+  status: pending
+  waits_for: []
+getting-started/installation#1:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+getting-started/installation#2:
+  status: pending
+  waits_for: []
+getting-started/installation#3:
+  status: pending
+  waits_for: []
+getting-started/first-program#0:
+  status: pending
+  waits_for: []
+getting-started/expanding-signatures#0:
+  status: pending
+  waits_for: []
+getting-started/expanding-signatures#1:
+  status: pending
+  waits_for: []
+getting-started/expanding-signatures#2:
+  status: pending
+  waits_for: []
+getting-started/expanding-signatures#3:
+  status: pending
+  waits_for: []
+getting-started/expanding-signatures#4:
+  status: pending
+  waits_for: []
+getting-started/class-based-signatures#0:
+  status: pending
+  waits_for: []
+getting-started/class-based-signatures#1:
+  status: pending
+  waits_for: []
+getting-started/class-based-signatures#2:
+  status: pending
+  waits_for: []
+getting-started/changing-modules#0:
+  status: pending
+  waits_for: []
+getting-started/react-and-tools#0:
+  status: ruby_port
+getting-started/react-and-tools#1:
+  status: ruby_port
+getting-started/react-and-tools#2:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+getting-started/react-and-tools#3:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+getting-started/react-and-tools#4:
+  status: pending
+  waits_for:
+  - History type
+  - Ruby tools (ReAct)
+getting-started/composing-modules#0:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+getting-started/composing-modules#1:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+getting-started/composing-modules#2:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+getting-started/metrics#0:
+  status: pending
+  waits_for:
+  - Example primitive
+getting-started/metrics#1:
+  status: ruby_port
+getting-started/metrics#2:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+  - Ruby tools (ReAct)
+getting-started/gepa-optimization#0:
+  status: pending
+  waits_for: []
+getting-started/gepa-optimization#1:
+  status: python_only
+  because:
+  - 'the metric is haiku_metric.py from a gist: 20 checks on spaCy en_core_web_md
+    and pyphen, Python only'
+getting-started/gepa-optimization#2:
+  status: python_only
+  because:
+  - 'the metric is haiku_metric.py from a gist: 20 checks on spaCy en_core_web_md
+    and pyphen, Python only'
+getting-started/gepa-optimization#3:
+  status: python_only
+  because:
+  - 'the metric is haiku_metric.py from a gist: 20 checks on spaCy en_core_web_md
+    and pyphen, Python only'
+getting-started/saving-and-loading#0:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+  - 'the metric is haiku_metric.py from a gist: 20 checks on spaCy en_core_web_md
+    and pyphen, Python only'
+getting-started/saving-and-loading#1:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+diving-deeper/tools#0:
+  status: ruby_port
+diving-deeper/tools#1:
+  status: case
+diving-deeper/tools#2:
+  status: case
+diving-deeper/tools#3:
+  status: pending
+  waits_for:
+  - Async API
+  - Ruby tools (ReAct)
+diving-deeper/tools#4:
+  status: case
+diving-deeper/tools#5:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+diving-deeper/tools#6:
+  status: pending
+  waits_for:
+  - MCP tools
+  - Ruby tools (ReAct)
+diving-deeper/react#0:
+  status: case
+diving-deeper/react#2:
+  status: case
+diving-deeper/react#3:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+  - lm15 option objects (CacheConfig)
+diving-deeper/saving-and-loading#0:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+  - Saving and loading (DSPy JSON state)
+diving-deeper/saving-and-loading#1:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+tutorials/conversation_history#0:
+  status: pending
+  waits_for:
+  - History type
+  - inspect_history
+tutorials/conversation_history#1:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - History type
+  - inspect_history
+tutorials/customer_service_agent#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/customer_service_agent#4:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/customer_service_agent#5:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/customer_service_agent#6:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/customer_service_agent#7:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/customer_service_agent#8:
+  status: pending
+  waits_for: []
+tutorials/customer_service_agent#9:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+  - Ruby tools (ReAct)
+tutorials/customer_service_agent#10:
+  status: pending
+  waits_for: []
+tutorials/customer_service_agent#11:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+  - Ruby tools (ReAct)
+tutorials/customer_service_agent#12:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/customer_service_agent#13:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/customer_service_agent#14:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+  - Ruby tools (ReAct)
+tutorials/custom_module#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/custom_module#4:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/custom_module#6:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/custom_module#7:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/rag#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/rag#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/rag#4:
+  status: pending
+  waits_for: []
+tutorials/rag#5:
+  status: pending
+  waits_for: []
+tutorials/rag#6:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/rag#7:
+  status: pending
+  waits_for: []
+tutorials/rag#8:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/rag#9:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/rag#10:
+  status: case
+tutorials/rag#11:
+  status: case
+tutorials/rag#12:
+  status: case
+tutorials/rag#13:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/rag#14:
+  status: case
+tutorials/rag#15:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - MLflow integration in the Python process
+tutorials/rag#16:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/rag#18:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/rag#19:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/rag#20:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/rag#21:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/rag#22:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/rag#23:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/rag#24:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/rag#25:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/rag#26:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/rag#27:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+tutorials/rag#28:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - Saving and loading (DSPy JSON state)
+tutorials/rag#29:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - MLflow integration in the Python process
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/agents#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/agents#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/agents#4:
+  status: pending
+  waits_for: []
+tutorials/agents#5:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#6:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#7:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/agents#8:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+tutorials/agents#9:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby tools (ReAct)
+tutorials/agents#10:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby tools (ReAct)
+tutorials/agents#11:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#12:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby metric and reward callbacks
+  - Ruby tools (ReAct)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#13:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - MLflow integration in the Python process
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - Ruby tools (ReAct)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#14:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby metric and reward callbacks
+  - Ruby tools (ReAct)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#15:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby metric and reward callbacks
+  - Ruby tools (ReAct)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#16:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby metric and reward callbacks
+  - Ruby tools (ReAct)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#17:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/agents#18:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby metric and reward callbacks
+  - Ruby tools (ReAct)
+  - Saving and loading (DSPy JSON state)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/agents#19:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - MLflow integration in the Python process
+  - 'Optimizer: MIPROv2'
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby metric and reward callbacks
+  - Ruby tools (ReAct)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/entity_extraction#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/entity_extraction#4:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/entity_extraction#5:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/entity_extraction#6:
+  status: pending
+  waits_for: []
+tutorials/entity_extraction#7:
+  status: pending
+  waits_for: []
+tutorials/entity_extraction#8:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+tutorials/entity_extraction#9:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+tutorials/entity_extraction#10:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - MLflow integration in the Python process
+  - Ruby metric and reward callbacks
+tutorials/entity_extraction#11:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+tutorials/entity_extraction#12:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+tutorials/entity_extraction#13:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/entity_extraction#14:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+tutorials/entity_extraction#15:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+tutorials/entity_extraction#16:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - MLflow integration in the Python process
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+tutorials/jev_decisions#1:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+tutorials/jev_decisions#2:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+tutorials/jev_decisions#3:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+tutorials/jev_decisions#4:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+tutorials/jev_decisions#5:
+  status: pending
+  waits_for:
+  - Example primitive
+  - Experimental decision types and Jev (Noul, Score, Choice)
+  - 'Optimizer: ReAnchor (experimental)'
+  - Ruby metric and reward callbacks
+tutorials/jev_decisions#6:
+  status: pending
+  waits_for:
+  - Example primitive
+  - Experimental decision types and Jev (Noul, Score, Choice)
+  - 'Optimizer: ReAnchor (experimental)'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+tutorials/jev_decisions#7:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+  - Per-predictor LM (set_lm, get_lm)
+tutorials/jev_decisions#8:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+  - More field types (Any, Annotated, bare list/dict)
+tutorials/jev_decisions#9:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+tutorials/jev_decisions#10:
+  status: pending
+  waits_for:
+  - Example primitive
+  - Experimental decision types and Jev (Noul, Score, Choice)
+  - 'Optimizer: ReAnchor (experimental)'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+tutorials/multihop_search#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/multihop_search#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/multihop_search#4:
+  status: pending
+  waits_for: []
+tutorials/multihop_search#7:
+  status: ruby_port
+tutorials/multihop_search#8:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: PyStemmer, bm25s'
+tutorials/multihop_search#9:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#10:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#11:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: bm25s'
+tutorials/multihop_search#12:
+  status: pending
+  waits_for: []
+tutorials/multihop_search#13:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#14:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#15:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - MLflow integration in the Python process
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#16:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#17:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#18:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#19:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/multihop_search#20:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - Saving and loading (DSPy JSON state)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/multihop_search#21:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - MLflow integration in the Python process
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/image_generation_prompting#2:
+  status: ruby_port
+tutorials/image_generation_prompting#3:
+  status: pending
+  waits_for: []
+tutorials/image_generation_prompting#4:
+  status: pending
+  waits_for:
+  - Multimodal types (Image, Audio, File)
+tutorials/image_generation_prompting#5:
+  status: pending
+  waits_for:
+  - Multimodal types (Image, Audio, File)
+tutorials/image_generation_prompting#6:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/audio#2:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/audio#3:
+  status: pending
+  waits_for:
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/audio#4:
+  status: pending
+  waits_for:
+  - Multimodal types (Image, Audio, File)
+tutorials/audio#5:
+  status: pending
+  waits_for: []
+tutorials/audio#6:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/audio#7:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - 'Optimizer: BootstrapFewShotWithRandomSearch'
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/audio#8:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - 'Optimizer: MIPROv2'
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/audio#9:
+  status: pending
+  waits_for:
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/audio#10:
+  status: pending
+  waits_for:
+  - Multimodal types (Image, Audio, File)
+tutorials/audio#11:
+  status: pending
+  waits_for:
+  - Multimodal types (Image, Audio, File)
+tutorials/audio#12:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: PyTorch, torchaudio'
+tutorials/audio#13:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+  - inspect_history
+tutorials/audio#14:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+  - inspect_history
+tutorials/audio#15:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: PyTorch, torchaudio'
+tutorials/audio#16:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+  - inspect_history
+tutorials/audio#17:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Multimodal types (Image, Audio, File)
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - dspy.datasets loaders and dspy.utils.download
+  - inspect_history
+tutorials/math#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/math#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/math#4:
+  status: pending
+  waits_for: []
+tutorials/math#6:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/math#7:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/math#8:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/math#9:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/math#10:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - MLflow integration in the Python process
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/math#11:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - 'Optimizer: MIPROv2'
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/math#12:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - 'Optimizer: MIPROv2'
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/math#13:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/classification_finetuning#4:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/classification_finetuning#5:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/classification_finetuning#6:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/classification_finetuning#7:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/classification_finetuning#8:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/classification_finetuning#9:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/classification_finetuning#10:
+  status: python_only
+  because:
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#11:
+  status: python_only
+  because:
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#12:
+  status: ruby_port
+tutorials/classification_finetuning#13:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#14:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#15:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#16:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/classification_finetuning#17:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/classification_finetuning#18:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#19:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#20:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#21:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#22:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#23:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#24:
+  status: python_only
+  because:
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#25:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/classification_finetuning#26:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'LocalProvider launches and finetunes a local model (design v4.1: never)'
+tutorials/tool_use#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/tool_use#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/tool_use#4:
+  status: pending
+  waits_for: []
+tutorials/tool_use#5:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/tool_use#6:
+  status: python_only
+  because:
+  - the tools are Python functions exec'd from ToolHop's own source code
+tutorials/tool_use#7:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: func_timeout over the dataset''s own Python
+    functions'
+  - the tools are Python functions exec'd from ToolHop's own source code
+tutorials/tool_use#8:
+  status: python_only
+  because:
+  - the tools are Python functions exec'd from ToolHop's own source code
+tutorials/tool_use#9:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: func_timeout over the dataset''s own Python
+    functions'
+  - the tools are Python functions exec'd from ToolHop's own source code
+tutorials/tool_use#10:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: func_timeout over the dataset''s own Python
+    functions'
+  - the tools are Python functions exec'd from ToolHop's own source code
+tutorials/tool_use#11:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: func_timeout over the dataset''s own Python
+    functions'
+  - the tools are Python functions exec'd from ToolHop's own source code
+tutorials/games#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/games#4:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/games#5:
+  status: pending
+  waits_for: []
+tutorials/games#6:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#7:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#8:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#9:
+  status: pending
+  waits_for: []
+tutorials/games#10:
+  status: pending
+  waits_for: []
+tutorials/games#11:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#12:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#13:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#14:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#15:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#16:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#17:
+  status: python_only
+  because:
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#18:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#19:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#20:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#21:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#22:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/games#23:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+  - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
+tutorials/gepa_aime#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/gepa_aime#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/gepa_aime#4:
+  status: pending
+  waits_for: []
+tutorials/gepa_aime#5:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_aime#6:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_aime#7:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_aime#8:
+  status: pending
+  waits_for: []
+tutorials/gepa_aime#9:
+  status: ruby_port
+tutorials/gepa_aime#10:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+tutorials/gepa_aime#11:
+  status: pending
+  waits_for: []
+tutorials/gepa_aime#12:
+  status: pending
+  waits_for:
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+tutorials/gepa_aime#13:
+  status: pending
+  waits_for:
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+tutorials/gepa_aime#14:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+tutorials/gepa_facilitysupportanalyzer#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/gepa_facilitysupportanalyzer#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/gepa_facilitysupportanalyzer#4:
+  status: pending
+  waits_for: []
+tutorials/gepa_facilitysupportanalyzer#5:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_facilitysupportanalyzer#6:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_facilitysupportanalyzer#7:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_facilitysupportanalyzer#8:
+  status: pending
+  waits_for: []
+tutorials/gepa_facilitysupportanalyzer#9:
+  status: ruby_port
+tutorials/gepa_facilitysupportanalyzer#10:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_facilitysupportanalyzer#11:
+  status: pending
+  waits_for: []
+tutorials/gepa_facilitysupportanalyzer#12:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+tutorials/gepa_facilitysupportanalyzer#13:
+  status: pending
+  waits_for:
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_facilitysupportanalyzer#14:
+  status: pending
+  waits_for:
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_facilitysupportanalyzer#15:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_facilitysupportanalyzer#16:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: gepa internals'
+tutorials/gepa_papillon#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/gepa_papillon#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/gepa_papillon#4:
+  status: pending
+  waits_for: []
+tutorials/gepa_papillon#5:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+tutorials/gepa_papillon#6:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_papillon#7:
+  status: pending
+  waits_for:
+  - Per-predictor LM (set_lm, get_lm)
+tutorials/gepa_papillon#8:
+  status: pending
+  waits_for:
+  - Per-predictor LM (set_lm, get_lm)
+tutorials/gepa_papillon#9:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_papillon#10:
+  status: pending
+  waits_for:
+  - Per-predictor LM (set_lm, get_lm)
+tutorials/gepa_papillon#11:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_papillon#12:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_papillon#13:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+tutorials/gepa_trusted_monitor#1:
+  status: ruby_port
+tutorials/gepa_trusted_monitor#2:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+tutorials/gepa_trusted_monitor#3:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+tutorials/gepa_trusted_monitor#4:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/gepa_trusted_monitor#5:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+tutorials/gepa_trusted_monitor#6:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+tutorials/gepa_trusted_monitor#7:
+  status: pending
+  waits_for:
+  - Per-predictor LM (set_lm, get_lm)
+  - Saving and loading (DSPy JSON state)
+tutorials/gepa_trusted_monitor#8:
+  status: pending
+  waits_for:
+  - Async API
+tutorials/gepa_trusted_monitor#9:
+  status: pending
+  waits_for: []
+tutorials/gepa_trusted_monitor#10:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+tutorials/gepa_trusted_monitor#11:
+  status: pending
+  waits_for:
+  - Async API
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - Saving and loading (DSPy JSON state)
+tutorials/gepa_trusted_monitor#12:
+  status: pending
+  waits_for:
+  - Async API
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - Saving and loading (DSPy JSON state)
+tutorials/gepa_trusted_monitor#13:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+tutorials/gepa_trusted_monitor#14:
+  status: ruby_port
+tutorials/gepa_trusted_monitor#15:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+tutorials/gepa_trusted_monitor#16:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+  - 'depends on Python-only libraries: ControlArena, Inspect AI'
+tutorials/gepa_trusted_monitor#17:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+  - 'depends on Python-only libraries: ControlArena, Inspect AI'
+tutorials/gepa_trusted_monitor#18:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena, Inspect AI, pandera'
+tutorials/gepa_trusted_monitor#19:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena, Inspect AI, pandera'
+tutorials/gepa_trusted_monitor#20:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+tutorials/gepa_trusted_monitor#21:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+  - 'depends on Python-only libraries: ControlArena, Inspect AI, pandera'
+tutorials/gepa_trusted_monitor#22:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+tutorials/gepa_trusted_monitor#23:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: ControlArena'
+  - 'depends on Python-only libraries: ControlArena, Inspect AI, pandera'
+tutorials/rl_papillon#2:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_papillon#3:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+tutorials/rl_papillon#4:
+  status: pending
+  waits_for:
+  - Example primitive
+tutorials/rl_papillon#5:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_papillon#6:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_papillon#7:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_papillon#8:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_papillon#9:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_multihop#2:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_multihop#4:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/rl_multihop#5:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: PyStemmer, bm25s'
+tutorials/rl_multihop#7:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/rl_multihop#8:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: bm25s'
+tutorials/rl_multihop#9:
+  status: pending
+  waits_for: []
+tutorials/rl_multihop#10:
+  status: pending
+  waits_for:
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Ruby metric and reward callbacks
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/rl_multihop#11:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/rl_multihop#12:
+  status: python_only
+  because:
+  - 'Arbor GRPO is RL weight training on local GPUs (design v4.1: never)'
+tutorials/mcp#1:
+  status: python_only
+  because:
+  - the MCP server is a Python program (FastMCP); a Ruby MCP server could stand in
+tutorials/mcp#2:
+  status: python_only
+  because:
+  - Python MCP server code
+tutorials/mcp#3:
+  status: python_only
+  because:
+  - Python MCP server code
+  - the MCP server is a Python program (FastMCP); a Ruby MCP server could stand in
+tutorials/mcp#4:
+  status: python_only
+  because:
+  - Python MCP server code
+  - the MCP server is a Python program (FastMCP); a Ruby MCP server could stand in
+tutorials/mcp#5:
+  status: python_only
+  because:
+  - Python MCP server code
+  - the MCP server is a Python program (FastMCP); a Ruby MCP server could stand in
+tutorials/mcp#6:
+  status: python_only
+  because:
+  - Python MCP server code
+tutorials/mcp#7:
+  status: pending
+  waits_for:
+  - MCP tools
+  - Ruby tools (ReAct)
+tutorials/mcp#8:
+  status: pending
+  waits_for: []
+tutorials/mcp#9:
+  status: pending
+  waits_for: []
+tutorials/mcp#10:
+  status: pending
+  waits_for:
+  - Async API
+  - MCP tools
+  - Ruby tools (ReAct)
+tutorials/custom_lm_engines#0:
+  status: python_only
+  because:
+  - 'registering an lm15 provider is Python code in DSPy''s process (design v4.1:
+    never)'
+tutorials/custom_lm_engines#1:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+tutorials/custom_lm_engines#2:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+tutorials/custom_lm_engines#3:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+tutorials/output_refinement/best-of-n-and-refine#0:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+tutorials/output_refinement/best-of-n-and-refine#1:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+tutorials/output_refinement/best-of-n-and-refine#2:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+tutorials/output_refinement/best-of-n-and-refine#3:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+tutorials/output_refinement/best-of-n-and-refine#4:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+tutorials/output_refinement/best-of-n-and-refine#5:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+tutorials/saving#0:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShot'
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/saving#1:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShot'
+  - Saving and loading (DSPy JSON state)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/saving#2:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+tutorials/saving#3:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - 'Optimizer: BootstrapFewShot'
+  - Saving and loading (DSPy JSON state)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/saving#4:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+tutorials/saving#5:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+tutorials/saving#6:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+tutorials/saving#7:
+  status: python_only
+  because:
+  - 'pickle and cloudpickle save Python objects; a Ruby program has none (design v4.1:
+    never)'
+tutorials/cache#0:
+  status: pending
+  waits_for: []
+tutorials/cache#1:
+  status: pending
+  waits_for:
+  - lm15 option objects (CacheConfig)
+tutorials/cache#2:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+  - lm15 option objects (CacheConfig)
+tutorials/cache#3:
+  status: pending
+  waits_for:
+  - lm15 option objects (CacheConfig)
+tutorials/cache#4:
+  status: pending
+  waits_for:
+  - Cache settings (configure_cache)
+tutorials/cache#5:
+  status: pending
+  waits_for:
+  - Cache settings (configure_cache)
+tutorials/cache#6:
+  status: pending
+  waits_for:
+  - Cache settings (configure_cache)
+tutorials/cache#7:
+  status: pending
+  waits_for:
+  - Cache settings (configure_cache)
+tutorials/cache#8:
+  status: pending
+  waits_for:
+  - Cache settings (configure_cache)
+tutorials/cache#9:
+  status: python_only
+  because:
+  - a custom Cache is a Python subclass
+tutorials/cache#10:
+  status: python_only
+  because:
+  - a custom Cache is a Python subclass
+tutorials/cache#11:
+  status: python_only
+  because:
+  - a custom Cache is a Python subclass
+tutorials/cache#12:
+  status: pending
+  waits_for: []
+tutorials/cache#13:
+  status: python_only
+  because:
+  - a custom Cache is a Python subclass
+tutorials/deployment#0:
+  status: pending
+  waits_for: []
+tutorials/deployment#2:
+  status: python_only
+  because:
+  - a Python FastAPI server; the Ruby counterpart is a Rails or Rack endpoint, a different
+    program
+tutorials/deployment#3:
+  status: python_only
+  because:
+  - a Python FastAPI server
+  - a Python FastAPI server; the Ruby counterpart is a Rails or Rack endpoint, a different
+    program
+tutorials/deployment#5:
+  status: ruby_port
+tutorials/deployment#8:
+  status: python_only
+  because:
+  - MLflow's dspy flavour pickles a Python DSPy program
+tutorials/observability#0:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby tools (ReAct)
+tutorials/observability#1:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby tools (ReAct)
+tutorials/observability#2:
+  status: pending
+  waits_for:
+  - inspect_history
+tutorials/observability#5:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Ruby tools (ReAct)
+tutorials/observability#6:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+  - Ruby tools (ReAct)
+tutorials/observability#7:
+  status: pending
+  waits_for:
+  - DSPy callbacks in Ruby (BaseCallback)
+tutorials/optimizer_tracking#2:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/optimizer_tracking#3:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: MIPROv2'
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/optimizer_tracking#4:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - MLflow integration in the Python process
+  - 'Optimizer: MIPROv2'
+  - Saving and loading (DSPy JSON state)
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/streaming#0:
+  status: pending
+  waits_for:
+  - Streaming
+tutorials/streaming#1:
+  status: pending
+  waits_for:
+  - Streaming
+tutorials/streaming#2:
+  status: pending
+  waits_for:
+  - Streaming
+tutorials/streaming#3:
+  status: pending
+  waits_for:
+  - Streaming
+tutorials/streaming#4:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+  - Streaming
+tutorials/streaming#5:
+  status: pending
+  waits_for:
+  - Streaming
+tutorials/streaming#6:
+  status: pending
+  waits_for:
+  - Streaming
+tutorials/streaming#7:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+  - Streaming
+tutorials/streaming#8:
+  status: pending
+  waits_for:
+  - Streaming
+tutorials/async#0:
+  status: pending
+  waits_for:
+  - Async API
+tutorials/async#1:
+  status: pending
+  waits_for:
+  - Async API
+  - Ruby tools (ReAct)
+tutorials/async#2:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+tutorials/async#3:
+  status: pending
+  waits_for:
+  - Async API
+tutorials/llms_txt_generation#0:
+  status: pending
+  waits_for: []
+tutorials/llms_txt_generation#1:
+  status: pending
+  waits_for: []
+tutorials/llms_txt_generation#2:
+  status: ruby_port
+tutorials/llms_txt_generation#3:
+  status: pending
+  waits_for: []
+tutorials/mem0_react_agent#1:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: mem0'
+tutorials/mem0_react_agent#2:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: mem0'
+tutorials/mem0_react_agent#3:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: mem0'
+tutorials/mem0_react_agent#4:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: mem0'
+tutorials/yahoo_finance_react#1:
+  status: python_only
+  because:
+  - a LangChain tool is a Python object
+tutorials/yahoo_finance_react#2:
+  status: ruby_port
+tutorials/yahoo_finance_react#3:
+  status: python_only
+  because:
+  - a LangChain tool is a Python object
+tutorials/yahoo_finance_react#4:
+  status: python_only
+  because:
+  - a LangChain tool is a Python object
+tutorials/email_extraction#3:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/email_extraction#4:
+  status: pending
+  waits_for:
+  - MLflow integration in the Python process
+tutorials/email_extraction#5:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/email_extraction#6:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/email_extraction#7:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/email_extraction#8:
+  status: pending
+  waits_for:
+  - Pydantic models and Enums from Ruby
+tutorials/sample_code_generation#1:
+  status: pending
+  waits_for: []
+tutorials/sample_code_generation#2:
+  status: ruby_port
+tutorials/sample_code_generation#3:
+  status: ruby_port
+tutorials/sample_code_generation#4:
+  status: ruby_port
+tutorials/ai_text_game#1:
+  status: pending
+  waits_for: []
+tutorials/ai_text_game#2:
+  status: pending
+  waits_for: []
+tutorials/ai_text_game#3:
+  status: ruby_port
+tutorials/ai_text_game#4:
+  status: ruby_port
+api/adapters/TwoStepAdapter#doc0:
+  status: python_only
+  because:
+  - 'TwoStepAdapter is deprecated in 3.5 and removed in 3.6 (design v4.1: never)'
+api/evaluation/answer_exact_match#doc0:
+  status: case
+api/evaluation/answer_passage_match#doc0:
+  status: case
+api/experimental/Citations#doc0:
+  status: pending
+  waits_for:
+  - More field types (Code, BoundingBox, Citations, Document)
+api/experimental/Citations#doc1:
+  status: pending
+  waits_for:
+  - More field types (Code, BoundingBox, Citations, Document)
+api/experimental/DecisionTypes#0:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - Experimental decision types and Jev (Noul, Score, Choice)
+  - Per-predictor LM (set_lm, get_lm)
+api/experimental/DecisionTypes#1:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - Example primitive
+  - Experimental decision types and Jev (Noul, Score, Choice)
+  - Per-predictor LM (set_lm, get_lm)
+api/experimental/DecisionTypes#2:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+api/experimental/DecisionTypes#3:
+  status: pending
+  waits_for:
+  - Experimental decision types and Jev (Noul, Score, Choice)
+api/experimental/Document#doc0:
+  status: pending
+  waits_for:
+  - More field types (Code, BoundingBox, Citations, Document)
+api/experimental/ReAnchor#0:
+  status: pending
+  waits_for:
+  - 'Optimizer: ReAnchor (experimental)'
+  - Ruby metric and reward callbacks
+api/experimental/ReAnchor#1:
+  status: pending
+  waits_for:
+  - 'Optimizer: ReAnchor (experimental)'
+  - Ruby metric and reward callbacks
+api/models/Embedder#0:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+api/models/Embedder#1:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+api/models/Embedder#2:
+  status: python_only
+  because:
+  - the embedder is a Python function (litellm.embedding)
+api/models/Embedder#doc0:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+api/models/Embedder#doc1:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: sentence-transformers'
+api/models/Embedder#doc2:
+  status: python_only
+  because:
+  - the embedder is a Python function
+api/models/LM#1:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+api/models/LM#2:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+api/modules/BestOfN#doc0:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+api/modules/ChainOfThought#doc0:
+  status: pending
+  waits_for: []
+api/modules/Flex#0:
+  status: python_only
+  because:
+  - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
+api/modules/Flex#1:
+  status: python_only
+  because:
+  - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
+api/modules/Flex#2:
+  status: pending
+  waits_for: []
+api/modules/Flex#3:
+  status: python_only
+  because:
+  - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/modules/Flex#4:
+  status: python_only
+  because:
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/modules/Flex#5:
+  status: python_only
+  because:
+  - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
+api/modules/Flex#6:
+  status: python_only
+  because:
+  - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
+api/modules/Module#doc0:
+  status: pending
+  waits_for: []
+api/modules/Module#doc1:
+  status: pending
+  waits_for: []
+api/modules/Module#doc2:
+  status: pending
+  waits_for: []
+api/modules/Module#doc3:
+  status: pending
+  waits_for:
+  - Per-predictor LM (set_lm, get_lm)
+api/modules/Module#doc4:
+  status: pending
+  waits_for: []
+api/modules/Parallel#doc0:
+  status: pending
+  waits_for:
+  - Parallel and batch
+api/modules/Refine#doc0:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+api/modules/RLM#0:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#1:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#6:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#7:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#8:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#9:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#10:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/modules/RLM#11:
+  status: python_only
+  because:
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/modules/RLM#12:
+  status: python_only
+  because:
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/modules/RLM#13:
+  status: python_only
+  because:
+  - a SandboxSerializable is Python code that runs inside RLM's sandbox
+api/modules/RLM#14:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/modules/RLM#15:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#17:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#18:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/modules/RLM#doc0:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+api/optimizers/GEPA/overview#0:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/overview#1:
+  status: pending
+  waits_for:
+  - Example primitive
+  - Saving and loading (DSPy JSON state)
+api/optimizers/GEPA/overview#2:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/overview#doc1:
+  status: pending
+  waits_for:
+  - Example primitive
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#0:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#1:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#2:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#4:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#5:
+  status: pending
+  waits_for:
+  - GEPA proposers and component selectors as Ruby callbacks
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+api/optimizers/GEPA/GEPA_Advanced#6:
+  status: pending
+  waits_for:
+  - GEPA proposers and component selectors as Ruby callbacks
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#7:
+  status: python_only
+  because:
+  - code_proposer rewrites a module's Python source (Flex-style programs)
+api/optimizers/GEPA/GEPA_Advanced#8:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#9:
+  status: pending
+  waits_for:
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#11:
+  status: pending
+  waits_for:
+  - GEPA proposers and component selectors as Ruby callbacks
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/GEPA/GEPA_Advanced#12:
+  status: pending
+  waits_for:
+  - GEPA proposers and component selectors as Ruby callbacks
+  - 'Optimizer: GEPA'
+  - Ruby metric and reward callbacks
+api/optimizers/BetterTogether#0:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+api/optimizers/BetterTogether#1:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+api/optimizers/BetterTogether#2:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BetterTogether'
+  - 'Optimizer: GEPA'
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+api/optimizers/BetterTogether#doc0:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+api/optimizers/BetterTogether#doc1:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+api/optimizers/BetterTogether#doc2:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BetterTogether'
+  - 'Optimizer: GEPA'
+  - 'Optimizer: MIPROv2'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+api/optimizers/BetterTogether#doc3:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+api/optimizers/BetterTogether#doc4:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+api/optimizers/KNN#doc0:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: sentence-transformers'
+api/optimizers/KNNFewShot#doc0:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: sentence-transformers'
+api/optimizers/MIPROv2#0:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: MIPROv2'
+  - Saving and loading (DSPy JSON state)
+  - dspy.datasets loaders and dspy.utils.download
+api/optimizers/SIMBA#0:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: SIMBA'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+api/primitives/BoundingBox#0:
+  status: pending
+  waits_for:
+  - More field types (Code, BoundingBox, Citations, Document)
+  - Multimodal types (Image, Audio, File)
+api/primitives/Code#doc0:
+  status: pending
+  waits_for:
+  - More field types (Code, BoundingBox, Citations, Document)
+api/primitives/Code#doc1:
+  status: pending
+  waits_for:
+  - More field types (Code, BoundingBox, Citations, Document)
+api/primitives/Example#doc0:
+  status: case
+api/primitives/Example#doc1:
+  status: case
+api/primitives/Example#doc2:
+  status: case
+api/primitives/Example#doc3:
+  status: case
+api/primitives/Example#doc4:
+  status: case
+api/primitives/Example#doc5:
+  status: case
+api/primitives/Example#doc6:
+  status: case
+api/primitives/Example#doc7:
+  status: case
+api/primitives/Example#doc8:
+  status: case
+api/primitives/Example#doc9:
+  status: case
+api/primitives/Example#doc10:
+  status: case
+api/primitives/Example#doc11:
+  status: case
+api/primitives/Example#doc12:
+  status: case
+api/primitives/Example#doc13:
+  status: case
+api/primitives/Example#doc14:
+  status: case
+api/primitives/Example#doc15:
+  status: case
+api/primitives/History#doc0:
+  status: pending
+  waits_for:
+  - History type
+api/primitives/History#doc1:
+  status: pending
+  waits_for:
+  - History type
+api/primitives/History#doc2:
+  status: pending
+  waits_for:
+  - History type
+api/primitives/Tool#doc0:
+  status: case
+api/primitives/Tool#doc1:
+  status: python_only
+  because:
+  - a LangChain tool is a Python object
+api/primitives/ToolCalls#doc0:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+api/signatures/Signature#doc0:
+  status: pending
+  waits_for:
+  - Signature editing API
+api/signatures/Signature#doc1:
+  status: pending
+  waits_for:
+  - Signature editing API
+api/signatures/Signature#doc2:
+  status: pending
+  waits_for:
+  - Signature editing API
+api/signatures/Signature#doc3:
+  status: pending
+  waits_for:
+  - Signature editing API
+api/signatures/Signature#doc4:
+  status: pending
+  waits_for:
+  - Signature editing API
+api/signatures/Signature#doc5:
+  status: pending
+  waits_for:
+  - Signature editing API
+api/tools/Embeddings#doc0:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+  - Saving and loading (DSPy JSON state)
+api/tools/InterpreterPool#0:
+  status: python_only
+  because:
+  - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/tools/InterpreterPool#doc0:
+  status: python_only
+  because:
+  - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/tools/LocalInterpreter#0:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/tools/PythonInterpreter#doc0:
+  status: python_only
+  because:
+  - a Python interpreter sandbox (PythonInterpreter/LocalInterpreter/InterpreterPool)
+    has no Ruby role
+api/utils/Errors#0:
+  status: pending
+  waits_for:
+  - Error attributes (model, provider, code, request_id, retry_after)
+api/utils/Errors#1:
+  status: pending
+  waits_for: []
+api/utils/configure#1:
+  status: pending
+  waits_for: []
+api/utils/configure#2:
+  status: pending
+  waits_for: []
+api/utils/configure#3:
+  status: pending
+  waits_for: []
+api/utils/context#1:
+  status: pending
+  waits_for:
+  - Settings introspection
+api/utils/context#2:
+  status: pending
+  waits_for: []
+api/utils/context#3:
+  status: pending
+  waits_for:
+  - Ruby tools (ReAct)
+api/utils/context#4:
+  status: pending
+  waits_for:
+  - Settings introspection
+api/utils/StatusMessageProvider#doc0:
+  status: pending
+  waits_for:
+  - Streaming
+api/utils/streamify#doc0:
+  status: pending
+  waits_for:
+  - Streaming
+api/utils/streamify#doc1:
+  status: pending
+  waits_for:
+  - Streaming
+api/utils/streamify#doc2:
+  status: pending
+  waits_for:
+  - Streaming
+community/upgrading-to-3-5#0:
+  status: pending
+  waits_for: []
+community/upgrading-to-3-5#1:
+  status: pending
+  waits_for: []
+community/upgrading-to-3-5#2:
+  status: pending
+  waits_for:
+  - History type
+  - Ruby tools (ReAct)
+community/upgrading-to-3-5#3:
+  status: python_only
+  because:
+  - resumes an RLM (rlm) from a saved History
+community/normalized-lm-api-migration#0:
+  status: pending
+  waits_for: []
+community/normalized-lm-api-migration#2:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+community/normalized-lm-api-migration#3:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+community/normalized-lm-api-migration#4:
+  status: pending
+  waits_for:
+  - Direct LM calls, LM history and cost
+  - lm15 option objects (CacheConfig)
+community/normalized-lm-api-migration#5:
+  status: python_only
+  because:
+  - code that runs inside a Python engine
+community/normalized-lm-api-migration#6:
+  status: python_only
+  because:
+  - 'a custom engine is a Python object DSPy calls (design v4.1: never; attach mode
+    could host one)'
+community/normalized-lm-api-migration#7:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Demos (few-shot examples on predictors)
+  - Multimodal types (Image, Audio, File)
+faqs#0:
+  status: pending
+  waits_for:
+  - 'Optimizer: unnamed teleprompter (.compile)'
+  - Saving and loading (DSPy JSON state)
+faqs#1:
+  status: pending
+  waits_for: []
+faqs#2:
+  status: pending
+  waits_for: []
+faqs#3:
+  status: pending
+  waits_for:
+  - Logging controls
+faqs#4:
+  status: pending
+  waits_for:
+  - Logging controls
+cheatsheet#0:
+  status: pending
+  waits_for:
+  - Per-predictor and per-call config
+cheatsheet#1:
+  status: pending
+  waits_for: []
+cheatsheet#2:
+  status: pending
+  waits_for: []
+cheatsheet#3:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+cheatsheet#4:
+  status: case
+cheatsheet#5:
+  status: pending
+  waits_for:
+  - Retrieval objects (Embedder, Embeddings, ColBERTv2, Retrieve)
+cheatsheet#6:
+  status: pending
+  waits_for:
+  - Example primitive
+  - Parallel and batch
+cheatsheet#7:
+  status: ruby_port
+cheatsheet#8:
+  status: pending
+  waits_for: []
+cheatsheet#9:
+  status: case
+cheatsheet#10:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: LabeledFewShot'
+cheatsheet#11:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShot'
+  - Ruby metric and reward callbacks
+cheatsheet#12:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShot'
+  - Ruby metric and reward callbacks
+cheatsheet#13:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShot'
+  - Ruby metric and reward callbacks
+cheatsheet#14:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShot'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+cheatsheet#15:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShot'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+cheatsheet#16:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShotWithRandomSearch'
+  - Ruby metric and reward callbacks
+cheatsheet#17:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - MultiChainComparison and majority
+  - 'Optimizer: BootstrapFewShotWithRandomSearch'
+  - 'Optimizer: Ensemble'
+  - Ruby metric and reward callbacks
+cheatsheet#18:
+  status: python_only
+  because:
+  - 'BootstrapFinetune trains model weights (design v4.1: never; needs GPUs or a provider''s
+    finetuning)'
+cheatsheet#19:
+  status: pending
+  waits_for:
+  - 'Optimizer: COPRO'
+  - Ruby metric and reward callbacks
+cheatsheet#20:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+cheatsheet#21:
+  status: pending
+  waits_for:
+  - DSPy's built-in metrics (SemanticF1, answer_exact_match, ...)
+  - 'Optimizer: MIPROv2'
+  - Ruby metric and reward callbacks
+  - Saving and loading (DSPy JSON state)
+cheatsheet#22:
+  status: python_only
+  because:
+  - 'depends on Python-only libraries: sentence-transformers'
+cheatsheet#23:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: BootstrapFewShotWithOptuna'
+  - Ruby metric and reward callbacks
+cheatsheet#24:
+  status: pending
+  waits_for:
+  - Demos (few-shot examples on predictors)
+  - 'Optimizer: SIMBA'
+  - Ruby metric and reward callbacks
+cheatsheet#25:
+  status: case
+cheatsheet#26:
+  status: pending
+  waits_for:
+  - Streaming
+cheatsheet#27:
+  status: pending
+  waits_for:
+  - Async API
+cheatsheet#28:
+  status: pending
+  waits_for: []
+cheatsheet#29:
+  status: pending
+  waits_for:
+  - Cache settings (configure_cache)
+cheatsheet#30:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+cheatsheet#31:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+cheatsheet#32:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+cheatsheet#33:
+  status: pending
+  waits_for:
+  - Refine and BestOfN (Ruby reward functions)
+  - Ruby metric and reward callbacks
+deep-dive/data-handling/built-in-datasets#0:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+deep-dive/data-handling/built-in-datasets#1:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+deep-dive/data-handling/examples#0:
+  status: case
+deep-dive/data-handling/examples#1:
+  status: case
+deep-dive/data-handling/examples#2:
+  status: case
+deep-dive/data-handling/examples#3:
+  status: case
+deep-dive/data-handling/examples#4:
+  status: case
+deep-dive/data-handling/examples#5:
+  status: case
+deep-dive/data-handling/loading-custom-data#0:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+deep-dive/data-handling/loading-custom-data#1:
+  status: pending
+  waits_for:
+  - Example primitive
+  - dspy.datasets loaders and dspy.utils.download
+deep-dive/data-handling/loading-custom-data#3:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+deep-dive/data-handling/loading-custom-data#4:
+  status: pending
+  waits_for:
+  - dspy.datasets loaders and dspy.utils.download
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#1:
+  status: python_only
+  because:
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#2:
+  status: python_only
+  because:
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#3:
+  status: python_only
+  because:
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#4:
+  status: python_only
+  because:
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#5:
+  status: python_only
+  because:
+  - a SandboxSerializable is Python code that runs inside RLM's sandbox
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#6:
+  status: python_only
+  because:
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#7:
+  status: python_only
+  because:
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#8:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+  - a SandboxSerializable is Python code that runs inside RLM's sandbox
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#9:
+  status: python_only
+  because:
+  - 'RLM runs model-written Python in DSPy''s Deno sandbox; Python by design (design
+    v4.1 non-goals: never)'
+  - a SandboxSerializable is Python code that runs inside RLM's sandbox
+  - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
+linked:papillon#2:
+  status: pending
+  waits_for: []
+linked:papillon#3:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Direct LM calls, LM history and cost
+linked:papillon#4:
+  status: ruby_port
+linked:papillon#5:
+  status: ruby_port
+linked:papillon#6:
+  status: pending
+  waits_for:
+  - Example primitive
+linked:papillon#7:
+  status: pending
+  waits_for:
+  - Per-predictor LM (set_lm, get_lm)
+linked:papillon#8:
+  status: pending
+  waits_for:
+  - Per-predictor LM (set_lm, get_lm)
+linked:papillon#9:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+linked:papillon#10:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+linked:papillon#11:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+linked:papillon#12:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - Saving and loading (DSPy JSON state)
+linked:papillon#13:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+  - Saving and loading (DSPy JSON state)
+linked:papillon#14:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Demos (few-shot examples on predictors)
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
+linked:papillon#15:
+  status: pending
+  waits_for:
+  - Adapter format and Prompt API
+  - Demos (few-shot examples on predictors)
+  - Direct LM calls, LM history and cost
+  - Evaluate (dspy.Evaluate, EvaluationResult)
+  - Example primitive
+  - 'Optimizer: MIPROv2'
+  - Per-predictor LM (set_lm, get_lm)
+  - Ruby metric and reward callbacks
+  - Ruby program callbacks (DSPy runs a Ruby forward)
