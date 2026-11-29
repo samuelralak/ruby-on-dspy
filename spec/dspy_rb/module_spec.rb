@@ -74,11 +74,14 @@ RSpec.describe DSPyRb::Module, "its forward" do
     end
 
     expect { bare.call(question: "?") }
-      .to raise_error(DSPyRb::Error, /\A#<Class:.*>#forward returned a String, not a DSPyRb::Prediction\z/)
+      .to raise_error(DSPyRb::Error, "an unnamed module's forward returned a String, not a DSPyRb::Prediction")
   end
 
-  it "refuses to be called with no forward of its own, naming its class" do
-    expect { program.call(question: "?") }.to raise_error(DSPyRb::Error, /\A#<Class:.*> defines no forward\z/)
+  it "refuses to be called with no forward of its own, or copied for no predictor, naming an unnamed class plainly" do
+    expect { program.call(question: "?") }.to raise_error(DSPyRb::Error, "an unnamed module defines no forward")
+
+    expect { program.with_instructions("nope" => "A.") }
+      .to raise_error(DSPyRb::Error, "an unnamed module has no predictor named nope")
   end
 
   it "refuses a predictor called in forward that it does not hold" do

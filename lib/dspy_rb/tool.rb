@@ -97,7 +97,7 @@ module DSPyRb
     end
 
     def call(**)
-      raise Error, "#{self.class} defines no call"
+      raise Error, "#{self.class.name || "an unnamed tool"} defines no call"
     end
 
     # DSPy's own JSON schema of its arguments, Tool.args, read back from Python.

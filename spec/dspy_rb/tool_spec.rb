@@ -83,10 +83,11 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
     expect { LookUp.desc(1) }.to raise_error(DSPyRb::Error, "LookUp.desc takes text, not an Integer")
   end
 
-  it "refuses to be called with no call of its own, naming its class" do
+  it "refuses to be called with no call of its own, naming its class, an unnamed one plainly" do
     stub_const("LookUp", Class.new(described_class))
 
     expect { LookUp.new.call }.to raise_error(DSPyRb::Error, "LookUp defines no call")
+    expect { Class.new(described_class).new.call }.to raise_error(DSPyRb::Error, "an unnamed tool defines no call")
   end
 end
 
