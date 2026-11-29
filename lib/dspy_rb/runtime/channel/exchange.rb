@@ -123,32 +123,11 @@ module DSPyRb
         # What its caller raises for any end but the reply asked for, with what it spent.
         def error
           kept, ended = lock.synchronize { [self.kept, loss || answer] }
-          spend = self.spend
 
-          case kept
-          when nil then error_of(ended, spend)
-          when Values::Fault then Malformed.new(kept.reason, spend, id)
-          # A stop met within one of its callbacks ends it too, with what it spent itself.
-          when Stopped then Stopped.new(kept.stop, spend, id)
-          else kept
-          end
+          Ending.error(kept, ended, spend, id)
         end
 
         private
-
-        def error_of(ended, spend)
-          request = id
-
-          case ended
-          when Values::Loss then Unavailable.new(ended.reason, spend, request)
-          when Values::Fault then Malformed.new(ended.reason, spend, request)
-          when Wire::Failed then DSPyError.for(ended.error, spend, request)
-          when Wire::Stopped then Stopped.new(ended.stop, spend, request)
-          when Wire::Cancelled then Cancelled.new(spend, request)
-          when Wire::Refused then Refused.new(ended.reason, spend, request)
-          else Malformed.new("an unexpected #{ended.kind} reply", spend, request)
-          end
-        end
 
         def add(call)
           meter.add(call)
