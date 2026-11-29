@@ -283,8 +283,8 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 - The gem never cuts a long call: it waits as long as DSPy does, a provider's `Retry-After` included. To limit one, set the LM's `timeout:` and `num_retries:`. A Ruby timeout cancels the request, but a model call already running finishes and is billed.
 - Wrap thread-pool jobs in `DSPyRb.capture { ... }` to keep your settings.
 - An app can run DSPy itself and attach the gem to it, as Smith does. When such a host stops a run, your code unwinds by `throw`: `ensure` runs, `rescue` doesn't, and a Rails transaction it leaves is committed. Keep model calls out of transactions, or roll back in an `ensure`.
-- On such a host, a call that finds none of the host's model-call slots free within the host's deadline fails with a `DSPyError` starting `NoPermit:`, and the host stays attached. A model call made while another is with the provider, as by an LM that calls a second LM to answer, takes a slot of its own, so such a host needs two slots at least.
-- Calls to an embedding model are not counted in `spend`.
+- On such a host, a call that finds none of the host's model-call slots free within the host's deadline fails with a `DSPyError` starting `NoPermit:`, and the host stays attached. A model call made while another is with the provider (as by an LM that calls a second LM to answer), or on a DSPy worker thread a hook starts (`ParallelExecutor`), takes a slot of its own, so such a host needs two slots at least.
+- Calls to an embedding model are not counted in `spend`, nor are calls on a thread a hook starts without copying its context (`contextvars.copy_context()`); those take no slot either.
 - DSPy's process uses about 250 MB of memory.
 
 ## Requirements
