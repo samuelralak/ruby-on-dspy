@@ -24,11 +24,14 @@ module DSPyRb
 
     private
 
-    # Each option as DSPy takes it; nil leaves DSPy's default.
+    # Each option as DSPy takes it; nil leaves DSPy's default. The name is the factory's, never an option's.
     def loaded(name, options = {})
-      keys = options[:input_keys]&.map(&:to_s)
+      raise Error, "Dataset.#{name} takes no name" if options.key?(:name)
 
-      Execution::DataCode.new.load(Wire::DSPyDataset.new({ name:, **options, input_keys: keys }.compact))
+      keys = options[:input_keys]
+      fields = { **options, name:, input_keys: keys.is_a?(::Array) ? keys.map(&:to_s) : keys }
+
+      Execution::DataCode.new.load(Wire::DSPyDataset, fields.compact, "Dataset.#{name}")
     end
   end
 end

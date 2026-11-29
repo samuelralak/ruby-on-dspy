@@ -19,14 +19,15 @@ module DSPyRb
           items
         end
 
-        # Fields by name, each refused, by its name alone, when a reader of `owner` would answer for it instead.
-        def shown(fields, owner, noun)
+        # Fields by name, each refused, by its name alone, when a reader of `owner` would answer for it instead; the
+        # remedy is the caller's, since rows a loader reads cannot be renamed.
+        def shown(fields, owner, noun, remedy: "name it otherwise")
           fields.each_key do |name|
             next unless owner.public_method_defined?(name)
 
             reader = "DSPyRb::#{owner.name.split("::").last}##{name}"
 
-            raise Error, "#{noun} named #{name} would be hidden by #{reader}: name it otherwise"
+            raise Error, "#{noun} named #{name} would be hidden by #{reader}: #{remedy}"
           end
         end
 

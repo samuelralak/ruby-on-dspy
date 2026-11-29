@@ -106,7 +106,9 @@ module DSPyRb
       attribute :draw, Types::Strict::String.enum("shuffle", "sample", "train_test_split")
       attribute :count, Types::Count
       attribute? :seed, Types::Strict::Integer
-      attribute? :k, Types::Count
+
+      # Any Integer, since Python refuses a count the rows cannot give, a negative one too, with its own error.
+      attribute? :k, Types::Strict::Integer
       attribute? :train_size, Types::Number
       attribute? :test_size, Types::Number
       attribute? :random_state, Types::Strict::Integer

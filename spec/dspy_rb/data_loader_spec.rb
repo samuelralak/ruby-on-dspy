@@ -5,12 +5,10 @@ require "open3"
 RSpec.describe DSPyRb::DataLoader, "reading files", :one_python do
   let(:fixtures) { File.join(Support::ROOT, "spec", "fixtures", "data") }
 
+  let(:taken) { { fields: %i[ticket priority], input_keys: [:ticket] } }
+
   def read(kind)
     described_class.public_send(:"from_#{kind}", File.join(fixtures, "tickets.#{kind}"), **taken)
-  end
-
-  def taken
-    { fields: %i[ticket priority], input_keys: [:ticket] }
   end
 
   it "reads a CSV, a JSON lines and a Parquet file as DSPy's DataLoader does, with the fields and input keys given" do
@@ -28,6 +26,14 @@ RSpec.describe DSPyRb::DataLoader, "reading files", :one_python do
     expect(every.transform_values(&:size)).to eq(train: 2, test: 1)
     expect(every[:train].first.inputs.to_h).to eq(text: "Where is my card?")
     expect(named.map(&:to_h)).to eq([{ text: "Can I change my PIN?", label: "change_pin" }])
+  end
+
+  it "refuses a column a reader of Example would hide, naming fields: to leave it out" do
+    path = File.join(fixtures, "classes.csv")
+    hidden = "a loaded column named class would be hidden by DSPyRb::Example#class: leave it out with fields:"
+
+    expect { described_class.from_csv(path) }.to raise_error(DSPyRb::Error, hidden)
+    expect(described_class.from_csv(path, fields: [:text]).map(&:to_h)).to eq([{ text: "Where is my card?" }])
   end
 end
 
@@ -49,6 +55,32 @@ RSpec.describe DSPyRb::DataLoader, "sampling", :one_python do
   it "raises DSPy's own error for a size it refuses" do
     expect { described_class.train_test_split(rows, train_size: 1.5) }
       .to raise_error(DSPyRb::DSPyError, /\AValueError: Invalid `train_size`/)
+  end
+end
+
+RSpec.describe DSPyRb::DataLoader, "refusing an argument" do
+  let(:rows) { [DSPyRb::Example[n: 1]] }
+
+  it "refuses one of a type DSPy's loader takes not, naming the call and where it departs" do
+    expect { described_class.from_csv("tickets.csv", fields: :ticket) }
+      .to raise_error(DSPyRb::Error, "DataLoader.from_csv cannot take fields as given")
+
+    expect { described_class.from_json("tickets.json", input_keys: [:ticket, nil]) }
+      .to raise_error(DSPyRb::Error, "DataLoader.from_json cannot take input_keys[1] as given")
+
+    expect { described_class.from_huggingface(5) }
+      .to raise_error(DSPyRb::Error, "DataLoader.from_huggingface cannot take dataset_name as given")
+  end
+
+  it "refuses a count, a size or a random_state of a type DSPy's draws take not, naming the call" do
+    expect { described_class.sample(rows, "4") }
+      .to raise_error(DSPyRb::Error, "DataLoader.sample takes an Integer count, not String")
+
+    expect { described_class.train_test_split(rows, test_size: "0.2") }
+      .to raise_error(DSPyRb::Error, "DataLoader.train_test_split takes test_size as an Integer or a Float, not String")
+
+    expect { described_class.train_test_split(rows, random_state: 1.5) }
+      .to raise_error(DSPyRb::Error, "DataLoader.train_test_split takes random_state as an Integer, not Float")
   end
 end
 

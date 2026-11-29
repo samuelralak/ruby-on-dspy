@@ -157,8 +157,6 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   of the design's `options: Values`, by the owner's rule that options crossing the wire are a struct mirroring DSPy's
   own. Each factory takes only its metric's options, as Ruby keywords, and a spec checks them against DSPy's
   signatures; Python passes them whole, for DSPy to check.
-- **`Metric.math_metric` waits for the datasets slice:** DSPy offers it only as a method of a loaded `MATH` dataset
-  (`datasets/math.py:27-33`), and it needs `math_equivalence`, which comes with the data group (decision 3).
 - **The evaluate parity cases** follow 5.3 with these changes. The threads case is made with 8 workers and called
   with 4, since 8 is DSPy's default and dropping it would change nothing; its metric's peak of calls in flight shows
   the workers DSPy ran, and its saved file the metric's name, so both controls fail for their own reason. Evaluate
@@ -246,6 +244,16 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   first: `math_equivalence` holds an invalid escape, which Python warns of the first time it compiles the file.
 - **A Hub dataset's local folder is named in full** when it exists from Ruby's working folder, as a file loader's path
   is, since Python's may differ.
+- **A bad argument to a data call is a `DSPyRb::Error` naming the call** (the slice 5 review's nits 4 and 5), never
+  quoting a value. A key a source takes not, `name` among them, reads `Dataset.colors takes no train_sise`, and a value
+  of a type it takes not names where it departs (`DataLoader.from_json cannot take input_keys[1] as given`).
+  `PythonRandom`'s seed and a sample's count are Integers, a split's sizes numbers and its `random_state` an Integer. A
+  count the rows cannot give, a negative one too, is Python's own `ValueError`, so the wire's `k` is any Integer.
+- **A loaded column a reader of `Example` would hide names `fields:`** to leave it out (nit 6), since a loader's rows
+  cannot be renamed; the design refuses such a column (section 11, S1).
+- **The load size, measured** (design 2.10, critique consider 15), by the slice 5 review: a 200,000-row, 53 MB CSV
+  loads in 9.4 s through one `loaded` line, the Ruby process at 503 MB resident, and 16 loads at once take 0.2 s.
+  HotPotQA unsized, about 23,000 small rows, is well inside that.
 - **The data parity cases' controls are a Python reference with another seed, and one taking other fields**, since a
   control changes the Python side alone; Ruby's own shuffle, the design's control, is a planted mistake instead.
 - **The specs keep Hugging Face's datasets offline, to a cache of the run's own** (`HF_HOME`, `HF_HUB_OFFLINE`), and

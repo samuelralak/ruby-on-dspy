@@ -16,7 +16,7 @@ RSpec.describe DSPyRb::Dataset, "loaded on a host" do
     expect { dataset.test }.to raise_error(DSPyRb::DSPyError, "AttributeError: no _test")
   end
 
-  it "asks for each of DSPy's datasets by its own options, refusing one no loading of DSPy's takes" do
+  it "asks for each of DSPy's datasets by its own options" do
     described_class.gsm8k
     described_class.math(subset: "algebra")
     described_class.colors(sort_by_suffix: false, input_keys: [:color])
@@ -28,8 +28,26 @@ RSpec.describe DSPyRb::Dataset, "loaded on a host" do
         { name: "colors", sort_by_suffix: false, input_keys: ["color"] }
       ]
     )
-    expect { described_class.colors(train_sise: 5) }.to raise_error(Dry::Struct::Error, /train_sise/)
     expect { described_class.math }.to raise_error(ArgumentError, /subset/)
+  end
+end
+
+RSpec.describe DSPyRb::Dataset, "given an option DSPy's dataset takes not" do
+  include Support::LoadingHost
+
+  around { |example| fresh_python(attach: loading_host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  it "refuses it, or one not of its type, naming the call, and asks for no load" do
+    expect { described_class.colors(train_sise: 5) }.to raise_error(DSPyRb::Error, "Dataset.colors takes no train_sise")
+    expect { described_class.colors(name: "hot_pot_qa") }.to raise_error(DSPyRb::Error, "Dataset.colors takes no name")
+
+    expect { described_class.colors(train_size: 2.0) }
+      .to raise_error(DSPyRb::Error, "Dataset.colors cannot take train_size as given")
+
+    expect { described_class.colors(input_keys: :color) }
+      .to raise_error(DSPyRb::Error, "Dataset.colors cannot take input_keys as given")
+
+    expect(sources).to eq([])
   end
 end
 

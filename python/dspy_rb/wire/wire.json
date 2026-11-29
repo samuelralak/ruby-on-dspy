@@ -1619,10 +1619,7 @@
       "k": {
         "required": false,
         "value": {
-          "type": "integer",
-          "constraints": {
-            "gteq": 0
-          }
+          "type": "integer"
         }
       },
       "train_size": {

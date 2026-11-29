@@ -18,6 +18,6 @@ RSpec.describe DSPyRb::Dataset, "as a value" do
       .to raise_error(DSPyRb::Error, "examples come as an Array of DSPyRb::Example: item 0 is a Hash")
 
     expect { described_class.new(splits: [], failures: {}) }
-      .to raise_error(DSPyRb::Error, "splits come as a Hash, not a Array")
+      .to raise_error(DSPyRb::Error, "splits come as a Hash, not Array")
   end
 end
