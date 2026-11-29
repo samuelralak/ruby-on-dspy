@@ -96,7 +96,9 @@ class Slots:
             self._settled(out)
 
     def _waited(self, own: Slot | None) -> Slot:
-        won = self._wait(own, time.monotonic() + self.deadline)
+        # Claimed at once when it can be, the wait set up only when it cannot.
+        with self._changed:
+            won = self._claimed(own) or self._changed.wait_for(lambda: self._claimed(own), self.deadline)
 
         if won is None:
             raise NoPermit(self._refusal())
