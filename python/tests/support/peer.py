@@ -79,6 +79,7 @@ class Peer:
         read = self.line(seconds)
 
         assert isinstance(read, Progress), read
+        assert read.call is not None, read
 
         return read.call
 
@@ -105,7 +106,7 @@ class Peer:
 
     def calls(self, request: int) -> list[Call]:
         """Give the model calls Python wrote for `request` so far."""
-        return [each.call for each in self.progress if each.id == request]
+        return [each.call for each in self.progress if each.id == request and each.call is not None]
 
     def rest(self) -> list[Heard]:
         """Read every line left that is no model call, until the server closes its end."""

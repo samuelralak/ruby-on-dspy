@@ -94,8 +94,9 @@ module DSPyRb
           end
         end
 
-        # The model calls still running at its reply, each given to `report` as it arrives, while Python writes: a call
-        # Python never ends, as a stop can leave one, is followed no longer than admission waits for a pool slot.
+        # The model calls still running at its reply, each given to `report` as it arrives, while Python writes: one
+        # that never ends, on an event loop stopped and kept or in a hung engine, is followed no longer than admission
+        # waits for a pool slot.
         def trail
           ends = now + Traffic::ADMISSION
 
@@ -144,7 +145,10 @@ module DSPyRb
           ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
         end
 
+        # A model call that ended; one Python or Ruby could not record has no call, and is counted.
         def add(call)
+          return meter.miss unless call
+
           meter.add(call)
           report&.call(call)
         end

@@ -32,7 +32,9 @@ module DSPyRb
     class Progress < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("progress")
-      attribute :call, Call
+
+      # Absent for a call Python could not record once its request had replied: Ruby counts it unrecorded.
+      attribute? :call, Call
     end
 
     # Python is alive, written while a request or a model call of Ruby's is open in it, whatever DSPy waits on.

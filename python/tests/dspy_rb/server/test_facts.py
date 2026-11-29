@@ -101,6 +101,38 @@ def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_fol
     assert [type(peer.line()), type(peer.line())] == [Completed, Progress]
 
 
+def test_a_call_whose_facts_fail_after_the_reply_still_writes_a_line_ruby_counts(
+    peer: Peer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A call counted running at the reply always ends Ruby's follow of it: unread, its line carries no call."""
+    gate = threading.Event()
+    engine = Engine(gate=gate, raw="ok")
+    recorded = recorder(peer, 4)
+
+    def moved(*_: object) -> None:
+        message = "an internal DSPy moved"
+
+        raise KeyError(message)
+
+    def answer() -> None:
+        with serving(recorded):
+            lm(engine)("Still running at the reply?")
+
+    monkeypatch.setattr(facts, "_settings", moved)
+    asking = threading.Thread(target=answer, daemon=True)
+
+    asking.start()
+    wait_until(lambda: engine.requests)
+
+    counts = replied(recorded)
+
+    gate.set()
+    asking.join(WAIT)
+
+    assert (counts, peer.line()) == ((0, 1), Progress(id=4))
+
+
 def test_a_direct_call_is_read_from_its_prepared_request_and_result_with_no_predictor(peer: Peer) -> None:
     """With no Predict on its path, a call's facts are its prepared request's and result's, and no component."""
     recorded = recorder(peer, 7)

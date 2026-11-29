@@ -1920,7 +1920,7 @@
         "default": "progress"
       },
       "call": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "shape",
           "name": "Call"

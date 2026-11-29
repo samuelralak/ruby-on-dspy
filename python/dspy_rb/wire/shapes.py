@@ -450,7 +450,7 @@ class Progress:
 
     id: int
     kind: Literal["progress"] = "progress"
-    call: Call
+    call: Call | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

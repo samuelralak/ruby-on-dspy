@@ -87,6 +87,32 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with a late call that never 
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with a late call that cannot be recorded" do
+  include Support::ChannelPeer
+
+  # Its reply counts one call running, then the line given ends it; whether Ruby still follows it 0.5 s on.
+  def followed(line)
+    subject = channel(window: 30)
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    reply(id:, kind: "completed", outputs: {}, running: 1)
+    asking.join(2)
+    reply(line.merge(id:))
+    sleep 0.5
+
+    [subject.exchange(id).nil?, subject.lost?]
+  end
+
+  it "ends its follow at once when Python could not record it" do
+    expect(followed(kind: "progress")).to eq([true, false])
+  end
+
+  it "ends its follow at once when Ruby could not read it" do
+    expect(followed(kind: "progress", call: {})).to eq([true, false])
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Exchange, "answered other than as asked" do
   def answered(reply)
     request = DSPyRb::Wire::Describe.new(id: 3, predictor: Support::ChannelPeer::PREDICTOR)

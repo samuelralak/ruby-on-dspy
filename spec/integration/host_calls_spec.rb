@@ -137,3 +137,28 @@ RSpec.describe "A Python host whose stop an evaluate's worker thread raises", ho
     expect([idle, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started < 5]).to eq([0, true])
   end
 end
+
+RSpec.describe "A Python host whose late call's facts cannot be read",
+               host_script: "unreadable_host",
+               host_threads: 4 do
+  include Support::PythonHost
+
+  before { Support.script({ text: "[[ ## answer ## ]]\nParis\n\n[[ ## completed ## ]]", delay: 1 }) }
+
+  it "ends Ruby's follow of it as it ends, so a shutdown waits for nothing" do
+    devset = Array.new(2) { DSPyRb::Example[question: "Q#{_1}?", answer: "Paris"].with_inputs(:question) }
+    evaluate = DSPyRb::Evaluate[devset:, metric: DSPyRb::Metric.answer_exact_match, num_threads: 2]
+
+    expect { evaluate.call(DSPyRb::Predict["question -> answer"]) }.to raise_error(DSPyRb::Stopped) do |stopped|
+      expect([stopped.spend.unrecorded, stopped.spend.running]).to eq([0, 1])
+    end
+
+    # Past the late call's end.
+    sleep 1.5
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    DSPyRb::Runtime::Registry.shutdown
+
+    expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 5
+  end
+end

@@ -119,6 +119,9 @@ class Recorder:
     _running: int = field(init=False, default=0)
     _unrecorded: int = field(init=False, default=0)
 
+    # Set as the reply is written: from then on, each call that ends is one Ruby follows, so it writes a line.
+    _replied: bool = field(init=False, default=False)
+
     # Held while a call is counted or written and while the reply is: each call is before the reply, or counted running
     # in it.
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
@@ -127,6 +130,8 @@ class Recorder:
     def settled(self) -> Generator[tuple[int, int]]:
         """Hold still, for the reply, the counts of the calls not recorded and of those still running."""
         with self._lock:
+            self._replied = True
+
             yield self._unrecorded, self._running
 
     def running(self) -> int:
@@ -164,10 +169,12 @@ class Recorder:
         with self._lock:
             self._running -= 1
 
-            if line is None:
-                self._unrecorded += 1
-            else:
+            if line is not None:
                 self.channel.write(line)
+            elif self._replied:
+                self.channel.write(lines.line_or_raise(Progress(id=self.exchange.request)))
+            else:
+                self._unrecorded += 1
 
     def _line(
         self,
