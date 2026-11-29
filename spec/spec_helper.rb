@@ -4,7 +4,8 @@ require "dspy_rb"
 require "io/wait"
 require "tmpdir"
 
-Dir[File.join(__dir__, "support", "*.rb")].each { require _1 }
+# The helpers every suite shares, and the stand-in hosts; each comparison loads its own.
+Dir[File.join(__dir__, "support", "{,hosts/}*.rb")].each { require _1 }
 
 DSPyRb.config.environment = Support::ENVIRONMENT
 
