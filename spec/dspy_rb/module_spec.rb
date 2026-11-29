@@ -2,6 +2,7 @@
 
 RSpec.describe DSPyRb::Module, "naming its predictors" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 
@@ -34,6 +35,7 @@ end
 
 RSpec.describe DSPyRb::Module, "its instructions" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 
@@ -63,6 +65,7 @@ end
 
 RSpec.describe DSPyRb::Module, "its forward" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 
@@ -120,6 +123,7 @@ end
 
 RSpec.describe DSPyRb::Module, "met by a host's stop" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 
@@ -144,6 +148,7 @@ end
 
 RSpec.describe DSPyRb::Module, "unwound by a host's stop" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 
@@ -165,6 +170,7 @@ end
 
 RSpec.describe DSPyRb::Module, "nested, under a host's stop" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 
@@ -195,6 +201,7 @@ end
 
 RSpec.describe DSPyRb::Module, "stopped on another thread" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 
@@ -218,6 +225,7 @@ end
 
 RSpec.describe DSPyRb::Module, "beside other failures" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 
@@ -242,6 +250,7 @@ end
 
 RSpec.describe DSPyRb::Module, "keeping the spend of a call that failed" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 
@@ -263,6 +272,7 @@ end
 
 RSpec.describe DSPyRb::Module, "keeping the spend of a call that stopped" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 

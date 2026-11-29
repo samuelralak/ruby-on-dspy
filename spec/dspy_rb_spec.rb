@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb, ".context" do
-  include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 
@@ -39,7 +39,7 @@ RSpec.describe DSPyRb, ".context" do
 end
 
 RSpec.describe DSPyRb, ".capture" do
-  include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 

@@ -2,6 +2,7 @@
 
 RSpec.describe DSPyRb::Execution::Step, "given a reply" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_stopping_host(example) }
 
@@ -35,7 +36,7 @@ RSpec.describe DSPyRb::Execution::Step, "given a reply it cannot read" do
   # A host whose call asking "broken" makes one model call, then answers with a reply that breaks the wire.
   let(:host) do
     Support::Host.new do |request|
-      next Support::Programs.reply(request) unless request.dig(:inputs, :question) == "broken"
+      next Support::PlayedHosts.reply(request) unless request.dig(:inputs, :question) == "broken"
 
       id = request[:id]
 

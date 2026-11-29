@@ -89,6 +89,7 @@ end
 
 RSpec.describe DSPyRb::LM, "called directly" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 
@@ -121,6 +122,7 @@ end
 
 RSpec.describe DSPyRb::LM, "called directly within a program" do
   include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 

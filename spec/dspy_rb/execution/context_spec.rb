@@ -111,7 +111,7 @@ end
 
 RSpec.describe DSPyRb::Execution::Context, "serving a callback of a Python since lost" do
   include Support::ChannelPeer
-  include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 

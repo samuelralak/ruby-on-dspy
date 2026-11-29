@@ -90,7 +90,7 @@ RSpec.describe DSPyRb::Metric, "and DSPy's own" do
 end
 
 RSpec.describe DSPyRb::Metric, "called on a host" do
-  include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 

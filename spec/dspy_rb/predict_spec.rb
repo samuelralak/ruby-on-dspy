@@ -113,7 +113,7 @@ RSpec.describe DSPyRb::Predict, "copied and checked" do
 end
 
 RSpec.describe DSPyRb::Predict, "on a host" do
-  include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 
@@ -163,7 +163,7 @@ RSpec.describe DSPyRb::Predict, "given model calls Python could not record" do
 
   let(:host) do
     Support::Host.new do |request|
-      reply = Support::Programs.reply(request)
+      reply = Support::PlayedHosts.reply(request)
 
       request[:kind] == "call" ? reply.merge(unrecorded: 2) : reply
     end
@@ -210,7 +210,7 @@ RSpec.describe DSPyRb::Predict, "given demos" do
 end
 
 RSpec.describe DSPyRb::Predict, "given demos, on a host" do
-  include Support::Programs
+  include Support::PlayedHosts
 
   around { |example| on_completing_host(example) }
 
