@@ -454,17 +454,19 @@ on the owner's approval of `dspy-rb-call-ends-design.md` with its critique's cha
 - **Calls wait their turn** (the coordinator, on the owner's ruling that a ledger in an LM's hooks sees at most the
   host's threads' worth of calls, a nested call counting with the call it is made in): a frame's turn on its slot is
   with one call made in its hooks, for that call's whole life, or with its own send. A call made in a frame's hooks
-  takes the turn while the frame is open and the turn is not lent, the check and the taking one step, so a closed
-  frame lends nothing to a call its hooks left running; otherwise it waits for the turn or a free slot of the host's,
+  takes the turn while the frame is open and the turn is not lent, the check and the taking one step, so a closed frame
+  lends nothing to a call its hooks left running; otherwise it waits for the turn or a free slot of the host's,
   whichever comes first, and on a free one is a frame of its own. The frame's own send waits the same way, on a free
   slot taken for that send alone. A frame gives the turn back to the frame it was made in once it has closed with
-  nothing it lent its own turn to still out. So calls made at once in one hook run at once on free slots and take
-  turns only on a full host, no slot has two calls out, and no call waits while a slot it could use is free. A call
-  waits within the host's deadline for its frame's slot, then again for its send's turn, so at most twice the
-  deadline in all. A call made inside a send, as an engine that calls another LM, needs a free slot, so on a host of
-  one slot it fails `NoPermit` after the deadline (C1). Under the coordinator's rulings before this one, calls made at
-  once in one hook joined at once and went out one at a time, and a call whose slot was out waited only for a free one
-  (departure (c), corrected).
+  nothing it lent its own turn to still out. So calls made at once in one hook run at once on free slots and take turns
+  only on a full host, no slot has two calls out, and no call waits while a slot it could use is free. A call waits
+  within the host's deadline for its frame's slot, then again for its send's turn, so at most twice the deadline in all.
+  The turn covers a call's own hooks too, so on a full host the hooks of calls made at once run one after another: a fan
+  of 6 on 2 slots with 0.1 s hooks takes 0.68 s, where it took 0.47 s. With a slot free nothing changes, and no design
+  keeps the bound without it (review round 3, nit 1). A call made inside a send, as an engine that calls another LM,
+  needs a free slot, so on a host of one slot it fails `NoPermit` after the deadline (C1). Under the coordinator's
+  rulings before this one, calls made at once in one hook joined at once and went out one at a time, and a call whose
+  slot was out waited only for a free one (departure (c), corrected).
 - **The stop is checked before a call's slot, again once it has it, and at the mark under the reply's lock** (M3), so
   no host hook runs for a stopped request's call, and a call is counted `running` exactly when it can still go out:
   the late-stop race is gone. An async call waits for its slot without blocking its loop and off the loop's default
