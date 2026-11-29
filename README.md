@@ -202,7 +202,7 @@ DSPyRb::PythonRandom[0].shuffle(tickets)
 
 - `Dataset.gsm8k`, `.math(subset:)` and `.colors` load DSPy's other datasets, with DSPy's options and defaults; a misspelled option raises. Reading a split a dataset doesn't have raises `DSPyRb::DSPyError`.
 - `DataLoader` also reads `from_json`, `from_parquet` and `from_huggingface`. Without `split:`, `from_huggingface` returns every split, keyed by name (`[:train]`).
-- To shuffle or sample exactly as DSPy's examples do, use `DSPyRb::PythonRandom[seed]`, not Ruby's `shuffle`. Each call starts from the seed, so it repeats. `DataLoader.sample` draws from a shared random, so it doesn't.
+- To shuffle or sample exactly as DSPy's examples do, use `DSPyRb::PythonRandom[seed]`, not Ruby's `shuffle`. Each call starts from the seed, so it repeats. `DataLoader.sample` draws from DSPy's shared random; to repeat a sample, use `PythonRandom`.
 - A loaded column that an `Example` reader would hide (`class`, `values`, `keys`, `size` and the like) raises; leave it out with `fields:`.
 - Downloads go to the Hugging Face cache. In `config.env`, set `HF_HOME` to move it, or `HF_HUB_OFFLINE` to work offline.
 
@@ -239,7 +239,7 @@ Listeners can run on several threads at once. One that raises cancels its reques
 
 ## Errors
 
-Every error is a `DSPyRb::Error`. A wrong argument raises one naming where it was given, such as `DSPyRb::Evaluate takes no num_thread`.
+Every error the gem raises is a `DSPyRb::Error`, and a wrong argument names where it was given, such as `DSPyRb::Evaluate takes no num_thread`. A misspelled keyword is Ruby's own `ArgumentError`.
 
 | Error | Means |
 |---|---|
