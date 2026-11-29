@@ -179,6 +179,12 @@ RSpec.describe "A Python host whose permit a stop keeps" do
       expect([stopped.spend.unrecorded, stopped.spend.running]).to eq([1, 0])
     end
   end
+
+  it "counts a direct call its stop left open unrecorded too, though no module ends around it" do
+    expect { DSPyRb::LM.host(:task).call("Hi") }.to raise_error(DSPyRb::Stopped) do |stopped|
+      expect([stopped.spend.unrecorded, stopped.spend.running]).to eq([1, 0])
+    end
+  end
 end
 
 RSpec.describe "A Python host whose LM's own callback runs DSPy as each call starts",
