@@ -447,27 +447,33 @@ on the owner's approval of `dspy-rb-call-ends-design.md` with its critique's cha
   its own beside the exchange (the coordinator, departing from the critique: reached through the exchange, it would
   have `traffic.py` import the recorder, which sits above it).
 - **A slot is held from before a call's first hook to after its last** (M2), and a stop in any hook gives it back:
-  README.md:286's lost slot is gone. A slot in use counts the frames holding it and whether a call is out on it, under
-  one lock with the host's free count. A frame opened in an open frame of its request joins that frame's slot, the
-  open check and the join one step, so a closed frame shares nothing with a call its hooks left running; any other
-  frame takes a free slot as it opens. A frame's close is one holder fewer, and a slot goes back once no frame holds it
-  and no call is out on it. A call that reaches the mark with no frame of its own holds there as a frame opened there
-  would.
-- **One call out on a slot at a time** (the coordinator: beyond the critique for calls made in one hook, and
-  correcting departure (c), under which a call whose slot was out waited only for a free one): a call goes out on its
-  frame's slot once no other call is out on it, or on a free slot of the host's first, taken for that send alone,
-  waiting within the host's deadline for whichever comes first. So no slot has two calls out, and no call fails
-  `NoPermit` while a slot it could use is free. A ledger in an LM's own hooks admits at most the host's threads' worth
-  of calls at once, as the owner's permit ruling has it, a call made within another holding that call's slot. A call
-  made inside a send, as an engine that calls another LM, needs a free slot, so on a host of one slot it fails
-  `NoPermit` after the deadline (C1).
+  README.md:286's lost slot is gone. A slot in use counts the frames holding it, under one lock with the host's free
+  count, and each frame's turn on it is with one call at a time. A frame's close is one holder fewer, and a slot goes
+  back once no frame holds it. A call that reaches the mark with no frame of its own holds there as a frame opened
+  there would.
+- **Calls wait their turn** (the coordinator, on the owner's ruling that a ledger in an LM's hooks sees at most the
+  host's threads' worth of calls, a nested call counting with the call it is made in): a frame's turn on its slot is
+  with one call made in its hooks, for that call's whole life, or with its own send. A call made in a frame's hooks
+  takes the turn while the frame is open and the turn is not lent, the check and the taking one step, so a closed
+  frame lends nothing to a call its hooks left running; otherwise it waits for the turn or a free slot of the host's,
+  whichever comes first, and on a free one is a frame of its own. The frame's own send waits the same way, on a free
+  slot taken for that send alone. A frame gives the turn back to the frame it was made in once it has closed with
+  nothing it lent its own turn to still out. So calls made at once in one hook run at once on free slots and take
+  turns only on a full host, no slot has two calls out, and no call waits while a slot it could use is free. A call
+  waits within the host's deadline for its frame's slot, then again for its send's turn, so at most twice the
+  deadline in all. A call made inside a send, as an engine that calls another LM, needs a free slot, so on a host of
+  one slot it fails `NoPermit` after the deadline (C1). Under the coordinator's rulings before this one, calls made at
+  once in one hook joined at once and went out one at a time, and a call whose slot was out waited only for a free one
+  (departure (c), corrected).
 - **The stop is checked before a call's slot, again once it has it, and at the mark under the reply's lock** (M3), so
   no host hook runs for a stopped request's call, and a call is counted `running` exactly when it can still go out:
   the late-stop race is gone. An async call waits for its slot without blocking its loop and off the loop's default
   executor, whose threads DSPy's own steps need (M4), on no thread at all (the coordinator, in place of a waiter
   executor, under which a wait queued for a thread missed its own slot coming back): it parks a future of its own loop,
   which each release resolves, and checks again. Only the waiter claims, on its loop, so one cancelled has taken
-  nothing, and its one deadline counts from its first wait.
+  nothing, and its one deadline counts from its first wait. A sync waiter sleeps on a lock of its own that each release
+  lets go. Each makes that lock or future before it takes the slots' lock: the collector may close an abandoned frame
+  inside a slot operation, and its release would otherwise come before the waiter sleeps, leaving it to its deadline.
 - **A call's facts are read at the mark from `execute`'s `PreparedCall` and `CallResult`** (M1), the values DSPy
   writes its own history entry from, so DSPy's history is never read, and a server runs with it off. What users see
   changes in three ways (C3): `duration_ms` runs from the send to the end, so it leaves out the host's hook time and
