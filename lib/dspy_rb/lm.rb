@@ -29,10 +29,9 @@ module DSPyRb
     def self.described(given, made)
       return given if given.is_a?(Wire::LM) || given.is_a?(Wire::HostLM)
 
-      named = made.name || UNNAMED
-      builders = "#{named}[model] or #{named}.host(name)"
+      builders = made.name ? "#{made.name}[model] or #{made.name}.host(name)" : "its [model] or its .host(name)"
 
-      raise Error, "#{named}.new takes the description Python builds it from: make one with #{builders}"
+      raise Error, "#{made.name || UNNAMED}.new takes the description Python builds it from: make one with #{builders}"
     end
 
     private_class_method :described

@@ -75,7 +75,8 @@ ruling or for the reason given.
   default or a Hub dataset's argument that JSON cannot carry names its call too (round 2's nit 1:
   `LookUp.arg's default is a Time, which JSON cannot carry`), as an LM's options do (the slice 6 review's nit 3:
   `DSPyRb::LM#call's stop is a Time, which JSON cannot carry`). An `LM` or `Metric` subclass of no name is named
-  plainly (nit 7: `an unnamed LM.new`). A key that is no name has no path to name it by, so `Departure.taken` refuses
+  plainly (nit 7: `an unnamed LM.new`), and its advice names its own builders (round 2's nit 4: `make one with its
+  [model] or its .host(name)`). A key that is no name has no path to name it by, so `Departure.taken` refuses
   it by its class first (nit 9: `Dataset.colors takes a name as a String or a Symbol, not an Integer`), and a list of
   names keeps an item that is none for the wire to refuse at its place, never sending its `to_s`.
 - **`Predict.new(signature, **options)` became `Predict[signature, instructions: ...]`**, and the same for
@@ -134,8 +135,12 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   checker returns it, and `lines.line` gives the line or it. The recorder counts such a call unrecorded, and a reply
   fails its own request, its error named `Mismatch`. `MismatchError` is raised only by `line_or_raise`, for a line made
   of values already read or checked, where a break is a fault in the gem.
-- **A start with no end is counted `running`, not `unrecorded`:** DSPy runs every end hook once the recorder's start
-  has run (`utils/callback.py:406-422`), so such a call is one still running as the reply is written.
+- **A start with no end is counted `running`, not `unrecorded`, when another thread made it:** DSPy runs every end
+  hook once the recorder's start has run (`utils/callback.py:406-422`), so an evaluate's straggler is still running as
+  the reply is written. DSPy runs a call on its caller's thread, so a start the reply's own thread left open, as a
+  host's stop raised by an LM's own callback or one added during a request leaves it (`:406-414`), never ends: the
+  reply counts it `unrecorded`, and the pulse lets it go, so the host's Python falls silent and Ruby follows nothing
+  past the reply (the slice 6 review's round 2, S1r2).
 - **`DSPyRb::Example` is a value in `values/`, beside the wire's own `Wire::Example`** (the owner): the design made
   it one wire struct, but the wire names nothing above it, and DSPy's readers (`[]`, `to_h`) would replace the ones
   dry-struct writes a message with. Both hold `record` and `input_keys`; `Example#wire` and `Example.of` cross between
@@ -271,9 +276,10 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   `Wire::Metric` Python builds it from**, its `description`, as `LM` is (the owner: a class is either a value, a struct
   doing no I/O, or an object, never both). A load gives a `Values::Dataset`, since structs live in `values/` and
   `wire/` alone, and a spec fails when a struct has a method written beyond them. `Metric`'s builders are its own and
-  `new` takes only its description; it equals only itself, as DSPy's metrics do. `Evaluate` tells one by its class
-  and hands `execution/` the description, so a Ruby metric wrapping one, which a delegator's `description` answers
-  for, is still called back as Ruby's (the slice 6 review's B1). `Execution::Rows`, the rows DSPy loads and the orders
+  `new` takes only its description; it equals only itself, as DSPy's metrics do. `Evaluate` tells one by its exact
+  class and hands `execution/` the description, so a Ruby metric wrapping one, which a delegator's `description`
+  answers for, is still called back as Ruby's (the slice 6 review's B1), and so is a subclass, whose own `call` is
+  then the one that scores (round 2's nit 1; refusing subclasses would refuse one that only adds a method). `Execution::Rows`, the rows DSPy loads and the orders
   it gives, asks for loads and permutes, for `Dataset`, `DataLoader` and `PythonRandom`. Split names are Symbols, as
   Ruby's names are elsewhere (`split[:train]`).
 - **An evaluate's results cross as `Wire::Result`**, after DSPy's own `EvaluationResult.results`, in `Evaluated`'s

@@ -135,9 +135,11 @@ end
 RSpec.describe DSPyRb::Evaluate, "on a host, with a Ruby metric wrapping one of DSPy's" do
   include Support::EvaluatingHost
 
-  # Each answers the description of DSPy's exact match, as a delegator or a decorator of it does, and halves it.
+  # Each answers the description of DSPy's exact match, as a delegator, a decorator or a subclass of it does, and
+  # halves it.
   let(:wrappers) do
     stub_const("Judges::Delegated", Class.new(SimpleDelegator) { define_method(:call) { |*| 0.5 } })
+    stub_const("Judges::Subclassed", Class.new(DSPyRb::Metric) { define_method(:call) { |*| 0.5 } })
 
     stub_const(
       "Judges::Decorated",
@@ -152,16 +154,18 @@ RSpec.describe DSPyRb::Evaluate, "on a host, with a Ruby metric wrapping one of 
       end
     )
 
-    [Judges::Delegated, Judges::Decorated].map { _1.new(DSPyRb::Metric.answer_exact_match) }
+    [Judges::Delegated, Judges::Decorated].map { _1.new(DSPyRb::Metric.answer_exact_match) } <<
+      Judges::Subclassed.answer_exact_match
   end
 
   it "calls each back as Ruby's, given to Evaluate or to its call, never sending it as DSPy's" do
     scores = [described_class[devset:, metric: wrappers[0]].call(predict).score]
 
     scores << described_class[devset:].call(predict, metric: wrappers[1]).score
+    scores << described_class[devset:, metric: wrappers[2]].call(predict).score
 
-    expect(scores).to eq([50.0, 50.0])
-    expect(asked("evaluate").map { _1[:metric] }).to eq([{ ruby: "Delegated" }, { ruby: "Decorated" }])
+    expect(scores).to eq([50.0, 50.0, 50.0])
+    expect(asked("evaluate").map { _1[:metric][:ruby] }).to eq(%w[Delegated Decorated Subclassed])
   end
 end
 

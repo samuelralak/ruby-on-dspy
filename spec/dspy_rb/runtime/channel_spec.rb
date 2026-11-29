@@ -129,6 +129,10 @@ end
 RSpec.describe DSPyRb::Runtime::Channel, "keeping a request's window" do
   include Support::ChannelPeer
 
+  it "gives Python thirty alive intervals, so a stall of its GIL or a slow write is not taken for a freeze" do
+    expect(described_class::WINDOW).to eq(30 * DSPyRb::Wire::ALIVE_INTERVAL)
+  end
+
   it "starts every open request's window again with any line Python writes, an alive line among them" do
     subject = channel(window: 0.4)
     first = calling(subject)

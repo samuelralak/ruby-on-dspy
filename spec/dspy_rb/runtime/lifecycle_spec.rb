@@ -173,6 +173,12 @@ RSpec.describe "A Python host whose permit a stop keeps" do
     expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
     expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
   end
+
+  it "counts the call its stop left open unrecorded, none running, so Ruby follows nothing past the reply" do
+    expect { DSPyRb::Predict["question -> answer"].call(question: "?") }.to raise_error(DSPyRb::Stopped) do |stopped|
+      expect([stopped.spend.unrecorded, stopped.spend.running]).to eq([1, 0])
+    end
+  end
 end
 
 RSpec.describe "A spawned Python and fork", :python do

@@ -50,6 +50,22 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with model calls still runni
     expect([seen.pop(timeout: 2).model, seen.pop(timeout: 2).model]).to eq(%w[early late])
     expect([spend.calls.map(&:model), spend.running]).to eq([["early"], 1])
   end
+
+  it "follows a late call for as long as Python writes, however many windows pass before it comes" do
+    subject = channel(window: 0.3)
+    seen = Queue.new
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, report: ->(call) { seen << call }, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    reply(id:, kind: "completed", outputs: {}, running: 1)
+    asking.join(2)
+
+    8.times { sleep(0.1).then { alive } }
+
+    reply(progress(id, model: "late"))
+
+    expect([seen.pop(timeout: 2)&.model, subject.lost?]).to eq(["late", false])
+  end
 end
 
 RSpec.describe DSPyRb::Runtime::Channel::Exchange, "answered other than as asked" do

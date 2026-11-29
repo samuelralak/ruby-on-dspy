@@ -14,6 +14,18 @@ RSpec.describe DSPyRb::Runtime::Channel::Traffic do
     expect { subject.admit(exchange(2)) }.to raise_error(DSPyRb::Unavailable, "first")
   end
 
+  it "starts an exchange's window as it is admitted, so a wait for room past its window costs it nothing" do
+    subject = described_class.new(1)
+    late = DSPyRb::Runtime::Channel::Exchange.new(DSPyRb::Wire::Hello.new(id: 4, protocol: 2), window: 0.3)
+
+    sleep 0.4
+    subject.admit(late)
+
+    quietly { sleep(0.1).then { late.deliver(:reply) } }
+
+    expect(late.wait { :silent }).to eq(:reply)
+  end
+
   it "drains at once when nothing is open, and finds an exchange by its id until it is dropped" do
     subject = described_class.new(1)
     held = exchange(3).tap { subject.admit(_1) }

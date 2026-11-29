@@ -144,8 +144,11 @@ class Recorder(BaseCallback):
     # Counts each of its calls while it runs, so Python writes Ruby the alive line while Ruby waits for its progress.
     pulse: Pulse | None = None
 
-    # None for a call whose start could not be read.
-    _started: dict[str, _Start | None] = field(init=False, default_factory=dict[str, _Start | None])
+    # Each open call's thread, and its start; None for a start that could not be read.
+    _started: dict[str, tuple[int, _Start | None]] = field(
+        init=False,
+        default_factory=dict[str, tuple[int, _Start | None]],
+    )
     _failed: int = field(init=False, default=0)
 
     # Held while a call is written and while the reply is: each call is before the reply, or counted running in it.
@@ -155,6 +158,17 @@ class Recorder(BaseCallback):
     def settled(self) -> Generator[tuple[int, int]]:
         """Hold still, for the reply, the counts of the calls not recorded and of those still running."""
         with self._lock:
+            # DSPy runs a call on its caller's thread, so a start this thread left open, as a host's stop in a hook
+            # leaves it (utils/callback.py:406-414), never ends; only other threads' calls, stragglers', run on.
+            ended = [call for call, (thread, _) in self._started.items() if thread == threading.get_ident()]
+
+            for call in ended:
+                del self._started[call]
+                self._failed += 1
+
+                if self.pulse is not None:
+                    self.pulse.called()
+
             yield self._failed, len(self._started)
 
     # DSPy only logs a callback's error (utils/callback.py:333-356), so each handler keeps its own and counts the call.
@@ -177,7 +191,7 @@ class Recorder(BaseCallback):
             LOGGER.exception("dspy-rb could not read a model call's start; the reply counts it unrecorded")
 
         with self._lock:
-            self._started[call_id] = start
+            self._started[call_id] = (threading.get_ident(), start)
 
         if self.pulse is not None:
             self.pulse.calling()
@@ -189,11 +203,11 @@ class Recorder(BaseCallback):
     def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
         """Write the call to Ruby as it ended: what came back and what it cost, or how it failed; else count it."""
         with self._lock:
-            started = call_id in self._started
+            opened = self._started.pop(call_id, None)
 
-            self._report(self._started.pop(call_id, None), outputs, exception)
+            self._report(None if opened is None else opened[1], outputs, exception)
 
-        if started and self.pulse is not None:
+        if opened is not None and self.pulse is not None:
             self.pulse.called()
 
     def _report(self, start: _Start | None, outputs: object, exception: BaseException | None) -> None:

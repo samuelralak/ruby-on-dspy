@@ -49,10 +49,10 @@ module DSPyRb
     def self.described(given, made)
       return given if given.is_a?(Wire::Metric)
 
-      named = made.name || UNNAMED
-      builders = "the builder named for DSPy's metric, such as #{named}.semantic_f1"
+      builder = made.name ? "#{made.name}.semantic_f1" : "its .semantic_f1"
+      builders = "the builder named for DSPy's metric, such as #{builder}"
 
-      raise Error, "#{named}.new takes the description Python builds it from: make one with #{builders}"
+      raise Error, "#{made.name || UNNAMED}.new takes the description Python builds it from: make one with #{builders}"
     end
 
     private_class_method :built, :described

@@ -40,7 +40,11 @@ RSpec.describe DSPyRb::Metric, "made by new" do
   it "names a subclass of no name plainly, in each refusal, never as its class prints" do
     unnamed = Class.new(described_class)
 
-    expect { unnamed.new(1) }.to raise_error(DSPyRb::Error, /\Aan unnamed metric\.new takes /)
+    expect { unnamed.new(1) }.to raise_error(
+      DSPyRb::Error,
+      "an unnamed metric.new takes the description Python builds it from: make one with the builder named for " \
+      "DSPy's metric, such as its .semantic_f1"
+    )
 
     expect { unnamed.semantic_f1(threshold: "high") }
       .to raise_error(DSPyRb::Error, "an unnamed metric.semantic_f1 cannot take threshold as given")

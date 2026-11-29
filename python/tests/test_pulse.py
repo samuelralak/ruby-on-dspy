@@ -4,14 +4,17 @@ import threading
 import time
 from typing import Final
 
+import dspy
 import pytest
+from dspy.utils.callback import BaseCallback
 
+from dspy_rb import serve
 from dspy_rb.server import facts, pulse
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange, Traffic
 from dspy_rb.values import Hosting
-from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue
+from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue, Stopped
 from tests.conftest import Start
 from tests.support import WAIT, Engine, Peer, lm, predictor, wait_until
 
@@ -105,3 +108,86 @@ def test_a_server_beats_while_a_call_waits_on_its_model_then_replies(peer: Peer,
     gate.set()
 
     assert isinstance(peer.reply(), Completed)
+
+
+class Stop(BaseException):
+    """A host's stop, a BaseException as a host's own is."""
+
+
+class Stopping(BaseCallback):
+    """An LM's own callback that stops every call as it starts, leaving the recorder's start open."""
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Stop the call."""
+        del call_id, instance, inputs
+        reason = "the cap is reached"
+
+        raise Stop(reason)
+
+
+def test_a_call_a_stop_leaves_open_on_its_requests_thread_is_unrecorded_and_lets_the_pulse_go(
+    peer: Peer,
+    running: Start,
+) -> None:
+    """DSPy runs a call on its caller's thread, so a start the stop left open there is over once the reply is out."""
+    model = lm(Engine(answers={"answer": "Paris"}), callbacks=[Stopping()])
+    hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=WAIT)
+    call: dict[str, JsonValue] = {
+        "id": 4,
+        "kind": "call",
+        "predictor": predictor(),
+        "lm": {"host": "standin"},
+        "adapter": {"kind": "chat", "options": {}},
+        "inputs": {"question": "Capital of France?"},
+    }
+
+    running(Server(peer.channel, hosting=hosting))
+    reply = peer.ask(call)
+    quiet = settled(peer)
+
+    assert isinstance(reply, Stopped)
+    assert (reply.unrecorded, reply.running) == (1, 0)
+    assert settled(peer) == quiet
+
+
+def test_a_call_open_on_another_thread_at_the_reply_runs_on_and_keeps_the_pulse(peer: Peer) -> None:
+    """A call another thread started, as an evaluate's straggler, is still running at the reply, and the pulse beats."""
+    beating = Pulse.started(peer.channel, Traffic())
+    recorder = facts.Recorder(peer.channel, Exchange(8), pulse=beating)
+    model = lm(Engine())
+    elsewhere = threading.Thread(target=recorder.on_lm_start, args=("straggler", model, {}))
+
+    try:
+        elsewhere.start()
+        elsewhere.join(WAIT)
+
+        with recorder.settled() as counts:
+            pass
+
+        beats = peer.alive
+
+        wait_until(lambda: peer.alive >= beats + BEATS)
+
+        assert counts == (0, 1)
+    finally:
+        beating.stop()
+
+
+def test_a_hosts_serve_stops_its_pulse_as_it_returns(peer: Peer) -> None:
+    """Each serve of a host ends its pulse with it, so no host keeps a thread for every serve it has run."""
+    before = pulses()
+    hosting = Hosting(lms={"standin": lm(Engine())}, deadline=WAIT)
+    serving = threading.Thread(target=serve, args=(peer.channel, hosting), daemon=True)
+
+    serving.start()
+    wait_until(lambda: pulses() > before)
+    peer.end()
+    serving.join(WAIT)
+    wait_until(lambda: pulses() == before)
+
+    assert not serving.is_alive()
+
+
+def pulses() -> int:
+    """Count the pulse threads alive."""
+    return sum(thread.name == "dspy_rb-pulse" for thread in threading.enumerate())

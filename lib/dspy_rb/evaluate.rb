@@ -34,10 +34,10 @@ module DSPyRb
 
     private
 
-    # One of DSPy's own metrics as the description Python runs, told by its class, since a Ruby metric wrapping one may
-    # answer its description too; any other is Ruby's, called back.
+    # One of DSPy's own metrics as the description Python runs, told by its exact class, since a wrapper or a subclass
+    # may answer its description with a call of its own; any other is Ruby's, called back.
     def scoring(metric)
-      metric.is_a?(Metric) ? metric.description : metric
+      metric.instance_of?(Metric) ? metric.description : metric
     end
 
     # The description Python builds a predictor from; none for a Module, which Python calls back.

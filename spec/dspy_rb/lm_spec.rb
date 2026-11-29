@@ -41,7 +41,11 @@ RSpec.describe DSPyRb::LM, "made by new" do
   it "names a subclass of no name plainly, in each refusal, never as its class prints" do
     unnamed = Class.new(described_class)
 
-    expect { unnamed.new(1) }.to raise_error(DSPyRb::Error, /\Aan unnamed LM\.new takes .* an unnamed LM\[model\] or/)
+    expect { unnamed.new(1) }.to raise_error(
+      DSPyRb::Error,
+      "an unnamed LM.new takes the description Python builds it from: make one with its [model] or its .host(name)"
+    )
+
     expect { unnamed[42] }.to raise_error(DSPyRb::Error, "an unnamed LM cannot take model as given")
     expect { unnamed.host("") }.to raise_error(DSPyRb::Error, "an unnamed LM.host cannot take host as given")
     expect { unnamed["openai/m"].call(5) }.to raise_error(DSPyRb::Error, /\Aan unnamed LM#call takes a prompt/)
