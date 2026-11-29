@@ -17,16 +17,18 @@ module DSPyRb
         task: signature.instructions
       }
 
-      new(Wire::Predictor.new(described.compact), tools:)
+      new(Wire::Departure.taken(Wire::Predictor, described.compact, name), tools:)
     end
 
     # Refused by place and class alone.
     def self.usable(tools)
-      stray = Wire::Types::Strict::Array[tools].index { !_1.is_a?(Tool) }
+      raise Error, "a ReAct's tools come as an Array, not #{Error.class_of(tools)}" unless tools.is_a?(::Array)
 
-      raise Error, "a ReAct's tools are DSPyRb::Tool instances: item #{stray} is a #{tools[stray].class}" if stray
+      stray = tools.index { !_1.is_a?(Tool) }
 
-      tools
+      return tools unless stray
+
+      raise Error, "a ReAct's tools are DSPyRb::Tool instances: item #{stray} is #{Error.class_of(tools[stray])}"
     end
 
     private_class_method :usable

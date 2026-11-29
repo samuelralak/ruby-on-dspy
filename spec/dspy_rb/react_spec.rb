@@ -26,8 +26,17 @@ RSpec.describe DSPyRb::ReAct, "as it is made" do
     expect { described_class[signature, tools: [Support::Programs::SearchDocs]] }
       .to raise_error(DSPyRb::Error, "a ReAct's tools are DSPyRb::Tool instances: item 0 is a Class")
 
-    expect { described_class[signature, tools: [Support::Programs::Lookup.new], max_iter: 4] }
-      .to raise_error(ArgumentError, /max_iter/)
+    expect { described_class[signature, tools: Support::Programs::Lookup.new] }
+      .to raise_error(DSPyRb::Error, "a ReAct's tools come as an Array, not a Support::Programs::Lookup")
+  end
+end
+
+RSpec.describe DSPyRb::ReAct, "given an option it cannot take" do
+  it "refuses a misspelled one, or one of another type, naming the call" do
+    expect { described_class["question -> answer", tools: [], max_iter: 4] }.to raise_error(ArgumentError, /max_iter/)
+
+    expect { described_class["question -> answer", tools: [], max_iters: "4"] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::ReAct cannot take max_iters as given")
   end
 end
 

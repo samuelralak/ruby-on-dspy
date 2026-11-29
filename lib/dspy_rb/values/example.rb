@@ -33,9 +33,9 @@ module DSPyRb
         Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s) }.compact)
       end
 
-      # DSPy holds its input keys as a set.
+      # DSPy holds its input keys as a set; each is refused, by its class alone, as a field's name is.
       def with_inputs(*names)
-        new(input_keys: names.map(&:to_sym).uniq)
+        new(input_keys: Wire::Types.keyed(names.to_h { [_1, true] }).keys)
       end
 
       # DSPy's get: nil when absent.

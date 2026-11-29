@@ -52,9 +52,12 @@ RSpec.describe DSPyRb::Module, "its instructions" do
     expect(program.named_predictors.map { _2.given_instruction }).to eq([nil, nil])
   end
 
-  it "refuses a text for a predictor it does not hold" do
+  it "refuses a text for a predictor it does not hold, or texts not given by name" do
     expect { nested_program.with_instructions("nope" => "A.") }
       .to raise_error(ArgumentError, /has no predictor named nope/)
+
+    expect { nested_program.with_instructions(5) }
+      .to raise_error(DSPyRb::Error, /takes its predictors' texts and demos by name, as a Hash, not an Integer\z/)
   end
 end
 

@@ -59,3 +59,28 @@ RSpec.describe DSPyRb, ".capture" do
     expect(Support.calls_asked(completing).map { _1[:lm] }).to eq([{ host: "other" }, { host: "task" }])
   end
 end
+
+RSpec.describe DSPyRb, "given a setting or a context it cannot take" do
+  around do |example|
+    saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging)
+
+    example.run
+  ensure
+    Support.configure(**saved)
+  end
+
+  it "refuses it as its own error, naming the setting and never quoting the value" do
+    refused = ->(setting) { "DSPyRb.config.#{setting} cannot take the value given" }
+
+    expect { described_class.config.threads = 0 }.to raise_error(DSPyRb::Error, refused[:threads])
+    expect { described_class.config.lm = "openai/gpt-4.1-mini" }.to raise_error(DSPyRb::Error, refused[:lm])
+    expect { described_class.config.env = { "OPENAI_API_KEY" => 1 } }.to raise_error(DSPyRb::Error, refused[:env])
+    expect { described_class.config.environment = 42 }.to raise_error(DSPyRb::Error, refused[:environment])
+    expect { described_class.config.logging = "yes" }.to raise_error(DSPyRb::Error, refused[:logging])
+  end
+
+  it "refuses a context's LM of no kind it takes, naming the context" do
+    expect { described_class.context(lm: "openai/gpt-4.1-mini") { nil } }
+      .to raise_error(DSPyRb::Error, "DSPyRb.context cannot take lm as given")
+  end
+end

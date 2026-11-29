@@ -85,7 +85,7 @@ module DSPyRb
 
         field = { name:, role:, type: type && Types.annotation(type), desc: }.compact
 
-        (@fields ||= []) << Wire::Field.new(field)
+        (@fields ||= []) << Wire::Departure.taken(Wire::Field, field, "#{self}.#{role}")
       end
 
       # Refused as it is declared, by the rule every Prediction keeps.

@@ -5,9 +5,9 @@ module DSPyRb
   class ChainOfThought < Predict
     # Written reasoning, or DSPy's own when left out.
     def self.[](signature, instructions: nil, reasoning: nil, demos: nil)
-      reasoning = Wire::Types::Strict::Symbol.enum(:written).optional[reasoning]&.to_s
+      raise Error, "#{name} takes reasoning: :written, or none" unless [nil, :written].include?(reasoning)
 
-      built(signature, kind: "chain_of_thought", instructions:, demos:, reasoning:)
+      built(signature, kind: "chain_of_thought", instructions:, demos:, reasoning: reasoning&.to_s)
     end
 
     def reasoning

@@ -35,13 +35,13 @@ RSpec.describe DSPyRb::PythonRandom, "refusing an argument" do
   let(:rows) { ("a".."j").to_a }
 
   it "takes an Integer seed and count alone, and rows as an Array, naming the call" do
-    expect { described_class["3"] }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not String")
-    expect { described_class[1.5] }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not Float")
+    expect { described_class["3"] }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not a String")
+    expect { described_class[1.5] }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not a Float")
 
     expect { described_class[3].sample(rows, 1.5) }
-      .to raise_error(DSPyRb::Error, "PythonRandom#sample takes an Integer count, not Float")
+      .to raise_error(DSPyRb::Error, "PythonRandom#sample takes an Integer count, not a Float")
 
     expect { described_class[3].shuffle(rows.to_h { [_1, _1] }) }
-      .to raise_error(DSPyRb::Error, "rows come as an Array, not Hash")
+      .to raise_error(DSPyRb::Error, "rows come as an Array, not a Hash")
   end
 end

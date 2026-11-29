@@ -228,7 +228,9 @@ def test_a_ruby_program_is_called_back_with_each_examples_inputs_and_its_predict
     peer.send_json({"id": metric.id, "kind": "returned", "value": 0})
 
     assert peer.reply() == Evaluated(
-        id=8, score=0.0, results=[Result(prediction={"answer": "Lyon"}, score=Score(value=0))]
+        id=8,
+        score=0.0,
+        results=[Result(prediction={"answer": "Lyon"}, score=Score(value=0))],
     )
     assert served.requests == []
 

@@ -6,7 +6,7 @@ module DSPyRb
     extend Dry::Initializer
 
     # What Python builds it from: its kind, its fields, its demos, and the text given here, else in the signature.
-    param :predictor, Wire::Types.Instance(Wire::Predictor)
+    param :predictor, proc { |given| described(given) }
 
     def self.[](signature, instructions: nil, demos: nil)
       built(signature, kind: "predict", instructions:, demos:)
@@ -18,17 +18,28 @@ module DSPyRb
       instructions ||= signature.instructions
       demos &&= Values::Types::Examples[demos].map(&:wire)
 
-      new(Wire::Predictor.new({ fields: signature.fields, instructions:, demos:, **form }.compact))
+      described = { fields: signature.fields, instructions:, demos:, **form }
+
+      new(Wire::Departure.taken(Wire::Predictor, described.compact, name))
     end
 
-    private_class_method :built
+    # The description `new` takes; a signature, among all else, is the builder's to take.
+    def self.described(given)
+      return given if given.is_a?(Wire::Predictor)
+
+      raise Error, "#{name}.new takes the description Python builds it from: make one with #{name}[signature]"
+    end
+
+    private_class_method :built, :described
 
     def call(**inputs)
       Execution::Step.new(self).call(predictor, inputs)
     end
 
     def with_instructions(text)
-      rebuilt(predictor.new(instructions: text))
+      changed = { **predictor.attributes, instructions: text }
+
+      rebuilt(Wire::Departure.taken(Wire::Predictor, changed, "#{self.class}#with_instructions"))
     end
 
     def with_demos(examples)

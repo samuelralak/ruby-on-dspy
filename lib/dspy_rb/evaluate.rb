@@ -6,19 +6,21 @@ module DSPyRb
     extend Dry::Initializer
 
     param :devset, Values::Types::Examples, reader: :private
-    param :metric, Wire::Types.Interface(:call).optional, reader: :private
+    param :metric, Execution::Evaluation::METRIC, reader: :private
     param :options, Wire::Types.Instance(Wire::EvaluateOptions), reader: :private
 
     # Each of DSPy's options by its name; nil leaves DSPy's default.
     def self.[](devset:, metric: nil, **options)
-      new(devset, metric, Wire::EvaluateOptions.new(options.compact))
+      new(devset, metric, Wire::Departure.taken(Wire::EvaluateOptions, options.compact, "DSPyRb::Evaluate"))
     end
 
     # DSPy's EvaluationResult for a DSPyRb::Predict, ChainOfThought, ReAct or Module; DSPy applies its overrides.
     def call(program, metric: nil, devset: nil, **overrides)
       evaluation = Execution::Evaluation.new(metric || self.metric, devset: devset || self.devset)
 
-      evaluation.evaluate(program, predictor(program), options, Wire::EvaluateOverrides.new(overrides.compact))
+      overrides = Wire::Departure.taken(Wire::EvaluateOverrides, overrides.compact, "DSPyRb::Evaluate#call")
+
+      evaluation.evaluate(program, predictor(program), options, overrides)
     end
 
     private

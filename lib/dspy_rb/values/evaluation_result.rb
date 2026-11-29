@@ -13,7 +13,7 @@ module DSPyRb
       # Each [example, prediction, score], refused by place and kind alone, copied and frozen through; an object a
       # metric gave kept as given.
       def self.results(given)
-        raise Error, "results come as an Array, not a #{given.class}" unless given.is_a?(::Array)
+        raise Error, "results come as an Array, not #{Error.class_of(given)}" unless given.is_a?(::Array)
 
         stray = given.index { !result?(_1) }
 

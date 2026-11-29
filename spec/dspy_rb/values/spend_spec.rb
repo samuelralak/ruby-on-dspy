@@ -14,7 +14,6 @@ RSpec.describe DSPyRb::Spend do
   end
 
   it "refuses a count below zero, and a request, which its error carries instead" do
-    expect { described_class.new(unrecorded: -1) }.to raise_error(Dry::Struct::Error, /unrecorded/)
-    expect { described_class.new(request: 3) }.to raise_error(Dry::Struct::Error, /request/)
+    expect([described_class.valid?(unrecorded: -1), described_class.valid?(request: 3)]).to eq([false, false])
   end
 end

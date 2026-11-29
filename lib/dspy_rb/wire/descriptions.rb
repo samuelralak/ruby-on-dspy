@@ -88,7 +88,7 @@ module DSPyRb
       end
 
       def self.built(name, **options)
-        new(name:, **options.compact)
+        Departure.taken(self, { name:, **options.compact }, "DSPyRb::Metric.#{name}")
       end
 
       private_class_method :built
@@ -160,11 +160,11 @@ module DSPyRb
 
       # As DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0].
       def self.[](model, api_key_env: nil, **options)
-        new({ model:, options:, api_key_env: }.compact)
+        Departure.taken(self, { model:, options:, api_key_env: }.compact, "DSPyRb::LM")
       end
 
       def self.host(name)
-        HostLM.new(host: name.to_s)
+        Departure.taken(HostLM, { host: name.to_s }, "DSPyRb::LM.host")
       end
     end
 

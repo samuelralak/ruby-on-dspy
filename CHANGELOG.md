@@ -53,6 +53,13 @@ ruling or for the reason given.
   `Prediction[**values]` mirrors DSPy's `Prediction(**values)`, so no `new` is overridden. `DSPyRb::LM` is the
   wire's own `Wire::LM`, as `Adapter` and `Call` are, and `api_key:` is refused in the one type that holds its options,
   whose constraint carries the refusal into `wire.json` for Python's reader.
+- **A bad argument is a `DSPyRb::Error` naming where it was given** (the owner, on the slice 5 review's nit 5): every
+  public constructor, builder, factory, copy, setting and context takes its arguments through `Wire::Departure.taken`,
+  which names the call and where a value departs from its type, never the value (`DSPyRb::Evaluate takes no
+  num_thread`, `DSPyRb::Predict cannot take instructions as given`, `DSPyRb.config.threads cannot take the value
+  given`); an error a type raises itself, saying why, stands. A struct's own `new` is dry-struct's, so the specs check
+  a value's strictness with `valid?`. Ruby's own `ArgumentError` for a misspelled keyword stays, and a message names a
+  value's class with its article (`Error.class_of`: `an Integer`, `a Hash`), in Python's messages too.
 - **`Predict.new(signature, **options)` became `Predict[signature, instructions: ...]`**, and the same for
   `ChainOfThought` (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for
   `instructions:` was dropped without a word; the builder's Ruby keywords raise for it instead. Each is an object over
@@ -251,9 +258,9 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   first: `math_equivalence` holds an invalid escape, which Python warns of the first time it compiles the file.
 - **A Hub dataset's local folder is named in full** when it exists from Ruby's working folder, as a file loader's path
   is, since Python's may differ.
-- **A bad argument to a data call is a `DSPyRb::Error` naming the call** (the slice 5 review's nits 4 and 5), never
-  quoting a value. A key a source takes not, `name` among them, reads `Dataset.colors takes no train_sise`, and a value
-  of a type it takes not names where it departs (`DataLoader.from_json cannot take input_keys[1] as given`).
+- **A bad argument to a data call is a `DSPyRb::Error` naming the call** (the slice 5 review's nits 4 and 5), as every
+  call's is. A key a source takes not, `name` among them, reads `Dataset.colors takes no train_sise`, and a value of a
+  type it takes not names where it departs (`DataLoader.from_json cannot take input_keys[1] as given`).
   `PythonRandom`'s seed and a sample's count are Integers, a split's sizes numbers and its `random_state` an Integer. A
   count the rows cannot give, a negative one too, is Python's own `ValueError`, so the wire's `k` is any Integer.
 - **A loaded column a reader of `Example` would hide names `fields:`** to leave it out (nit 6), since a loader's rows

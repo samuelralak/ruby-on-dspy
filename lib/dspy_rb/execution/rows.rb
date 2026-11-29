@@ -7,7 +7,7 @@ module DSPyRb
       # A dataset's splits as a Dataset, a Hugging Face dataset's by name, or the one list of Examples DSPy gave, from
       # the source `shape` holds of `call`'s arguments.
       def load(shape, fields, call)
-        source = sourced(shape, fields, call)
+        source = Wire::Departure.taken(shape, fields, call)
         exchange = Context.ask(Wire::Load, source:)
 
         raise exchange.error unless exchange.reply.is_a?(Wire::Loaded)
@@ -17,7 +17,7 @@ module DSPyRb
 
       # The rows in the order Python gives their indices: one list, or a split's train and test.
       def permute(rows, draw, **)
-        raise Error, "rows come as an Array, not #{rows.class}" unless rows.is_a?(::Array)
+        raise Error, "rows come as an Array, not #{Error.class_of(rows)}" unless rows.is_a?(::Array)
 
         exchange = Context.ask(Wire::Permute, draw:, count: rows.size, **)
 
@@ -27,17 +27,6 @@ module DSPyRb
       end
 
       private
-
-      # An argument the source takes not, or not as given, is refused naming the call and where, never its value.
-      def sourced(shape, fields, call)
-        shape.new(fields)
-      rescue Dry::Struct::Error
-        path = Wire::Departure.at(shape, fields)
-
-        raise Error, "#{call} takes no #{path}" unless shape.attribute_names.include?(path[/\A\w+/].to_sym)
-
-        raise Error, "#{call} cannot take #{path} as given"
-      end
 
       def loaded(source, reply)
         return Values::Dataset.of(reply.splits) if source.is_a?(Wire::DSPyDataset)

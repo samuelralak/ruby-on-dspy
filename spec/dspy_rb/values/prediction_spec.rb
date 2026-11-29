@@ -10,8 +10,7 @@ RSpec.describe DSPyRb::Prediction do
   end
 
   it "refuses a key it does not have" do
-    expect { described_class.new(values: {}, spend: DSPyRb::Spend.new, extra: 1) }
-      .to raise_error(Dry::Struct::Error, /:extra/)
+    expect(described_class.valid?(values: {}, spend: DSPyRb::Spend.new, extra: 1)).to be(false)
   end
 
   it "takes a spend in a copy, leaving the values" do
@@ -38,7 +37,12 @@ end
 RSpec.describe DSPyRb::Prediction, "given what is no name" do
   it "refuses an output named by it, by its class alone, never quoting the outputs" do
     expect { described_class.new(values: { 1 => "a secret" }, spend: DSPyRb::Spend.new) }
-      .to raise_error(DSPyRb::Error, "a name is a String or a Symbol, not Integer")
+      .to raise_error(DSPyRb::Error, "a name is a String or a Symbol, not an Integer")
+  end
+
+  it "refuses a spend that is no Spend, by its class alone" do
+    expect { described_class[answer: "Paris"].with_spend(5) }
+      .to raise_error(DSPyRb::Error, "a Prediction's spend is a DSPyRb::Spend, not an Integer")
   end
 end
 

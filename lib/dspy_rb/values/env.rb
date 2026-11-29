@@ -6,10 +6,13 @@ module DSPyRb
     class Env < Dry::Struct
       schema schema.strict
 
-      attribute :variables, Wire::Types::Strict::Hash.map(Wire::Types::Strict::String, Wire::Types::Strict::String)
+      VARIABLES = Wire::Types::Strict::Hash.map(Wire::Types::Strict::String, Wire::Types::Strict::String)
 
+      attribute :variables, VARIABLES
+
+      # As DSPyRb.config.env takes them; variables it refuses are named by the setting alone, never quoting a key.
       def self.of(env)
-        env.is_a?(Env) ? env : new(variables: env)
+        env.is_a?(Env) ? env : new(variables: Wire::Departure.taken(VARIABLES, env, "DSPyRb.config.env"))
       end
 
       def inspect

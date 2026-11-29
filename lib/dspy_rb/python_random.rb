@@ -8,7 +8,7 @@ module DSPyRb
     param :seed, Wire::Types::Strict::Integer, reader: :private
 
     def self.[](seed)
-      raise Error, "PythonRandom takes an Integer seed, not #{seed.class}" unless seed.is_a?(::Integer)
+      raise Error, "PythonRandom takes an Integer seed, not #{Error.class_of(seed)}" unless seed.is_a?(::Integer)
 
       new(seed)
     end
@@ -21,7 +21,9 @@ module DSPyRb
     # random.Random(seed).sample(rows, k) for `count` as k, from a fresh Random(seed); a count the rows cannot give is
     # Python's own to refuse.
     def sample(rows, count)
-      raise Error, "PythonRandom#sample takes an Integer count, not #{count.class}" unless count.is_a?(::Integer)
+      unless count.is_a?(::Integer)
+        raise Error, "PythonRandom#sample takes an Integer count, not #{Error.class_of(count)}"
+      end
 
       Execution::Rows.new.permute(rows, "sample", seed:, k: count).first
     end

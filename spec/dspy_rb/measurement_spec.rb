@@ -8,6 +8,9 @@ RSpec.describe DSPyRb::Metric, "as it is made" do
     expect(described_class.answer_exact_match.to_h).to eq(name: "answer_exact_match")
     expect { described_class.semantic_f1(threshhold: 0.5) }.to raise_error(ArgumentError, /threshhold/)
     expect { described_class.gsm8k_metric(frac: 0.5) }.to raise_error(ArgumentError)
+
+    expect { described_class.semantic_f1(threshold: "high") }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Metric.semantic_f1 cannot take threshold as given")
   end
 end
 

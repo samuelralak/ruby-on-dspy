@@ -11,7 +11,7 @@ module DSPyRb
                                           .constrained(min_size: 1)
 
       def self.[](*values)
-        new(values:)
+        Wire::Departure.taken(self, { values: }, "DSPyRb::Types::Literal")
       end
     end
   end

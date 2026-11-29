@@ -74,13 +74,15 @@ RSpec.describe DSPyRb::DataLoader, "refusing an argument" do
 
   it "refuses a count, a size or a random_state of a type DSPy's draws take not, naming the call" do
     expect { described_class.sample(rows, "4") }
-      .to raise_error(DSPyRb::Error, "DataLoader.sample takes an Integer count, not String")
+      .to raise_error(DSPyRb::Error, "DataLoader.sample takes an Integer count, not a String")
 
-    expect { described_class.train_test_split(rows, test_size: "0.2") }
-      .to raise_error(DSPyRb::Error, "DataLoader.train_test_split takes test_size as an Integer or a Float, not String")
+    expect { described_class.train_test_split(rows, test_size: "0.2") }.to raise_error(
+      DSPyRb::Error,
+      "DataLoader.train_test_split takes test_size as an Integer or a Float, not a String"
+    )
 
     expect { described_class.train_test_split(rows, random_state: 1.5) }
-      .to raise_error(DSPyRb::Error, "DataLoader.train_test_split takes random_state as an Integer, not Float")
+      .to raise_error(DSPyRb::Error, "DataLoader.train_test_split takes random_state as an Integer, not a Float")
   end
 end
 

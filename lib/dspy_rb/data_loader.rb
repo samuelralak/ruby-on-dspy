@@ -27,7 +27,9 @@ module DSPyRb
 
       # `count` of the rows, as DSPy's sample(dataset, n) draws them from Python's global random.
       def sample(dataset, count)
-        raise Error, "DataLoader.sample takes an Integer count, not #{count.class}" unless count.is_a?(::Integer)
+        unless count.is_a?(::Integer)
+          raise Error, "DataLoader.sample takes an Integer count, not #{Error.class_of(count)}"
+        end
 
         Execution::Rows.new.permute(dataset, "sample", k: count).first
       end
@@ -60,12 +62,12 @@ module DSPyRb
         sizes.each do |name, size|
           next if size.nil? || Wire::Types::Number.valid?(size)
 
-          raise Error, "DataLoader.train_test_split takes #{name} as an Integer or a Float, not #{size.class}"
+          raise Error, "DataLoader.train_test_split takes #{name} as an Integer or a Float, not #{Error.class_of(size)}"
         end
 
         return if random_state.nil? || random_state.is_a?(::Integer)
 
-        raise Error, "DataLoader.train_test_split takes random_state as an Integer, not #{random_state.class}"
+        raise Error, "DataLoader.train_test_split takes random_state as an Integer, not #{Error.class_of(random_state)}"
       end
     end
   end

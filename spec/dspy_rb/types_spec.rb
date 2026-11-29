@@ -18,8 +18,11 @@ RSpec.describe DSPyRb::Types do
   end
 
   it "refuses a Literal of anything but Strings and Integers, or of nothing, as it is built" do
-    expect { described_class::Literal[:bug] }.to raise_error(Dry::Struct::Error, /:values/)
-    expect { described_class::Literal[] }.to raise_error(Dry::Struct::Error, /:values/)
+    expect { described_class::Literal[:bug] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take values[0] as given")
+
+    expect { described_class::Literal[] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take values as given")
   end
 
   it "refuses a type outside its vocabulary, naming the vocabulary" do

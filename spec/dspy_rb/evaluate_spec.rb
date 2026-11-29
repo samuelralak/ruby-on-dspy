@@ -2,11 +2,31 @@
 
 require "open3"
 
-RSpec.describe DSPyRb::Evaluate, "as it is made" do
-  it "takes DSPy's options, refusing a misspelled one, one only a call takes, or a devset of other than Examples" do
-    expect { described_class[devset: [], num_thread: 2] }.to raise_error(Dry::Struct::Error, /num_thread/)
-    expect { described_class[devset: [], callback_metadata: {}] }.to raise_error(Dry::Struct::Error, /metadata/)
+RSpec.describe DSPyRb::Evaluate, "given what it cannot take" do
+  it "refuses a misspelled option, one only a call takes, or one of another type, naming the call" do
+    expect { described_class[devset: [], num_thread: 2] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Evaluate takes no num_thread")
 
+    expect { described_class[devset: [], callback_metadata: {}] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Evaluate takes no callback_metadata")
+
+    expect { described_class[devset: [], num_threads: "8"] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Evaluate cannot take num_threads as given")
+  end
+
+  it "refuses a metric that takes no call, made with one or called with one" do
+    devset = [DSPyRb::Example[question: "?"].with_inputs(:question)]
+
+    expect { described_class[devset:, metric: 5] }
+      .to raise_error(DSPyRb::Error, "a metric takes call: an Integer does not")
+
+    expect { described_class[devset:].call(DSPyRb::Predict["q -> a"], metric: 5) }
+      .to raise_error(DSPyRb::Error, "a metric takes call: an Integer does not")
+  end
+end
+
+RSpec.describe DSPyRb::Evaluate, "as it is made" do
+  it "takes a devset of Examples alone, refusing any other by place and class" do
     expect { described_class[devset: [{ question: "a secret" }]] }
       .to raise_error(DSPyRb::Error, "examples come as an Array of DSPyRb::Example: item 0 is a Hash")
 
@@ -40,7 +60,7 @@ RSpec.describe DSPyRb::Evaluate, "called wrongly" do
       .to raise_error(ArgumentError, /scores a DSPyRb::Predict, its kinds or a Module/)
 
     expect { evaluate.call(DSPyRb::Predict["q -> a"], metric: ->(*) { 1 }, failure_score: 0.5) }
-      .to raise_error(Dry::Struct::Error, /failure_score/)
+      .to raise_error(DSPyRb::Error, "DSPyRb::Evaluate#call takes no failure_score")
 
     expect { evaluate.call(DSPyRb::Predict["q -> a"]) }.to raise_error(DSPyRb::Error, /no metric/)
   end

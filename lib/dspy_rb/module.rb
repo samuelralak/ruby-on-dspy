@@ -61,6 +61,8 @@ module DSPyRb
 
     # A copy with each predictor named here replaced by what the block makes of it and the value given for it.
     def replaced(by_name)
+      refuse_unnamed(by_name)
+
       named = named_predictors.to_h
       replacements = {}.compare_by_identity
 
@@ -71,6 +73,14 @@ module DSPyRb
       end
 
       substitute(replacements)
+    end
+
+    # Texts or demos given otherwise than by each predictor's name are refused by their class alone.
+    def refuse_unnamed(by_name)
+      return if by_name.is_a?(::Hash)
+
+      raise Error,
+            "#{self.class} takes its predictors' texts and demos by name, as a Hash, not #{Error.class_of(by_name)}"
     end
 
     # The first name a predictor is held at wins (dspy/primitives/base_module.py:81).
@@ -109,7 +119,7 @@ module DSPyRb
 
       return prediction if prediction.is_a?(Prediction)
 
-      raise TypeError, "#{self.class}#forward returned a #{prediction.class}, not a DSPyRb::Prediction"
+      raise TypeError, "#{self.class}#forward returned #{Error.class_of(prediction)}, not a DSPyRb::Prediction"
     end
 
     # A stop thrown in forward unwinds to here past every rescue; one met on another thread is kept.

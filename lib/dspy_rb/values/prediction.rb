@@ -27,6 +27,8 @@ module DSPyRb
       private_class_method :outputs
 
       def with_spend(spend)
+        raise Error, "a Prediction's spend is a DSPyRb::Spend, not #{Error.class_of(spend)}" unless spend.is_a?(Spend)
+
         new(spend:)
       end
 

@@ -327,7 +327,7 @@ def _typed[T](data: dict[str, Json], key: str, kind: type[T], default: T) -> T:
     value = data.get(key, default)
 
     if not isinstance(value, kind) or isinstance(value, bool) != (kind is bool):
-        message = f"a rule's {key} is not a {kind.__name__}"
+        message = f"a rule's {key} is not of type {kind.__name__}"
 
         raise ScriptError(message)
 

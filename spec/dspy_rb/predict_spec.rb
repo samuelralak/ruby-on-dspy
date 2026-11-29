@@ -15,19 +15,34 @@ RSpec.describe DSPyRb::Predict, "as it is made" do
     expect(described_class[signature].instruction).to eq("Classify the ticket.")
   end
 
+  it "is made by new from the description Python builds it from" do
+    predictor = described_class.new(DSPyRb::Wire::Predictor.new(kind: "predict", fields: [], instructions: "Raw."))
+
+    expect(predictor.given_instruction).to eq("Raw.")
+    expect(described_class["q -> a"]).not_to be_a(Dry::Struct)
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given what it cannot take" do
   it "refuses a misspelled option or an extra argument rather than dropping it" do
     expect { described_class["q -> a", instruction: "x"] }.to raise_error(ArgumentError, /:instruction/)
     expect { described_class["q -> a", "x"] }.to raise_error(ArgumentError)
     expect { described_class[Object] }.to raise_error(ArgumentError, /a signature is a DSPyRb::Signature class/)
-    expect { described_class["q -> a", instructions: 42] }.to raise_error(Dry::Struct::Error, /instructions/)
+
+    expect { described_class["q -> a", instructions: 42] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict cannot take instructions as given")
   end
 
-  it "is made by new from the description Python builds it from, which a signature is not" do
-    predictor = described_class.new(DSPyRb::Wire::Predictor.new(kind: "predict", fields: [], instructions: "Raw."))
+  it "refuses instructions of no text in a copy, naming the call" do
+    expect { described_class["q -> a"].with_instructions(5) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict#with_instructions cannot take instructions as given")
+  end
 
-    expect(predictor.given_instruction).to eq("Raw.")
-    expect { described_class.new("q -> a") }.to raise_error(Dry::Types::ConstraintError)
-    expect(described_class["q -> a"]).not_to be_a(Dry::Struct)
+  it "refuses to be made by new from a signature, which only its builder takes" do
+    expect { described_class.new("q -> a") }.to raise_error(
+      DSPyRb::Error,
+      "DSPyRb::Predict.new takes the description Python builds it from: make one with DSPyRb::Predict[signature]"
+    )
   end
 end
 
@@ -42,7 +57,9 @@ RSpec.describe DSPyRb::Predict, "copied and checked" do
   end
 
   it "refuses a reasoning DSPy has no form for, or a misspelled option" do
-    expect { DSPyRb::ChainOfThought["q -> a", reasoning: :spoken] }.to raise_error(Dry::Types::ConstraintError)
+    expect { DSPyRb::ChainOfThought["q -> a", reasoning: :spoken] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::ChainOfThought takes reasoning: :written, or none")
+
     expect { DSPyRb::ChainOfThought["q -> a", reason: :written] }.to raise_error(ArgumentError, /reason/)
   end
 
@@ -147,7 +164,7 @@ RSpec.describe DSPyRb::Predict, "given demos" do
     expect { described_class["question -> answer", demos: demo] }
       .to raise_error(DSPyRb::Error, "examples come as an Array of DSPyRb::Example, not a DSPyRb::Values::Example")
 
-    expect { described_class.new(wire).with_demos([1]) }.to raise_error(DSPyRb::Error, /item 0 is a Integer/)
+    expect { described_class.new(wire).with_demos([1]) }.to raise_error(DSPyRb::Error, /item 0 is an Integer/)
   end
 end
 

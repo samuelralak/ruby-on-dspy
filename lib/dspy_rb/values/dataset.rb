@@ -13,7 +13,7 @@ module DSPyRb
 
       # Each split by its name, refused by kind alone, its value checked by `type`, frozen through.
       def self.named(splits, type)
-        raise Error, "splits come as a Hash, not #{splits.class}" unless splits.is_a?(::Hash)
+        raise Error, "splits come as a Hash, not #{Error.class_of(splits)}" unless splits.is_a?(::Hash)
 
         Types.frozen(splits.to_h { |name, value| [Wire::Types::Strict::Symbol[name], type[value]] })
       end

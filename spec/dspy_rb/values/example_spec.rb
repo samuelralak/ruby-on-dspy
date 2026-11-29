@@ -56,6 +56,13 @@ RSpec.describe DSPyRb::Example, "split into inputs and labels" do
   end
 end
 
+RSpec.describe DSPyRb::Example, "given input keys that are no names" do
+  it "refuses each by its class alone, as a field's name is" do
+    expect { described_class[question: "?"].with_inputs(:question, 1) }
+      .to raise_error(DSPyRb::Error, "a name is a String or a Symbol, not an Integer")
+  end
+end
+
 RSpec.describe DSPyRb::Example, "compared and checked" do
   let(:example) { described_class[question: "What is 2+2?", answer: "4", dspy_uuid: "u-1"] }
 
@@ -80,7 +87,7 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
       .to raise_error(DSPyRb::Error, /asked.at is a Time/)
 
     expect { described_class.new(record: { 1 => "a secret" }) }
-      .to raise_error(DSPyRb::Error, "a name is a String or a Symbol, not Integer")
+      .to raise_error(DSPyRb::Error, "a name is a String or a Symbol, not an Integer")
   end
 
   it "crosses the wire as its record and its input keys, and comes back the same" do

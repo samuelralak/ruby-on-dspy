@@ -17,13 +17,13 @@ module DSPyRb
       def tool_name(name = nil)
         return @tool_name || snake_case if name.nil?
 
-        @tool_name = Wire::Types::Name[name.to_s]
+        @tool_name = Wire::Departure.taken(Wire::Types::Name, name.to_s, "#{self}.tool_name")
       end
 
       # Its description, given to DSPy exactly as written.
       def desc(text = nil)
         return @desc if text.nil?
-        raise ArgumentError, "a tool's description is text, not a #{text.class}" unless text.is_a?(::String)
+        raise ArgumentError, "a tool's description is text, not #{Error.class_of(text)}" unless text.is_a?(::String)
 
         @desc = text
       end
@@ -39,7 +39,7 @@ module DSPyRb
 
         declared = { name:, type: type && Types.annotation(type), desc:, **given(default) }
 
-        (@arguments ||= []) << Wire::ToolArg.new(declared.compact)
+        (@arguments ||= []) << Wire::Departure.taken(Wire::ToolArg, declared.compact, "#{self}.arg")
       end
 
       def arguments

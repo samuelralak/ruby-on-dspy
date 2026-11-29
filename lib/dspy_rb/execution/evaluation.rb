@@ -6,8 +6,15 @@ module DSPyRb
     class Evaluation
       extend Dry::Initializer
 
-      # One of DSPy's own metrics, or a Ruby one: a method, a Proc, or any object that takes `call`.
-      param :metric, Wire::Types.Interface(:call).optional, reader: :private
+      # One of DSPy's own metrics, or a Ruby one: a method, a Proc, or any object that takes `call`; none, or another
+      # object, refused by its class alone.
+      METRIC = proc do |given|
+        next given if given.nil? || given.respond_to?(:call)
+
+        raise Error, "a metric takes call: #{Error.class_of(given)} does not"
+      end
+
+      param :metric, METRIC, reader: :private
 
       # The Examples an evaluate scores, which its results go with in order.
       option :devset, Values::Types::Examples, default: proc { [] }, reader: :private
@@ -40,7 +47,7 @@ module DSPyRb
       def taken(value, value_class)
         return if value.is_a?(value_class)
 
-        raise Error, "a metric takes a DSPyRb::#{value_class.name.split("::").last}, not a #{value.class}"
+        raise Error, "a metric takes a DSPyRb::#{value_class.name.split("::").last}, not #{Error.class_of(value)}"
       end
 
       # The metric as the request names it: one of DSPy's own, or a Ruby one by its name.

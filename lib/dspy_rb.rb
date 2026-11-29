@@ -66,21 +66,24 @@ require_relative "dspy_rb/python_random"
 module DSPyRb
   extend Dry::Configurable
 
-  setting :lm, constructor: (Wire::LM | Wire::HostLM).optional
-  setting :adapter, constructor: Wire::Adapter.optional
+  # Each setting's value as its type takes it, one it refuses raised naming the setting, never quoting the value.
+  taking = ->(name, type) { ->(value) { Wire::Departure.taken(type, value, "DSPyRb.config.#{name}") } }
+
+  setting :lm, constructor: taking[:lm, (Wire::LM | Wire::HostLM).optional]
+  setting :adapter, constructor: taking[:adapter, Wire::Adapter.optional]
 
   # Read from DSPY_RB_ENVIRONMENT, so `dspy-rb setup` and the app agree.
   setting :environment,
           default: ENV.fetch("DSPY_RB_ENVIRONMENT", "~/.cache/dspy-rb"),
-          constructor: ->(path) { File.expand_path(path) }
-  setting :threads, default: 8, constructor: Wire::Types::Strict::Integer.constrained(gteq: 1)
+          constructor: ->(path) { File.expand_path(taking[:environment, Wire::Types::Strict::String][path]) }
+  setting :threads, default: 8, constructor: taking[:threads, Wire::Types::Strict::Integer.constrained(gteq: 1)]
 
   # Keys go here: Python reads them once, as it starts, and none travels in a request.
   setting :env, default: Values::Env.of({}), constructor: ->(env) { Values::Env.of(env) }
-  setting :grace, default: 30, constructor: Wire::Types::Number.constrained(gteq: 0)
+  setting :grace, default: 30, constructor: taking[:grace, Wire::Types::Number.constrained(gteq: 0)]
 
   # DSPy's own logs to stderr, on by default as in DSPy; a spawned Python applies it as it starts, a host keeps its own.
-  setting :logging, default: true, constructor: Wire::Types::Strict::Bool
+  setting :logging, default: true, constructor: taking[:logging, Wire::Types::Strict::Bool]
 
   # Taken from DSPY_RB_ATTACH as the gem loads, so neither a forked child nor a process started here uses the ends.
   setting :attach,
@@ -100,11 +103,13 @@ module DSPyRb
   class << self
     def context(lm: nil, adapter: nil, on_call: nil, &)
       outer = Execution::Context.current
-      inner = outer.new(
+      fields = {
+        **outer.attributes,
         lm: lm || outer.lm,
         adapter: adapter || outer.adapter,
         on_call: on_call ? [*outer.on_call, on_call].freeze : outer.on_call
-      )
+      }
+      inner = Wire::Departure.taken(Values::Context, fields, "DSPyRb.context")
 
       Execution::Context.within(inner, &)
     end

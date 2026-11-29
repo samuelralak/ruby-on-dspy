@@ -72,7 +72,16 @@ RSpec.describe DSPyRb::Tool, "checked" do
     expect { tool.arg(:query) }.to raise_error(ArgumentError, /already has an argument query/)
     expect { tool.arg(:"no name") }.to raise_error(ArgumentError, /not an argument name/)
     expect { tool.arg(:at, default: Time.at(0)) }.to raise_error(DSPyRb::Error, /value is a Time/)
-    expect { tool.desc(1) }.to raise_error(ArgumentError, "a tool's description is text, not a Integer")
+    expect { tool.desc(1) }.to raise_error(ArgumentError, "a tool's description is text, not an Integer")
+  end
+end
+
+RSpec.describe DSPyRb::Tool, "given a declaration it cannot take" do
+  it "refuses an argument's desc of no text, or a name of none, naming the declaration" do
+    tool = Class.new(described_class)
+
+    expect { tool.arg(:limit, desc: 3) }.to raise_error(DSPyRb::Error, /\A#<Class:.*>\.arg cannot take desc as given\z/)
+    expect { tool.tool_name("") }.to raise_error(DSPyRb::Error, /\A#<Class:.*>\.tool_name cannot take the value/)
   end
 end
 

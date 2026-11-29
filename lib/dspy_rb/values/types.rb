@@ -10,13 +10,15 @@ module DSPyRb
       class << self
         # Raised by name and kind alone, never quoting what was given.
         def examples(items)
-          raise Error, "examples come as an Array of DSPyRb::Example, not a #{items.class}" unless items.is_a?(::Array)
+          unless items.is_a?(::Array)
+            raise Error, "examples come as an Array of DSPyRb::Example, not #{Error.class_of(items)}"
+          end
 
           stray = items.index { !_1.is_a?(Example) }
 
-          raise Error, "examples come as an Array of DSPyRb::Example: item #{stray} is a #{items[stray].class}" if stray
+          return items unless stray
 
-          items
+          raise Error, "examples come as an Array of DSPyRb::Example: item #{stray} is #{Error.class_of(items[stray])}"
         end
 
         # Fields by name, each refused, by its name alone, when a reader of `owner` would answer for it instead; the

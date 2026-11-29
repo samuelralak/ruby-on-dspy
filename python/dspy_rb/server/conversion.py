@@ -39,7 +39,7 @@ def value(item: object, path: str) -> JsonValue:
         case dict():
             return _fields(cast("dict[object, object]", item), path)
         case _:
-            message = f"{path} is a {type(item).__name__}, which JSON cannot carry"
+            message = f"{path} is {_kind(item)}, which JSON cannot carry"
 
             raise ValueError(message)
 
@@ -106,6 +106,13 @@ def _key(key: object, path: str) -> str:
     if key is None or isinstance(key, int | float):
         return json.dumps(key)
 
-    message = f"{path} has a key that is a {type(key).__name__}, which JSON cannot carry"
+    message = f"{path} has a key that is {_kind(key)}, which JSON cannot carry"
 
     raise ValueError(message)
+
+
+def _kind(item: object) -> str:
+    # Its type as a message names it, with its article, never the item itself.
+    name = type(item).__name__
+
+    return f"{'an' if name[:1].lower() in 'aeiou' else 'a'} {name}"

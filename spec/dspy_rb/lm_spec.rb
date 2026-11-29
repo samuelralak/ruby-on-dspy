@@ -13,10 +13,13 @@ RSpec.describe DSPyRb::LM, "as it is made" do
   end
 
   it "refuses an unknown or a missing key rather than dropping it" do
-    expect { described_class.new(model: "openai/m", options: {}, temprature: 1.0) }
-      .to raise_error(Dry::Struct::Error, /unexpected keys \[:temprature\]/)
+    expect(described_class.valid?(model: "openai/m", options: {}, temprature: 1.0)).to be(false)
+    expect(described_class.valid?(options: {})).to be(false)
+  end
 
-    expect { described_class.new(options: {}) }.to raise_error(Dry::Struct::Error, /:model is missing/)
+  it "refuses a model or a host of no name as it is made, naming the call" do
+    expect { described_class[42] }.to raise_error(DSPyRb::Error, "DSPyRb::LM cannot take model as given")
+    expect { described_class.host("") }.to raise_error(DSPyRb::Error, "DSPyRb::LM.host cannot take host as given")
   end
 
   it "names a host's own LM" do

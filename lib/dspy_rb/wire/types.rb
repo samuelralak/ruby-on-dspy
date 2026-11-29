@@ -26,12 +26,12 @@ module DSPyRb
 
         # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol.
         def keyed(hash)
-          raise Error, "values come as a Hash, not a #{hash.class}" unless hash.is_a?(::Hash)
+          raise Error, "values come as a Hash, not #{Error.class_of(hash)}" unless hash.is_a?(::Hash)
 
           hash.transform_keys do |key|
             next key.to_sym if key.is_a?(::String) || key.is_a?(::Symbol)
 
-            raise Error, "a name is a String or a Symbol, not #{key.class}"
+            raise Error, "a name is a String or a Symbol, not #{Error.class_of(key)}"
           end
         end
 
@@ -54,7 +54,7 @@ module DSPyRb
           when ::String then utf8(value, path)
           when ::Integer, true, false, nil then value
           when ::Float then value.finite? ? value : raise(Error, "#{path} is #{value}, which JSON cannot carry")
-          else raise Error, "#{path} is a #{value.class}, which JSON cannot carry"
+          else raise Error, "#{path} is #{Error.class_of(value)}, which JSON cannot carry"
           end
         end
 

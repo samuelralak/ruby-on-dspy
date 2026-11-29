@@ -63,6 +63,9 @@ RSpec.describe DSPyRb::Signature, "refusing" do
       .to raise_error(ArgumentError, /a field's type is String, Integer, Float, Types::Boolean, .* not Time/)
 
     expect { described_class.for(Object) }.to raise_error(ArgumentError, /a DSPyRb::Signature class or its string form/)
+
+    expect { Class.new(described_class) { input :question, desc: 42 } }
+      .to raise_error(DSPyRb::Error, /\A#<Class:.*>\.input cannot take desc as given\z/)
   end
 
   it "refuses instructions that are not text, as they are written" do

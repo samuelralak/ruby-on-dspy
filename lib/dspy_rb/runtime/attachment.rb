@@ -12,7 +12,9 @@ module DSPyRb
       option :pid, Wire::Types::Strict::Integer, default: proc { ::Process.pid }, reader: :private
 
       def self.of(ends)
-        ends.is_a?(Attachment) ? ends : new(ends)
+        return ends if ends.is_a?(Attachment)
+
+        new(Wire::Departure.taken(Wire::Types::Strict::String, ends, "DSPyRb.config.attach"))
       end
 
       # The ends this process was started with, taken from `env`: no process started here gets the variable or the ends.

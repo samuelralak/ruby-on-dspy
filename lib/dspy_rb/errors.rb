@@ -2,7 +2,14 @@
 
 module DSPyRb
   # Every error dspy-rb raises.
-  class Error < StandardError; end
+  class Error < StandardError
+    # A value's class as a message names it, with its article ("an Integer", "a Hash"), never the value itself.
+    def self.class_of(value)
+      name = value.class.name || value.class.inspect
+
+      "#{name.match?(/\A[AEIOU]/) ? "an" : "a"} #{name}"
+    end
+  end
 
   # The Python environment is missing or does not match this gem.
   class SetupError < Error; end
