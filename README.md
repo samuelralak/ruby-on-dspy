@@ -242,10 +242,14 @@ Every prediction carries its `spend`, and so does every error from a request tha
 - `unrecorded`: calls made but not recorded. Normally 0; otherwise the real spend is higher than `calls` shows.
 - `running`: calls still running at the reply. They finish, are billed, and reach your listener when they end.
 
-Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`:
+Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`, beside your keys:
 
 ```ruby
-c.env = { "LITELLM_LOCAL_MODEL_COST_MAP" => "False", "LITELLM_MODEL_COST_MAP_URL" => "file:///path/to/prices.json" }
+c.env = {
+  "OPENAI_API_KEY" => ENV.fetch("OPENAI_API_KEY"),
+  "LITELLM_LOCAL_MODEL_COST_MAP" => "False",
+  "LITELLM_MODEL_COST_MAP_URL" => "file:///path/to/prices.json"
+}
 ```
 
 - DSPy reads the list once, as it starts. Without the URL, it fetches LiteLLM's current list.
@@ -271,7 +275,7 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 | `SetupError` | The install is missing or doesn't match the gem. Run `dspy-rb setup`. |
 | `DSPyError` | DSPy or the provider raised. Subclasses keep DSPy's names (`LMRateLimitError`, `LMAuthError`, `ContextWindowExceededError`, ...); `retryable` says whether a retry may help. |
 | `Refused` | DSPy refused the request; nothing ran. |
-| `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request), and the next call starts a new one. Or a call found no free thread within an hour: raise `threads`. |
+| `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request); one the gem started is started again on the next call. Also raised when no thread comes free within an hour. |
 | `Cancelled` | A request made from a tool or metric after the request around it had stopped. |
 
 ## Good to know
