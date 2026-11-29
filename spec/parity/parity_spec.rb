@@ -4,6 +4,7 @@ require_relative "case"
 require_relative "programs"
 require_relative "cases"
 require_relative "traceback"
+require_relative "golden"
 require_relative "harness"
 
 RSpec.describe "Parity with DSPy written by hand" do
@@ -22,7 +23,7 @@ RSpec.describe "Parity with DSPy written by hand" do
         expect(ruby[:requests]).to eq(python[:requests])
         expect(ruby[:outcomes]).to eq(python[:outcomes])
         expect(Parity::Harness.misreported(kase, ruby)).to eq([])
-        expect(Parity::Harness.bodies(ruby[:requests])).to eq(Parity::Harness.golden(kase, ruby[:requests]))
+        expect(Parity::Golden.bodies(ruby[:requests])).to eq(Parity::Golden.for(kase, ruby[:requests]))
       end
 
       kase.controls.each do |control|

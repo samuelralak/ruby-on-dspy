@@ -4,7 +4,6 @@ module Parity
   # Runs each case through dspy-rb and through its Python reference, on the one stand-in provider.
   module Harness
     REFERENCE = File.join(Support::ROOT, "python", "parity", "reference.py")
-    GOLDEN = File.join(__dir__, "golden", DSPyRb::DSPY_VERSION)
     VARIABLES = Support::KEYS.merge("PARITY_TASK_KEY" => "parity-task-key", **Support::HUGGING_FACE).freeze
 
     # Headers no program decides, which could differ between two runs of one program and so are not compared. None
@@ -62,20 +61,6 @@ module Parity
             kase.judges.include?(call.component) || call.instruction == held.fetch(call.component || held.keys.first)
           end
         end
-      end
-
-      # The bodies as DSPy sent them, readable: the release note of a DSPy bump is their diff.
-      def bodies(requests)
-        requests.map { |request| { "path" => request["path"], "body" => JSON.parse(request["body"]) } }
-      end
-
-      # The golden bodies for this DSPy version, which `rake parity:golden` rewrites from Ruby's.
-      def golden(kase, requests)
-        path = File.join(GOLDEN, "#{kase.name.downcase.gsub(/[^a-z0-9]+/, "_").delete_suffix("_")}.json")
-
-        File.write(path, "#{JSON.pretty_generate(bodies(requests))}\n") if ENV["PARITY_GOLDEN"] == "write"
-
-        File.exist?(path) ? JSON.parse(File.read(path)) : "no golden file: run `bundle exec rake parity:golden`"
       end
 
       private
