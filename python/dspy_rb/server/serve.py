@@ -8,6 +8,7 @@ from functools import cached_property
 from typing import Final, assert_never
 
 import dspy
+from dspy.clients import base_lm
 
 from dspy_rb.server import build, calls, conversion, data, evaluation, facts, standins, traffic
 from dspy_rb.server.pulse import Pulse
@@ -113,11 +114,6 @@ class Server:
 
     def run(self) -> None:
         """Answer each request until the end of input, raising a BaseException that is no declared stop."""
-        if dspy.settings.disable_history or dspy.settings.max_history_size == 0:
-            message = "DSPy's history is off; each call's facts are read from it"
-
-            raise ValueError(message)
-
         calls.install()
 
         # Started before the first line, and stopped at the end of input, when Ruby waits for nothing more.
@@ -327,8 +323,8 @@ class Server:
         if exchange.parent is None:
             context["trace"] = []
 
-        # A kept LM lives as long as the server: its history keeps what the calls running at once need, no fewer, since
-        # DSPy trims it by an unlocked check and pop (dspy/clients/base_lm.py:28-30): the server's threads, or an
+        # A kept LM lives as long as the server, so its history is bounded: to the calls running at once, no fewer,
+        # since DSPy trims it by an unlocked check and pop (dspy/clients/base_lm.py:28-30): the server's threads, or an
         # evaluate's workers sharing one predictor. A host's own LMs are the host's.
         if isinstance(request.lm, LM):
             workers = evaluation.threads(request) if isinstance(request, Evaluate) else 0
@@ -378,6 +374,13 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
 
     # A reply Ruby would refuse fails only its own request, naming where it broke.
     return lines.line_or_raise(Failed(id=request, error=facts.broken(written), unrecorded=unrecorded, running=running))
+
+
+def keep_history(calls: int) -> None:
+    """Bound DSPy's global history to `calls` entries, the fewest `calls` threads at once allow."""
+    base_lm.MAX_HISTORY_SIZE = calls
+
+    del base_lm.GLOBAL_HISTORY[: max(0, len(base_lm.GLOBAL_HISTORY) - calls)]
 
 
 def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:

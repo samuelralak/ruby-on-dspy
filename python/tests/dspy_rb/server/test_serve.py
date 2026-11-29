@@ -14,7 +14,7 @@ from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
 from dspy_rb.server import build, conversion, facts, traffic
-from dspy_rb.server.serve import Server
+from dspy_rb.server.serve import Server, keep_history
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import (
     LM,
@@ -555,7 +555,7 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     monkeypatch.setattr(build, "_lm", built)
     monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
     monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
-    facts.keep_history(threads)
+    keep_history(threads)
     running(Server(peer.channel, threads=threads))
 
     # A predictor's call or a direct one, each on the LM the server keeps for the client's description.

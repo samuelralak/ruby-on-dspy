@@ -157,8 +157,6 @@ class JSONAdapter(Adapter): ...
 class XMLAdapter(ChatAdapter): ...
 
 class _Settings:
-    disable_history: bool
-    max_history_size: int
     callbacks: list[BaseCallback]
     caller_modules: list[Module] | None
     num_threads: int

@@ -9,8 +9,7 @@ from typing import Final
 import dspy
 import tqdm
 
-from dspy_rb.server import facts
-from dspy_rb.server.serve import Server
+from dspy_rb.server.serve import Server, keep_history
 from dspy_rb.values import Spawning
 from dspy_rb.wire.channel import Channel
 
@@ -39,7 +38,7 @@ def main() -> None:
         dspy.disable_logging()
 
     # A spawned Python lives as long as its owner, and its DSPy is its own to bound.
-    facts.keep_history(settings.threads)
+    keep_history(settings.threads)
     server = Server(Channel.spawned(), threads=settings.threads)
 
     try:

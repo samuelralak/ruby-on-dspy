@@ -1,15 +1,19 @@
 """What DSPy tells Ruby, checked on its own: scrubbing, stops, failures, the raw instruction, each call's facts."""
 
+import contextlib
 import threading
+from collections.abc import Callable
+from typing import Any, cast
 
 import dspy
 import pytest
+from dspy.clients import base_lm
 from dspy.lm15 import RateLimitError
 
 from dspy_rb.server import build, facts
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire import lines
-from dspy_rb.wire.shapes import KEY_LIKE, Completed, Field, Predictor, Progress
+from dspy_rb.wire.shapes import KEY_LIKE, Call, Completed, Field, Predictor, Progress
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, lm
 from tests.support.peer import Peer
@@ -132,3 +136,85 @@ def test_a_direct_call_that_fails_is_recorded_with_the_messages_it_sent(peer: Pe
         ("user", "What is the capital of France?"),
     ]
     assert replied(recorded) == (0, 0)
+
+
+def test_a_calls_facts_are_recorded_with_dspys_history_off(peer: Peer) -> None:
+    """Facts come from the call as it is sent and ends, never from DSPy's history, which may be off."""
+    recorded = recorder(peer, 10)
+
+    with serving(recorded), dspy.context(disable_history=True):
+        lm(Engine(raw="Paris."))("What is the capital of France?")
+
+    assert ([message.text for message in peer.made().messages], replied(recorded)) == (
+        ["What is the capital of France?", "Paris."],
+        (0, 0),
+    )
+
+
+def parity(case: str) -> Callable[[], object]:
+    """Make the call of `case`, on a stand-in that answers in the chat format, as DSPy would."""
+    engine = Engine(answers={"answer": "Paris"}, cost=0.0025)
+    failing = Engine(error=RateLimitError("slow down", provider="standin"))
+
+    return {
+        "a Predict": lambda: dspy.Predict("question -> answer")(question="Capital?", lm=lm(engine)),
+        "a ChainOfThought": lambda: dspy.ChainOfThought("question -> answer")(question="Capital?", lm=lm(engine)),
+        "a direct call of a string": lambda: lm(engine)("hi", temperature=0.3, max_tokens=50),
+        "n=2": lambda: lm(engine)("hi", n=2),
+        "a failed Predict": lambda: dspy.Predict("q -> a")(q="x", lm=lm(failing)),
+    }[case]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "a Predict",
+        "a ChainOfThought",
+        "a direct call of a string",
+        "n=2",
+        "a failed Predict",
+    ],
+)
+def test_a_calls_facts_are_those_dspy_writes_its_own_history_entry_from(peer: Peer, case: str) -> None:
+    """Field by field, a call's facts are DSPy's history entry's: a Predict's adapter sends a Request, a call text."""
+    recorded = recorder(peer, 9)
+
+    with serving(recorded), dspy.context(adapter=dspy.ChatAdapter()), contextlib.suppress(Exception):
+        parity(case)()
+
+    made = peer.made()
+    entry = cast("dict[str, Any]", base_lm.GLOBAL_HISTORY[-1]) if case != "a failed Predict" else None
+
+    assert [message.text for message in made.messages[: len(sent(made))]] == sent(made)
+
+    if entry is None:
+        assert (made.outcome, made.usage, made.cost) == ("failed", None, None)
+        assert [message.role for message in made.messages] == ["system", "user"]
+        return
+
+    outputs = [output if isinstance(output, str) else output["text"] for output in entry["outputs"]]
+
+    assert [message.text for message in made.messages if message.role == "assistant"] == outputs
+    assert [record["role"] for record in entry["messages"]] == [
+        message.role for message in made.messages if message.role != "assistant"
+    ]
+    assert made.usage is not None
+    assert (made.usage.prompt_tokens, made.usage.completion_tokens) == (
+        entry["usage"]["prompt_tokens"],
+        entry["usage"]["completion_tokens"],
+    )
+    assert (made.model, made.response_model, made.cost, made.cost_details) == (
+        entry["model"],
+        entry["response_model"],
+        entry["cost"],
+        entry.get("cost_details"),
+    )
+    assert (made.settings.temperature, made.settings.max_tokens) == (
+        entry["request"].config.temperature,
+        entry["request"].config.max_tokens,
+    )
+
+
+def sent(made: Call) -> list[str]:
+    """Give the texts of the messages a call sent, before what came back."""
+    return [message.text for message in made.messages if message.role != "assistant"]

@@ -27,7 +27,7 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - make_signature and Predict's signature (signatures/signature.py:41-52, predict/predict.py:63);
 - ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55);
 - history settings and num_threads (dsp/utils/settings.py:15-39);
-- the history's bounds, trimmed by an unlocked check and pop (clients/base_lm.py:12-31);
+- the history's bounds, trimmed by an unlocked check and pop (clients/base_lm.py:12-31), read in serve.py;
 - named_predictors (primitives/base_module.py:24-64), mirrored in Ruby's DSPyRb::Module;
 - the exception tree and is_retryable_lm_error (utils/exceptions.py:9-302), mirrored in lib/dspy_rb/errors.rb.
 """
@@ -42,7 +42,6 @@ from dataclasses import dataclass, field
 from typing import Final, TypedDict, cast
 
 import dspy
-from dspy.clients import base_lm
 from dspy.clients.call_result import CallResult
 from dspy.clients.execution import PreparedCall
 from dspy.clients.lm15_boundary import history_messages
@@ -213,13 +212,6 @@ class Recorder:
 def instruction(leaf: dspy.Predict) -> str:
     """Read the raw text `leaf` holds, which DSPy sets to its default when none was given."""
     return cast("str", leaf.signature.__doc__)
-
-
-def keep_history(calls: int) -> None:
-    """Bound DSPy's global history to `calls` entries: what `calls` threads at once need, and the fewest they allow."""
-    base_lm.MAX_HISTORY_SIZE = calls
-
-    del base_lm.GLOBAL_HISTORY[: max(0, len(base_lm.GLOBAL_HISTORY) - calls)]
 
 
 def failure(error: BaseException) -> Failure:

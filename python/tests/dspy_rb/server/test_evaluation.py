@@ -13,8 +13,8 @@ from dspy.clients import base_lm
 from dspy.evaluate import SemanticF1, answer_exact_match
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.server import build, evaluation, facts
-from dspy_rb.server.serve import Server
+from dspy_rb.server import build, evaluation
+from dspy_rb.server.serve import Server, keep_history
 from dspy_rb.values import Hosting
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
@@ -289,7 +289,7 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Workers share one predictor, whose history keeps each call's entry until it is read: no call loses its facts."""
+    """Workers share one predictor, whose history holds no fewer calls than they run at once, as DSPy's trim needs."""
     kept = lm(Engine(answers={"answer": "Paris"}))
 
     def built(_: LM) -> dspy.LM:
@@ -298,7 +298,7 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     monkeypatch.setattr(build, "_lm", built)
     monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
     monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
-    facts.keep_history(1)
+    keep_history(1)
     running(Server(peer.channel, threads=1))
     devset: list[JsonValue] = [{"record": {"question": f"Q{n}?"}, "input_keys": ["question"]} for n in range(6)]
 
