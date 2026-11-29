@@ -30,7 +30,7 @@ from dspy.utils.callback import BaseCallback
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import facts, traffic
-from dspy_rb.server.slots import Hold, Slot, Slots
+from dspy_rb.server.slots import Hold, Slots
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire.channel import Channel
 
@@ -60,7 +60,7 @@ class _Frame:
     lm: dspy.BaseLM
     recorder: facts.Recorder
 
-    # Its hold on a slot, its own or joined; None when the host has none.
+    # Its hold on a slot, its own or the turn of the frame it was made in; None when the host has none.
     hold: Hold | None = None
     stage: Stage = "hooks"
 
@@ -71,16 +71,16 @@ class _Frame:
 
 @dataclass(eq=False)
 class _Send:
-    """A call at the mark: its request, its own frame or none, the hold it goes out on, its slot out, how it went."""
+    """A call at the mark: its request, its own frame or none, its hold, the hold it went out on, and how it went."""
 
     recorder: facts.Recorder
     frame: _Frame | None
     hold: Hold | None = None
-    out: Slot | None = None
+    out: Hold | None = None
     start: facts.Sent | None = None
 
     def go(self) -> None:
-        """Put the call out on a slot no other call has out, then count it; else give back what it holds."""
+        """Put the call out on its frame's turn or a free slot, then count it; else give back what it holds."""
         slots = self.recorder.slots
 
         try:
@@ -123,8 +123,8 @@ class _Send:
         if slots is None:
             return
 
-        if self.out is not None:
-            slots.sent(self.out)
+        if self.hold is not None and self.out is not None:
+            slots.sent(self.hold, self.out)
 
         # A call that reached no frame of its own held as a frame opened here would.
         if self.frame is None and self.hold is not None:
@@ -319,9 +319,7 @@ def _held(recorder: facts.Recorder) -> Hold | None:
     if slots is None:
         return None
 
-    joined = _joined(recorder, slots)
-
-    return joined if joined is not None else _kept(slots.take(), recorder, slots)
+    return _kept(slots.take(_maker(recorder)), recorder, slots)
 
 
 async def _aheld(recorder: facts.Recorder) -> Hold | None:
@@ -331,23 +329,18 @@ async def _aheld(recorder: facts.Recorder) -> Hold | None:
     if slots is None:
         return None
 
-    joined = _joined(recorder, slots)
-
-    return joined if joined is not None else _kept(await slots.atake(), recorder, slots)
+    return _kept(await slots.atake(_maker(recorder)), recorder, slots)
 
 
-def _joined(recorder: facts.Recorder, slots: Slots) -> Hold | None:
-    # The slot of the open frame of its request it was opened in, which a closed one shares no more.
-    parent = FRAME.get()
+def _maker(recorder: facts.Recorder) -> Hold | None:
+    # The hold of the frame of its own request it was made in, whose turn it may take; never another request's.
+    maker = FRAME.get()
 
-    if parent is None or parent.recorder is not recorder or parent.hold is None:
-        return None
-
-    return slots.join(parent.hold)
+    return None if maker is None or maker.recorder is not recorder else maker.hold
 
 
 def _kept(hold: Hold, recorder: facts.Recorder, slots: Slots) -> Hold:
-    # Again once it has its slot, which it may have waited for while its request stopped.
+    # Again once it holds a slot, which it may have waited for while its request stopped.
     try:
         _refuse(recorder.exchange)
     except traffic.Halted:

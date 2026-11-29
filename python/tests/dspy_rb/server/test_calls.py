@@ -23,7 +23,7 @@ from dspy.utils.callback import BaseCallback
 from dspy_rb.server import calls, facts, pulse
 from dspy_rb.server.serve import Server
 from dspy_rb.server.slots import NoPermit, Slots
-from dspy_rb.server.traffic import Halted
+from dspy_rb.server.traffic import Exchange, Halted
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Completed, Evaluated, Generated, JsonValue, Stopped
 from tests.support.bounds import WAIT, wait_until
@@ -252,23 +252,29 @@ def test_a_stop_in_a_start_hook_sends_nothing_counts_nothing_and_keeps_no_slot(
     assert peer.alive == quiet
 
 
-@pytest.mark.parametrize("hook", ["guard at start", "guard at end", "module", "module with a call"])
+@pytest.mark.parametrize("hook", ["guard at start", "guard at end", "module", "module with a call", "guard in a guard"])
 def test_a_guard_call_or_a_module_in_an_lms_hook_on_a_one_slot_host_is_recorded_beside_its_call(
     peer: Peer,
     running: Start,
     hook: str,
 ) -> None:
-    """A call made in a call's own hooks shares its slot, so a host of one slot answers, recording both calls."""
+    """A call made in a call's own hooks takes its turn on its slot, so a host of one slot answers, recording all."""
     guard = named("standin/guard", Engine(answers={"allowed": "True"}))
+    guarded = named("standin/guarded", Engine(answers={"allowed": "True"}), Guarding(guard))
     callback = {
         "guard at start": Guarding(guard),
         "guard at end": GuardingAtEnd(guard),
         "module": Screening(),
         "module with a call": Asking(guard),
+        "guard in a guard": Guarding(guarded),
     }[hook]
     task = lm(Engine(answers={"answer": "Paris"}), callbacks=[callback])
     server = Server(peer.channel, threads=1, hosting=hosted(task=task))
-    made = {"guard at end": ["standin/model", "standin/guard"], "module": ["standin/model"]}
+    made = {
+        "guard at end": ["standin/model", "standin/guard"],
+        "module": ["standin/model"],
+        "guard in a guard": ["standin/guard", "standin/guarded", "standin/model"],
+    }
 
     running(server)
 
@@ -301,15 +307,15 @@ def test_guard_calls_on_more_workers_than_slots_all_answer_and_a_ledger_admits_n
     assert free(server.slots, 2)
 
 
-@pytest.mark.parametrize("count", [1, 2])
-def test_calls_made_at_once_in_one_hook_go_out_on_its_slot_one_at_a_time_or_on_a_free_one(
+@pytest.mark.parametrize("count", [1, 2, 3])
+def test_calls_made_at_once_in_one_hook_take_the_calls_turn_in_turn_or_free_slots_and_a_ledger_admits_the_slots(
     peer: Peer,
     running: Start,
     count: int,
 ) -> None:
-    """Three guard calls at once in one hook all answer, never more out at once than the host's slots."""
-    paced = Paced(raw="allowed", pause=0.1)
-    guard = named("standin/guard", paced)
+    """Three guard calls at once in one hook: the call's turn in turn, or free slots at once; a ledger at the slots."""
+    paced, ledger = Paced(raw="allowed", pause=0.1), Ledger()
+    guard = named("standin/guard", paced, ledger)
     task = lm(Engine(answers={"answer": "Paris"}), callbacks=[Fanning(guard)])
     server = Server(peer.channel, threads=count, hosting=hosted(task=task))
 
@@ -318,8 +324,64 @@ def test_calls_made_at_once_in_one_hook_go_out_on_its_slot_one_at_a_time_or_on_a
     reply = peer.ask(asked(1, "task"))
 
     assert isinstance(reply, Completed)
-    assert (models(peer, 1), paced.gauge.most) == (["standin/guard"] * 3 + ["standin/model"], count)
+    assert (models(peer, 1), paced.gauge.most, ledger.most) == (
+        ["standin/guard"] * 3 + ["standin/model"],
+        count,
+        count,
+    )
     assert free(server.slots, count)
+
+
+@dataclass
+class Noting(Engine):
+    """An engine that notes, as it answers, how many of the host's slots are free."""
+
+    slots: Slots | None = None
+    free: list[int] = field(default_factory=list[int])
+
+    def complete(self, request: Request) -> Response:
+        """Note the free slots, then answer."""
+        assert self.slots is not None
+
+        self.free.append(self.slots.free)
+
+        return super().complete(request)
+
+
+@dataclass
+class OtherRequest(BaseCallback):
+    """An LM's own callback that, as each call starts, makes a guard call of another request."""
+
+    guard: dspy.BaseLM
+    other: facts.Recorder
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Make the guard call as the other request's."""
+        del call_id, instance, inputs
+
+        with serving(self.other):
+            self.guard("For the other request?")
+
+
+def test_a_call_of_another_request_made_in_a_frames_hooks_never_takes_its_turn(peer: Peer) -> None:
+    """Two requests of one host, the second's call made in the first's hooks: it takes the free slot, not the turn."""
+    slots = Slots(2, DEADLINE)
+    first = recorder(peer, 1, slots)
+    noting = Noting(raw="allowed", slots=slots)
+    model = named(
+        "standin/model",
+        Engine(raw="ok"),
+        OtherRequest(named("standin/guard", noting), facts.Recorder(peer.channel, Exchange(2), slots=slots)),
+    )
+
+    with serving(first):
+        model("hi")
+
+    assert (noting.free, sorted(peer.made().model for _ in range(2)), free(slots, 2)) == (
+        [0],
+        ["standin/guard", "standin/model"],
+        True,
+    )
 
 
 @dataclass
