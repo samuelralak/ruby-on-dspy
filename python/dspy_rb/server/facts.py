@@ -35,11 +35,11 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55);
 - the timeouts (clients/lm.py:165, lm15 Timeouts().read, completion_timeout.py:123-150, constants.py:675-678);
 - the chat and XML adapters' JSON fallback (adapters/chat_adapter.py:92) and the auto engine's choice
-  (clients/backend_selection.py:45), on which Ruby's deadline rests (lib/dspy_rb/runtime/deadline.rb);
+  (clients/backend_selection.py:45), on which Ruby's deadline rests (lib/dspy_rb/runtime/channel/deadline.rb);
 - history settings and num_threads (dsp/utils/settings.py:15-39);
 - the history's bounds, trimmed by an unlocked check and pop (clients/base_lm.py:12-31);
 - named_predictors (primitives/base_module.py:24-64), mirrored in Ruby's DSPyRb::Module;
-- the exception tree and is_retryable_lm_error (utils/exceptions.py:9-302), mirrored in errors/dspy.rb.
+- the exception tree and is_retryable_lm_error (utils/exceptions.py:9-302), mirrored in lib/dspy_rb/errors.rb.
 """
 
 import inspect
