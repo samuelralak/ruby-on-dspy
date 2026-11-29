@@ -239,8 +239,8 @@ Copies share every instance variable that isn't a predictor (a cache, a log), so
 Every prediction carries its `spend`, and so does every error from a request that made model calls:
 
 - `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars. `nil` means unknown, never free, and `cost_details` says why. A call served from DSPy's cache (`cache_hit`) shows the cost of the call it repeats, though nothing was billed.
-- `unrecorded`: calls started but not recorded. Normally 0; otherwise the real spend may be higher than `calls` shows.
-- `running`: calls still running at the reply. They go on, are billed, and reach your listener if they end within an hour of the reply, unless a host's stop ends one as it starts: that one is never sent.
+- `unrecorded`: calls sent but not recorded, which only a fault in the gem causes. Normally 0; otherwise the real spend may be higher than `calls` shows.
+- `running`: calls still running at the reply. They go on, are billed, and reach your listener if they end within an hour of the reply.
 
 Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`, beside your keys:
 
@@ -283,7 +283,8 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 - The gem never cuts a long call: it waits as long as DSPy does, a provider's `Retry-After` included. To limit one, set the LM's `timeout:` and `num_retries:`. A Ruby timeout cancels the request, but a model call already running finishes and is billed.
 - Wrap thread-pool jobs in `DSPyRb.capture { ... }` to keep your settings.
 - An app can run DSPy itself and attach the gem to it, as Smith does. When such a host stops a run, your code unwinds by `throw`: `ensure` runs, `rescue` doesn't, and a Rails transaction it leaves is committed. Keep model calls out of transactions, or roll back in an `ensure`.
-- On such a host, a stop raised by an LM's own callback, or by one added during a request, holds one of the host's model-call slots until it restarts. A call that finds no slot free within the host's deadline fails with a `DSPyError` starting `NoPermit:`, and the host stays attached.
+- On such a host, a call that finds none of the host's model-call slots free within the host's deadline fails with a `DSPyError` starting `NoPermit:`, and the host stays attached. A model call made while another is with the provider, as by an LM that calls a second LM to answer, takes a slot of its own, so such a host needs two slots at least.
+- Calls to an embedding model are not counted in `spend`.
 - DSPy's process uses about 250 MB of memory.
 
 ## Requirements
