@@ -9,6 +9,7 @@ provider's address and each provider's path under it, as JSON, which every dspy.
 
 import ast
 import doctest
+import importlib.util
 import io
 import json
 import os
@@ -17,13 +18,36 @@ import traceback
 from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from types import ModuleType
 from typing import Final, TypedDict, cast
 
 import dspy
 
 from dspy_rb.__main__ import LITELLM_OFFLINE
 from dspy_rb.server.facts import scrub
-from tests.support.conformance.seen import Json, described, seen
+from dspy_rb.wire.shapes import JsonValue as Json
+
+
+def _beside(name: str) -> ModuleType:
+    # By its path beside this file, so no top-level `tests` package elsewhere on the path, as one in site-packages,
+    # stands in for the one this file is in.
+    spec = importlib.util.spec_from_file_location(f"dspy_rb_conformance_{name}", Path(__file__).with_name(f"{name}.py"))
+
+    if spec is None or spec.loader is None:
+        message = f"no {name}.py beside the conformance reference"
+
+        raise ImportError(message)
+
+    module = importlib.util.module_from_spec(spec)
+
+    spec.loader.exec_module(module)
+
+    return module
+
+
+_SEEN: Final = _beside("seen")
+seen: Final = cast("Callable[[object], Json]", _SEEN.seen)
+described: Final = cast("Callable[[str], Json]", _SEEN.described)
 
 DOCS: Final = Path(__file__).parents[4] / "spec" / "fixtures" / "conformance" / "docs" / f"{dspy.__version__}.json"
 DSPY: Final = Path(dspy.__file__).parent
