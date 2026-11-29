@@ -51,6 +51,6 @@ RSpec.describe DSPyRb::Dataset, "as DSPy loads it", :one_python do
       print(json.dumps(sorted({p.name for c in classes for p in inspect.signature(c.__init__).parameters.values() if kept(p)})))
     PYTHON
 
-    expect(DSPyRb::Wire::Dataset.attribute_names.map(&:to_s).sort - ["name"]).to eq(dspys)
+    expect(DSPyRb::Wire::DSPyDataset.attribute_names.map(&:to_s).sort - ["name"]).to eq(dspys)
   end
 end

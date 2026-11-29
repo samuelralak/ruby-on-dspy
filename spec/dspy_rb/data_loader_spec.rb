@@ -53,20 +53,21 @@ RSpec.describe DSPyRb::DataLoader, "sampling", :one_python do
 end
 
 RSpec.describe DSPyRb::DataLoader, "and DSPy's own" do
-  # A parameter by name, unless it takes the rest, as DSPy's *args and **kwargs do.
-  def taken(kind, name)
-    %i[rest keyrest].include?(kind) ? nil : name.to_s
+  # A Ruby keyword's name; a positional parameter is named for what it holds, since no Ruby caller names it.
+  def option(kind, name)
+    name.to_s if %i[key keyreq].include?(kind)
   end
 
-  it "takes DSPy's own options for each of its methods, no more and no fewer" do
+  # DSPy's options: the parameters it gives a default, or takes by keyword alone.
+  it "takes DSPy's own options for each of its methods as keywords, no more and no fewer" do
     dspys = Support.python_json(<<~PYTHON)
       import inspect, json
       from dspy.datasets import DataLoader
-      kept = lambda p: p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD) and p.name != "self"
+      option = lambda p: p.kind == p.KEYWORD_ONLY or (p.kind == p.POSITIONAL_OR_KEYWORD and p.default is not p.empty)
       methods = ["from_huggingface", "from_csv", "from_json", "from_parquet", "sample", "train_test_split"]
-      print(json.dumps({m: [p.name for p in inspect.signature(getattr(DataLoader, m)).parameters.values() if kept(p)] for m in methods}))
+      print(json.dumps({m: [p.name for p in inspect.signature(getattr(DataLoader, m)).parameters.values() if option(p)] for m in methods}))
     PYTHON
-    rubys = dspys.keys.to_h { [_1, described_class.method(_1).parameters.filter_map { |kind, arg| taken(kind, arg) }] }
+    rubys = dspys.keys.to_h { [_1, described_class.method(_1).parameters.filter_map { |kind, arg| option(kind, arg) }] }
 
     expect(rubys).to eq(dspys)
   end

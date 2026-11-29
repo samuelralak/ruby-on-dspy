@@ -88,18 +88,8 @@ class Completed:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class DataFile:
-    """The wire's DataFile, as the struct DSPyRb::Wire::DataFile defines it."""
-
-    format: Literal["csv", "json", "parquet"]
-    file_path: str
-    fields: list[str] | None = None
-    input_keys: list[str] | None = None
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class Dataset:
-    """The wire's Dataset, as the struct DSPyRb::Wire::Dataset defines it."""
+class DSPyDataset:
+    """The wire's DSPyDataset, as the struct DSPyRb::Wire::DSPyDataset defines it."""
 
     name: Literal["hot_pot_qa", "gsm8k", "math", "colors"]
     train_seed: int | None = None
@@ -113,6 +103,16 @@ class Dataset:
     unofficial_dev: bool | None = None
     sort_by_suffix: bool | None = None
     subset: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class DataFile:
+    """The wire's DataFile, as the struct DSPyRb::Wire::DataFile defines it."""
+
+    format: Literal["csv", "json", "parquet"]
+    file_path: str
+    fields: list[str] | None = None
+    input_keys: list[str] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -295,7 +295,7 @@ class Load:
 
     id: int
     kind: Literal["load"] = "load"
-    source: Dataset | HubDataset | DataFile
+    source: DSPyDataset | HubDataset | DataFile
     within: int | None = None
 
 
@@ -648,8 +648,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Cancel": Cancel,
     "Cancelled": Cancelled,
     "Completed": Completed,
+    "DSPyDataset": DSPyDataset,
     "DataFile": DataFile,
-    "Dataset": Dataset,
     "Defaults": Defaults,
     "Describe": Describe,
     "DescribeTool": DescribeTool,

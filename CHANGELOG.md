@@ -215,17 +215,20 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
 
 - **A load names its source as one of three typed shapes**, in place of the design's `loader`, `arguments` and
   `options: Values`, by the owner's rule that options crossing the wire mirror DSPy's own signature:
-  `Wire::Dataset` (DSPy's four datasets, by name, with every option their classes and DSPy's `Dataset` take, as
+  `Wire::DSPyDataset` (DSPy's four datasets, by name, with every option their classes and DSPy's `Dataset` take, as
   `Wire::Metric` holds every metric's), `Wire::HubDataset` (`from_huggingface`, load_dataset's own open arguments and
   options as values) and `Wire::DataFile`. A spec checks each against DSPy's signatures; a key one dataset does not take
-  is DSPy's to refuse.
+  is DSPy's to refuse. `DSPyDataset`, not `Dataset`, so `Dataset` means the loaded value alone.
 - **A permute names its `draw`, not its `method`**, which would hide `Object#method`, with typed keys (`seed`, `k`,
   `train_size`, `test_size`, `random_state`) in place of `options: Values`. A seed gives `random.Random(seed)`'s order;
   none, DSPy's DataLoader's on Python's global random, under one lock, so a seed and its draws run together. A key the
-  draw does not take is refused.
+  draw does not take is refused. Ruby's `sample` takes its `count` by its place, as DSPy's `n` and Python's `k`, named
+  for what it holds, since no Ruby caller names it.
 - **`DSPyRb::Dataset` is a value in `values/`, its factories in `Loading`**, as `Metric`'s call is in `Measurement`,
-  since structs live in `values/` and `wire/` alone; `Execution::Rows` asks for loads and permutes, for `Loading`,
-  `DataLoader` and `PythonRandom`. Split names are Symbols, as Ruby's names are elsewhere (`split[:train]`).
+  since structs live in `values/` and `wire/` alone; `Execution::DataCode` asks for loads and permutes, for `Loading`,
+  `DataLoader` and `PythonRandom`, named for running DSPy's data code (`server/data.py`), since `Data` would shadow
+  Ruby's own and `Rows` would pair with `Wire::Row`. Split names are Symbols, as Ruby's names are elsewhere
+  (`split[:train]`).
 - **A loader Hugging Face's `datasets` serves, and `Metric.math_metric`, are refused without the data group**, naming
   `dspy-rb setup --with data`, where DSPy would raise `ModuleNotFoundError` or advise `pip install`. Colors needs no
   group.

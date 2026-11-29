@@ -12,7 +12,7 @@ from dspy.datasets.gsm8k import GSM8K
 
 from dspy_rb.server import conversion, facts
 from dspy_rb.wire.lines import RefusedError, dump
-from dspy_rb.wire.shapes import DataFile, Dataset, HubDataset, Load, Loaded, Permute, Permuted, Split
+from dspy_rb.wire.shapes import DataFile, DSPyDataset, HubDataset, Load, Loaded, Permute, Permuted, Split
 
 # DSPy's own datasets, by Ruby's names for their classes.
 DATASETS: Final[dict[str, Callable[..., object]]] = {
@@ -45,11 +45,11 @@ def load(request: Load) -> Loaded:
     """Load as DSPy loads: a dataset's splits, each its Examples or its error, or what the DataLoader gave."""
     source = request.source
 
-    if not (isinstance(source, Dataset) and source.name == "colors"):
+    if not (isinstance(source, DSPyDataset) and source.name == "colors"):
         need("datasets")
 
     match source:
-        case Dataset():
+        case DSPyDataset():
             return Loaded(id=request.id, splits=_splits(_dataset(source)))
         case HubDataset():
             return _given(request.id, _hub(source))
@@ -90,7 +90,7 @@ def need(module: str) -> None:
         raise RefusedError(WITHOUT_GROUP)
 
 
-def _dataset(source: Dataset) -> object:
+def _dataset(source: DSPyDataset) -> object:
     # Its options as a Python user passes them, for DSPy to check.
     options = cast("dict[str, object]", dump(source))
 

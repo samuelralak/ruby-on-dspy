@@ -96,7 +96,7 @@ module DSPyRb
 
     # One of DSPy's own datasets (dspy/datasets/), by its class's name in snake case, with the options its class takes:
     # DSPy's Dataset's (dataset.py:12-20), HotPotQA's and Colors' own, and MATH's subset; nil leaves DSPy's default.
-    class Dataset < Shape
+    class DSPyDataset < Shape
       attribute :name, Types::Strict::String.enum("hot_pot_qa", "gsm8k", "math", "colors")
       attribute? :train_seed, Types::Strict::Integer
       attribute? :train_size, Types::Strict::Integer

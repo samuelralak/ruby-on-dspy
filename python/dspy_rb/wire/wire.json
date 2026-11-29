@@ -376,50 +376,7 @@
         "default": 0
       }
     },
-    "DataFile": {
-      "format": {
-        "required": true,
-        "value": {
-          "type": "enum",
-          "values": [
-            "csv",
-            "json",
-            "parquet"
-          ]
-        }
-      },
-      "file_path": {
-        "required": true,
-        "value": {
-          "type": "string"
-        }
-      },
-      "fields": {
-        "required": false,
-        "value": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "constraints": {
-              "min_size": 1
-            }
-          }
-        }
-      },
-      "input_keys": {
-        "required": false,
-        "value": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "constraints": {
-              "min_size": 1
-            }
-          }
-        }
-      }
-    },
-    "Dataset": {
+    "DSPyDataset": {
       "name": {
         "required": true,
         "value": {
@@ -512,6 +469,49 @@
           "type": "string",
           "constraints": {
             "min_size": 1
+          }
+        }
+      }
+    },
+    "DataFile": {
+      "format": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "csv",
+            "json",
+            "parquet"
+          ]
+        }
+      },
+      "file_path": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "fields": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "constraints": {
+              "min_size": 1
+            }
+          }
+        }
+      },
+      "input_keys": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "constraints": {
+              "min_size": 1
+            }
           }
         }
       }
@@ -1247,7 +1247,7 @@
               "of": [
                 {
                   "type": "shape",
-                  "name": "Dataset"
+                  "name": "DSPyDataset"
                 },
                 {
                   "type": "shape",

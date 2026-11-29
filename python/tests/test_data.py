@@ -15,7 +15,7 @@ from dspy.datasets.gsm8k import GSM8K
 
 from dspy_rb.server import conversion, data
 from dspy_rb.wire.lines import RefusedError
-from dspy_rb.wire.shapes import DataFile, Dataset, Example, HubDataset, Load, Loaded, Permute, Split
+from dspy_rb.wire.shapes import DataFile, DSPyDataset, Example, HubDataset, Load, Loaded, Permute, Split
 
 # Small and made up, as the Ruby specs' are.
 FIXTURES = Path(__file__).parents[2] / "spec" / "fixtures" / "data"
@@ -53,7 +53,7 @@ def hub(rows: Mapping[str, Sequence[Mapping[str, object]]]) -> object:
     return load_dataset
 
 
-def loaded(source: Dataset | HubDataset | DataFile) -> Loaded:
+def loaded(source: DSPyDataset | HubDataset | DataFile) -> Loaded:
     """Load `source` as Ruby asks for it."""
     return data.load(Load(id=1, source=source))
 
@@ -83,7 +83,7 @@ def test_gsm8k_loads_as_dspy_loads_it_every_split_by_name(monkeypatch: pytest.Mo
     """DSPy's GSM8K, run as a Python user runs it, every split its Examples in DSPy's order."""
     monkeypatch.setattr("datasets.load_dataset", hub(GSM8K_ROWS))
 
-    reply = loaded(Dataset(name="gsm8k"))
+    reply = loaded(DSPyDataset(name="gsm8k"))
 
     assert reply.splits == splits(GSM8K())
     assert [len(each.examples or []) for each in reply.splits or []] == [6, 0, 3]
@@ -93,7 +93,7 @@ def test_hot_pot_qa_takes_dspys_options_and_its_sets_cross_sorted(monkeypatch: p
     """HotPotQA's own options and DSPy's Dataset's, as DSPy takes them; its gold titles, a set, cross sorted."""
     monkeypatch.setattr("datasets.load_dataset", hub(HOTPOT_ROWS))
 
-    asked = Dataset(name="hot_pot_qa", train_seed=1, train_size=3, eval_seed=2023, dev_size=2, test_size=1)
+    asked = DSPyDataset(name="hot_pot_qa", train_seed=1, train_size=3, eval_seed=2023, dev_size=2, test_size=1)
     reply = loaded(dataclasses.replace(asked, input_keys=["question"]))
     dspys = HotPotQA(train_seed=1, train_size=3, eval_seed=2023, dev_size=2, test_size=1, input_keys=["question"])
     dev = (without_uuids(reply)[1].examples or [])[0]
@@ -109,10 +109,10 @@ def test_math_takes_its_subset_and_colors_needs_no_download(monkeypatch: pytest.
     """MATH's subset as DSPy takes it; Colors is DSPy's own list, and its test split, which it lacks, is its error."""
     monkeypatch.setattr("datasets.load_dataset", hub(MATH_ROWS))
 
-    colors = loaded(Dataset(name="colors", sort_by_suffix=False, train_size=4))
+    colors = loaded(DSPyDataset(name="colors", sort_by_suffix=False, train_size=4))
     test = (colors.splits or [])[2]
 
-    assert loaded(Dataset(name="math", subset="algebra")).splits == splits(MATH("algebra"))
+    assert loaded(DSPyDataset(name="math", subset="algebra")).splits == splits(MATH("algebra"))
     assert without_uuids(colors)[:2] == splits(Colors(sort_by_suffix=False, train_size=4), ("train", "dev"))
     assert (test.examples, test.error and test.error.ancestry[0]) == (None, "AttributeError")
 
@@ -122,7 +122,7 @@ def test_a_split_dspy_cannot_read_is_its_error_and_the_others_load() -> None:
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr("datasets.load_dataset", hub(HOTPOT_ROWS))
 
-        reply = loaded(Dataset(name="hot_pot_qa", unofficial_dev=False))
+        reply = loaded(DSPyDataset(name="hot_pot_qa", unofficial_dev=False))
 
     train, dev, test = reply.splits or []
 
@@ -170,9 +170,9 @@ def test_a_loader_that_needs_the_data_group_is_refused_without_it(monkeypatch: p
     monkeypatch.setattr(importlib.util, "find_spec", missing)
 
     with pytest.raises(RefusedError, match=r"^the data group is not installed: run `dspy-rb setup --with data`$"):
-        loaded(Dataset(name="gsm8k"))
+        loaded(DSPyDataset(name="gsm8k"))
 
-    assert len((loaded(Dataset(name="colors")).splits or [])[0].examples or []) > 0
+    assert len((loaded(DSPyDataset(name="colors")).splits or [])[0].examples or []) > 0
 
 
 # Rows as DSPy's DataLoader takes them, each its index.

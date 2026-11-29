@@ -3,7 +3,7 @@
 module DSPyRb
   module Execution
     # DSPy's own data code, asked from the context in force: the rows it loads, and the orders Python's random gives.
-    class Rows
+    class DataCode
       # A dataset's splits as a Dataset, a Hugging Face dataset's by name, or the one list of Examples DSPy gave.
       def load(source)
         exchange = Context.ask(Wire::Load, source:)
@@ -27,7 +27,7 @@ module DSPyRb
       private
 
       def loaded(source, reply)
-        return Values::Dataset.of(reply.splits) if source.is_a?(Wire::Dataset)
+        return Values::Dataset.of(reply.splits) if source.is_a?(Wire::DSPyDataset)
         return examples(reply.examples) unless reply.splits
 
         reply.splits.to_h { [_1.name.to_sym, examples(_1.examples)] }.freeze

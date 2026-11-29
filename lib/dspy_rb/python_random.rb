@@ -13,12 +13,12 @@ module DSPyRb
 
     # random.Random(seed).shuffle's order, as a new Array; each call starts from a fresh Random(seed).
     def shuffle(rows)
-      Execution::Rows.new.permute(rows, "shuffle", seed:).first
+      Execution::DataCode.new.permute(rows, "shuffle", seed:).first
     end
 
-    # random.Random(seed).sample(rows, k), from a fresh Random(seed).
-    def sample(rows, k)
-      Execution::Rows.new.permute(rows, "sample", seed:, k:).first
+    # random.Random(seed).sample(rows, k) for `count` as k, from a fresh Random(seed).
+    def sample(rows, count)
+      Execution::DataCode.new.permute(rows, "sample", seed:, k: count).first
     end
   end
 end

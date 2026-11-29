@@ -10,7 +10,7 @@ module DSPyRb
         dataset_name = File.expand_path(dataset_name) if File.exist?(dataset_name)
         source = { dataset_name:, arguments:, options:, input_keys: names(input_keys), fields: names(fields) }
 
-        Execution::Rows.new.load(Wire::HubDataset.new(source.compact))
+        Execution::DataCode.new.load(Wire::HubDataset.new(source.compact))
       end
 
       def from_csv(file_path, fields: nil, input_keys: nil)
@@ -25,15 +25,15 @@ module DSPyRb
         file("parquet", file_path, fields, input_keys)
       end
 
-      # n of the rows, as DSPy's sample draws them from Python's global random.
-      def sample(dataset, n)
-        Execution::Rows.new.permute(dataset, "sample", k: n).first
+      # `count` of the rows, as DSPy's sample(dataset, n) draws them from Python's global random.
+      def sample(dataset, count)
+        Execution::DataCode.new.permute(dataset, "sample", k: count).first
       end
 
       # The rows split as DSPy's train_test_split splits them, seeded by random_state; nil leaves DSPy's default.
       def train_test_split(dataset, train_size: nil, test_size: nil, random_state: nil)
         options = { train_size:, test_size:, random_state: }.compact
-        train, test = Execution::Rows.new.permute(dataset, "train_test_split", **options)
+        train, test = Execution::DataCode.new.permute(dataset, "train_test_split", **options)
 
         { train:, test: }.freeze
       end
@@ -43,7 +43,7 @@ module DSPyRb
       def file(format, file_path, fields, input_keys)
         source = { format:, file_path:, fields: names(fields), input_keys: names(input_keys) }
 
-        Execution::Rows.new.load(Wire::DataFile.new(source.compact))
+        Execution::DataCode.new.load(Wire::DataFile.new(source.compact))
       end
 
       def names(given)

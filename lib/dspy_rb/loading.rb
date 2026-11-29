@@ -28,7 +28,7 @@ module DSPyRb
     def loaded(name, options = {})
       keys = options[:input_keys]&.map(&:to_s)
 
-      Execution::Rows.new.load(Wire::Dataset.new({ name:, **options, input_keys: keys }.compact))
+      Execution::DataCode.new.load(Wire::DSPyDataset.new({ name:, **options, input_keys: keys }.compact))
     end
   end
 end

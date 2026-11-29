@@ -47,13 +47,10 @@ Layout/FirstArrayElementLineBreak:
 Layout/MultilineArrayLineBreaks:
   Enabled: true
 
-# DSPy's `lm`, and the `n` of DSPy's DataLoader.sample and `k` of Python's random.sample, which the public API takes
-# as they do, beside RuboCop's own short names.
+# DSPy's `lm`, which the public API takes as DSPy does, beside RuboCop's own short names.
 Naming/MethodParameterName:
   AllowedNames:
     - lm
-    - n
-    - k
 
 DSPyRb/HandWrittenInitialize:
   Enabled: true

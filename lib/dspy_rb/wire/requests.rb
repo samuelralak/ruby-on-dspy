@@ -94,7 +94,7 @@ module DSPyRb
     class Load < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("load")
-      attribute :source, Dataset | HubDataset | DataFile
+      attribute :source, DSPyDataset | HubDataset | DataFile
       attribute? :within, Types::Id
     end
 
