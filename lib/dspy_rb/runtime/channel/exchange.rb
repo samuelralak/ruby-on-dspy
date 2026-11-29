@@ -94,10 +94,13 @@ module DSPyRb
           end
         end
 
-        # The model calls still running at its reply, each given to `report` as it arrives, while Python writes.
+        # The model calls still running at its reply, each given to `report` as it arrives, while Python writes: a call
+        # Python never ends, as a stop can leave one, is followed no longer than admission waits for a pool slot.
         def trail
+          ends = now + Traffic::ADMISSION
+
           late.times do
-            item = take
+            item = take(ends)
 
             break unless item.is_a?(Wire::Progress)
 
@@ -126,14 +129,19 @@ module DSPyRb
 
         private
 
-        # Its next line, waited for while Python writes any; nil once Python has written nothing for a whole window.
-        def take
+        # Its next line, waited for while Python writes any; nil once Python has written nothing for a whole window, or
+        # once `ends` has passed.
+        def take(ends = Float::INFINITY)
           loop do
-            item = queue.pop(timeout: watchdog.remaining)
+            item = queue.pop(timeout: [watchdog.remaining, ends - now].min.clamp(0, nil))
 
             return item if item
-            return unless watchdog.alive?
+            return unless watchdog.alive? && now < ends
           end
+        end
+
+        def now
+          ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
         end
 
         def add(call)

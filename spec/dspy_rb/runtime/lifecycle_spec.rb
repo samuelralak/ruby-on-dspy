@@ -181,6 +181,37 @@ RSpec.describe "A Python host whose permit a stop keeps" do
   end
 end
 
+RSpec.describe "A Python host whose stop an evaluate's worker thread raises", host_threads: 4 do
+  include Support::PythonHost
+
+  it "counts the call left open unrecorded, so the host's Python falls silent and a shutdown waits for nothing" do
+    heard = Queue.new
+
+    allow_any_instance_of(DSPyRb::Runtime::Channel).to receive(:heard).and_wrap_original do |original|
+      heard << :line
+      original.call
+    end
+
+    devset = Array.new(2) { DSPyRb::Example[question: "Q#{_1}?", answer: "Paris"].with_inputs(:question) }
+    evaluate = DSPyRb::Evaluate[devset:, metric: DSPyRb::Metric.answer_exact_match, num_threads: 2]
+
+    expect { evaluate.call(DSPyRb::Predict["question -> answer"]) }.to raise_error(DSPyRb::Stopped) do |stopped|
+      expect(stopped.spend.unrecorded).to eq(1)
+    end
+
+    # Past the other row's call, which runs on; then two and a half of Python's alive intervals.
+    sleep 1
+    heard.clear
+    sleep 2.5
+    idle = heard.size
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    DSPyRb::Runtime::Registry.shutdown
+
+    expect([idle, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started < 5]).to eq([0, true])
+  end
+end
+
 RSpec.describe "A spawned Python and fork", :python do
   include Support::Owners
 

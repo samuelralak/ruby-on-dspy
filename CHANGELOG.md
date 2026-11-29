@@ -135,12 +135,17 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   checker returns it, and `lines.line` gives the line or it. The recorder counts such a call unrecorded, and a reply
   fails its own request, its error named `Mismatch`. `MismatchError` is raised only by `line_or_raise`, for a line made
   of values already read or checked, where a break is a fault in the gem.
-- **A start with no end is counted `running`, not `unrecorded`, when another thread made it:** DSPy runs every end
-  hook once the recorder's start has run (`utils/callback.py:406-422`), so an evaluate's straggler is still running as
-  the reply is written. DSPy runs a call on its caller's thread, so a start the reply's own thread left open, as a
-  host's stop raised by an LM's own callback or one added during a request leaves it (`:406-414`), never ends: the
-  reply counts it `unrecorded`, and the pulse lets it go, so the host's Python falls silent and Ruby follows nothing
-  past the reply (the slice 6 review's round 2, S1r2).
+- **A start with no end is counted `running` only while its thread can still end it:** DSPy runs every end hook once
+  the recorder's start has run (`utils/callback.py:406-422`), so an evaluate's straggler is still running as the reply
+  is written. A start that a host's stop, raised by an LM's own callback or one added during a request, leaves open
+  (`:406-414`) never ends, on whichever thread it was made: it is counted `unrecorded` and let go once its thread has
+  left it. That is when the module around it ends, since DSPy ends one in a finally (`:415-420`), which on an
+  evaluate's worker thread comes before the stop reaches the thread that replies; when its thread starts a later call,
+  since a thread runs one call at a time; when the reply's own thread made it; or once its thread has ended, at the
+  reply or at any later beat of the pulse. So the host's Python falls silent and Ruby follows nothing past the reply
+  (the slice 6 review's round 2, S1r2, and the slice 7 review's S1). Ruby follows a reply's running calls for at most
+  `Traffic::ADMISSION`, an hour, however long Python writes. The spec's stopping host runs LiteLLM offline, as the
+  gem's own Python does, so its priced calls fetch no price map.
 - **`DSPyRb::Example` is a value in `values/`, beside the wire's own `Wire::Example`** (the owner): the design made
   it one wire struct, but the wire names nothing above it, and DSPy's readers (`[]`, `to_h`) would replace the ones
   dry-struct writes a message with. Both hold `record` and `input_keys`; `Example#wire` and `Example.of` cross between
@@ -279,9 +284,9 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   `new` takes only its description; it equals only itself, as DSPy's metrics do. `Evaluate` tells one by its exact
   class and hands `execution/` the description, so a Ruby metric wrapping one, which a delegator's `description`
   answers for, is still called back as Ruby's (the slice 6 review's B1), and so is a subclass, whose own `call` is
-  then the one that scores (round 2's nit 1; refusing subclasses would refuse one that only adds a method). `Execution::Rows`, the rows DSPy loads and the orders
-  it gives, asks for loads and permutes, for `Dataset`, `DataLoader` and `PythonRandom`. Split names are Symbols, as
-  Ruby's names are elsewhere (`split[:train]`).
+  then the one that scores (round 2's nit 1; refusing subclasses would refuse one that only adds a method).
+  `Execution::Rows`, the rows DSPy loads and the orders it gives, asks for loads and permutes, for `Dataset`,
+  `DataLoader` and `PythonRandom`. Split names are Symbols, as Ruby's names are elsewhere (`split[:train]`).
 - **An evaluate's results cross as `Wire::Result`**, after DSPy's own `EvaluationResult.results`, in `Evaluated`'s
   `results`, as `EvaluationResult#results` holds them: the design's `Row` would pair with `Execution::Rows`.
 - **A loader Hugging Face's `datasets` serves, and `Metric.math_metric`, are refused without the data group**, naming

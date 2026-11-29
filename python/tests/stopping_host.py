@@ -1,7 +1,7 @@
-"""A real host Ruby's lifecycle spec attaches to: DSPy serving through dspy_rb.serve on one thread.
+"""A real host Ruby's lifecycle spec attaches to: DSPy serving through dspy_rb.serve on one thread, or the number given.
 
-Its LM's own callback stops the first call, which so keeps the one permit. Run as a script, given the two ends Ruby
-holds the others of and the stand-in provider's URL.
+Its LM's own callback stops the first call, which so keeps one permit. Run as a script, given the two ends Ruby holds
+the others of, the stand-in provider's URL, and optionally its threads.
 """
 
 import os
@@ -12,6 +12,7 @@ import dspy
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import Channel, Hosting, serve
+from dspy_rb.__main__ import LITELLM_OFFLINE
 
 
 class Stop(BaseException):
@@ -36,8 +37,14 @@ class Stopping(BaseCallback):
 
 
 def main() -> None:
-    """Serve on the ends given, with one permit and a deadline of 1 s, until Ruby's end of input."""
+    """Serve on the ends given, with a permit for each thread and a deadline of 1 s, until Ruby's end of input."""
     requests, replies, provider = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+    threads = int(sys.argv[4]) if sys.argv[4:] else 1
+
+    # Offline as the gem's own Python is, so a priced call fetches no price map.
+    for name, value in LITELLM_OFFLINE.items():
+        os.environ.setdefault(name, value)
+
     lm = dspy.LM(
         "openai/gpt-4.1-mini",
         api_base=provider,
@@ -52,7 +59,7 @@ def main() -> None:
         os.set_blocking(end, True)
 
     dspy.configure(adapter=dspy.ChatAdapter())
-    serve(Channel.opened(requests, replies), Hosting(lms={"task": lm}, stops=(Stop,), deadline=1.0), threads=1)
+    serve(Channel.opened(requests, replies), Hosting(lms={"task": lm}, stops=(Stop,), deadline=1.0), threads=threads)
 
 
 if __name__ == "__main__":

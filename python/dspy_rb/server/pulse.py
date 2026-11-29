@@ -2,7 +2,7 @@
 
 import threading
 from dataclasses import dataclass, field
-from typing import Final, Self
+from typing import Final, Protocol, Self
 
 from dspy_rb.server.traffic import Traffic
 from dspy_rb.wire import lines
@@ -12,6 +12,14 @@ from dspy_rb.wire.shapes import ALIVE_INTERVAL, Alive
 LINE: Final = lines.line_or_raise(Alive())
 
 
+class Calls(Protocol):
+    """A request's model calls, as its recorder counts those still running."""
+
+    def running(self) -> int:
+        """Count the calls still running."""
+        ...
+
+
 @dataclass
 class Pulse:
     """Writes the alive line each interval while a request is open or a model call runs; nothing while idle."""
@@ -19,8 +27,8 @@ class Pulse:
     channel: Channel
     traffic: Traffic
 
-    # The model calls running, a replied request's among them, whose progress Ruby still waits for.
-    _running: int = field(init=False, default=0)
+    # Each request's calls by identity while one may run, a replied request's among them, whose progress Ruby waits for.
+    _watched: dict[int, Calls] = field(init=False, default_factory=dict[int, Calls])
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
     _stopped: threading.Event = field(init=False, default_factory=threading.Event)
 
@@ -33,15 +41,10 @@ class Pulse:
 
         return pulse
 
-    def calling(self) -> None:
-        """Count a model call that has started."""
+    def watch(self, calls: Calls) -> None:
+        """Beat while any of `calls` runs."""
         with self._lock:
-            self._running += 1
-
-    def called(self) -> None:
-        """Count a model call that has ended."""
-        with self._lock:
-            self._running -= 1
+            self._watched[id(calls)] = calls
 
     def stop(self) -> None:
         """Write no more, at the end of Ruby's input."""
@@ -54,7 +57,12 @@ class Pulse:
                 self.channel.write(LINE)
 
     def _open(self) -> bool:
+        # Counted under the lock, so calls a start adds to as they are counted out are watched again after.
         with self._lock:
-            running = self._running
+            for key, calls in list(self._watched.items()):
+                if calls.running() == 0:
+                    del self._watched[key]
 
-        return running > 0 or self.traffic.busy()
+            running = bool(self._watched)
+
+        return running or self.traffic.busy()

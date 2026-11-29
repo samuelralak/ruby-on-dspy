@@ -2,6 +2,7 @@
 
 import threading
 import time
+from dataclasses import dataclass, field
 from typing import Final
 
 import dspy
@@ -14,7 +15,7 @@ from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange, Traffic
 from dspy_rb.values import Hosting
-from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue, Stopped
+from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue, Progress, Stopped
 from tests.conftest import Start
 from tests.support import WAIT, Engine, Peer, lm, predictor, wait_until
 
@@ -150,16 +151,83 @@ def test_a_call_a_stop_leaves_open_on_its_requests_thread_is_unrecorded_and_lets
     assert settled(peer) == quiet
 
 
+@dataclass
+class StopsFirst(BaseCallback):
+    """An LM's own callback that stops only the first call it sees start, as a ledger stops one past its cap."""
+
+    stopped: threading.Event = field(default_factory=threading.Event)
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Stop the first call."""
+        del call_id, instance, inputs
+
+        if not self.stopped.is_set():
+            self.stopped.set()
+            reason = "the cap is reached"
+
+            raise Stop(reason)
+
+
+def test_a_stop_on_an_evaluates_worker_thread_is_unrecorded_at_the_reply_and_the_pulse_falls_silent(
+    peer: Peer,
+    running: Start,
+) -> None:
+    """The module DSPy ends as the stop leaves it lets the stopped call go there, before the evaluate's reply."""
+    model = lm(Engine(answers={"answer": "Paris"}), callbacks=[StopsFirst()])
+    hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=WAIT)
+    rows: list[JsonValue] = [
+        {"record": {"question": f"Q{each}?", "answer": "Paris"}, "input_keys": ["question"]} for each in range(2)
+    ]
+    evaluate: dict[str, JsonValue] = {
+        "id": 5,
+        "kind": "evaluate",
+        "program": predictor(),
+        "devset": rows,
+        "metric": {"name": "answer_exact_match"},
+        "lm": {"host": "standin"},
+        "adapter": {"kind": "chat", "options": {}},
+        "options": {"num_threads": 2},
+        "overrides": {},
+    }
+
+    running(Server(peer.channel, threads=4, hosting=hosting))
+    reply = peer.ask(evaluate)
+
+    assert isinstance(reply, Stopped)
+
+    late = [peer.line() for _ in range(reply.running)]
+    quiet = settled(peer)
+
+    assert reply.unrecorded == 1
+    assert all(isinstance(each, Progress) for each in late)
+    assert settled(peer) == quiet
+
+
+def straggling(recorder: facts.Recorder, *starts: str, ends: threading.Event) -> threading.Thread:
+    """Start each call on a thread of its own, which lives on until `ends` is set."""
+
+    def straggle() -> None:
+        for each in starts:
+            recorder.on_lm_start(each, lm(Engine()), {})
+
+        ends.wait(WAIT)
+
+    thread = threading.Thread(target=straggle, daemon=True)
+
+    thread.start()
+    wait_until(lambda: recorder.running() == 1 or not thread.is_alive())
+
+    return thread
+
+
 def test_a_call_open_on_another_thread_at_the_reply_runs_on_and_keeps_the_pulse(peer: Peer) -> None:
     """A call another thread started, as an evaluate's straggler, is still running at the reply, and the pulse beats."""
     beating = Pulse.started(peer.channel, Traffic())
     recorder = facts.Recorder(peer.channel, Exchange(8), pulse=beating)
-    model = lm(Engine())
-    elsewhere = threading.Thread(target=recorder.on_lm_start, args=("straggler", model, {}))
+    ends = threading.Event()
 
     try:
-        elsewhere.start()
-        elsewhere.join(WAIT)
+        straggling(recorder, "straggler", ends=ends)
 
         with recorder.settled() as counts:
             pass
@@ -170,7 +238,101 @@ def test_a_call_open_on_another_thread_at_the_reply_runs_on_and_keeps_the_pulse(
 
         assert counts == (0, 1)
     finally:
+        ends.set()
         beating.stop()
+
+
+def test_a_call_whose_thread_has_ended_is_unrecorded_at_the_reply_and_lets_the_pulse_go(peer: Peer) -> None:
+    """No call outlives its thread, so a start an ended thread left open is over at the reply."""
+    beating = Pulse.started(peer.channel, Traffic())
+    recorder = facts.Recorder(peer.channel, Exchange(9), pulse=beating)
+    ends = threading.Event()
+
+    try:
+        ends.set()
+        straggling(recorder, "gone", ends=ends).join(WAIT)
+
+        with recorder.settled() as counts:
+            pass
+
+        quiet = settled(peer)
+
+        assert counts == (1, 0)
+        assert settled(peer) == quiet
+    finally:
+        beating.stop()
+
+
+def test_a_call_whose_thread_ends_after_the_reply_is_let_go_at_the_next_beat(peer: Peer) -> None:
+    """A thread that ends after the reply ends its open call with it, so the pulse falls silent at its next beat."""
+    beating = Pulse.started(peer.channel, Traffic())
+    recorder = facts.Recorder(peer.channel, Exchange(10), pulse=beating)
+    ends = threading.Event()
+
+    try:
+        thread = straggling(recorder, "late", ends=ends)
+
+        with recorder.settled() as counts:
+            pass
+
+        ends.set()
+        thread.join(WAIT)
+        quiet = settled(peer)
+
+        assert counts == (0, 1)
+        assert settled(peer) == quiet
+    finally:
+        beating.stop()
+
+
+def test_a_threads_later_call_lets_its_earlier_open_one_go_and_its_late_end_counts_nothing(peer: Peer) -> None:
+    """A thread runs one call at a time, so its later start ends the earlier, which no end then counts again."""
+    recorder = facts.Recorder(peer.channel, Exchange(11))
+    ends = threading.Event()
+
+    try:
+        straggling(recorder, "first", "second", ends=ends)
+
+        with recorder.settled() as counts:
+            pass
+
+        recorder.on_lm_end("first", None)
+
+        with recorder.settled() as after:
+            pass
+
+        assert (counts, after) == ((1, 1), (1, 1))
+
+        with pytest.raises(TimeoutError):
+            peer.line(QUIET)
+    finally:
+        ends.set()
+
+
+def test_a_call_left_open_in_a_module_that_has_ended_is_let_go_while_its_thread_lives(peer: Peer) -> None:
+    """DSPy ends a module whatever it raised, so a start a stop left open inside it is over once the module is."""
+    recorder = facts.Recorder(peer.channel, Exchange(12))
+    ended = threading.Event()
+    ends = threading.Event()
+
+    def stopped_inside_a_module() -> None:
+        recorder.on_lm_start("stopped", lm(Engine()), {})
+        recorder.on_module_end("predict", None, Stop("the cap is reached"))
+        ended.set()
+        ends.wait(WAIT)
+
+    thread = threading.Thread(target=stopped_inside_a_module, daemon=True)
+
+    try:
+        thread.start()
+        ended.wait(WAIT)
+
+        with recorder.settled() as counts:
+            pass
+
+        assert (counts, thread.is_alive()) == ((1, 0), True)
+    finally:
+        ends.set()
 
 
 def test_a_hosts_serve_stops_its_pulse_as_it_returns(peer: Peer) -> None:

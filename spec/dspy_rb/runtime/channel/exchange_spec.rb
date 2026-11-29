@@ -68,6 +68,25 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with model calls still runni
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with a late call that never comes" do
+  include Support::ChannelPeer
+
+  it "follows it no longer than admission waits, though Python writes on, so its request is let go" do
+    stub_const("DSPyRb::Runtime::Channel::Traffic::ADMISSION", 0.4)
+
+    subject = channel(window: 0.3)
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    reply(id:, kind: "completed", outputs: {}, running: 1)
+    asking.join(2)
+
+    10.times { sleep(0.1).then { alive } }
+
+    expect([subject.exchange(id), subject.lost?]).to eq([nil, false])
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Exchange, "answered other than as asked" do
   def answered(reply)
     request = DSPyRb::Wire::Describe.new(id: 3, predictor: Support::ChannelPeer::PREDICTOR)
