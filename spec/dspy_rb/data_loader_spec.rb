@@ -68,6 +68,9 @@ RSpec.describe DSPyRb::DataLoader, "refusing an argument" do
     expect { described_class.from_json("tickets.json", input_keys: [:ticket, nil]) }
       .to raise_error(DSPyRb::Error, "DataLoader.from_json cannot take input_keys[1] as given")
 
+    expect { described_class.from_csv("tickets.csv", fields: [Object.new]) }
+      .to raise_error(DSPyRb::Error, "DataLoader.from_csv cannot take fields[0] as given")
+
     expect { described_class.from_huggingface(5) }
       .to raise_error(DSPyRb::Error, "DataLoader.from_huggingface cannot take dataset_name as given")
 

@@ -20,6 +20,9 @@ module Support
       env.define_singleton_method(:to_s) { "ENV" }
     end.freeze
 
+    # A key's own text as its to_s, so a refusal that names it by to_s shows the key.
+    NAMED = Object.new.tap { |named| named.define_singleton_method(:to_s) { KEY } }.freeze
+
     # An LM's look-alike, its description a key.
     DESCRIBED = Object.new.tap { |lm| lm.define_singleton_method(:description) { KEY } }.freeze
 
@@ -29,9 +32,15 @@ module Support
       "a context's LM" => -> { DSPyRb.context(lm: { model: "openai/x", secret: KEY }) { nil } },
       "a context's LM by its description" => -> { DSPyRb.context(lm: DESCRIBED) { nil } },
       "an LM's description to new" => -> { DSPyRb::LM.new(HOLDER) },
+      "an LM's option" => -> { DSPyRb::LM["openai/x", extra: HOLDER] },
+      "an LM's option of no name" => -> { DSPyRb::LM["openai/x", **{ NAMED => 1 }] },
       "a metric's description to new" => -> { DSPyRb::Metric.new(HOLDER) },
       "an evaluate's option" => -> { DSPyRb::Evaluate[devset: [], num_threads: KEY] },
       "an evaluate's options to new" => -> { DSPyRb::Evaluate.new([], nil, HOLDER) },
+      "an evaluate's option of no name" => -> { DSPyRb::Evaluate[devset: [], **{ NAMED => 1 }] },
+      "a dataset's option of no name" => -> { DSPyRb::Dataset.colors(**{ NAMED => 1 }) },
+      "a dataset's input key" => -> { DSPyRb::Dataset.colors(input_keys: [NAMED]) },
+      "a loader's field" => -> { DSPyRb::DataLoader.from_csv("rows.csv", fields: [NAMED]) },
       "an evaluate's program" => -> { DSPyRb::Evaluate[devset: [], metric: ->(*) { 1 }].call(HOLDER) },
       "a signature" => -> { DSPyRb::Predict[HOLDER] },
       "a signature's string form" => -> { DSPyRb::Predict[KEY] },

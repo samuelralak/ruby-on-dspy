@@ -55,7 +55,8 @@ ruling or for the reason given.
   dropped. `[]` and `host` are its builders, so no `new` is overridden, and `api_key:` is refused in the one type that
   holds its options, whose constraint carries the refusal into `wire.json` for Python's reader. `config.lm` and
   `DSPyRb.context(lm:)` take only an `LM`, told by its class, so a look-alike with a `description` is refused as it is
-  given (the slice 6 review's S1).
+  given (the slice 6 review's S1). An `LM` equals only itself, as DSPy's own `dspy.LM` does, which defines no
+  equality; its description compares by value (nit 8).
 - **A bad argument is a `DSPyRb::Error` naming where it was given** (the owner, on the slice 5 review's nit 5): every
   public constructor, builder, factory, copy, setting and context takes its arguments through `Wire::Departure.taken`,
   which names the call and where a value departs from its type, never the value (`DSPyRb::Evaluate takes no
@@ -74,7 +75,11 @@ ruling or for the reason given.
   named plainly (`an unnamed signature's input`), never as its class prints. A name is quoted only when it has a
   name's form (a field declared twice, a Python keyword), since any other may be a value given by mistake. A tool's
   default or a Hub dataset's argument that JSON cannot carry names its call too (round 2's nit 1:
-  `LookUp.arg's default is a Time, which JSON cannot carry`).
+  `LookUp.arg's default is a Time, which JSON cannot carry`), as an LM's options do (the slice 6 review's nit 3:
+  `DSPyRb::LM#call's stop is a Time, which JSON cannot carry`). An `LM` or `Metric` subclass of no name is named
+  plainly (nit 7: `an unnamed LM.new`). A key that is no name has no path to name it by, so `Departure.taken` refuses
+  it by its class first (nit 9: `Dataset.colors takes a name as a String or a Symbol, not an Integer`), and a list of
+  names keeps an item that is none for the wire to refuse at its place, never sending its `to_s`.
 - **`Predict.new(signature, **options)` became `Predict[signature, instructions: ...]`**, and the same for
   `ChainOfThought` (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for
   `instructions:` was dropped without a word; the builder's Ruby keywords raise for it instead. Each is an object over
@@ -258,10 +263,11 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   `Wire::Metric` Python builds it from**, its `description`, as `LM` is (the owner: a class is either a value, a struct
   doing no I/O, or an object, never both). A load gives a `Values::Dataset`, since structs live in `values/` and
   `wire/` alone, and a spec fails when a struct has a method written beyond them. `Metric`'s builders are its own and
-  `new` takes only its description. `Evaluate` tells one by its class and hands `execution/` the description, so a
-  Ruby metric wrapping one, which a delegator's `description` answers for, is still called back as Ruby's (the slice 6
-  review's B1). `Execution::Rows`, the rows DSPy loads and the orders it gives, asks for loads and permutes, for
-  `Dataset`, `DataLoader` and `PythonRandom`. Split names are Symbols, as Ruby's names are elsewhere (`split[:train]`).
+  `new` takes only its description; it equals only itself, as DSPy's metrics do. `Evaluate` tells one by its class
+  and hands `execution/` the description, so a Ruby metric wrapping one, which a delegator's `description` answers
+  for, is still called back as Ruby's (the slice 6 review's B1). `Execution::Rows`, the rows DSPy loads and the orders
+  it gives, asks for loads and permutes, for `Dataset`, `DataLoader` and `PythonRandom`. Split names are Symbols, as
+  Ruby's names are elsewhere (`split[:train]`).
 - **An evaluate's results cross as `Wire::Result`**, after DSPy's own `EvaluationResult.results`, in `Evaluated`'s
   `results`, as `EvaluationResult#results` holds them: the design's `Row` would pair with `Execution::Rows`.
 - **A loader Hugging Face's `datasets` serves, and `Metric.math_metric`, are refused without the data group**, naming

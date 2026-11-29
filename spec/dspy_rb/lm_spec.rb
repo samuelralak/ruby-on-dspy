@@ -37,6 +37,25 @@ RSpec.describe DSPyRb::LM, "made by new" do
       "DSPyRb::LM.host(name)"
     )
   end
+
+  it "names a subclass of no name plainly, in each refusal, never as its class prints" do
+    unnamed = Class.new(described_class)
+
+    expect { unnamed.new(1) }.to raise_error(DSPyRb::Error, /\Aan unnamed LM\.new takes .* an unnamed LM\[model\] or/)
+    expect { unnamed[42] }.to raise_error(DSPyRb::Error, "an unnamed LM cannot take model as given")
+    expect { unnamed.host("") }.to raise_error(DSPyRb::Error, "an unnamed LM.host cannot take host as given")
+    expect { unnamed["openai/m"].call(5) }.to raise_error(DSPyRb::Error, /\Aan unnamed LM#call takes a prompt/)
+  end
+end
+
+RSpec.describe DSPyRb::LM, "given an option it cannot take" do
+  it "refuses one JSON cannot carry, or one of no name, naming the call, never the value" do
+    expect { described_class["openai/m", temperature: Object.new] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LM's temperature is an Object, which JSON cannot carry")
+
+    expect { described_class["openai/m", **{ 1 => 2 }] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LM takes a name as a String or a Symbol, not an Integer")
+  end
 end
 
 RSpec.describe DSPyRb::LM, "given a key" do
@@ -155,7 +174,12 @@ RSpec.describe DSPyRb::LM, "given a prompt it cannot take" do
     expect { lm.call("\xff".b) }
       .to raise_error(DSPyRb::Error, "DSPyRb::LM#call's prompt is not text in UTF-8 (ASCII-8BIT)")
 
-    expect { lm.call("Hi", stop: Time.at(0)) }.to raise_error(DSPyRb::Error, "stop is a Time, which JSON cannot carry")
+    expect { lm.call("Hi", stop: Time.at(0)) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LM#call's stop is a Time, which JSON cannot carry")
+
+    expect { lm.call("Hi", **{ 1 => 2 }) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LM#call takes a name as a String or a Symbol, not an Integer")
+
     expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
   end
 end

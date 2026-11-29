@@ -36,6 +36,15 @@ RSpec.describe DSPyRb::Metric, "made by new" do
     expect { described_class.new(DSPyRb::LM.host(:task).description) }.to raise_error(DSPyRb::Error, refused)
     expect { described_class.new(described_class.gsm8k_metric) }.to raise_error(DSPyRb::Error, refused)
   end
+
+  it "names a subclass of no name plainly, in each refusal, never as its class prints" do
+    unnamed = Class.new(described_class)
+
+    expect { unnamed.new(1) }.to raise_error(DSPyRb::Error, /\Aan unnamed metric\.new takes /)
+
+    expect { unnamed.semantic_f1(threshold: "high") }
+      .to raise_error(DSPyRb::Error, "an unnamed metric.semantic_f1 cannot take threshold as given")
+  end
 end
 
 RSpec.describe DSPyRb::Metric, "called wrongly" do

@@ -20,19 +20,30 @@ module DSPyRb
       Path = Strict::String.constructor { |path| path.is_a?(::String) ? File.expand_path(path) : path }
 
       class << self
-        def values(hash)
-          keyed(hash).to_h { |key, value| [key, json(value, key.to_s)] }
+        # Each value as JSON carries it, by its name; a refusal names `place`, the call it was given to, if any.
+        def values(hash, place = nil)
+          keyed(hash, place).to_h { |key, value| [key, json(value, place ? "#{place}'s #{key}" : key.to_s)] }
         end
 
         # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol.
-        def keyed(hash)
+        def keyed(hash, place = nil)
           raise Error, "values come as a Hash, not #{Error.class_of(hash)}" unless hash.is_a?(::Hash)
 
           hash.transform_keys do |key|
             next key.to_sym if key.is_a?(::String) || key.is_a?(::Symbol)
 
-            raise Error, "a name is a String or a Symbol, not #{Error.class_of(key)}"
+            refusal = place ? "#{place} takes a name as" : "a name is"
+
+            raise Error, "#{refusal} a String or a Symbol, not #{Error.class_of(key)}"
           end
+        end
+
+        # A list of names as the wire carries them, a Symbol as its text; any other item stays as it was given, for the
+        # wire to refuse where it departs, never sent as its to_s.
+        def names(given)
+          return given unless given.is_a?(::Array)
+
+          given.map { _1.is_a?(::Symbol) ? _1.to_s : _1 }
         end
 
         # `value` as JSON carries it, a refusal naming where it departs from `path`, the place it was given at.

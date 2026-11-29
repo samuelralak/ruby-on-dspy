@@ -5,6 +5,9 @@ module DSPyRb
   class Metric
     extend Dry::Initializer
 
+    # A subclass of no name, as a refusal names it.
+    UNNAMED = "an unnamed metric"
+
     # What Python builds it from: the metric's name and DSPy's options for it; a refusal names the class being made.
     param :description, proc { |given, metric| described(given, metric.class) }
 
@@ -39,16 +42,17 @@ module DSPyRb
     end
 
     def self.built(metric, **options)
-      new(Wire::Departure.taken(Wire::Metric, { name: metric, **options.compact }, "#{name}.#{metric}"))
+      new(Wire::Departure.taken(Wire::Metric, { name: metric, **options.compact }, "#{name || UNNAMED}.#{metric}"))
     end
 
     # The description `new` takes; anything else is its builders'.
     def self.described(given, made)
       return given if given.is_a?(Wire::Metric)
 
-      builders = "the builder named for DSPy's metric, such as #{made.name}.semantic_f1"
+      named = made.name || UNNAMED
+      builders = "the builder named for DSPy's metric, such as #{named}.semantic_f1"
 
-      raise Error, "#{made.name}.new takes the description Python builds it from: make one with #{builders}"
+      raise Error, "#{named}.new takes the description Python builds it from: make one with #{builders}"
     end
 
     private_class_method :built, :described

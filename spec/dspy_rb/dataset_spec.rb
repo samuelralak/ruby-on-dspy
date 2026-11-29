@@ -56,6 +56,12 @@ RSpec.describe DSPyRb::Dataset, "given an option DSPy's dataset takes not" do
     expect { described_class.colors(input_keys: :color) }
       .to raise_error(DSPyRb::Error, "Dataset.colors cannot take input_keys as given")
 
+    expect { described_class.colors(input_keys: [:color, Object.new]) }
+      .to raise_error(DSPyRb::Error, "Dataset.colors cannot take input_keys[1] as given")
+
+    expect { described_class.colors(**{ 1 => 2 }) }
+      .to raise_error(DSPyRb::Error, "Dataset.colors takes a name as a String or a Symbol, not an Integer")
+
     expect(sources).to eq([])
   end
 end
