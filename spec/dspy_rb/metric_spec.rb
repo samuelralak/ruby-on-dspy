@@ -3,14 +3,38 @@
 require "open3"
 
 RSpec.describe DSPyRb::Metric, "as it is made" do
+  it "is a program holding the wire's Metric, which keeps only its shape" do
+    metric = described_class.semantic_f1(threshold: 0.5)
+
+    expect(described_class).not_to be < Dry::Struct
+    expect(metric.description).to eq(DSPyRb::Wire::Metric.new(name: "semantic_f1", threshold: 0.5))
+    expect(DSPyRb::Wire::Metric).not_to respond_to(:semantic_f1)
+    expect(DSPyRb::Wire::Metric.method_defined?(:call)).to be(false)
+  end
+
   it "is one of DSPy's metrics by its own name, each of its options a keyword, a misspelled one refused" do
-    expect(described_class.semantic_f1(decompositional: true).to_h).to eq(name: "semantic_f1", decompositional: true)
-    expect(described_class.answer_exact_match.to_h).to eq(name: "answer_exact_match")
+    expect(described_class.semantic_f1(decompositional: true).description.to_h)
+      .to eq(name: "semantic_f1", decompositional: true)
+
+    expect(described_class.answer_exact_match.description.to_h).to eq(name: "answer_exact_match")
     expect { described_class.semantic_f1(threshhold: 0.5) }.to raise_error(ArgumentError, /threshhold/)
     expect { described_class.gsm8k_metric(frac: 0.5) }.to raise_error(ArgumentError)
 
     expect { described_class.semantic_f1(threshold: "high") }
       .to raise_error(DSPyRb::Error, "DSPyRb::Metric.semantic_f1 cannot take threshold as given")
+  end
+end
+
+RSpec.describe DSPyRb::Metric, "made by new" do
+  it "takes the wire's Metric, and refuses anything else by its builders alone" do
+    description = DSPyRb::Wire::Metric.new(name: "gsm8k_metric")
+    refused = "DSPyRb::Metric.new takes the description Python builds it from: make one with the builder named for " \
+              "DSPy's metric, such as DSPyRb::Metric.semantic_f1"
+
+    expect(described_class.new(description).description).to be(description)
+    expect { described_class.new({ name: "gsm8k_metric" }) }.to raise_error(DSPyRb::Error, refused)
+    expect { described_class.new(DSPyRb::LM.host(:task).description) }.to raise_error(DSPyRb::Error, refused)
+    expect { described_class.new(described_class.gsm8k_metric) }.to raise_error(DSPyRb::Error, refused)
   end
 end
 

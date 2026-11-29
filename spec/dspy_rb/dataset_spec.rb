@@ -1,5 +1,13 @@
 # frozen_string_literal: true
 
+RSpec.describe DSPyRb::Dataset, "as a module" do
+  it "holds DSPy's loaders, apart from the value a load gives, which loads nothing" do
+    expect(described_class).to be_instance_of(Module)
+    expect(described_class.singleton_methods).to contain_exactly(:hot_pot_qa, :gsm8k, :math, :colors)
+    expect(DSPyRb::Values::Dataset).not_to respond_to(:gsm8k)
+  end
+end
+
 RSpec.describe DSPyRb::Dataset, "loaded on a host" do
   include Support::LoadingHost
 
@@ -11,16 +19,17 @@ RSpec.describe DSPyRb::Dataset, "loaded on a host" do
     expect(sources).to eq(
       [{ name: "hot_pot_qa", train_seed: 1, train_size: 5, eval_seed: 2023, dev_size: 50, test_size: 0 }]
     )
-    expect([dataset.train.map(&:to_h), dataset.train.first.input_keys, dataset.dev])
-      .to eq([[{ color: "teal", dspy_split: "train" }, {}], [:color], []])
+    expect([dataset.class, dataset.train.map(&:to_h), dataset.train.first.input_keys, dataset.dev])
+      .to eq([DSPyRb::Values::Dataset, [{ color: "teal", dspy_split: "train" }, {}], [:color], []])
     expect { dataset.test }.to raise_error(DSPyRb::DSPyError, "AttributeError: no _test")
   end
 
-  it "asks for each of DSPy's datasets by its own options" do
-    described_class.gsm8k
-    described_class.math(subset: "algebra")
-    described_class.colors(sort_by_suffix: false, input_keys: [:color])
+  it "asks for each of DSPy's datasets by its own options, each giving the value a load gives" do
+    gsm8k = described_class.gsm8k
+    math = described_class.math(subset: "algebra")
+    colors = described_class.colors(sort_by_suffix: false, input_keys: [:color])
 
+    expect([gsm8k, math, colors].map(&:class)).to eq([DSPyRb::Values::Dataset] * 3)
     expect(sources).to eq(
       [
         { name: "gsm8k" },

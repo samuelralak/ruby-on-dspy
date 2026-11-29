@@ -113,9 +113,14 @@ RSpec.describe DSPyRb::Evaluate, "on a host, with a metric object or a Proc" do
   include Support::EvaluatingHost
 
   it "takes a metric's Prediction as its score, and names a Proc and an object as Python names theirs" do
+    # A description of its own, which leaves it Ruby's.
     stub_const(
       "Judges::Halving",
       Class.new do
+        def description
+          "halves every score"
+        end
+
         def call(*)
           DSPyRb::Prediction[score: 0.5, feedback: "half"]
         end

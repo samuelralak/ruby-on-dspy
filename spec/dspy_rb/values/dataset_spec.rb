@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Dataset, "as a value" do
+RSpec.describe DSPyRb::Values::Dataset, "as a value" do
   let(:example) { DSPyRb::Example[color: "teal"] }
 
   let(:failure) { DSPyRb::Wire::Failure.new(ancestry: %w[AttributeError Exception], message: "no _test", retryable: false) }

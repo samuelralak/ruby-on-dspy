@@ -1,12 +1,37 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Values, "as the home of structs" do
+  let(:structs) { ObjectSpace.each_object(Class).select { _1 < Dry::Struct && _1.name&.start_with?("DSPyRb::") } }
+
+  # Each module or class of the gem's giving `struct` a method written outside the value homes, by a mix or a
+  # reopening.
+  def mixed(struct)
+    found = [struct, struct.singleton_class].flat_map { |holder| methods_of(holder) }
+
+    found.select { stray?(_1.source_location&.first) }.map { _1.owner.inspect }.uniq
+  end
+
+  # Every method an instance of `holder` has, its private ones included.
+  def methods_of(holder)
+    (holder.instance_methods + holder.private_instance_methods).map { holder.instance_method(_1) }
+  end
+
+  # A file of the gem's, lib/dspy_rb.rb or one under lib/dspy_rb/, outside the value homes.
+  def stray?(file)
+    file&.start_with?(File.join(Support::ROOT, "lib", "dspy_rb")) && !file.start_with?(*Support.value_homes)
+  end
+
   it "holds every struct the gem defines, beside the wire's messages" do
-    structs = ObjectSpace.each_object(Class).select { _1 < Dry::Struct && _1.name&.start_with?("DSPyRb::") }
     stray = structs.reject { Object.const_source_location(_1.name).first.start_with?(*Support.value_homes) }
 
     expect(structs.map(&:name)).to include("DSPyRb::Values::Prediction", "DSPyRb::Wire::Completed")
     expect(stray.map(&:name)).to eq([])
+  end
+
+  it "mixes no behaviour into a struct: none has a method the gem writes beyond its homes, mixed in or reopened" do
+    mixes = structs.to_h { [_1.name, mixed(_1)] }.reject { |_, owners| owners.empty? }
+
+    expect(mixes).to eq({})
   end
 end
 

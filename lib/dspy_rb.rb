@@ -58,8 +58,8 @@ require_relative "dspy_rb/tool"
 require_relative "dspy_rb/react"
 require_relative "dspy_rb/module"
 require_relative "dspy_rb/evaluate"
-require_relative "dspy_rb/measurement"
-require_relative "dspy_rb/loading"
+require_relative "dspy_rb/metric"
+require_relative "dspy_rb/dataset"
 require_relative "dspy_rb/data_loader"
 require_relative "dspy_rb/python_random"
 
@@ -95,13 +95,11 @@ module DSPyRb
           default: Runtime::Attachment.claim(ENV),
           constructor: ->(ends) { ends && Runtime::Attachment.of(ends) }
 
-  Metric = Wire::Metric.include(Measurement)
   Adapter = Wire::Adapter
   Call = Wire::Call
   Prediction = Values::Prediction
   Example = Values::Example
   EvaluationResult = Values::EvaluationResult
-  Dataset = Values::Dataset.extend(Loading)
   Spend = Values::Spend
 
   class << self

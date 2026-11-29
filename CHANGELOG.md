@@ -252,10 +252,13 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   every other thread's to the global one, and the global random is then left where DSPy's own calls leave it. So while
   a seeded split runs, an identity check on `random.seed` or `random.shuffle` sees the dispatch, in a host's process
   too (the owner).
-- **`DSPyRb::Dataset` is a value in `values/`, its factories in `Loading`**, as `Metric`'s call is in `Measurement`,
-  since structs live in `values/` and `wire/` alone; `Execution::Rows`, the rows DSPy loads and the orders it gives,
-  asks for loads and permutes, for `Loading`, `DataLoader` and `PythonRandom`. Split names are Symbols, as Ruby's names
-  are elsewhere (`split[:train]`).
+- **`DSPyRb::Dataset` is a module of DSPy's loaders, as `DataLoader` is, and `DSPyRb::Metric` an object over the
+  `Wire::Metric` Python builds it from**, its `description`, as `LM` is (the owner: a class is either a value, a struct
+  doing no I/O, or an object, never both). A load gives a `Values::Dataset`, since structs live in `values/` and
+  `wire/` alone, and a spec fails when a struct has a method written beyond them. `Metric`'s builders are its own and
+  `new` takes only its description; `Execution::Rows`, the rows DSPy loads and the orders it gives, asks for loads and
+  permutes, for `Dataset`, `DataLoader` and `PythonRandom`. Split names are Symbols, as Ruby's names are elsewhere
+  (`split[:train]`).
 - **An evaluate's results cross as `Wire::Result`**, after DSPy's own `EvaluationResult.results`, in `Evaluated`'s
   `results`, as `EvaluationResult#results` holds them: the design's `Row` would pair with `Execution::Rows`.
 - **A loader Hugging Face's `datasets` serves, and `Metric.math_metric`, are refused without the data group**, naming

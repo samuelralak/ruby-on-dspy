@@ -42,7 +42,8 @@ module DSPyRb
       attribute? :task, Types::Text
     end
 
-    # DSPyRb::Metric: one of DSPy's own metrics, run in Python, with the options DSPy takes for it.
+    # One of DSPy's own metrics as Python builds it, DSPyRb::Metric's description: its name and the options DSPy takes
+    # for it.
     class Metric < Shape
       attribute :name,
                 Types::Strict::String.enum(
@@ -56,42 +57,6 @@ module DSPyRb
       attribute? :frac, Types::Number
       attribute? :threshold, Types::Number
       attribute? :decompositional, Types::Strict::Bool
-
-      # DSPy's own, by its name and options (dspy/evaluate/metrics.py:285); nil leaves DSPy's default.
-      def self.answer_exact_match(frac: nil)
-        built("answer_exact_match", frac:)
-      end
-
-      # DSPy's own, by its name (dspy/evaluate/metrics.py:320).
-      def self.answer_passage_match
-        built("answer_passage_match")
-      end
-
-      # DSPy's SemanticF1, by its options (dspy/evaluate/auto_evaluation.py:50); nil leaves DSPy's default.
-      def self.semantic_f1(threshold: nil, decompositional: nil)
-        built("semantic_f1", threshold:, decompositional:)
-      end
-
-      # DSPy's CompleteAndGrounded, by its options (dspy/evaluate/auto_evaluation.py:109); nil leaves DSPy's default.
-      def self.complete_and_grounded(threshold: nil)
-        built("complete_and_grounded", threshold:)
-      end
-
-      # DSPy's own, by its name (dspy/datasets/gsm8k.py:79).
-      def self.gsm8k_metric
-        built("gsm8k_metric")
-      end
-
-      # MATH's own metric (dspy/datasets/math.py:27-33).
-      def self.math_metric
-        built("math_metric")
-      end
-
-      def self.built(name, **options)
-        Departure.taken(self, { name:, **options.compact }, "DSPyRb::Metric.#{name}")
-      end
-
-      private_class_method :built
     end
 
     # One of DSPy's own datasets (dspy/datasets/), by its class's name in snake case, with the options its class takes:
