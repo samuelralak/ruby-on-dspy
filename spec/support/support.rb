@@ -170,6 +170,11 @@ module Support
     JSON.parse(printed)
   end
 
+  # The folders the gem's structs and named types live in, each a prefix of the paths inside it.
+  def value_homes
+    %w[values wire].map { File.join(ROOT, "lib", "dspy_rb", _1, "") }
+  end
+
   def configure(**settings)
     DSPyRb.configure { |config| settings.each { |name, value| config.public_send(:"#{name}=", value) } }
   end

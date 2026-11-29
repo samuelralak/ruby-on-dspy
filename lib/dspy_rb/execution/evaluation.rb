@@ -6,15 +6,7 @@ module DSPyRb
     class Evaluation
       extend Dry::Initializer
 
-      # One of DSPy's own metrics, or a Ruby one: a method, a Proc, or any object that takes `call`; none, or another
-      # object, refused by its class alone.
-      METRIC = proc do |given|
-        next given if given.nil? || given.respond_to?(:call)
-
-        raise Error, "a metric takes call: #{Error.class_of(given)} does not"
-      end
-
-      param :metric, METRIC, reader: :private
+      param :metric, Values::Types::Metric, reader: :private
 
       # The Examples an evaluate scores, which its results go with in order.
       option :devset, Values::Types::Examples, default: proc { [] }, reader: :private

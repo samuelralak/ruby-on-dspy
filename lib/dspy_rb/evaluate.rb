@@ -6,7 +6,7 @@ module DSPyRb
     extend Dry::Initializer
 
     param :devset, Values::Types::Examples, reader: :private
-    param :metric, Execution::Evaluation::METRIC, reader: :private
+    param :metric, Values::Types::Metric, reader: :private
 
     # As `[]` makes them; any other refused by the place alone.
     param :options,

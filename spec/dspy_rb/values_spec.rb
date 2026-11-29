@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Values, "as the home of structs" do
-  let(:homes) { %w[values wire].map { File.join(Support::ROOT, "lib", "dspy_rb", _1, "") } }
-
   it "holds every struct the gem defines, beside the wire's messages" do
     structs = ObjectSpace.each_object(Class).select { _1 < Dry::Struct && _1.name&.start_with?("DSPyRb::") }
-    stray = structs.reject { Object.const_source_location(_1.name).first.start_with?(*homes) }
+    stray = structs.reject { Object.const_source_location(_1.name).first.start_with?(*Support.value_homes) }
 
     expect(structs.map(&:name)).to include("DSPyRb::Values::Prediction", "DSPyRb::Wire::Completed")
     expect(stray.map(&:name)).to eq([])
@@ -13,19 +11,18 @@ RSpec.describe DSPyRb::Values, "as the home of structs" do
 end
 
 RSpec.describe DSPyRb::Values, "as the home of named types" do
-  let(:homes) { %w[values wire].map { File.join(Support::ROOT, "lib", "dspy_rb", _1, "") } }
-
   it "holds every named type the gem defines, beside the wire's, and none in a program's file" do
     named = constants(DSPyRb).select { |owner, name| type?(owner.const_get(name, false)) }
+    homes = Support.value_homes
     stray = named.reject { |owner, name| owner.const_source_location(name, false).first.start_with?(*homes) }
 
     expect(named.map { _1.join("::") }).to include("DSPyRb::Values::Types::Examples", "DSPyRb::Wire::Types::Id")
     expect(stray.map { _1.join("::") }).to eq([])
   end
 
-  # A type that is no struct, whose own class the group of structs places.
+  # A dry type that is no struct, as a struct is a class, or a Proc, which a param takes as a type too.
   def type?(value)
-    value.is_a?(Dry::Types::Type) && !value.is_a?(Module)
+    value.is_a?(Proc) || (value.is_a?(Dry::Types::Type) && !value.is_a?(Module))
   end
 
   # Read by Module's own name, which a module may hide with a method of its own.
