@@ -8,11 +8,13 @@ DSPy's settings (`dspy.settings.configure(callbacks=[*dspy.settings.callbacks, M
 """
 
 import asyncio
+import contextvars
 import functools
 import json
 import os
 import sys
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import dspy
@@ -24,12 +26,18 @@ from dspy_rb.server import calls, facts
 from dspy_rb.server.slots import Slots
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire.channel import Channel
-from tests.support.engine import AsyncEngine, Engine
+from tests.support.bounds import WAIT
+from tests.support.engine import AsyncEngine, Engine, Ledger, Paced
 from tests.support.guarding_host import Guarding
 from tests.support.recording import replied, serving
 
 # The host's deadline: short, so a slot lost fails a call at once.
 DEADLINE = 0.5
+
+# The ledger's layout: calls on more threads than the host's slots.
+SLOTS = 2
+THREADS = 4
+CALLS = 8
 
 
 @dataclass
@@ -111,6 +119,35 @@ async def _asked(model: dspy.BaseLM) -> None:
     await model.acall("Capital of France?")
 
 
+def bounded(order: str) -> dict[str, object]:
+    """Patch LM's call as OpenInference does, before the gem or after, then make calls an LM's own ledger admits."""
+    traced = Traced()
+
+    if order == "before":
+        traced.patch()
+
+    recorder, lines = _recorder(Slots.of(SLOTS, WAIT))
+
+    if order == "after":
+        traced.patch()
+
+    ledger, engine = Ledger(), Paced(raw="ok", pause=0.1)
+    task = dspy.LM("standin/task", engine=engine, cache=False, num_retries=0, callbacks=[ledger])
+
+    # Each worker in the request's context, as ParallelExecutor's are.
+    with serving(recorder), ThreadPoolExecutor(THREADS) as workers:
+        made = [workers.submit(contextvars.copy_context().run, task, f"Question {each}?") for each in range(CALLS)]
+
+    return {
+        "answered": [each.result() for each in made] == [["ok"]] * CALLS,
+        "admitted": ledger.most,
+        "answering": engine.gauge.most,
+        "traced": len(traced.seen),
+        "lines": lines(),
+        "free": recorder.slots is not None and recorder.slots.free == SLOTS,
+    }
+
+
 def forked() -> dict[str, object]:
     """Fork inside a request, the child making a call there: what reached the parent's channel."""
     recorder, lines = _recorder(None)
@@ -131,7 +168,7 @@ def forked() -> dict[str, object]:
 
 
 def moved() -> dict[str, object]:
-    """Install on a DSPy whose call no longer looks the send point up as it runs, as an import at load would."""
+    """Install on a DSPy whose call no longer looks the send point up as it runs, a tracer's wrappers set before it."""
     original, sent = dspy.BaseLM.__call__, execution.execute
 
     def bound(lm: dspy.BaseLM, prompt: str) -> object:
@@ -139,13 +176,17 @@ def moved() -> dict[str, object]:
         return sent(lm, execution.prepare(lm, prompt, {}))
 
     setattr(dspy.BaseLM, "__call__", bound)  # noqa: B010 - a method replaced, which no type checker types.
+    Traced().patch()
+    wrappers = {(owner, name): vars(owner)[name] for owner in (dspy.LM, DummyLM) for name in ("__call__", "acall")}
 
     try:
         calls.install()
     except RuntimeError as refused:
+        found = vars(dspy.BaseLM)["__call__"] is bound and execution.execute is sent
+
         return {
             "refused": str(refused).split(":", 1)[0],
-            "put_back": vars(dspy.BaseLM)["__call__"] is bound and execution.execute is sent,
+            "put_back": found and all(vars(owner)[name] is each for (owner, name), each in wrappers.items()),
             "installed": calls.SEAMS.installed,
         }
     finally:
@@ -172,6 +213,11 @@ def _recorder(slots: Slots | None) -> tuple[facts.Recorder, Callable[[], int]]:
 def main() -> None:
     """Run the case named by the first argument, printing what it saw."""
     case = sys.argv[1]
-    seen = {"tracers": lambda: tracers(sys.argv[2]), "fork": forked, "moved": moved}[case]()
+    seen = {
+        "tracers": lambda: tracers(sys.argv[2]),
+        "bounded": lambda: bounded(sys.argv[2]),
+        "fork": forked,
+        "moved": moved,
+    }[case]()
 
     sys.stdout.write(json.dumps(seen) + "\n")

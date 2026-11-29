@@ -14,12 +14,13 @@ The DSPy 3.5.0 internals read here, to check at each bump (the self-test below r
 import asyncio
 import contextlib
 import functools
+import inspect
 import os
 import threading
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
-from typing import Final, Literal
+from typing import Final, Literal, cast
 
 import dspy
 from dspy.clients import execution
@@ -47,6 +48,9 @@ type AExecute = Callable[[dspy.BaseLM, PreparedCall], Awaitable[CallResult]]
 
 # Each seam as its owner, its name, and what it holds.
 type Seams = tuple[tuple[object, str, object], ...]
+
+# A class's own call or acall, by its class and name.
+type Methods = tuple[tuple[type[dspy.BaseLM], str, LMCall], ...]
 
 
 @dataclass(eq=False)
@@ -152,9 +156,11 @@ def install() -> None:
         if SEAMS.installed:
             return
 
+        traced = _traced()
         found: Seams = (
             (dspy.BaseLM, "__call__", dspy.BaseLM.__call__),
             (dspy.BaseLM, "acall", dspy.BaseLM.acall),
+            *traced,
             (execution, "execute", execution.execute),
             (execution, "aexecute", execution.aexecute),
         )
@@ -163,6 +169,7 @@ def install() -> None:
             (
                 (dspy.BaseLM, "__call__", _framed(dspy.BaseLM.__call__)),
                 (dspy.BaseLM, "acall", _aframed(dspy.BaseLM.acall)),
+                *((owner, name, _framing(name, method)) for owner, name, method in traced),
                 (execution, "execute", _marked(execution.execute)),
                 (execution, "aexecute", _amarked(execution.aexecute)),
             ),
@@ -176,6 +183,29 @@ def install() -> None:
 
         os.register_at_fork(after_in_child=SEAMS.fork)
         SEAMS.installed = True
+
+
+def _traced() -> Methods:
+    # A tracer set before the gem wraps a class's own call around BaseLM's, hiding BaseLM's frame from that class's
+    # calls (OpenInference's, through wrapt): such a wrapper is framed too.
+    ends = {name: inspect.unwrap(getattr(dspy.BaseLM, name)) for name in ("__call__", "acall")}
+
+    return tuple(
+        (owner, name, method)
+        for owner in dict.fromkeys(_lineage(dspy.BaseLM))
+        for name, end in ends.items()
+        if (method := vars(owner).get(name)) is not None and inspect.unwrap(method) is end
+    )
+
+
+def _framing(name: str, method: LMCall) -> LMCall:
+    return _framed(method) if name == "__call__" else _aframed(cast("LMACall", method))
+
+
+def _lineage(cls: type[dspy.BaseLM]) -> Iterator[type[dspy.BaseLM]]:
+    for subclass in cls.__subclasses__():
+        yield subclass
+        yield from _lineage(subclass)
 
 
 def _put(seams: Seams) -> None:
@@ -194,16 +224,18 @@ def current() -> facts.Recorder | None:
 def _framed(call: LMCall) -> LMCall:
     @functools.wraps(call)
     def framed(lm: dspy.BaseLM, *args: object, **kwargs: object) -> object:
+        # Bound as Python binds it on the LM: a tracer's wrapper (wrapt's) binds as a descriptor of its own.
+        bound: LMCall = call.__get__(lm, type(lm))
         recorder = current()
 
         if recorder is None:
-            return call(lm, *args, **kwargs)
+            return bound(*args, **kwargs)
 
         frame = _Frame(lm, recorder, _held(recorder))
         token = FRAME.set(frame)
 
         try:
-            return call(lm, *args, **kwargs)
+            return bound(*args, **kwargs)
         finally:
             _closed(frame, token)
 
@@ -213,16 +245,17 @@ def _framed(call: LMCall) -> LMCall:
 def _aframed(acall: LMACall) -> LMACall:
     @functools.wraps(acall)
     async def aframed(lm: dspy.BaseLM, *args: object, **kwargs: object) -> object:
+        bound: LMACall = acall.__get__(lm, type(lm))
         recorder = current()
 
         if recorder is None:
-            return await acall(lm, *args, **kwargs)
+            return await bound(*args, **kwargs)
 
         frame = _Frame(lm, recorder, await _aheld(recorder))
         token = FRAME.set(frame)
 
         try:
-            return await acall(lm, *args, **kwargs)
+            return await bound(*args, **kwargs)
         finally:
             _closed(frame, token)
 

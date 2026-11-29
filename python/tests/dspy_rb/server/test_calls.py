@@ -918,6 +918,21 @@ def test_tracers_patched_before_or_after_the_gem_leave_every_call_recorded_and_e
     assert seen == {"answer": "Paris", "counts": [0, 0], "lines": 4, "traced": 4, "spans": [4, 4], "free": True}
 
 
+@pytest.mark.parametrize("order", ["before", "after"])
+def test_a_tracer_patched_before_or_after_the_gem_leaves_an_lms_ledger_admitting_no_more_than_the_slots(
+    order: str,
+) -> None:
+    """A tracer's wrapper set before the gem is framed too: 8 calls on 4 threads, 2 slots, the LM's own ledger at 2."""
+    assert fresh("bounded", order) == {
+        "answered": True,
+        "admitted": 2,
+        "answering": 2,
+        "traced": 8,
+        "lines": 8,
+        "free": True,
+    }
+
+
 def test_a_coroutine_abandoned_on_a_closed_loop_is_recorded_failed_and_gives_its_slot_back(peer: Peer) -> None:
     """A loop stopped with a call in flight, then closed and collected: its call ends, failed, and frees its slot."""
     engine = Engine()
@@ -1024,7 +1039,7 @@ def test_an_lm_overriding_its_call_with_super_is_framed_and_lends_its_slot_to_it
 
 
 def test_the_installation_refuses_a_dspy_whose_call_no_longer_reaches_the_mark_and_puts_it_back() -> None:
-    """The self-test runs a call through the seams: one that never reaches the mark refuses, DSPy left as found."""
+    """The self-test runs a call through the seams: one never reaching the mark refuses, DSPy and tracers as found."""
     assert fresh("moved") == {
         "refused": "DSPy 3.5.0's model calls do not pass dspy-rb's frame and mark as it relies on",
         "put_back": True,
