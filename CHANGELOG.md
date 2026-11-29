@@ -317,7 +317,9 @@ These change the direct calls slice of the Phase A design (2.13, 3 and 4), each 
   fallback (`dspy/clients/execution.py:122-124, 497-507`).
 - **A direct call's messages and settings are read from its history entry**, since its prompt is a string and DSPy
   builds its request after the call starts (`dspy/clients/execution.py:94-131`). A failed direct call is still
-  recorded, with no messages and no settings.
+  recorded, with no messages and no settings. A call of several candidates records one assistant message for each
+  output, where DSPy's `inspect_history` prints the first (the slice 6 review's nit 1), and its kept LM's history is
+  bounded as a predictor's is.
 - **`generate` is served in `server/serve.py`, beside a predictor's call**, in place of the design's
   `server/generation.py`: it is one call of DSPy's under the request's settings, and a module of its own would hold
   nothing else.

@@ -233,6 +233,7 @@ def test_a_direct_call_gives_dspys_outputs_its_options_whole_and_one_call_of_no_
     assert [(message.role, message.text) for message in made.messages] == [
         ("user", "What is the capital of France?"),
         ("assistant", "Paris."),
+        ("assistant", "Paris."),
     ]
     assert made.usage is not None
     assert (made.usage.prompt_tokens, made.settings.temperature, made.cost) == (80, 0.5, 0.005)
@@ -515,13 +516,16 @@ def test_a_direct_call_whose_facts_cannot_be_read_counts_its_call_unrecorded(
     assert (reply.outputs, peer.calls(23), reply.unrecorded) == (["Paris."], [], 1)
 
 
+@pytest.mark.parametrize("kind", ["call", "generate"])
 def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     peer: Peer,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
+    kind: str,
 ) -> None:
     """A long-lived server keeps at most `threads` calls of DSPy's history, globally and on each LM it keeps."""
     threads = 2
+    client: dict[str, JsonValue] = {"model": "openai/m", "options": {}}
     kept = lm(Engine(answers={"answer": "Paris"}))
 
     def built(_: LM) -> dspy.LM:
@@ -533,8 +537,13 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     facts.keep_history(threads)
     running(Server(peer.channel, threads=threads))
 
+    # A predictor's call or a direct one, each on the LM the server keeps for the client's description.
     for request_id in range(1, 4 * threads):
-        assert isinstance(peer.ask(call(request_id, lm={"model": "openai/m", "options": {}})), Completed)
+        asked: dict[str, JsonValue] = (
+            call(request_id, lm=client) if kind == "call" else {**generate(request_id), "lm": client}
+        )
+
+        assert isinstance(peer.ask(asked), Completed | Generated)
 
     assert (len(kept.history), len(base_lm.GLOBAL_HISTORY)) == (threads, threads)
 

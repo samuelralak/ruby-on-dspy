@@ -317,23 +317,21 @@ def _messages(request: Request) -> list[Message]:
 
 
 def _reply(outputs: list[str | _Output]) -> list[Message]:
-    if not outputs:
-        return []
+    # A call of several candidates is one call with an output for each (clients/execution.py:497-507).
+    return [_assistant(output) for output in outputs]
 
-    output = outputs[0]
 
+def _assistant(output: str | _Output) -> Message:
     if isinstance(output, str):
-        return [Message(role="assistant", text=_utf8(output))]
+        return Message(role="assistant", text=_utf8(output))
 
     thinking = output.get("reasoning_content")
 
-    return [
-        Message(
-            role="assistant",
-            text=_utf8(output.get("text") or ""),
-            thinking=None if thinking is None else _utf8(thinking),
-        ),
-    ]
+    return Message(
+        role="assistant",
+        text=_utf8(output.get("text") or ""),
+        thinking=None if thinking is None else _utf8(thinking),
+    )
 
 
 def _text(content: str | list[_Part]) -> str:
