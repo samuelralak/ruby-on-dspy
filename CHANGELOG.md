@@ -347,13 +347,26 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   `ruby`. The one swap opens `tutorials/rag#8`'s file where its code downloads it.
 - **No LM option is prepended or patched**: no first case builds an LM, so both sides run under the one the harness
   sets, with the stand-in's address, `cache: false` and `num_retries: 0`.
-- **The docs JSON holds the 45 blocks the cases run**, copied with DSPy's MIT licence from the docs inventory's
-  extraction at the tag, the docstrings' checked against DSPy as installed, not every block of the docs. The index,
-  `spec/conformance/index.yml`, lists all 633 site examples once each with a status (`case`, `ruby_port`, `pending`
-  with what it waits for, `python_only` with the inventory's reasons verbatim), written by
-  `rake conformance:index[path]` from the inventory's `examples.json`, which stays with the inventory, as do its
-  scripts: decision 5's copy of both is not taken. No example is marked pending on saving for a `dspy.Retrieve`, since
-  the inventory marks none.
+- **The docs inventory is the suite's own** (decision 5, as the owner approved it): its scripts are
+  `python/conformance/inventory/`, held to the repo's Python standards, and `python -m conformance.inventory` writes
+  `inventory/examples.json` and `docs/3.5.0.json` from DSPy's checkout at the tag and the notebooks its pages link,
+  both under DSPy's MIT licence. The modules are the inventory's `extract.py` (`blocks`), `api_extract.py`
+  (`docstrings`), `analyze.py` (`rules` and `analysis`), `overrides.py` and `report.py`'s writer of `examples.json`
+  (`records`); its report scripts, which write `inventory.md`, stay with it. On the repo's Python 3.12 they write the
+  inventory's own scripts' output byte for byte. That output differs from the inventory's `examples.json`, made on
+  Python 3.14, in three records: 3.14's `symtable` refuses a block's top-level `await`, which 3.12 reads, so
+  `api/modules/RLM#12` continues `#10` and gains RLM's own reason, and `learn/programming/mcp#5` and `tools#6` (both
+  redirected, outside the site) read their names; the repo holds 3.12's.
+- **The docs JSON holds the code of every one of the site's 722 blocks** by its id, as the design has it, which the
+  cases' 45 are among, unchanged.
+- **The index**, `spec/conformance/index.yml`, lists all 633 site examples once each with a status (`case`,
+  `ruby_port`, `pending` with what it waits for, `python_only` with the inventory's reasons verbatim), written by
+  `rake conformance:index` from the repo's `examples.json`; a spec writes it again and compares, so a clone does too.
+  No site example's program holds a `dspy.Retrieve`, so none is pending on saving: the docs at the tag, the notebooks
+  they link and the docstrings the API pages render hold `Retrieve(` only in `cheatsheet#5`, a bare `Retrieve` whose
+  own `dump_state` works, in `learn/programming/7-assertions` (redirected) and in the cs224u notebook (community). A
+  program holding one fails `dump_state` and `save`, since `Module.dump_state` passes `json_mode`
+  (`dspy/primitives/base_module.py:158`) and `Retrieve.dump_state` takes none (`dspy/retrievers/retrieve.py:31`).
 - **`rake conformance:fetch` downloads each case's files once** into `tmp/conformance/files/`, or
   `DSPY_RB_CONFORMANCE_DATA`, never committed: today the RAG tutorial's `ragqa_arena_tech_examples.jsonl`. A case
   whose file is missing fails, naming the task. Both sides run with `HF_HUB_OFFLINE` and `HF_DATASETS_OFFLINE`.

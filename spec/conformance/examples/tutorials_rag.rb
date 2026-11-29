@@ -35,7 +35,8 @@ module Conformance
         show [@trainset.size, @devset.size, @testset.size]
       end
 
-      # DSPy's SemanticF1 gives a Prediction, which no float format takes, in Python or Ruby.
+      # DSPy's SemanticF1 gives a Prediction (dspy/evaluate/auto_evaluation.py:62), which has __float__
+      # (dspy/primitives/prediction.py:53) but no __format__, so no float format takes it, in Python or Ruby.
       def block12
         @metric = DSPyRb::Metric.semantic_f1(decompositional: true)
         pred = @cot.call(**@example.inputs.to_h)

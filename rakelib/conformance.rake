@@ -29,9 +29,9 @@ end
 
 desc "Write spec/conformance/index.yml from the docs inventory's examples.json, after a DSPy bump reruns the inventory"
 
-task "conformance:index", [:examples] do |_, arguments|
+task "conformance:index" do
   conformance
   require_relative "../spec/conformance/index"
 
-  Conformance::Index.write(arguments.fetch(:examples))
+  Conformance::Index.write
 end

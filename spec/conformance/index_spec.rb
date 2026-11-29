@@ -6,6 +6,10 @@ require_relative "index"
 RSpec.describe Conformance::Index do
   let(:index) { described_class.read }
 
+  it "is what the inventory's examples.json and the cases give now, so a clone regenerates it alike" do
+    expect(described_class.entries).to eq(index)
+  end
+
   it "lists all 633 of the site's Python examples, each with one of the four statuses" do
     expect(index.size).to eq(633)
     expect(index.values.map { _1["status"] }.uniq.sort).to eq(%w[case pending python_only ruby_port])
