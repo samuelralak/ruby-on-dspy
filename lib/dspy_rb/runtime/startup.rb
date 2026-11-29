@@ -5,7 +5,9 @@ module DSPyRb
     # Starts a Python, spawned or a host's, and checks its welcome.
     module Startup
       class << self
-        def start(threads:, env:, logging:, attach:) = attach ? attached(attach) : spawned(threads, env, logging)
+        def start(threads:, env:, logging:, attach:)
+          attach ? attached(attach) : spawned(threads, env, logging)
+        end
 
         private
 
