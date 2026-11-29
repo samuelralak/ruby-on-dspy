@@ -343,9 +343,9 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   Every request is compared whole, path, headers and body, in the order made, as the design has it; only a case marked
   `concurrent`, whose calls run at once on threads and so arrive in any order (`cheatsheet#9` and `tutorials/rag#14`,
   each an evaluate), has its compared sorted (the slice 7 review's S4). Every outcome is compared as JSON, and the
-  bodies of the 6 cases that call a model and read no fetched data against golden files (`spec/fixtures/conformance/`),
-  in the same order, which `rake parity:golden` rewrites with parity's. The RAG cases' bodies hold their dataset's text,
-  whose source states no licence, so they keep none.
+  bodies of the 6 cases that call a model and read no fetched data against golden files
+  (`spec/fixtures/golden/conformance/`), in the same order, which `rake parity:golden` rewrites with parity's. The RAG
+  cases' bodies hold their dataset's text, whose source states no licence, so they keep none.
 - **One translation for each page, a plain class with one method for each docs block**: `block12` for `#12` and
   `doc3` for a docstring's `#doc3`, since RuboCop's `Naming/VariableNumber` refuses the design's `block_12`. A case
   runs its chain in page order: its block, each it continues by the docs inventory's `continues`, and each a swap

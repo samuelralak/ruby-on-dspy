@@ -5,7 +5,7 @@ module Parity
   module Harness
     REFERENCE = File.join(Support::ROOT, "python", "tests", "support", "parity", "reference.py")
     VARIABLES = Support::KEYS.merge("PARITY_TASK_KEY" => "parity-task-key", **Support::HUGGING_FACE).freeze
-    GOLDEN = File.join(Support::ROOT, "spec", "fixtures", "parity", DSPyRb::DSPY_VERSION)
+    GOLDEN = File.join(Support::ROOT, "spec", "fixtures", "golden", "parity", DSPyRb::DSPY_VERSION)
 
     # Headers no program decides, which could differ between two runs of one program and so are not compared. None
     # does today, through lm15 or LiteLLM, on any provider: every header is compared, and one that comes to vary by run
