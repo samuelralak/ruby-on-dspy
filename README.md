@@ -239,7 +239,7 @@ Listeners can run on several threads at once. One that raises cancels its reques
 
 ## Errors
 
-Every error is a `DSPyRb::Error`:
+Every error is a `DSPyRb::Error`. A wrong argument raises one naming where it was given, such as `DSPyRb::Evaluate takes no num_thread`.
 
 | Error | Means |
 |---|---|
