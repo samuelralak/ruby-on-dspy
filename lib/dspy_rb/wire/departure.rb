@@ -11,7 +11,7 @@ module DSPyRb
         def at(type, value, path = nil)
           return in_shape(type, value, path) if struct?(type) && !value.is_a?(type)
           return in_either(type, value, path) if type.is_a?(Dry::Types::Sum)
-          return in_array(type, value, path) if type.respond_to?(:member) && value.is_a?(::Array)
+          return in_items(type.member, value, path) if type.respond_to?(:member) && value.is_a?(::Array)
 
           here(path) unless fits?(type, value)
         end
@@ -72,11 +72,6 @@ module DSPyRb
           deepest = faults.max_by(&:size)
 
           deepest.size > path.to_s.size ? deepest : here(path)
-        end
-
-        # An item that departs, else the whole, which may break a constraint of its own (a size).
-        def in_array(type, items, path)
-          in_items(type.member, items, path) || (here(path) unless fits?(type, items))
         end
 
         def in_items(type, items, path)
