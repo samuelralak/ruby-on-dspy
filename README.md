@@ -239,7 +239,7 @@ Listeners can run on several threads at once. One that raises cancels its reques
 
 ## Errors
 
-Every error the gem raises is a `DSPyRb::Error`, and a wrong argument names where it was given, such as `DSPyRb::Evaluate takes no num_thread`. A misspelled keyword is Ruby's own `ArgumentError`.
+Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one that names it, such as `DSPyRb::Evaluate takes no num_thread`. Ruby's own errors stay as they are: `ArgumentError` for a misspelled keyword or a wrong number of arguments, `KeyError` for `fetch` of a missing field, and `NoMethodError` for an unknown one.
 
 | Error | Means |
 |---|---|
