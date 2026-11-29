@@ -13,7 +13,17 @@ from dspy_rb.server import build, conversion, data, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.traffic import Judges
 from dspy_rb.wire import lines
-from dspy_rb.wire.shapes import Evaluate, Evaluated, Measure, Measured, Metric, Predictor, Row, RubyMetric, RubyProgram
+from dspy_rb.wire.shapes import (
+    Evaluate,
+    Evaluated,
+    Measure,
+    Measured,
+    Metric,
+    Predictor,
+    Result,
+    RubyMetric,
+    RubyProgram,
+)
 
 # DSPy's metric functions, by the names Ruby's factories give them. MATH's is a method of a loaded MATH, as a Python
 # user takes it, which reads nothing of its dataset (datasets/math.py:27-33), so it is one of a MATH never loaded.
@@ -81,13 +91,13 @@ def evaluate(request: Evaluate, scored: dspy.Module, metric: Callable[..., objec
     options = cast("dict[str, object]", lines.dump(request.options))
     overrides = cast("dict[str, object]", lines.dump(request.overrides))
     result = dspy.Evaluate(devset=devset, metric=metric, **options)(scored, **overrides)
-    results = cast("list[tuple[dspy.Example, dspy.Prediction, object]]", result.results)
-    rows = [
-        Row(prediction=conversion.outputs(prediction), score=conversion.score(score))
-        for _, prediction, score in results
+    scored_results = cast("list[tuple[dspy.Example, dspy.Prediction, object]]", result.results)
+    results = [
+        Result(prediction=conversion.outputs(prediction), score=conversion.score(score))
+        for _, prediction, score in scored_results
     ]
 
-    return Evaluated(id=request.id, score=cast("float", result.score), rows=rows)
+    return Evaluated(id=request.id, score=cast("float", result.score), results=results)
 
 
 def measure(request: Measure, measured: Callable[..., object]) -> Measured:

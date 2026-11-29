@@ -59,12 +59,12 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
-    # An evaluate's score, DSPy's percentage, and its rows in devset order.
+    # An evaluate's score, DSPy's percentage, and its results in devset order.
     class Evaluated < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("evaluated")
       attribute :score, Types::Number
-      attribute :rows, Types::Strict::Array.of(Row)
+      attribute :results, Types::Strict::Array.of(Result)
       attribute :unrecorded, UNRECORDED
       attribute :running, RUNNING
     end

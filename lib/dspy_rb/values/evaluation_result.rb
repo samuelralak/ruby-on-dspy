@@ -7,26 +7,26 @@ module DSPyRb
       schema schema.strict
 
       attribute :score, Wire::Types::Number
-      attribute(:results, Wire::Types::Strict::Array.constructor { |rows| rows(rows) })
+      attribute(:results, Wire::Types::Strict::Array.constructor { |given| results(given) })
       attribute :spend, Spend
 
       # Each [example, prediction, score], refused by place and kind alone, copied and frozen through; an object a
       # metric gave kept as given.
-      def self.rows(rows)
-        raise Error, "results come as an Array, not a #{rows.class}" unless rows.is_a?(::Array)
+      def self.results(given)
+        raise Error, "results come as an Array, not a #{given.class}" unless given.is_a?(::Array)
 
-        stray = rows.index { !row?(_1) }
+        stray = given.index { !result?(_1) }
 
         raise Error, "results come as [DSPyRb::Example, DSPyRb::Prediction, score]: item #{stray} is not one" if stray
 
-        Types.frozen(rows)
+        Types.frozen(given)
       end
 
-      def self.row?(row)
-        row.is_a?(::Array) && row.size == 3 && row[0].is_a?(Example) && row[1].is_a?(Prediction)
+      def self.result?(result)
+        result.is_a?(::Array) && result.size == 3 && result[0].is_a?(Example) && result[1].is_a?(Prediction)
       end
 
-      private_class_method :rows, :row?
+      private_class_method :results, :result?
     end
   end
 end

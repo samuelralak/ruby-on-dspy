@@ -902,13 +902,13 @@
           ]
         }
       },
-      "rows": {
+      "results": {
         "required": true,
         "value": {
           "type": "array",
           "items": {
             "type": "shape",
-            "name": "Row"
+            "name": "Result"
           }
         }
       },
@@ -1885,6 +1885,21 @@
         }
       }
     },
+    "Result": {
+      "prediction": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "score": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Score"
+        }
+      }
+    },
     "Returned": {
       "id": {
         "required": true,
@@ -1915,21 +1930,6 @@
         "required": false,
         "value": {
           "type": "values"
-        }
-      }
-    },
-    "Row": {
-      "prediction": {
-        "required": true,
-        "value": {
-          "type": "values"
-        }
-      },
-      "score": {
-        "required": true,
-        "value": {
-          "type": "shape",
-          "name": "Score"
         }
       }
     },

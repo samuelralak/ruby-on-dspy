@@ -1,4 +1,4 @@
-"""DSPy's Evaluate served: a predictor scored by Ruby's metric, each example asked about, DSPy's score and rows."""
+"""DSPy's Evaluate served: a predictor scored by Ruby's metric, each example asked about, DSPy's score and results."""
 
 import importlib.util
 import json
@@ -30,7 +30,7 @@ from dspy_rb.wire.shapes import (
     Metric,
     MetricCall,
     ProgramCall,
-    Row,
+    Result,
     RubyMetric,
     RubyProgram,
     Score,
@@ -105,9 +105,9 @@ def test_rubys_metric_is_asked_about_each_example_and_dspys_score_and_rows_come_
     assert peer.reply() == Evaluated(
         id=1,
         score=75.0,
-        rows=[
-            Row(prediction={"answer": "Paris"}, score=Score(value=True)),
-            Row(prediction={"answer": "Paris"}, score=Score(prediction={"score": 0.5, "feedback": "half"})),
+        results=[
+            Result(prediction={"answer": "Paris"}, score=Score(value=True)),
+            Result(prediction={"answer": "Paris"}, score=Score(prediction={"score": 0.5, "feedback": "half"})),
         ],
     )
     assert (len(peer.calls(1)), len(served.requests)) == (2, 2)
@@ -129,7 +129,7 @@ def test_a_raising_metric_fails_its_row_with_dspys_failure_score(peer: Peer, ser
     reply = peer.reply()
 
     assert isinstance(reply, Evaluated)
-    assert (reply.score, reply.rows) == (25.0, [Row(prediction={}, score=Score(value=0.25))] * 2)
+    assert (reply.score, reply.results) == (25.0, [Result(prediction={}, score=Score(value=0.25))] * 2)
 
 
 def test_the_metric_is_named_in_dspys_saved_file_as_ruby_names_it(peer: Peer, served: Engine, tmp_path: Path) -> None:
@@ -227,7 +227,9 @@ def test_a_ruby_program_is_called_back_with_each_examples_inputs_and_its_predict
 
     peer.send_json({"id": metric.id, "kind": "returned", "value": 0})
 
-    assert peer.reply() == Evaluated(id=8, score=0.0, rows=[Row(prediction={"answer": "Lyon"}, score=Score(value=0))])
+    assert peer.reply() == Evaluated(
+        id=8, score=0.0, results=[Result(prediction={"answer": "Lyon"}, score=Score(value=0))]
+    )
     assert served.requests == []
 
 
@@ -406,7 +408,7 @@ def test_an_evaluate_with_dspys_own_metric_asks_ruby_nothing_and_names_the_judge
     assert reply == Evaluated(
         id=9,
         score=66.67,
-        rows=[Row(prediction={"response": "Paris"}, score=Score(prediction={"score": 2 / 3}))],
+        results=[Result(prediction={"response": "Paris"}, score=Score(prediction={"score": 2 / 3}))],
     )
     assert [call.component for call in peer.calls(9)] == ["answer", "SemanticF1.module.predict"]
 

@@ -31,7 +31,7 @@ module DSPyRb
       keys = options[:input_keys]
       fields = { **options, name:, input_keys: keys.is_a?(::Array) ? keys.map(&:to_s) : keys }
 
-      Execution::DataCode.new.load(Wire::DSPyDataset, fields.compact, "Dataset.#{name}")
+      Execution::Rows.new.load(Wire::DSPyDataset, fields.compact, "Dataset.#{name}")
     end
   end
 end

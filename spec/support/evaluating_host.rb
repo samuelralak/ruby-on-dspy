@@ -6,9 +6,9 @@ module Support
     # How DSPy's Evaluate fails for an empty devset.
     EMPTY = { ancestry: %w[ValueError Exception BaseException], message: "devset is empty", retryable: false }.freeze
 
-    # The outputs a host's evaluate gives for every example, and the row a built-in metric scores for each.
+    # The outputs a host's evaluate gives for every example, and the result a built-in metric scores for each.
     OK = { answer: "ok" }.freeze
-    ROW = { prediction: OK, score: { value: true } }.freeze
+    RESULT = { prediction: OK, score: { value: true } }.freeze
 
     class << self
       def included(group)
@@ -47,7 +47,7 @@ module Support
         devset = request[:devset]
 
         return { id:, kind: "failed", error: EMPTY } if devset.empty?
-        return { id:, kind: "evaluated", score: 100.0, rows: devset.map { ROW } } if request.dig(:metric, :name)
+        return { id:, kind: "evaluated", score: 100.0, results: devset.map { RESULT } } if request.dig(:metric, :name)
 
         answers[:evaluate] = request
 
@@ -62,23 +62,23 @@ module Support
       def evaluated(answer, answers)
         answers[answer[:id]] = answer
         evaluate = answers[:evaluate]
-        rows = evaluate[:devset].each_index.map { answers[101 + _1] }
+        answered = evaluate[:devset].each_index.map { answers[101 + _1] }
 
-        return if rows.include?(nil)
+        return if answered.include?(nil)
 
-        rows = rows.map { row(_1) }
+        results = answered.map { result(_1) }
 
-        { id: evaluate[:id], kind: "evaluated", score: percentage(rows), rows: }
+        { id: evaluate[:id], kind: "evaluated", score: percentage(results), results: }
       end
 
-      def row(answer)
+      def result(answer)
         return { prediction: {}, score: { value: 0 } } if answer[:kind] == "raised"
 
         { prediction: OK, score: answer.slice(:value, :prediction) }
       end
 
-      def percentage(rows)
-        (100 * rows.sum { points(_1[:score]) }.to_f / rows.size).round(2)
+      def percentage(results)
+        (100 * results.sum { points(_1[:score]) }.to_f / results.size).round(2)
       end
 
       # A score as a number: Python counts true as 1, and a prediction by its score.

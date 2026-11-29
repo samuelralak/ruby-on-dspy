@@ -228,12 +228,15 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
 - **A seeded split is DSPy's own though other threads draw from the global random** (the slice 5 review's nit 1), as
   LiteLLM's retry backoff does (`litellm/utils.py:8611`): while DSPy's `train_test_split(random_state:)` runs, its
   thread's `random.seed` and `random.shuffle` (`datasets/dataloader.py:161-165`) go to a copy of the global random,
-  every other thread's to the global one, and the global random is then left where DSPy's own calls leave it.
+  every other thread's to the global one, and the global random is then left where DSPy's own calls leave it. So while
+  a seeded split runs, an identity check on `random.seed` or `random.shuffle` sees the dispatch, in a host's process
+  too (the owner).
 - **`DSPyRb::Dataset` is a value in `values/`, its factories in `Loading`**, as `Metric`'s call is in `Measurement`,
-  since structs live in `values/` and `wire/` alone; `Execution::DataCode` asks for loads and permutes, for `Loading`,
-  `DataLoader` and `PythonRandom`, named for running DSPy's data code (`server/data.py`), since `Data` would shadow
-  Ruby's own and `Rows` would pair with `Wire::Row`. Split names are Symbols, as Ruby's names are elsewhere
-  (`split[:train]`).
+  since structs live in `values/` and `wire/` alone; `Execution::Rows`, the rows DSPy loads and the orders it gives,
+  asks for loads and permutes, for `Loading`, `DataLoader` and `PythonRandom`. Split names are Symbols, as Ruby's names
+  are elsewhere (`split[:train]`).
+- **An evaluate's results cross as `Wire::Result`**, after DSPy's own `EvaluationResult.results`, in `Evaluated`'s
+  `results`, as `EvaluationResult#results` holds them: the design's `Row` would pair with `Execution::Rows`.
 - **A loader Hugging Face's `datasets` serves, and `Metric.math_metric`, are refused without the data group**, naming
   `dspy-rb setup --with data`, where DSPy would raise `ModuleNotFoundError` or advise `pip install`. Colors needs no
   group.

@@ -2,8 +2,8 @@
 
 module DSPyRb
   module Execution
-    # DSPy's own data code, asked from the context in force: the rows it loads, and the orders Python's random gives.
-    class DataCode
+    # The rows DSPy's own data code loads, and the orders Python's random gives, asked from the context in force.
+    class Rows
       # A dataset's splits as a Dataset, a Hugging Face dataset's by name, or the one list of Examples DSPy gave, from
       # the source `shape` holds of `call`'s arguments.
       def load(shape, fields, call)

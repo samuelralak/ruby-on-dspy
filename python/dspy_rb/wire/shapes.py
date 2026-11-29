@@ -201,7 +201,7 @@ class Evaluated:
     id: int
     kind: Literal["evaluated"] = "evaluated"
     score: float
-    rows: list[Row]
+    results: list[Result]
     unrecorded: int = 0
     running: int = 0
 
@@ -449,6 +449,14 @@ class Refused:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Result:
+    """The wire's Result, as the struct DSPyRb::Wire::Result defines it."""
+
+    prediction: Values
+    score: Score
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Returned:
     """The wire's Returned, as the struct DSPyRb::Wire::Returned defines it."""
 
@@ -456,14 +464,6 @@ class Returned:
     kind: Literal["returned"] = "returned"
     value: JsonValue | None = None
     prediction: Values | None = None
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class Row:
-    """The wire's Row, as the struct DSPyRb::Wire::Row defines it."""
-
-    prediction: Values
-    score: Score
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -681,8 +681,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Progress": Progress,
     "Raised": Raised,
     "Refused": Refused,
+    "Result": Result,
     "Returned": Returned,
-    "Row": Row,
     "RubyFailure": RubyFailure,
     "RubyMetric": RubyMetric,
     "RubyProgram": RubyProgram,

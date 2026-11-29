@@ -15,7 +15,7 @@ module DSPyRb
 
     # random.Random(seed).shuffle's order, as a new Array; each call starts from a fresh Random(seed).
     def shuffle(rows)
-      Execution::DataCode.new.permute(rows, "shuffle", seed:).first
+      Execution::Rows.new.permute(rows, "shuffle", seed:).first
     end
 
     # random.Random(seed).sample(rows, k) for `count` as k, from a fresh Random(seed); a count the rows cannot give is
@@ -23,7 +23,7 @@ module DSPyRb
     def sample(rows, count)
       raise Error, "PythonRandom#sample takes an Integer count, not #{count.class}" unless count.is_a?(::Integer)
 
-      Execution::DataCode.new.permute(rows, "sample", seed:, k: count).first
+      Execution::Rows.new.permute(rows, "sample", seed:, k: count).first
     end
   end
 end

@@ -10,7 +10,7 @@ module DSPyRb
         dataset_name = File.expand_path(dataset_name) if dataset_name.is_a?(::String) && File.exist?(dataset_name)
         source = { dataset_name:, arguments:, options:, input_keys: names(input_keys), fields: names(fields) }
 
-        Execution::DataCode.new.load(Wire::HubDataset, source.compact, "DataLoader.from_huggingface")
+        Execution::Rows.new.load(Wire::HubDataset, source.compact, "DataLoader.from_huggingface")
       end
 
       def from_csv(file_path, fields: nil, input_keys: nil)
@@ -29,7 +29,7 @@ module DSPyRb
       def sample(dataset, count)
         raise Error, "DataLoader.sample takes an Integer count, not #{count.class}" unless count.is_a?(::Integer)
 
-        Execution::DataCode.new.permute(dataset, "sample", k: count).first
+        Execution::Rows.new.permute(dataset, "sample", k: count).first
       end
 
       # The rows split as DSPy's train_test_split splits them, seeded by random_state; nil leaves DSPy's default.
@@ -37,7 +37,7 @@ module DSPyRb
         refuse_split({ train_size:, test_size: }, random_state)
 
         options = { train_size:, test_size:, random_state: }.compact
-        train, test = Execution::DataCode.new.permute(dataset, "train_test_split", **options)
+        train, test = Execution::Rows.new.permute(dataset, "train_test_split", **options)
 
         { train:, test: }.freeze
       end
@@ -47,7 +47,7 @@ module DSPyRb
       def file(format, file_path, fields, input_keys)
         source = { format:, file_path:, fields: names(fields), input_keys: names(input_keys) }
 
-        Execution::DataCode.new.load(Wire::DataFile, source.compact, "DataLoader.from_#{format}")
+        Execution::Rows.new.load(Wire::DataFile, source.compact, "DataLoader.from_#{format}")
       end
 
       # Names as the wire carries them; anything but an Array is left for the source to refuse.

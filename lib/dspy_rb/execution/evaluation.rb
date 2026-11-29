@@ -9,7 +9,7 @@ module DSPyRb
       # One of DSPy's own metrics, or a Ruby one: a method, a Proc, or any object that takes `call`.
       param :metric, Wire::Types.Interface(:call).optional, reader: :private
 
-      # The Examples an evaluate scores, which its rows go with in order.
+      # The Examples an evaluate scores, which its results go with in order.
       option :devset, Values::Types::Examples, default: proc { [] }, reader: :private
 
       # Scores `program`: a predictor Python builds from `predictor`, else a Ruby program it calls back.
@@ -21,7 +21,7 @@ module DSPyRb
         fields = { program: scored, devset: devset.map(&:wire), metric: sent_metric, options:, overrides: }
 
         Step.new(predictor && program).ask(Wire::Evaluate, Wire::Evaluated, serve:, **fields) do |reply, spend|
-          Values::EvaluationResult.new(score: reply.score, results: results(reply.rows), spend:)
+          Values::EvaluationResult.new(score: reply.score, results: results(reply.results), spend:)
         end
       end
 
@@ -75,9 +75,9 @@ module DSPyRb
         metric.call(Values::Example.of(message.example), Values::Prediction[**message.prediction])
       end
 
-      # Each example given, with the outputs and score of its row, rows coming in devset order.
-      def results(rows)
-        devset.zip(rows).map { |example, row| [example, Values::Prediction[**row.prediction], score(row.score)] }
+      # Each example given, with the outputs and score of its result, results coming in devset order.
+      def results(given)
+        devset.zip(given).map { |example, each| [example, Values::Prediction[**each.prediction], score(each.score)] }
       end
 
       # A Score as Ruby's value, a prediction's outputs as a Prediction with what was spent for it.
