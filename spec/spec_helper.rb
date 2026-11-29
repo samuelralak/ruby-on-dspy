@@ -13,10 +13,14 @@ DSPyRb.config.logging = false
 
 RSpec::Matchers.define_negated_matcher(:exclude, :include)
 
-# The run's own Hugging Face cache, removed by the process that made it, not a forked child.
+# DSPy's disk cache, which each `import dspy` opens (dspy/utils/caching.py:5-16), in the run's own folder, for every
+# Python the run starts.
+ENV["DSPY_CACHEDIR"] = File.join(Support::CACHES, "dspy")
+
+# The run's own caches, removed by the process that made them, not a forked child.
 owner = Process.pid
 
-at_exit { FileUtils.rm_rf(File.dirname(Support::HUGGING_FACE.fetch("HF_HOME"))) if Process.pid == owner }
+at_exit { FileUtils.rm_rf(Support::CACHES) if Process.pid == owner }
 
 RSpec.configure do |config|
   config.disable_monkey_patching!

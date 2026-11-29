@@ -261,5 +261,7 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   control changes the Python side alone; Ruby's own shuffle, the design's control, is a planted mistake instead.
 - **The specs keep Hugging Face's datasets offline, to a cache of the run's own** (`HF_HOME`, `HF_HUB_OFFLINE`), and
   the datasets of DSPy's that download stand in, in Python's tests, as small made-up rows in each dataset's shape;
-  `rake conformance:fetch` is slice 7's.
+  `rake conformance:fetch` is slice 7's. DSPy's disk cache, which each `import dspy` opens, is in a folder of the run's
+  own too (`DSPY_CACHEDIR`), in the specs, the Python tests and `rake python`'s stubtest, so neither suite writes to
+  the home folder (the slice 5 review's nit 10).
 - **`shapes.py` writes a `Literal` too long for its line one value a line**, as ruff format does.

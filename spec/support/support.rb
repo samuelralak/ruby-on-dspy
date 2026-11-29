@@ -15,9 +15,12 @@ module Support
     "GEMINI_API_KEY" => "spec-gemini-key"
   }.freeze
 
-  # Hugging Face's datasets offline, to a cache of the run's own, which the run removes, and drawing no progress bars.
+  # The run's own folder for every cache it makes, which the run removes, so nothing is written to the home folder.
+  CACHES = File.join(Dir.tmpdir, "dspy-rb-specs-#{Process.pid}")
+
+  # Hugging Face's datasets offline, to a cache of the run's own, and drawing no progress bars.
   HUGGING_FACE = {
-    "HF_HOME" => File.join(Dir.tmpdir, "dspy-rb-specs-#{Process.pid}", "huggingface"),
+    "HF_HOME" => File.join(CACHES, "huggingface"),
     "HF_HUB_OFFLINE" => "1",
     "HF_DATASETS_DISABLE_PROGRESS_BARS" => "1"
   }.freeze

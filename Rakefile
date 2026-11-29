@@ -32,15 +32,19 @@ PYTHON_CHECKS = [
 desc "Run the Python side's tests, ruff, mypy, pyright and stubtest"
 
 task :python do
-  environment = {
-    "UV_PYTHON_INSTALL_DIR" => File.join(Support::ENVIRONMENT, "python"),
-    "UV_PYTHON_PREFERENCE" => "only-managed"
-  }
+  # DSPy's disk cache, which stubtest's import of DSPy opens, in a folder of the run's own; pytest names its own.
+  Dir.mktmpdir("dspy-rb-checks-") do |cache|
+    environment = {
+      "UV_PYTHON_INSTALL_DIR" => File.join(Support::ENVIRONMENT, "python"),
+      "UV_PYTHON_PREFERENCE" => "only-managed",
+      "DSPY_CACHEDIR" => cache
+    }
 
-  # Compiled first, as setup compiles an environment, so no source is warned of as a check first imports it.
-  sh(environment, "uv", "sync", "--locked", "--compile-bytecode", "--quiet", chdir: "python")
+    # Compiled first, as setup compiles an environment, so no source is warned of as a check first imports it.
+    sh(environment, "uv", "sync", "--locked", "--compile-bytecode", "--quiet", chdir: "python")
 
-  PYTHON_CHECKS.each { sh(environment, "uv", "run", "--locked", *_1, chdir: "python") }
+    PYTHON_CHECKS.each { sh(environment, "uv", "run", "--locked", *_1, chdir: "python") }
+  end
 end
 
 desc "Build the specs' Python environment (Support::ENVIRONMENT), its data group included"

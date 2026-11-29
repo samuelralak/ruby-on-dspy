@@ -15,7 +15,7 @@ from typing import IO
 
 import dspy
 import pytest
-from dspy.clients import base_lm
+from dspy.clients import DISK_CACHE_DIR, base_lm
 
 import dspy_rb.__main__ as entry
 from dspy_rb.wire import lines
@@ -140,6 +140,15 @@ def spawned(*arguments: str) -> Iterator[Child]:
 
     if process.stderr is not None:
         process.stderr.close()
+
+
+def test_the_tests_and_their_children_open_dspys_disk_cache_outside_the_home_folder() -> None:
+    """DSPy opens its disk cache as it is imported, here and in each Python a test starts, never in the home folder."""
+    probe = "import json, dspy; print(json.dumps(dspy.clients.DISK_CACHE_DIR))"
+    child = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, check=True)
+    caches = [Path(DISK_CACHE_DIR), Path(json.loads(child.stdout))]
+
+    assert [each.is_relative_to(Path.home()) for each in caches] == [False, False]
 
 
 def test_importing_dspy_rb_leaves_litellm_unloaded_for_main_to_set_its_variables_first() -> None:
