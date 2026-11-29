@@ -31,11 +31,11 @@ RSpec.describe DSPyRb::Types, "as annotations" do
 end
 
 RSpec.describe DSPyRb::Types, "a Literal" do
-  it "refuses one of anything but Strings and Integers, or of nothing, as it is built" do
-    expect { described_class::Literal[:bug] }
-      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take values[0] as given")
+  it "refuses one of anything but Strings and Integers, or of nothing, as it is built, naming a value's place alone" do
+    expect { described_class::Literal["bug", :other] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take [1] as given")
 
     expect { described_class::Literal[] }
-      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take values as given")
+      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take the value given")
   end
 end

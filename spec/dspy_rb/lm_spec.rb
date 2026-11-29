@@ -17,9 +17,10 @@ RSpec.describe DSPyRb::LM, "as it is made" do
     expect(described_class.valid?(options: {})).to be(false)
   end
 
-  it "refuses a model or a host of no name as it is made, naming the call" do
+  it "refuses a model or a host of no name as it is made, naming the call, and one of none as needed" do
     expect { described_class[42] }.to raise_error(DSPyRb::Error, "DSPyRb::LM cannot take model as given")
     expect { described_class.host("") }.to raise_error(DSPyRb::Error, "DSPyRb::LM.host cannot take host as given")
+    expect { described_class[nil] }.to raise_error(DSPyRb::Error, "DSPyRb::LM needs model")
   end
 
   it "names a host's own LM" do

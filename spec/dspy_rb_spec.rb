@@ -60,7 +60,7 @@ RSpec.describe DSPyRb, ".capture" do
   end
 end
 
-RSpec.describe DSPyRb, "given a setting or a context it cannot take" do
+RSpec.describe DSPyRb, "given a setting it cannot take" do
   around do |example|
     saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging, :grace)
 
@@ -82,9 +82,23 @@ RSpec.describe DSPyRb, "given a setting or a context it cannot take" do
       expect { described_class.config.grace = grace }.to raise_error(DSPyRb::Error, refused[:grace])
     end
   end
+end
 
+RSpec.describe DSPyRb, "given a context it cannot take" do
   it "refuses a context's LM of no kind it takes, naming the context" do
     expect { described_class.context(lm: "openai/gpt-4.1-mini") { nil } }
       .to raise_error(DSPyRb::Error, "DSPyRb.context cannot take lm as given")
+  end
+
+  it "refuses a listener that takes no call as on_call alone, inside contexts with listeners of their own too" do
+    refused = "DSPyRb.context cannot take on_call as given"
+
+    expect { described_class.context(on_call: 2) { nil } }.to raise_error(DSPyRb::Error, refused)
+
+    described_class.context(on_call: ->(_) {}) do
+      described_class.context(on_call: ->(_) {}) do
+        expect { described_class.context(on_call: 2) { nil } }.to raise_error(DSPyRb::Error, refused)
+      end
+    end
   end
 end

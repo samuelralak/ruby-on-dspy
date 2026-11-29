@@ -5,8 +5,9 @@ module DSPyRb
   class Predict
     extend Dry::Initializer
 
-    # What Python builds it from: its kind, its fields, its demos, and the text given here, else in the signature.
-    param :predictor, proc { |given| described(given) }
+    # What Python builds it from: its kind, its fields, its demos, and the text given here, else in the signature; a
+    # refusal names the kind being made.
+    param :predictor, proc { |given, program| described(given, program.class) }
 
     def self.[](signature, instructions: nil, demos: nil)
       built(signature, kind: "predict", instructions:, demos:)
@@ -23,11 +24,15 @@ module DSPyRb
       new(Wire::Departure.taken(Wire::Predictor, described.compact, name))
     end
 
-    # The description `new` takes; a signature, among all else, is the builder's to take.
-    def self.described(given)
+    # The description `new` takes for `kind`; a signature, among all else, is its builder's, named by what it needs.
+    def self.described(given, kind)
       return given if given.is_a?(Wire::Predictor)
 
-      raise Error, "#{name}.new takes the description Python builds it from: make one with #{name}[signature]"
+      needed = kind.method(:[]).parameters.filter_map { |type, name| { req: name.to_s, keyreq: "#{name}:" }[type] }
+
+      raise Error,
+            "#{kind.name}.new takes the description Python builds it from: make one with " \
+            "#{kind.name}[#{needed.join(", ")}]"
     end
 
     private_class_method :built, :described

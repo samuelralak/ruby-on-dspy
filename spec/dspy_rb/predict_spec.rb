@@ -55,6 +55,18 @@ RSpec.describe DSPyRb::Predict, "given what it cannot take" do
   end
 end
 
+RSpec.describe DSPyRb::Predict, "of another kind, made by new from a signature" do
+  it "is refused naming its own class and builder" do
+    refused = "takes the description Python builds it from: make one with"
+
+    expect { DSPyRb::ChainOfThought.new("q -> a") }
+      .to raise_error(DSPyRb::Error, "DSPyRb::ChainOfThought.new #{refused} DSPyRb::ChainOfThought[signature]")
+
+    expect { DSPyRb::ReAct.new("q -> a", tools: []) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::ReAct.new #{refused} DSPyRb::ReAct[signature, tools:]")
+  end
+end
+
 RSpec.describe DSPyRb::Predict, "copied and checked" do
   it "copies itself with new instructions, keeping the rest" do
     predictor = DSPyRb::ChainOfThought["q -> a", reasoning: :written]

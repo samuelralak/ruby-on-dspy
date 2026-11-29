@@ -106,6 +106,9 @@ module DSPyRb
 
   class << self
     def context(lm: nil, adapter: nil, on_call: nil, &)
+      # Refused before it joins the outer listeners, so the refusal names it as it was given.
+      raise Error, "DSPyRb.context cannot take on_call as given" if on_call && !on_call.respond_to?(:call)
+
       outer = Execution::Context.current
       fields = {
         **outer.attributes,
