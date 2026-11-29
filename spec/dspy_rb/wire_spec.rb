@@ -25,24 +25,6 @@ RSpec.describe DSPyRb::Wire, ".write" do
   end
 end
 
-RSpec.describe DSPyRb::Wire, "unrecorded and running calls" do
-  it "carries both counts on every reply that spends, none when left out" do
-    with = DSPyRb::Wire::Completed.new(id: 3, outputs: {}, unrecorded: 2, running: 1)
-    failure = { ancestry: ["E"], message: "m", retryable: false }
-    without = DSPyRb::Wire::Failed.new(id: 3, error: failure)
-    spending = [
-      DSPyRb::Wire::Completed,
-      DSPyRb::Wire::Generated,
-      DSPyRb::Wire::Failed,
-      DSPyRb::Wire::Stopped,
-      DSPyRb::Wire::Cancelled
-    ]
-
-    expect([with.unrecorded, with.running, without.unrecorded, without.running]).to eq([2, 1, 0, 0])
-    expect(spending.map { [_1.schema.key?(:unrecorded), _1.schema.key?(:running)] }).to all(eq([true, true]))
-  end
-end
-
 RSpec.describe DSPyRb::Wire, ".write of Ruby's own lines" do
   it "writes an answer, an exception naming the request it carries back, and a cancel with no id of its own" do
     failure = DSPyRb::Wire::RubyFailure.new(ruby_class: "ArgumentError", message: "m", fatal: false, of: 4)

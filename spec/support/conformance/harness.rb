@@ -109,3 +109,10 @@ module Conformance
     end
   end
 end
+
+# A group that asks the reference starts the harness once, for all its examples.
+RSpec.shared_context "with the harness running" do
+  before(:all) { Conformance::Harness.start }
+
+  after(:all) { Conformance::Harness.stop }
+end
