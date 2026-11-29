@@ -30,7 +30,15 @@ class Usage:
     ) -> None: ...
 
 class Response:
-    def __init__(self, id: str | None, model: str, message: Message, finish_reason: str, usage: Usage) -> None: ...
+    def __init__(
+        self,
+        id: str | None,
+        model: str,
+        message: Message,
+        finish_reason: str,
+        usage: Usage,
+        provider_data: dict[str, object] | None = None,
+    ) -> None: ...
 
 class Timeouts:
     read: float

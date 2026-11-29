@@ -190,6 +190,20 @@
           "type": "shape",
           "name": "Failure"
         }
+      },
+      "cost": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
       }
     },
     "CallRequest": {

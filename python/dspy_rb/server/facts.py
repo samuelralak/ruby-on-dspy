@@ -2,7 +2,7 @@
 
 The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (stubtest covers python/typings/):
 - caller_modules' innermost Predict (primitives/module.py:92-101);
-- a history entry's keys (clients/base_lm.py:19-31, clients/execution.py:558-573);
+- a history entry's keys, its cost among them (clients/base_lm.py:19-31, clients/execution.py:558-573);
 - request.config and history_messages (_vendor/lm15/types.py:2000-2040, clients/lm15_boundary.py:160-170);
 - on_lm_end firing for a failed call (utils/callback.py:107-135, 395-420);
 - start hooks run before the call's try, each caught as Exception, so the gate's BaseException, raised first, stops a
@@ -101,6 +101,7 @@ class _Entry(TypedDict):
     outputs: list[str | _Output]
     usage: _Usage
     response_model: str | None
+    cost: float | None
 
 
 class _Part(TypedDict, total=False):
@@ -211,6 +212,7 @@ class Recorder(BaseCallback):
             duration_ms=round((time.monotonic() - start.at) * 1000),
             outcome="completed" if exception is None else "failed",
             error=None if exception is None else failure(exception),
+            cost=None if entry is None else entry["cost"],
         )
 
 

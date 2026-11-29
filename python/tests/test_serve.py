@@ -183,8 +183,8 @@ def test_a_permute_is_answered_while_every_pool_thread_is_busy_and_a_load_runs_o
 
 
 def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:
-    """A call gives its outputs, after one Call per model call, with what was sent and what came back."""
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))))
+    """A call gives its outputs, after one Call per model call, with what was sent, what came back and its cost."""
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}, cost=0.0025))))
 
     reply = peer.ask(call(3))
 
@@ -199,7 +199,7 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
     assert made.usage is not None
     assert (made.usage.prompt_tokens, made.usage.completion_tokens, made.usage.cached_tokens) == (40, 8, 3)
     assert (made.settings.temperature, made.settings.max_tokens) == (1.0, 1000)
-    assert (made.outcome, made.cache_hit, made.error) == ("completed", False, None)
+    assert (made.outcome, made.cache_hit, made.error, made.cost) == ("completed", False, None, 0.0025)
 
 
 def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running: Start) -> None:

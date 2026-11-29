@@ -66,3 +66,14 @@ RSpec.describe DSPyRb::Wire, ".write of Ruby's own lines" do
       .to raise_error(DSPyRb::Error, "value.at is a Time, which JSON cannot carry")
   end
 end
+
+RSpec.describe DSPyRb::Call do
+  it "carries DSPy's own cost of the call, absent when DSPy knows no price" do
+    made = { model: "m", messages: [], settings: {}, cache_hit: false, duration_ms: 1, outcome: "completed" }
+
+    priced = described_class.new(**made, instruction: "i", cost: 1.08e-05)
+    unpriced = described_class.new(**made, instruction: "i")
+
+    expect([priced.cost, unpriced.cost]).to eq([1.08e-05, nil])
+  end
+end

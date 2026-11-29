@@ -48,6 +48,10 @@ module DSPyRb
       attribute :duration_ms, Types::Count
       attribute :outcome, Types::Strict::String.enum("completed", "failed")
       attribute? :error, Failure
+
+      # DSPy's own figure in US dollars, as its history entry holds it (dspy/clients/execution.py:562); absent when
+      # DSPy knows no price.
+      attribute? :cost, Types::Number
     end
   end
 end

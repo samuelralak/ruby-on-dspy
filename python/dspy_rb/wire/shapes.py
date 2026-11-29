@@ -42,6 +42,7 @@ class Call:
     duration_ms: int
     outcome: Literal["completed", "failed"]
     error: Failure | None = None
+    cost: float | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

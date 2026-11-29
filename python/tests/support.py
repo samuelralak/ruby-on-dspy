@@ -44,6 +44,9 @@ class Engine:
     error: BaseException | None = None
     gate: threading.Event | None = None
     raw: str | None = None
+
+    # What the provider says the call cost, as LiteLLM reports a bill DSPy then takes as its own (clients/costs.py:38).
+    cost: float | None = None
     requests: list[Request] = field(default_factory=list[Request])
     threads: list[int] = field(default_factory=list[int])
 
@@ -70,6 +73,7 @@ class Engine:
             message=Message.assistant([TextPart(body)]),
             finish_reason="stop",
             usage=Usage(input_tokens=40, output_tokens=8, total_tokens=48, cache_read_tokens=CACHE_READ),
+            provider_data=None if self.cost is None else {"_hidden_params": {"response_cost": self.cost}},
         )
 
 
