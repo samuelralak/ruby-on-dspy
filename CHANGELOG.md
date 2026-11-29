@@ -139,13 +139,17 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   the recorder's start has run (`utils/callback.py:406-422`), so an evaluate's straggler is still running as the reply
   is written. A start that a host's stop, raised by an LM's own callback or one added during a request, leaves open
   (`:406-414`) never ends, on whichever thread it was made: it is counted `unrecorded` and let go once its thread has
-  left it. That is when the module around it ends, since DSPy ends one in a finally (`:415-420`), which on an
-  evaluate's worker thread comes before the stop reaches the thread that replies; when its thread starts a later call,
-  since a thread runs one call at a time; when the reply's own thread made it; or once its thread has ended, at the
-  reply or at any later beat of the pulse. So the host's Python falls silent and Ruby follows nothing past the reply
-  (the slice 6 review's round 2, S1r2, and the slice 7 review's S1). Ruby follows a reply's running calls for at most
-  `Traffic::ADMISSION`, an hour, however long Python writes. The spec's stopping host runs LiteLLM offline, as the
-  gem's own Python does, so its priced calls fetch no price map.
+  left it. That is when the module it was made in ends on its thread, since DSPy ends one in a finally (`:415-420`),
+  which on an evaluate's worker thread comes before the stop reaches the thread that replies; when the reply's own
+  thread made it; or once its thread has ended, at the reply or at any later beat of the pulse. So the host's Python
+  falls silent and Ruby follows nothing past the reply (the slice 6 review's round 2, S1r2, and the slice 7 review's
+  S1). The module is the call DSPy has active as the start hooks run, since it makes the new call active only after
+  them (`:406-410`): a model call or a module a host's hook runs inside a call yet to be made leaves that call to run
+  and be recorded, and a call a module runs on another thread, which carries its id (`utils/parallelizer.py:72`),
+  runs on past its end. A thread can so have two calls open, and its later call lets go none before it (the slice 7
+  review's round 2, R2-S1). Ruby follows a reply's running calls for at most `Traffic::ADMISSION`, an hour, however
+  long Python writes. The spec's stopping host runs LiteLLM offline, as the gem's own Python does, so its priced calls
+  fetch no price map; the spec's guarding host has its LMs run a guard call or a plain module as each call starts.
 - **`DSPyRb::Example` is a value in `values/`, beside the wire's own `Wire::Example`** (the owner): the design made
   it one wire struct, but the wire names nothing above it, and DSPy's readers (`[]`, `to_h`) would replace the ones
   dry-struct writes a message with. Both hold `record` and `input_keys`; `Example#wire` and `Example.of` cross between

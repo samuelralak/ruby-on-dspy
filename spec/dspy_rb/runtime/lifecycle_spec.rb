@@ -181,6 +181,36 @@ RSpec.describe "A Python host whose permit a stop keeps" do
   end
 end
 
+RSpec.describe "A Python host whose LM's own callback runs DSPy as each call starts",
+               host_script: "guarding_host",
+               host_threads: 2 do
+  include Support::PythonHost
+
+  before { Support.script({ text: "[[ ## answer ## ]]\nParis\n\n[[ ## completed ## ]]" }) }
+
+  let(:predictor) { DSPyRb::Predict["question -> answer"] }
+
+  it "records the call a guard call is made in, after the guard call, and gives both to on_call" do
+    heard = []
+
+    prediction = DSPyRb.context(lm: DSPyRb::LM.host(:guarded), on_call: ->(call) { heard << call.model }) do
+      predictor.call(question: "Capital of France?")
+    end
+
+    both = %w[openai/gpt-4.1-nano openai/gpt-4.1-mini]
+
+    expect([prediction.answer, prediction.spend.calls.map(&:model), heard]).to eq(["Paris", both, both])
+    expect([prediction.spend.unrecorded, prediction.spend.running]).to eq([0, 0])
+  end
+
+  it "records the call a plain module is run in" do
+    prediction = DSPyRb.context(lm: DSPyRb::LM.host(:screened)) { predictor.call(question: "Capital of France?") }
+
+    expect([prediction.answer, prediction.spend.calls.map(&:model), prediction.spend.unrecorded])
+      .to eq(["Paris", %w[openai/gpt-4.1-mini], 0])
+  end
+end
+
 RSpec.describe "A Python host whose stop an evaluate's worker thread raises", host_threads: 4 do
   include Support::PythonHost
 

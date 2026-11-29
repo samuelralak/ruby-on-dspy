@@ -1,5 +1,6 @@
 """The pulse: an alive line each interval while anything of Ruby's is open in Python, and none while it is idle."""
 
+import contextlib
 import threading
 import time
 from dataclasses import dataclass, field
@@ -7,7 +8,7 @@ from typing import Final
 
 import dspy
 import pytest
-from dspy.utils.callback import BaseCallback
+from dspy.utils.callback import ACTIVE_CALL_ID, BaseCallback
 
 from dspy_rb import serve
 from dspy_rb.server import facts, pulse
@@ -17,6 +18,7 @@ from dspy_rb.server.traffic import Exchange, Traffic
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue, Progress, Stopped
 from tests.conftest import Start
+from tests.guarding_host import Guarding, Screening
 from tests.support import WAIT, Engine, Peer, lm, predictor, wait_until
 
 INTERVAL: Final = 0.05
@@ -203,11 +205,18 @@ def test_a_stop_on_an_evaluates_worker_thread_is_unrecorded_at_the_reply_and_the
     assert settled(peer) == quiet
 
 
-def straggling(recorder: facts.Recorder, *starts: str, ends: threading.Event) -> threading.Thread:
-    """Start each call on a thread of its own, which lives on until `ends` is set, once all have started."""
+def straggling(
+    recorder: facts.Recorder,
+    *starts: str,
+    ends: threading.Event,
+    within: str | None = None,
+) -> threading.Thread:
+    """Start each call on a thread of its own, within the call given, the thread living on until `ends` is set."""
     started = threading.Event()
 
     def straggle() -> None:
+        ACTIVE_CALL_ID.set(within)
+
         for each in starts:
             recorder.on_lm_start(each, lm(Engine()), {})
 
@@ -287,8 +296,8 @@ def test_a_call_whose_thread_ends_after_the_reply_is_let_go_at_the_next_beat(pee
         beating.stop()
 
 
-def test_a_threads_later_call_lets_its_earlier_open_one_go_and_its_late_end_counts_nothing(peer: Peer) -> None:
-    """A thread runs one call at a time, so its later start ends the earlier, which no end then counts again."""
+def test_a_threads_later_call_leaves_its_earlier_open_one_running_and_its_end_is_recorded(peer: Peer) -> None:
+    """A thread can have two calls open, as a host's hook that calls a model as a call starts does: both run on."""
     recorder = facts.Recorder(peer.channel, Exchange(11))
     ends = threading.Event()
 
@@ -303,23 +312,51 @@ def test_a_threads_later_call_lets_its_earlier_open_one_go_and_its_late_end_coun
         with recorder.settled() as after:
             pass
 
-        assert (counts, after) == ((1, 1), (1, 1))
-
-        with pytest.raises(TimeoutError):
-            peer.line(QUIET)
+        assert (counts, after) == ((0, 2), (0, 1))
+        assert isinstance(peer.line(), Progress)
     finally:
         ends.set()
 
 
-def test_a_call_left_open_in_a_module_that_has_ended_is_let_go_while_its_thread_lives(peer: Peer) -> None:
-    """DSPy ends a module whatever it raised, so a start a stop left open inside it is over once the module is."""
+def test_a_call_let_go_is_counted_once_though_an_end_comes_for_it(peer: Peer) -> None:
+    """A call let go is counted unrecorded, so an end for it after counts nothing more and writes nothing."""
     recorder = facts.Recorder(peer.channel, Exchange(12))
+    ends = threading.Event()
+
+    ends.set()
+    straggling(recorder, "gone", ends=ends).join(WAIT)
+
+    with recorder.settled() as counts:
+        pass
+
+    recorder.on_lm_end("gone", None)
+
+    with recorder.settled() as after:
+        pass
+
+    assert (counts, after) == ((1, 0), (1, 0))
+
+    with pytest.raises(TimeoutError):
+        peer.line(QUIET)
+
+
+def asked(recorder: facts.Recorder, model: dspy.LM) -> dspy.Prediction:
+    """Ask a Predict one question on `model`, as `recorder`'s request."""
+    with dspy.context(lm=model, adapter=dspy.ChatAdapter(), callbacks=[recorder]):
+        return dspy.Predict("question -> answer")(question="Capital of France?")
+
+
+def test_a_call_a_stop_leaves_open_in_a_module_is_let_go_as_the_module_ends_while_its_thread_lives(peer: Peer) -> None:
+    """DSPy ends a module whatever it raised, so a start a stop left open inside it is over once the module is."""
+    recorder = facts.Recorder(peer.channel, Exchange(13))
+    model = lm(Engine(), callbacks=[Stopping()])
     ended = threading.Event()
     ends = threading.Event()
 
     def stopped_inside_a_module() -> None:
-        recorder.on_lm_start("stopped", lm(Engine()), {})
-        recorder.on_module_end("predict", None, Stop("the cap is reached"))
+        with contextlib.suppress(Stop):
+            asked(recorder, model)
+
         ended.set()
         ends.wait(WAIT)
 
@@ -335,6 +372,53 @@ def test_a_call_left_open_in_a_module_that_has_ended_is_let_go_while_its_thread_
         assert (counts, thread.is_alive()) == ((1, 0), True)
     finally:
         ends.set()
+
+
+def test_a_call_a_module_runs_on_another_thread_runs_on_past_the_modules_end(peer: Peer) -> None:
+    """ParallelExecutor gives its workers the module's id (utils/parallelizer.py:72), and their calls may outlive it."""
+    recorder = facts.Recorder(peer.channel, Exchange(14))
+    ends = threading.Event()
+
+    try:
+        straggling(recorder, "worker", ends=ends, within="module")
+        recorder.on_module_end("module", None)
+
+        with recorder.settled() as counts:
+            pass
+
+        assert counts == (0, 1)
+    finally:
+        ends.set()
+
+
+def test_a_call_a_hosts_start_hook_makes_inside_another_leaves_that_one_to_run_and_both_are_recorded(
+    peer: Peer,
+) -> None:
+    """DSPy makes a call active only after its start hooks, so a call one makes runs first, and both are recorded."""
+    recorder = facts.Recorder(peer.channel, Exchange(15))
+    guard = Engine(raw="allowed")
+    model = lm(Engine(answers={"answer": "Paris"}), callbacks=[Guarding(lm(guard))])
+    prediction = asked(recorder, model)
+
+    with recorder.settled() as counts:
+        pass
+
+    made = [peer.line(), peer.line()]
+
+    assert (prediction.answer, counts, len(guard.requests)) == ("Paris", (0, 0), 1)
+    assert [each.call.messages[0].role for each in made if isinstance(each, Progress)] == ["user", "system"]
+
+
+def test_a_module_a_hosts_start_hook_runs_inside_a_call_leaves_that_call_to_run_and_be_recorded(peer: Peer) -> None:
+    """A module ends only its own calls, so one a hook runs before a call is made leaves that call to run."""
+    recorder = facts.Recorder(peer.channel, Exchange(16))
+    prediction = asked(recorder, lm(Engine(answers={"answer": "Paris"}), callbacks=[Screening()]))
+
+    with recorder.settled() as counts:
+        pass
+
+    assert (prediction.answer, counts) == ("Paris", (0, 0))
+    assert isinstance(peer.line(), Progress)
 
 
 def test_a_hosts_serve_stops_its_pulse_as_it_returns(peer: Peer) -> None:

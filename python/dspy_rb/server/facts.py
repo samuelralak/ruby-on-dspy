@@ -12,8 +12,10 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
   call with no later hook's start left open (utils/callback.py:333-337, 406-414), read in gate.py and here;
 - an instance's own callbacks run after the settings' (utils/callback.py:360), so the recorder is the last of its
   request's start hooks, not of an LM's own, read in gate.py and here;
-- a module's end hooks run in a finally, whatever it raised (utils/callback.py:415-420), and a call runs on its caller's
-  thread, by which the recorder lets go a start a stop left open;
+- a module's end hooks run in a finally, whatever it raised (utils/callback.py:415-420), a call runs on its caller's
+  thread, and the active call id a start hook reads names the call it is made in, DSPy making the new call active only
+  after its start hooks (:406-410) and binding the caller's into ParallelExecutor's workers (utils/parallelizer.py:72,
+  utils/callback_context.py:12-22), by which the recorder lets go a start a stop left open;
 - dspy.context keeping any key (dsp/utils/settings.py:254-256), and ParallelExecutor copying the overrides into each
   worker by reference (utils/parallelizer.py:150-155), which carry each request's exchange, read in traffic.py;
 - ParallelExecutor resubmitting stragglers and returning with shutdown(wait=False) while copies still run
@@ -58,7 +60,7 @@ from dspy.clients import base_lm
 from dspy.clients.call_result import usage_dict
 from dspy.clients.lm15_boundary import history_messages
 from dspy.lm15 import Request, Response
-from dspy.utils.callback import BaseCallback
+from dspy.utils.callback import ACTIVE_CALL_ID, BaseCallback
 
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.pulse import Pulse
@@ -132,6 +134,18 @@ class _Start:
     at: float
 
 
+@dataclass(frozen=True)
+class _Open:
+    thread: threading.Thread
+
+    # The call DSPy has active as the start hooks run: the module the call is made in, also for a call a host's hook
+    # makes inside another's start, since DSPy makes the new call active only after them (utils/callback.py:406-410).
+    within: str | None
+
+    # None for a start that could not be read.
+    start: _Start | None
+
+
 @dataclass
 class Recorder(BaseCallback):
     """One request's model calls, each written to Ruby as it ends, and counts of those it could not record."""
@@ -146,13 +160,9 @@ class Recorder(BaseCallback):
     # Watches its calls while they run, so Python writes Ruby the alive line while Ruby waits for their progress.
     pulse: Pulse | None = None
 
-    # Each open call's thread, and its start; None for a start that could not be read.
-    _started: dict[str, tuple[threading.Thread, _Start | None]] = field(
-        init=False,
-        default_factory=dict[str, tuple[threading.Thread, _Start | None]],
-    )
+    _started: dict[str, _Open] = field(init=False, default_factory=dict[str, _Open])
 
-    # Calls let go once their thread had left them, counted unrecorded, so an end of one is never counted again.
+    # Calls let go once they could no longer end, counted unrecorded, so an end of one is never counted again.
     _retired: set[str] = field(init=False, default_factory=set[str])
     _failed: int = field(init=False, default=0)
 
@@ -167,14 +177,14 @@ class Recorder(BaseCallback):
         with self._lock:
             # DSPy runs a call on its caller's thread, so a start the reply's thread or an ended thread left open, as a
             # host's stop in a hook leaves it (utils/callback.py:406-414), never ends; only other threads' run on.
-            self._retire(lambda thread: thread is replying or not thread.is_alive())
+            self._retire(lambda each: each.thread is replying or not each.thread.is_alive())
 
             yield self._failed, len(self._started)
 
     def running(self) -> int:
         """Count the calls still running, those whose thread has ended let go first, as the pulse asks at each beat."""
         with self._lock:
-            self._retire(lambda thread: not thread.is_alive())
+            self._retire(lambda each: not each.thread.is_alive())
 
             return len(self._started)
 
@@ -197,12 +207,10 @@ class Recorder(BaseCallback):
         except Exception:
             LOGGER.exception("dspy-rb could not read a model call's start; the reply counts it unrecorded")
 
-        thread = threading.current_thread()
+        opened = _Open(thread=threading.current_thread(), within=ACTIVE_CALL_ID.get(), start=start)
 
         with self._lock:
-            # A thread runs one call at a time, so one that starts a call has left any it had open for good.
-            self._retire(lambda each: each is thread)
-            self._started[call_id] = (thread, start)
+            self._started[call_id] = opened
 
         if self.pulse is not None:
             self.pulse.watch(self)
@@ -220,21 +228,23 @@ class Recorder(BaseCallback):
 
             opened = self._started.pop(call_id, None)
 
-            self._report(None if opened is None else opened[1], outputs, exception)
+            self._report(None if opened is None else opened.start, outputs, exception)
 
     # DSPy ends a module in a finally, whatever it raised (utils/callback.py:415-420), so on an evaluate's thread this
     # comes before a stop reaches the thread that replies, while the thread itself lives on.
     @override
     def on_module_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-        """Let go any call its thread left open inside the module that has ended there, as a stop in its start does."""
+        """Let go any call the module that has ended left open on its thread, as a stop in the call's start does."""
         thread = threading.current_thread()
 
         with self._lock:
-            self._retire(lambda each: each is thread)
+            # Its own calls alone: a host's hook may run a module inside a call yet to be made, and a module's id is
+            # bound into the workers it runs calls on (utils/parallelizer.py:72), where they may outlive it.
+            self._retire(lambda each: each.within == call_id and each.thread is thread)
 
-    def _retire(self, over: Callable[[threading.Thread], bool]) -> None:
-        # Held under the lock: each open call whose thread `over` says has left it, counted unrecorded.
-        for call in [call for call, (thread, _) in self._started.items() if over(thread)]:
+    def _retire(self, over: Callable[[_Open], bool]) -> None:
+        # Held under the lock: each open call `over` says can no longer end, counted unrecorded.
+        for call in [call for call, each in self._started.items() if over(each)]:
             del self._started[call]
             self._retired.add(call)
             self._failed += 1
