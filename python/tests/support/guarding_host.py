@@ -1,4 +1,4 @@
-"""A real host Ruby's python_spec.rb attaches to, whose LMs' own callbacks run DSPy as each of their calls starts.
+"""A real host Ruby's host_calls_spec.rb attaches to, whose LMs' own callbacks run DSPy as each of their calls starts.
 
 `guarded` has another LM check each call's prompt, and `screened` runs a module of plain Python, as a host's guard or
 moderation might. Run as a script, given the two ends Ruby holds the others of, the stand-in provider's URL and its
