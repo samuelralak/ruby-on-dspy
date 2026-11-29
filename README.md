@@ -106,6 +106,21 @@ DSPyRb.context(lm: DSPyRb::LM["openai/gpt-4.1"]) do
 end
 ```
 
+## Calling a model directly
+
+`LM#call` sends a prompt as it is, as DSPy's `lm(prompt)` does, and returns the outputs, one per candidate:
+
+```ruby
+lm = DSPyRb::LM["openai/gpt-4.1-mini"]
+lm.call("Say hello in French.")   # => ["Bonjour !"]
+lm.call("Name a colour.", n: 2)   # => ["Teal", "Amber"]
+```
+
+- Options go to DSPy as given (`temperature:`, `max_tokens:`, `n:`, `cache:`, `timeout:`, ...). Keys belong in `config.env`; `api_key:` is refused.
+- An output is text, or a Hash where DSPy returns one.
+- No adapter is applied.
+- The outputs carry no `spend`. Watch the calls with `on_call`, or make them inside a program, whose `spend` counts them.
+
 ## Examples and demos
 
 An `Example` is a row of data. Demos show the model worked examples.
@@ -223,7 +238,7 @@ Copies share every instance variable that isn't a predictor (a cache, a log), so
 
 Every prediction carries its `spend`, and so does every error from a request that made model calls:
 
-- `calls`: each model call, with its model, messages, usage and duration.
+- `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars, or `nil` when DSPy has no price for the model.
 - `unrecorded`: calls made but not recorded. Normally 0; otherwise the real spend is higher than `calls` shows.
 - `running`: calls still running at the reply. They finish, are billed, and reach your listener when they end.
 
