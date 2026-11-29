@@ -30,10 +30,19 @@ def test_a_predictor_is_read_whole_each_fields_role_type_prefix_and_description_
         ],
         ["team", {"role": "output", "type": "str", "prefix": "Team:", "desc": "${team}"}],
     ]
+    demo = {
+        "Example": [["ticket", "I was charged twice."], ["urgency", "high"], ["team", "billing"]],
+        "input_keys": ["ticket"],
+    }
+    predictor = dspy.Predict(Triage)
 
-    assert seen(dspy.Predict(Triage)) == {
+    predictor.demos = [
+        dspy.Example(ticket="I was charged twice.", urgency="high", team="billing").with_inputs("ticket"),
+    ]
+
+    assert seen(predictor) == {
         "Program": {
-            "predictors": {"self": {"instructions": "Route a support ticket.", "fields": fields, "demos": []}},
+            "predictors": {"self": {"instructions": "Route a support ticket.", "fields": fields, "demos": [demo]}},
             "react": {},
         },
     }

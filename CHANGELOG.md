@@ -144,17 +144,19 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   the recorder's start has run (`utils/callback.py:406-422`), so an evaluate's straggler is still running as the reply
   is written. A start that a host's stop, raised by an LM's own callback or one added during a request, leaves open
   (`:406-414`) never ends, on whichever thread it was made: it is counted `unrecorded` and let go once its thread has
-  left it. That is when the module it was made in ends on its thread, since DSPy ends one in a finally (`:415-420`),
-  which on an evaluate's worker thread comes before the stop reaches the thread that replies; when the reply's own
-  thread made it; or once its thread has ended, at the reply or at any later beat of the pulse. So the host's Python
-  falls silent and Ruby follows nothing past the reply (the slice 6 review's round 2, S1r2, and the slice 7 review's
-  S1). The module is the call DSPy has active as the start hooks run, since it makes the new call active only after
-  them (`:406-410`): a model call or a module a host's hook runs inside a call yet to be made leaves that call to run
+  left it. That is when the call DSPy has active as it starts, a module, ends on its thread, since DSPy ends one in a
+  finally (`:420-422`), which on an evaluate's worker thread comes before the stop reaches the thread that replies; when
+  the reply's own thread made it; or once its thread has ended, at the reply or at any later beat of the pulse. So the
+  host's Python falls silent and Ruby follows nothing past the reply (the slice 6 review's round 2, S1r2, and the slice
+  7 review's S1). The call DSPy has active is the innermost it wraps with callbacks (a module, a tool, an evaluate, or
+  a custom LM's own call), read as the start hooks run, since DSPy makes the new call active only after them
+  (`:406-410`): a model call or a module a host's hook runs inside a call yet to be made leaves that call to run
   and be recorded, and a call a module runs on another thread, which carries its id (`utils/parallelizer.py:72`),
   runs on past its end. A thread can so have two calls open, and its later call lets go none before it (the slice 7
   review's round 2, R2-S1). Ruby follows a reply's running calls for at most `Traffic::ADMISSION`, an hour, however
   long Python writes. The spec's stopping host runs LiteLLM offline, as the gem's own Python does, so its priced calls
-  fetch no price map; the spec's guarding host has its LMs run a guard call or a plain module as each call starts.
+  fetch no price map; the spec's guarding host has its LMs run a guard call or a plain module as each call starts, for
+  a predictor's call and for a direct one, which DSPy has no call active around (the slice 7 review's round 3, nit 2).
 - **`DSPyRb::Example` is a value in `values/`, beside the wire's own `Wire::Example`** (the owner): the design made
   it one wire struct, but the wire names nothing above it, and DSPy's readers (`[]`, `to_h`) would replace the ones
   dry-struct writes a message with. Both hold `record` and `input_keys`; `Example#wire` and `Example.of` cross between
@@ -356,7 +358,9 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   fields, each field's role, type, prefix and description, and each ReAct's tools, DSPy's `submit` among them, and
   `max_iters` (the slice 7 review's S2). Only Python can describe a program so, so Ruby's side sends the reference its
   program's description, which the gem's own code builds into DSPy's objects there, read as a docs program is. Python's
-  named outcomes are read from the namespace, with no `exec`'d epilogue.
+  named outcomes are read from the namespace, with no `exec`'d epilogue. Both sides go through the one reader, so
+  `test_seen.py` pins it on its own, a demo among what it reads, since no case's program has one (the slice 7 review's
+  round 3, nit 1).
 - **A block that raises shows its error's class, and the next block runs**, as a notebook shows a cell's error and a
   doctest runs its next example. `tutorials/rag#12` is broken as written in DSPy 3.5.0: `SemanticF1` gives a
   `Prediction` (`dspy/evaluate/auto_evaluation.py:62`), which its `f"{score:.2f}"` cannot format (`Prediction` has

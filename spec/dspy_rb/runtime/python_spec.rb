@@ -215,6 +215,16 @@ RSpec.describe "A Python host whose LM's own callback runs DSPy as each call sta
     expect([prediction.answer, prediction.spend.calls.map(&:model), prediction.spend.unrecorded])
       .to eq(["Paris", %w[openai/gpt-4.1-mini], 0])
   end
+
+  it "records a direct call a plain module is run in, though DSPy has no call active around it" do
+    program = Class.new(DSPyRb::Module) do
+      define_method(:forward) { |prompt:| DSPyRb::Prediction[text: DSPyRb::LM.host(:screened).call(prompt).first] }
+    end
+
+    spend = program.new.call(prompt: "Capital of France?").spend
+
+    expect([spend.calls.map(&:model), spend.unrecorded]).to eq([%w[openai/gpt-4.1-mini], 0])
+  end
 end
 
 RSpec.describe "A Python host whose stop an evaluate's worker thread raises", host_threads: 4 do
