@@ -6,15 +6,9 @@ slot goes back once no frame holds it and no call is out on it. Every wait ends 
 """
 
 import asyncio
+import contextlib
 import threading
-import time
-from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Final, Self
-
-# Threads for the async calls waiting at once, one each: a call queued behind a wait for another slot would not see its
-# own slot come back.
-WAITERS: Final = 256
 
 
 class NoPermit(BaseException):
@@ -44,24 +38,22 @@ class Slots:
     free: int
     deadline: float
 
-    # An async call waits on a thread here, never on its loop nor on the loop's default executor, whose threads DSPy's
-    # own steps of a call need (clients/base_lm.py:227, clients/execution.py:521, 537, 542).
-    waiters: ThreadPoolExecutor
-
-    # Guards the free count and every slot's holders, sending and holds, and wakes the waiters as any of them changes.
+    # Guards the free count, every slot's holders, sending and holds, and the async waiters; a sync waiter waits on it.
     _changed: threading.Condition = field(default_factory=threading.Condition)
 
-    @classmethod
-    def of(cls, count: int, deadline: float) -> Self:
-        """Open `count` slots, each waited for at most `deadline` seconds."""
-        return cls(count, deadline, ThreadPoolExecutor(WAITERS, thread_name_prefix="dspy_rb-slot"))
+    # Each async call waiting, by a future of its own loop that each release resolves: it waits on that loop, taking no
+    # thread, and off the loop's default executor, whose threads DSPy's own steps of a call need
+    # (clients/base_lm.py:227, clients/execution.py:521, 537, 542).
+    _parked: dict[asyncio.Future[None], asyncio.AbstractEventLoop] = field(
+        default_factory=dict[asyncio.Future[None], asyncio.AbstractEventLoop],
+    )
 
     def take(self) -> Hold:
         """Take a free slot for a frame, raising NoPermit once the deadline has passed with none free."""
         return Hold(self._waited(None))
 
     async def atake(self) -> Hold:
-        """Take a free slot for a frame without blocking the loop; one won after the caller is cancelled goes back."""
+        """Take a free slot for a frame without blocking the loop; a waiter cancelled takes none."""
         return Hold(await self._awaited(None))
 
     def join(self, hold: Hold) -> Hold | None:
@@ -86,7 +78,7 @@ class Slots:
         return self._waited(hold.slot)
 
     async def asend(self, hold: Hold) -> Slot:
-        """Wait to put a call out as `send` does, without blocking the loop; a slot won after a cancel goes back."""
+        """Wait to put a call out as `send` does, without blocking the loop; a waiter cancelled takes none."""
         return await self._awaited(hold.slot)
 
     def sent(self, out: Slot) -> None:
@@ -106,29 +98,46 @@ class Slots:
         return won
 
     async def _awaited(self, own: Slot | None) -> Slot:
+        got = self._claimed_or_parked(own)
+
+        if isinstance(got, Slot):
+            return got
+
+        # One deadline from the first wait, however often a release wakes it to check again. Only the waiter claims,
+        # on its own loop, so one cancelled while it waits has won nothing.
+        try:
+            async with asyncio.timeout(self.deadline):
+                while not isinstance(got, Slot):
+                    try:
+                        await got
+                    except BaseException:
+                        self._unparked(got)
+                        raise
+
+                    got = self._claimed_or_parked(own)
+        except TimeoutError:
+            raise NoPermit(self._refusal()) from None
+
+        return got
+
+    def _claimed_or_parked(self, own: Slot | None) -> Slot | asyncio.Future[None]:
+        loop = asyncio.get_running_loop()
+
         with self._changed:
             won = self._claimed(own)
 
-        if won is not None:
-            return won
+            if won is not None:
+                return won
 
-        # Counted from this first wait, so one queued for a thread waits no longer.
-        waiting = self.waiters.submit(self._wait, own, time.monotonic() + self.deadline)
+            woken = loop.create_future()
 
-        try:
-            won = await asyncio.wrap_future(waiting)
-        except BaseException:
-            waiting.add_done_callback(self._returned)
-            raise
+            self._parked[woken] = loop
 
-        if won is None:
-            raise NoPermit(self._refusal())
+        return woken
 
-        return won
-
-    def _wait(self, own: Slot | None, ends: float) -> Slot | None:
+    def _unparked(self, woken: asyncio.Future[None]) -> None:
         with self._changed:
-            return self._changed.wait_for(lambda: self._claimed(own), max(0.0, ends - time.monotonic()))
+            self._parked.pop(woken, None)
 
     def _claimed(self, own: Slot | None) -> Slot | None:
         # Under the condition: a send's own slot once no call is out on it, while a frame holds it (a cancelled waiter's
@@ -145,30 +154,28 @@ class Slots:
 
         return Slot() if own is None else Slot(holders=0, sending=True)
 
-    def _returned(self, waiting: Future[Slot | None]) -> None:
-        won = None if waiting.cancelled() or waiting.exception() is not None else waiting.result()
-
-        if won is None:
-            return
-
-        # What a send won is out on it; what a frame won is held by it alone.
-        with self._changed:
-            if won.sending:
-                won.sending = False
-            else:
-                won.holders -= 1
-
-            self._settled(won)
-
     def _settled(self, slot: Slot) -> None:
-        # Under the condition.
+        # Under the condition: every waiter checks again, an async one on its own loop; one whose loop has closed with
+        # it waiting is woken no more.
         if slot.holders == 0 and not slot.sending:
             self.free += 1
 
         self._changed.notify_all()
+
+        for woken, loop in self._parked.items():
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(_woken, woken)
+
+        self._parked.clear()
 
     def _refusal(self) -> str:
         return (
             f"no permit for a model call came free within the host's deadline of {self.deadline:g} s: every permit "
             "was busy that long"
         )
+
+
+def _woken(woken: asyncio.Future[None]) -> None:
+    # On the waiter's loop, where only it resolves its future.
+    if not woken.done():
+        woken.set_result(None)

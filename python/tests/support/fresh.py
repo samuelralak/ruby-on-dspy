@@ -87,7 +87,7 @@ def tracers(order: str) -> dict[str, object]:
         traced.patch()
 
     dspy.configure(callbacks=[*dspy.settings.callbacks, spans])
-    recorder, lines = _recorder(Slots.of(1, DEADLINE))
+    recorder, lines = _recorder(Slots(1, DEADLINE))
 
     if order == "after":
         traced.patch()
@@ -126,7 +126,7 @@ def bounded(order: str) -> dict[str, object]:
     if order == "before":
         traced.patch()
 
-    recorder, lines = _recorder(Slots.of(SLOTS, WAIT))
+    recorder, lines = _recorder(Slots(SLOTS, WAIT))
 
     if order == "after":
         traced.patch()
@@ -174,7 +174,7 @@ def forked() -> dict[str, object]:
 def _served(model: dspy.LM) -> dict[str, object]:
     # In the child: a call in the request it inherited, then one in a request it serves on a channel of its own.
     inherited = model("in the parent's request")
-    recorder, lines = _recorder(Slots.of(1, DEADLINE))
+    recorder, lines = _recorder(Slots(1, DEADLINE))
 
     with serving(recorder):
         own = model("in the child's own request")

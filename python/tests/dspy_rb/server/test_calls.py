@@ -42,7 +42,7 @@ DEADLINE: Final = 0.5
 QUIET: Final = 0.3
 
 # Async calls gathered at once on a host of two slots.
-MANY: Final = 40
+MANY: Final = 300
 
 # The calls a program makes through to_thread, asyncify and streamify.
 WRAPPED: Final = 3
@@ -355,7 +355,7 @@ def test_a_call_sent_while_its_hooks_call_is_out_on_its_slot_waits_for_it_or_tak
 
     # Out for longer than the host's deadline, so only the call's own slot can serve it in time.
     holder = named("standin/busy", Paced(raw="busy", pause=DEADLINE * 2, gauge=gauge))
-    slots = Slots.of(count, DEADLINE)
+    slots = Slots(count, DEADLINE)
     recorded = recorder(peer, 1, slots)
 
     with serving(recorded):
@@ -428,7 +428,7 @@ def test_a_call_a_hook_leaves_to_start_once_its_call_has_ended_takes_a_slot_of_i
     lingering = Lingering(named("standin/guard", Paced(raw="allowed", pause=QUIET, gauge=gauge)), way)
     model = named("standin/model", Paced(raw="ok", gauge=gauge), lingering)
     other = named("standin/other", Paced(raw="other", pause=QUIET, gauge=gauge))
-    slots = Slots.of(1, WAIT)
+    slots = Slots(1, WAIT)
     recorded = recorder(peer, 1, slots)
 
     async def called() -> None:
@@ -491,7 +491,7 @@ def test_a_call_whose_guard_left_an_audit_out_on_their_slot_waits_for_the_audit(
     auditing = Auditing(named("standin/audit", Paced(raw="logged", pause=QUIET, gauge=gauge)), way)
     guard = named("standin/guard", Paced(raw="allowed", gauge=gauge), auditing)
     model = named("standin/model", Paced(raw="ok", pause=QUIET, gauge=gauge), Guarding(guard))
-    slots = Slots.of(1, WAIT)
+    slots = Slots(1, WAIT)
     recorded = recorder(peer, 1, slots)
 
     async def called() -> None:
@@ -534,7 +534,7 @@ def test_a_call_made_inside_a_send_needs_a_free_slot_so_one_slot_fails_it_no_per
     """The outer call's slot stays out while it is sent: on 2 slots the inner call takes the other, on 1 it cannot."""
     engine = Consulting(raw="ok", other=named("standin/other", Engine(raw="this one")))
     model = named("standin/model", engine)
-    slots = Slots.of(count, DEADLINE)
+    slots = Slots(count, DEADLINE)
     recorded = recorder(peer, 1, slots)
     outcome = "answered"
 
@@ -564,7 +564,7 @@ def test_a_call_that_reaches_no_frame_holds_at_the_mark_as_a_frame_opened_there_
     """On 1 slot: alone, it takes the slot at the mark; in another's hooks, it joins that call's, as a frame does."""
     direct = Direct("standin/direct", engine=Engine(raw="allowed"), cache=False, num_retries=0)
     model = named("standin/model", Engine(raw="ok"), Guarding(direct))
-    slots = Slots.of(1, DEADLINE)
+    slots = Slots(1, DEADLINE)
     recorded = recorder(peer, 1, slots)
 
     with serving(recorded):
@@ -654,11 +654,11 @@ def test_an_async_call_cancelled_while_it_waits_for_a_slot_gives_the_slot_back(
     peer: Peer,
     loop: asyncio.AbstractEventLoop,
 ) -> None:
-    """A hedge's loser cancelled as it waits for the one slot: the slot its waiter wins later goes straight back."""
+    """A hedge's loser cancelled as it waits for the one slot takes nothing, and the slot comes back to the host."""
     holder, waiter = Engine(), Engine()
     holding = dspy.LM("standin/holder", engine=holder, async_engine=AsyncEngine(holder, delay=0.3), cache=False)
     waiting = named("standin/waiter", waiter)
-    slots = Slots.of(1, DEADLINE * 2)
+    slots = Slots(1, DEADLINE * 2)
     recorded = recorder(peer, 1, slots)
 
     async def hedged() -> None:
@@ -679,11 +679,11 @@ def test_an_async_call_cancelled_while_it_waits_for_a_slot_gives_the_slot_back(
     assert (len(holder.requests), waiter.requests, replied(recorded)) == (1, [], (0, 0))
 
 
-def test_forty_async_calls_on_two_slots_all_answer(peer: Peer, loop: asyncio.AbstractEventLoop) -> None:
-    """Waiters wait off the loop's own executor, which DSPy's steps need, so a host of 2 slots serves 40 at once."""
-    paced = Paced(raw="ok")
+def test_three_hundred_async_calls_on_two_slots_all_answer(peer: Peer, loop: asyncio.AbstractEventLoop) -> None:
+    """Waiters wait on their loop, on no thread and off the loop's executor DSPy's steps need: 2 slots serve 300."""
+    paced = Paced(raw="ok", pause=0.005)
     model = named("standin/model", paced)
-    slots = Slots.of(2, DEADLINE * 6)
+    slots = Slots(2, DEADLINE * 6)
     recorded = recorder(peer, 1, slots)
     outcomes: list[object] = []
 
@@ -705,7 +705,7 @@ def test_a_call_waiting_for_a_slot_as_its_request_replies_is_never_sent_and_runs
     holder, late = Engine(gate=gate), Engine()
     meter = Meter()
     holding, waiting = named("standin/holder", holder), named("standin/late", late, meter)
-    recorded = recorder(peer, 1, Slots.of(1, WAIT))
+    recorded = recorder(peer, 1, Slots(1, WAIT))
     outcomes: dict[str, str] = {}
 
     def called(model: dspy.LM, name: str) -> None:
@@ -781,7 +781,7 @@ def test_a_call_made_in_a_hook_of_a_stopped_request_runs_no_host_hook_and_waits_
 ) -> None:
     """The stop is checked as a frame opens: the guard call is refused before its own hooks and before any slot wait."""
     meter, guarding, engine = Meter(), Engine(raw="allowed"), Engine(raw="ok")
-    slots = Slots.of(1, DEADLINE)
+    slots = Slots(1, DEADLINE)
     recorded = recorder(peer, 1, slots)
     cancelling = Cancelling(named("standin/guard", guarding, meter), recorded, apart=where != "in its hooks")
     model = named("standin/model", engine, cancelling)
@@ -808,7 +808,7 @@ def test_a_call_in_its_start_hooks_as_its_request_replies_is_never_sent(peer: Pe
             hold.wait(WAIT)
 
     model = named("standin/model", engine, Holding())
-    recorded = recorder(peer, 1, Slots.of(1, WAIT))
+    recorded = recorder(peer, 1, Slots(1, WAIT))
     raised: list[str] = []
 
     def called() -> None:
@@ -993,7 +993,7 @@ def test_a_coroutine_abandoned_on_a_closed_loop_is_recorded_failed_and_gives_its
     """A loop stopped with a call in flight, then closed and collected: its call ends, failed, and frees its slot."""
     engine = Engine()
     model = dspy.LM("standin/model", engine=engine, async_engine=AsyncEngine(engine, delay=WAIT), cache=False)
-    slots = Slots.of(1, DEADLINE)
+    slots = Slots(1, DEADLINE)
     recorded = recorder(peer, 1, slots)
     abandoned = asyncio.new_event_loop()
     thread = threading.Thread(target=abandoned.run_forever, daemon=True)

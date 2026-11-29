@@ -97,7 +97,7 @@ class Server:
         if self.hosting is None:
             return None
 
-        return Slots.of(self.threads, self.hosting.deadline)
+        return Slots(self.threads, self.hosting.deadline)
 
     @cached_property
     def _pulse(self) -> Pulse:
