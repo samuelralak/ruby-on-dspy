@@ -8,7 +8,7 @@ Unlike [DSPy.rb](https://github.com/vicentereig/dspy.rb), a Ruby reimplementatio
 
 ## How it works
 
-`dspy-rb setup` installs Python 3.12 and DSPy into the gem's own folder; your system Python is never used. The first call starts one Python process. Each call goes to it over a pipe, DSPy runs it, and the outputs come back with every model call it made. Tools and metrics you write in Ruby are called back in Ruby. Many threads can call at once. The process stops when Ruby exits, and each forked worker starts its own.
+`dspy-rb setup` installs Python 3.12 and DSPy into a folder of their own (see Install); your system Python is never used. The first call starts one Python process. Each call goes to it over a pipe, DSPy runs it, and the outputs come back with every model call it made. Tools and metrics you write in Ruby are called back in Ruby. Many threads can call at once. The process stops when Ruby exits, and each forked worker starts its own.
 
 ## Install
 
