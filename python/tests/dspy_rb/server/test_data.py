@@ -18,10 +18,10 @@ from dspy.datasets.gsm8k import GSM8K
 from dspy_rb.server import conversion, data
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import DataFile, DSPyDataset, Example, HubDataset, Load, Loaded, Permute, Split
-from tests.support import WAIT
+from tests.support.bounds import WAIT
 
 # Small and made up, as the Ruby specs' are.
-FIXTURES = Path(__file__).parents[2] / "spec" / "fixtures" / "data"
+FIXTURES = Path(__file__).parents[4] / "spec" / "fixtures" / "data"
 
 # Made-up rows in the shape each Hub dataset DSPy loads has.
 GSM8K_ROWS = {

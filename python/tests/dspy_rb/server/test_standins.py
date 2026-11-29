@@ -25,7 +25,7 @@ from dspy_rb.wire.shapes import (
     ToolArg,
     ToolCall,
 )
-from tests.support import Peer, unserved
+from tests.support.peer import Peer, unserved
 
 EXAMPLE = dspy.Example(question="?", answer="Paris").with_inputs("question")
 

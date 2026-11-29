@@ -37,7 +37,10 @@ from dspy_rb.wire.shapes import (
     Welcome,
 )
 from tests.conftest import Start
-from tests.support import WAIT, Engine, Peer, lm, predictor, wait_until
+from tests.support.bounds import WAIT, wait_until
+from tests.support.engine import Engine, lm
+from tests.support.peer import Peer
+from tests.support.programs import predictor
 
 # More than the server's one thread.
 WORKERS = 3

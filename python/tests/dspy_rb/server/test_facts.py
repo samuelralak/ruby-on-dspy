@@ -14,7 +14,9 @@ from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import KEY_LIKE, Completed, Field, Predictor, Progress
-from tests.support import WAIT, Engine, Peer, lm, wait_until
+from tests.support.bounds import WAIT, wait_until
+from tests.support.engine import Engine, lm
+from tests.support.peer import Peer
 
 CALLS = 6
 PERMITS = 2

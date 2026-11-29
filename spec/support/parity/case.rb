@@ -29,7 +29,7 @@ module Parity
     attribute? :warns, Types::String
   end
 
-  # A Ruby program, the name of its reference in python/parity/reference.py, and how to run both.
+  # A Ruby program, the name of its reference in python/tests/support/parity/reference.py, and how to run both.
   class Case < Dry::Struct
     schema schema.strict
 

@@ -10,10 +10,10 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Final, cast
 
-from conformance.inventory.blocks import Block
-from conformance.inventory.docstrings import DocBlock
-from conformance.inventory.overrides import HOME, OVERRIDES, PAGE_NOTES, Override
-from conformance.inventory.rules import (
+from tests.support.conformance.inventory.blocks import Block
+from tests.support.conformance.inventory.docstrings import DocBlock
+from tests.support.conformance.inventory.overrides import HOME, OVERRIDES, PAGE_NOTES, Override
+from tests.support.conformance.inventory.rules import (
     ADDITION,
     BARE_OPENAI,
     BUILTINS,

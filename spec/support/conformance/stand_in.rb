@@ -2,7 +2,7 @@
 
 module Conformance
   # The stand-in provider that every LM made takes while a run is on it, a translation's own among them, as
-  # python/conformance/reference.py makes every dspy.LM: its address, and DSPy's cache and retries off.
+  # python/tests/support/conformance/reference.py makes every dspy.LM: its address, and DSPy's cache and retries off.
   module StandIn
     # The path under the address each provider's requests take, by its prefix: OpenAI's under /v1, as the parity
     # harness addresses it, any other's at the address itself.

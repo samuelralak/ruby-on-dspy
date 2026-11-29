@@ -18,8 +18,11 @@ from dspy_rb.server.traffic import Exchange, Traffic
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue, Progress, Stopped
 from tests.conftest import Start
-from tests.guarding_host import Guarding, Screening
-from tests.support import WAIT, Engine, Peer, lm, predictor, wait_until
+from tests.support.bounds import WAIT, wait_until
+from tests.support.engine import Engine, lm
+from tests.support.guarding_host import Guarding, Screening
+from tests.support.peer import Peer
+from tests.support.programs import predictor
 
 INTERVAL: Final = 0.05
 

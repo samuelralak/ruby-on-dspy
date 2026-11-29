@@ -15,7 +15,7 @@ module Support
 
       def start
         reader, writer = IO.pipe
-        script = File.join(ROOT, "python", "parity", "provider.py")
+        script = File.join(ROOT, "python", "tests", "support", "provider.py")
         pid = Process.spawn(DSPyRb::Setup::Environment.python, "-I", script, out: writer)
 
         writer.close

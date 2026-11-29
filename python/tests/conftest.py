@@ -1,5 +1,14 @@
 """The tests' fixtures: a stand-in Ruby peer, a server on its own thread ended within a bound, a host's set-up."""
 
+import atexit
+import os
+import shutil
+import tempfile
+
+# DSPy opens its disk cache as it is imported (dspy/utils/caching.py:5-16), so the tests name one of their own, which
+# each Python they start inherits, before pytest imports any test, or DSPy below.
+os.environ["DSPY_CACHEDIR"] = tempfile.mkdtemp(prefix="dspy-rb-tests-")
+
 import threading
 from collections.abc import Callable, Iterator
 
@@ -9,7 +18,10 @@ import pytest
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Traffic
-from tests.support import WAIT, Peer, shut, unserved
+from tests.support.bounds import WAIT
+from tests.support.peer import Peer, shut, unserved
+
+atexit.register(shutil.rmtree, os.environ["DSPY_CACHEDIR"], ignore_errors=True)
 
 type Start = Callable[[Server], threading.Thread]
 

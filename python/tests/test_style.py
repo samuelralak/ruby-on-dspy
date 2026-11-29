@@ -8,12 +8,18 @@ from typing import Final
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-CHECKED = sorted(
-    path for folder in ("dspy_rb", "parity", "conformance", "tests") for path in (ROOT / folder).rglob("*.py")
-)
+CHECKED = sorted(path for folder in ("dspy_rb", "tests") for path in (ROOT / folder).rglob("*.py"))
 
-# The tests' fakes may write __init__, to stand in for what they fake.
-BUILT = sorted(path for folder in ("dspy_rb", "parity", "conformance") for path in (ROOT / folder).rglob("*.py"))
+# The tests' fakes may write __init__, to stand in for what they fake; the stand-in provider and the references may not.
+SUPPORT = ROOT / "tests" / "support"
+BUILT = sorted(
+    [
+        *(ROOT / "dspy_rb").rglob("*.py"),
+        SUPPORT / "provider.py",
+        *(SUPPORT / "parity").rglob("*.py"),
+        *(SUPPORT / "conformance").rglob("*.py"),
+    ],
+)
 BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Match)
 BEFORE = "add an empty line before this block statement"
 AFTER = "add an empty line after this block statement"
@@ -181,4 +187,4 @@ def test_the_check_finds_each_hand_written_init(source: str, *, programs: bool, 
 @pytest.mark.parametrize("path", BUILT, ids=lambda path: str(path.relative_to(ROOT)))
 def test_no_class_writes_its_own_init(path: Path) -> None:
     """Every class the gem builds is a dataclass or an exception; DSPy programs are written only in parity/."""
-    assert hand_written_inits(path.read_text(), programs=path.is_relative_to(ROOT / "parity")) == []
+    assert hand_written_inits(path.read_text(), programs=path.is_relative_to(SUPPORT / "parity")) == []

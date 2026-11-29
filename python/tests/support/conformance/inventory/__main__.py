@@ -1,7 +1,8 @@
-"""Build the docs inventory: `python -m conformance.inventory --tag 3.5.0 CHECKOUT NOTEBOOK...`.
+"""Build the docs inventory: `python -m tests.support.conformance.inventory --tag 3.5.0 CHECKOUT NOTEBOOK...`.
 
-It reads, never runs, the code of every example in DSPy's docs at a tag, and writes two files beside it:
-- `inventory/examples.json`, one record for each example: where it is, what it does, what it needs, which earlier
+It reads, never runs, the code of every example in DSPy's docs at a tag, and writes two files in
+tests/fixtures/conformance/:
+- `examples.json`, one record for each example: where it is, what it does, what it needs, which earlier
   examples it continues, and what dspy-rb needs to run it, from which `rake conformance:index` writes the index;
 - `docs/<tag>.json`, the code of each example on the site, by its id, which the conformance cases run.
 
@@ -25,12 +26,12 @@ import json
 from pathlib import Path
 from typing import Final
 
-from conformance.inventory.analysis import Analysis
-from conformance.inventory.blocks import read
-from conformance.inventory.docstrings import Source
-from conformance.inventory.records import Json, record
+from tests.support.conformance.inventory.analysis import Analysis
+from tests.support.conformance.inventory.blocks import read
+from tests.support.conformance.inventory.docstrings import Source
+from tests.support.conformance.inventory.records import Json, record
 
-HERE: Final = Path(__file__).parent
+FIXTURES: Final = Path(__file__).parents[3] / "fixtures" / "conformance"
 
 # The site's own examples: on a page of the navigation, live though out of it, or in the notebook a page is.
 SITE: Final = frozenset({"nav", "live-not-in-nav", "linked-notebook"})
@@ -38,7 +39,7 @@ SITE: Final = frozenset({"nav", "live-not-in-nav", "linked-notebook"})
 
 def main() -> None:
     """Read the checkout and the notebooks, then write examples.json and the docs' code."""
-    parser = argparse.ArgumentParser(prog="python -m conformance.inventory")
+    parser = argparse.ArgumentParser(prog="python -m tests.support.conformance.inventory")
 
     parser.add_argument("--tag", required=True)
     parser.add_argument("checkout", type=Path)
@@ -63,16 +64,17 @@ def main() -> None:
     }
 
     _write(
-        HERE / "examples.json",
+        FIXTURES / "examples.json",
         {
-            "about": f"The docs inventory of DSPy {tag}: one record for each code example in its docs, written by "
-            "python -m conformance.inventory from stanfordnlp/dspy at the tag, under DSPy's licence below.",
+            "about": f"The docs inventory of DSPy {tag}: one record for each code example in its docs, written "
+            "by python -m tests.support.conformance.inventory from stanfordnlp/dspy at the tag, under DSPy's licence "
+            "below.",
             "license": notice,
             "examples": [record(example, tag) for example in examples],
         },
     )
     _write(
-        HERE.parent / "docs" / f"{tag}.json",
+        FIXTURES / "docs" / f"{tag}.json",
         {
             "about": f"The code of each example on DSPy {tag}'s site, by the docs inventory's id, from "
             "stanfordnlp/dspy at the tag: its docs pages, home page, docstrings and the notebook a page is. Copied "

@@ -3,10 +3,10 @@
 import json
 from pathlib import Path
 
-from conformance.inventory.analysis import Analysis
-from conformance.inventory.blocks import read
-from conformance.inventory.docstrings import Source
-from conformance.inventory.records import record
+from tests.support.conformance.inventory.analysis import Analysis
+from tests.support.conformance.inventory.blocks import read
+from tests.support.conformance.inventory.docstrings import Source
+from tests.support.conformance.inventory.records import record
 
 PAGE = """# Guide
 

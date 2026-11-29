@@ -9,7 +9,7 @@ from dspy.utils.callback import BaseCallback
 from dspy_rb.server import traffic
 from dspy_rb.server.gate import Gate
 from dspy_rb.server.traffic import Exchange
-from tests.support import Engine, Meter, lm
+from tests.support.engine import Engine, Meter, lm
 
 
 def answered(exchange: Exchange, engine: Engine, meter: Meter) -> str:

@@ -34,7 +34,10 @@ from dspy_rb.wire.shapes import (
     Welcome,
 )
 from tests.conftest import Start
-from tests.support import WAIT, Engine, Peer, lm, predictor, text, wait_until
+from tests.support.bounds import WAIT, wait_until
+from tests.support.engine import Engine, lm, text
+from tests.support.peer import Peer
+from tests.support.programs import predictor
 
 THREADS = 8
 CALLS = 16

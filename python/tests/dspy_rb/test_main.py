@@ -21,9 +21,9 @@ import dspy_rb.__main__ as entry
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import Described, Welcome
-from tests.support import WAIT
+from tests.support.bounds import WAIT
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PREDICTOR = {"kind": "predict", "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}]}
 PAST_A_PIPE = 100_000
 THREADS = 3

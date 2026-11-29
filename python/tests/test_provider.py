@@ -1,4 +1,4 @@
-"""The parity harness's stand-in provider: DSPy reads the tool calls it makes natively, in each provider's shape."""
+"""The stand-in provider: DSPy reads the tool calls it makes natively, in each provider's shape."""
 
 import json
 import socket
@@ -14,10 +14,10 @@ from typing import Final, cast
 import dspy
 import pytest
 
-from parity.provider import Server
-from tests.support import WAIT
+from tests.support.bounds import WAIT
+from tests.support.provider import Server
 
-PROVIDER: Final = Path(__file__).parent.parent / "parity" / "provider.py"
+PROVIDER: Final = Path(__file__).parent / "support" / "provider.py"
 KEYS: Final = {"OPENAI_API_KEY": "test-key", "ANTHROPIC_API_KEY": "test-key", "GEMINI_API_KEY": "test-key"}
 
 

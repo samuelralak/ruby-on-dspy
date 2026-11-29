@@ -1,4 +1,4 @@
-"""A real host Ruby's lifecycle spec attaches to: DSPy serving through dspy_rb.serve on one thread, or the number given.
+"""A real host Ruby's python_spec.rb attaches to: DSPy serving through dspy_rb.serve on one thread, or the number given.
 
 Its LM's own callback stops the first call, which so keeps one permit. Run as a script, given the two ends Ruby holds
 the others of, the stand-in provider's URL, and optionally its threads.

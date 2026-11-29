@@ -4,7 +4,7 @@ from typing import Literal
 
 import dspy
 
-from conformance.seen import seen
+from tests.support.conformance.seen import seen
 
 
 class Triage(dspy.Signature):

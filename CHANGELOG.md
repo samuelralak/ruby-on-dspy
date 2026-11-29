@@ -35,7 +35,7 @@ ruling or for the reason given.
 - **The string form of a signature names fields only.** Typed or described fields take the class form, so no
   Python annotation is ever written by hand.
 - **The structure review** (the owner): the generators moved to `rakelib/`; the parity harness is split into
-  `python/parity/` and `spec/parity/`.
+  `python/tests/support/parity/` and `spec/support/parity/`.
 - **Directories by concern** (the owner): `execution/`, `runtime/` and `setup/` on the Ruby side, `wire/` and
   `server/` on the Python side. The Python channel sits in `wire/`, since it carries the wire's lines and nothing else.
 - **dry-rb throughout** (the owner): dry-initializer for every object with dependencies, its state declared as
@@ -331,27 +331,27 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
 2026-11-27), each for the reason given.
 
 - **The 39 first cases run in the default `rake`, offline** (`spec/conformance/`): each docs example's own code, from
-  `python/conformance/docs/3.5.0.json`, run by `python/conformance/reference.py`, beside its page's Ruby translation,
-  on the stand-in provider's OpenAI Responses shape under the docs' `openai/gpt-4o-mini`. Every request is compared
-  whole, path, headers and body, in the order made, as the design has it; only a case marked `concurrent`, whose
-  calls run at once on threads and so arrive in any order (`cheatsheet#9` and `tutorials/rag#14`, each an evaluate),
-  has its compared sorted (the slice 7 review's S4). Every outcome is compared as JSON, and the bodies of the 6 cases
-  that call a model and read no fetched data against golden files (`spec/fixtures/conformance/`), in the same order,
-  which `rake parity:golden` rewrites with parity's. The RAG cases' bodies hold their dataset's text, whose source
-  states no licence, so they keep none.
+  `python/tests/fixtures/conformance/docs/3.5.0.json`, run by `python/tests/support/conformance/reference.py`, beside
+  its page's Ruby translation, on the stand-in provider's OpenAI Responses shape under the docs' `openai/gpt-4o-mini`.
+  Every request is compared whole, path, headers and body, in the order made, as the design has it; only a case marked
+  `concurrent`, whose calls run at once on threads and so arrive in any order (`cheatsheet#9` and `tutorials/rag#14`,
+  each an evaluate), has its compared sorted (the slice 7 review's S4). Every outcome is compared as JSON, and the
+  bodies of the 6 cases that call a model and read no fetched data against golden files (`spec/fixtures/conformance/`),
+  in the same order, which `rake parity:golden` rewrites with parity's. The RAG cases' bodies hold their dataset's text,
+  whose source states no licence, so they keep none.
 - **One translation for each page, a plain class with one method for each docs block**: `block12` for `#12` and
   `doc3` for a docstring's `#doc3`, since RuboCop's `Naming/VariableNumber` refuses the design's `block_12`. A case
   runs its chain in page order: its block, each it continues by the docs inventory's `continues`, and each a swap
   stands in for.
 - **What a reader is shown is an outcome of its own, `shown`**: each top-level expression's value, as a notebook, a
   doctest and the interactive interpreter display it, and what each `print` is given; a translation shows them with
-  `show`. Both sides give a value one JSON form (`python/conformance/seen.py`, `spec/support/conformance/seen.rb`): an
-  Example's and a Prediction's fields as ordered pairs, a tool by its name, description and DSPy's arguments, and a
-  program whole, as DSPy builds it: each predictor's instructions, demos and fields, each field's role, type, prefix
-  and description, and each ReAct's tools, DSPy's `submit` among them, and `max_iters` (the slice 7 review's S2). Only
-  Python can describe a program so, so Ruby's side sends the reference its program's description, which the gem's own
-  code builds into DSPy's objects there, read as a docs program is. Python's named outcomes are read from the
-  namespace, with no `exec`'d epilogue.
+  `show`. Both sides give a value one JSON form (`python/tests/support/conformance/seen.py`,
+  `spec/support/conformance/seen.rb`): an Example's and a Prediction's fields as ordered pairs, a tool by its name,
+  description and DSPy's arguments, and a program whole, as DSPy builds it: each predictor's instructions, demos and
+  fields, each field's role, type, prefix and description, and each ReAct's tools, DSPy's `submit` among them, and
+  `max_iters` (the slice 7 review's S2). Only Python can describe a program so, so Ruby's side sends the reference its
+  program's description, which the gem's own code builds into DSPy's objects there, read as a docs program is. Python's
+  named outcomes are read from the namespace, with no `exec`'d epilogue.
 - **A block that raises shows its error's class, and the next block runs**, as a notebook shows a cell's error and a
   doctest runs its next example. `tutorials/rag#12` is broken as written in DSPy 3.5.0: `SemanticF1` gives a
   `Prediction` (`dspy/evaluate/auto_evaluation.py:62`), which its `f"{score:.2f}"` cannot format (`Prediction` has
@@ -373,8 +373,9 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   usage carries the cache counts every real reply has, without which lm15 reads the input as unknown, so its calls are
   priced as a real one's are (nit 4).
 - **The docs inventory is the suite's own** (decision 5, as the owner approved it): its scripts are
-  `python/conformance/inventory/`, held to the repo's Python standards, and `python -m conformance.inventory` writes
-  `inventory/examples.json` and `docs/3.5.0.json` from DSPy's checkout at the tag and the notebooks its pages link,
+  `python/tests/support/conformance/inventory/`, held to the repo's Python standards, and
+  `python -m tests.support.conformance.inventory` writes `examples.json` and `docs/3.5.0.json`, in
+  `python/tests/fixtures/conformance/`, from DSPy's checkout at the tag and the notebooks its pages link,
   both under DSPy's MIT licence. The modules are the inventory's `extract.py` (`blocks`), `api_extract.py`
   (`docstrings`), `analyze.py` (`rules` and `analysis`), `overrides.py` and `report.py`'s writer of `examples.json`
   (`records`); its report scripts, which write `inventory.md`, stay with it. On the repo's Python 3.12 they write the

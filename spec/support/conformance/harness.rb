@@ -3,7 +3,7 @@
 module Conformance
   # Runs each case's translation through dspy-rb and DSPy's own docs code through reference.py, on the stand-in.
   module Harness
-    REFERENCE = File.join(Support::ROOT, "python", "conformance", "reference.py")
+    REFERENCE = File.join(Support::ROOT, "python", "tests", "support", "conformance", "reference.py")
     VARIABLES = Support::KEYS.merge(Fixtures::HUGGING_FACE).freeze
     GOLDEN = File.join(Support::ROOT, "spec", "fixtures", "conformance", DSPyRb::DSPY_VERSION)
 

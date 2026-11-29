@@ -21,11 +21,11 @@ from typing import Final, TypedDict, cast
 
 import dspy
 
-from conformance.seen import Json, described, seen
 from dspy_rb.__main__ import LITELLM_OFFLINE
 from dspy_rb.server.facts import scrub
+from tests.support.conformance.seen import Json, described, seen
 
-DOCS: Final = Path(__file__).parent / "docs" / f"{dspy.__version__}.json"
+DOCS: Final = Path(__file__).parents[2] / "fixtures" / "conformance" / "docs" / f"{dspy.__version__}.json"
 DSPY: Final = Path(dspy.__file__).parent
 
 # What a session shows its reader: the outcome that holds each value displayed, each one printed, and each error a

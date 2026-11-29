@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from conformance.inventory.analysis import Example, Needs
+from tests.support.conformance.inventory.analysis import Example, Needs
 
 type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
 
