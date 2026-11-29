@@ -55,6 +55,9 @@ module Parity
     # The components of a metric's judges, whose calls hold texts of their own; nil for a Ruby metric's predictor.
     attribute :judges, Types::Array.of(Types::String.optional).default([].freeze)
 
+    # Its calls of no component are direct LM calls, which hold no instruction, since no predictor makes them.
+    attribute :direct, Types::Bool.default(false)
+
     # Its bodies and outcomes show a tool's traceback, compared by its frames' functions and its last line alone.
     attribute :tracebacks, Types::Bool.default(false)
 

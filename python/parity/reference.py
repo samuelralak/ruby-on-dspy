@@ -310,6 +310,32 @@ class _Evaluated(dspy.Module):
         return dspy.Prediction(score=result.score, rows=rows, calls=len(lm.history), **extras)
 
 
+@dataclass(eq=False)
+class _Generating(dspy.Module):
+    """DSPy's lm(prompt, **options) of the LM in force, called directly: its outputs, and each call's cost."""
+
+    options: dict[str, object] = field(default_factory=dict[str, object])
+
+    def forward(self, prompt: str) -> dspy.Prediction:
+        """Call the LM with the prompt and the options, reading each call's cost from the LM's own history."""
+        lm = cast("dspy.BaseLM", dspy.settings.lm)
+        outputs = lm(prompt, **self.options)
+
+        return dspy.Prediction(outputs=outputs, costs=[entry["cost"] for entry in lm.history])
+
+
+class _Outlined(dspy.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.answer = dspy.Predict("question -> answer")
+
+    def forward(self, question: str) -> dspy.Prediction:
+        lm = cast("dspy.BaseLM", dspy.settings.lm)
+        outline = lm(f"Outline an answer to: {question}")[0]
+
+        return self.answer(question=f"{question} {outline}")
+
+
 # Twenty rows, as the Ruby case orders them.
 ROWS: Final = list(range(20))
 
@@ -709,6 +735,12 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "react.forced": lambda texts: _gepa(_react([get_weather], max_iters=1), texts),
     "react.module": lambda texts: _gepa(_Agent(), texts),
     "react.nested": lambda texts: _gepa(_react([ask_expert]), texts),
+    "generation.prompt": lambda _: _Generating(),
+    "generation.options": lambda _: _Generating({"temperature": 0.5, "max_tokens": 50, "stop": ["\n\n"]}),
+    "generation.options.dropped": lambda _: _Generating({"max_tokens": 50, "stop": ["\n\n"]}),
+    "generation.candidates": lambda _: _Generating({"n": 2}),
+    "generation.candidates.one": lambda _: _Generating(),
+    "generation.module": lambda texts: _gepa(_Outlined(), texts),
     "data.drawn": lambda _: _Drawn(),
     "data.drawn.seed": lambda _: _Drawn(seed=1),
     "data.csv": lambda _: _FromCsv(),

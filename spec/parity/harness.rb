@@ -52,18 +52,21 @@ module Parity
           (kase[:outcomes] == control[:outcomes] ? "nothing" : "gave other outcomes")
       end
 
-      # Each model call's instruction must be the raw text its predictor holds; a judge's calls hold their own.
+      # Each model call's instruction must be the raw text its predictor holds; a judge's calls hold their own, and a
+      # direct call none.
       def misreported(kase, result)
         result[:outcomes].zip(result[:calls]).flat_map do |outcome, calls|
-          held = outcome["instructions"]
-
-          calls.reject do |call|
-            kase.judges.include?(call.component) || call.instruction == held.fetch(call.component || held.keys.first)
-          end
+          calls.reject { reported?(kase, outcome["instructions"], _1) }
         end
       end
 
       private
+
+      def reported?(kase, held, call)
+        return call.instruction.nil? if kase.direct && call.component.nil?
+
+        kase.judges.include?(call.component) || call.instruction == held.fetch(call.component || held.keys.first)
+      end
 
       def run_ruby(kase)
         Support.script(*kase.script)
@@ -91,6 +94,7 @@ module Parity
       def instructions(program)
         case program
         when Programs::Evaluated then instructions(program.program)
+        when Programs::Generating then {}
         when DSPyRb::Module then program.instructions
         when DSPyRb::ChainOfThought then { "predict" => program.instruction }
         when DSPyRb::ReAct then { "react" => program.instruction }

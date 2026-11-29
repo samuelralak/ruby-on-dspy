@@ -310,3 +310,4 @@ These change the direct calls slice of the Phase A design (2.13, 3 and 4), each 
   `server/generation.py`: it is one call of DSPy's under the request's settings, and a module of its own would hold
   nothing else.
 - **The outputs are frozen**, as a prediction's are, and an output DSPy gives as a dict is a Hash with String keys.
+- **The direct call parity cases** follow 5.3, with a second control: two candidates with `n` dropped make one request.

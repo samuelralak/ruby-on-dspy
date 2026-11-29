@@ -332,6 +332,35 @@ module Parity
       end
     end
 
+    # DSPy's lm(prompt, **options) of the LM in force, called directly: its outputs, and each call's cost DSPy holds.
+    class Generating
+      extend Dry::Initializer
+
+      option :options, default: proc { {} }, reader: :private
+
+      def call(prompt:)
+        costs = []
+        outputs = DSPyRb.context(on_call: ->(call) { costs << call.cost }) { DSPyRb.config.lm.call(prompt, **options) }
+
+        DSPyRb::Prediction[outputs:, costs:]
+      end
+    end
+
+    # An outline of the answer from the LM it holds, called directly, then the answer of a predictor at `answer`.
+    class Outlined < DSPyRb::Module
+      def initialize(lm)
+        super()
+        @lm = lm
+        @answer = DSPyRb::Predict["question -> answer"]
+      end
+
+      def forward(question:)
+        outline = @lm.call("Outline an answer to: #{question}").first
+
+        @answer.call(question: "#{question} #{outline}")
+      end
+    end
+
     # DSPy's Evaluate of a program, its result as outputs: the score, each row's outputs and score, and the calls made;
     # with a Peak, the most metric calls at once; with a file to save, its rows.
     class Evaluated
