@@ -40,9 +40,10 @@ ruling or for the reason given.
   `server/` on the Python side. The Python channel sits in `wire/`, since it carries the wire's lines and nothing else.
 - **Where tests live** (the owner): each folder holds specs, helpers or data, never two; in `spec/` and `python/tests/`
   alike, helpers are in `support/` and data in `fixtures/`. A spec sits at its subject's path, one subject a file, and
-  the gem's whole-package checks are in `spec/gem/`. Each helper has one job, kept once: what both comparisons share is
-  in `spec/support/comparison/`, the stand-in hosts in `spec/support/hosts/`. DSPy's notice is `LICENSE-DSPy`, once, at
-  the root.
+  the gem's whole-package checks are in `spec/gem/`, specs that follow several parts at once in `spec/integration/`.
+  Each helper has one job, kept once: what both comparisons share is in `spec/support/comparison/`, the stand-in hosts
+  in `spec/support/hosts/`. Data both sides read is in `spec/fixtures/`, the saved request bodies in
+  `spec/fixtures/golden/`. DSPy's notice is `LICENSE-DSPy`, once, at the root.
 - **dry-rb throughout** (the owner): dry-initializer for every object with dependencies, its state declared as
   defaults and never set in a hand-written `initialize` (the `DSPyRb/HandWrittenInitialize` cop), and `Dry::Struct`
   for values. The runtime is split by concern: `Runtime::Registry` (this process's one Python, the fork hook
