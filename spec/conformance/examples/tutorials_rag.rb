@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copied and translated from DSPy's docs under DSPy's MIT licence, whose notice is spec/conformance/LICENSE-DSPy.
+
 module Conformance
   module Examples
     # tutorials/rag: the RAG tutorial's data, its split, one SemanticF1 score and the evaluate of a ChainOfThought.

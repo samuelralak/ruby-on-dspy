@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copied and translated from DSPy's docs under DSPy's MIT licence, whose notice is spec/conformance/LICENSE-DSPy.
+
 module Conformance
   module Examples
     # api/evaluation/answer_exact_match: its docstring's example (dspy/evaluate/metrics.py:302).

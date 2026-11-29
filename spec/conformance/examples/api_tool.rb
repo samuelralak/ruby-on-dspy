@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Copied and translated from DSPy's docs under DSPy's MIT licence, whose notice is spec/conformance/LICENSE-DSPy.
+
 module Conformance
   module Examples
     # api/primitives/Tool: its docstring's example (dspy/adapters/types/tool.py:136).
