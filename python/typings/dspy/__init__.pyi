@@ -1,7 +1,7 @@
 # The DSPy 3.5.0 surface dspy-rb and its tests use, typed for pyright and mypy, since DSPy ships no types. Check it
 # with stubtest at every DSPy version bump, with the list in dspy_rb/facts.py.
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterable, Iterator
 from contextlib import AbstractContextManager
 from typing import Any, ClassVar, Self
 
@@ -25,9 +25,18 @@ class BaseLM:
     model: str
     kwargs: dict[str, object]
     history: list[dict[str, object]]
+    callbacks: list[BaseCallback]
     # A prompt string's outputs, as a direct call makes them, its options passed whole for DSPy to check, its own cache
     # and rollout_id among them; a Request is DSPy's own adapters' to give.
     def __call__(
+        self,
+        prompt: str | None = None,
+        *,
+        cache: object = None,
+        rollout_id: object = None,
+        **options: object,
+    ) -> list[str | dict[str, object] | None]: ...
+    async def acall(
         self,
         prompt: str | None = None,
         *,
@@ -170,6 +179,10 @@ def configure_cache(
     safe_types: list[type[Any]] | None = None,
 ) -> None: ...
 def context(**kwargs: object) -> AbstractContextManager[None]: ...
+def asyncify[**P, T](program: Callable[P, T]) -> Callable[P, Coroutine[object, object, T]]: ...
+
+# A program streamed to its end, its chunks and its last Prediction, with no listener nor status message.
+def streamify(program: Module) -> Callable[..., AsyncIterator[object]]: ...
 def disable_logging() -> None: ...
 def enable_logging() -> None: ...
 def is_retryable_lm_error(error: Exception) -> bool: ...

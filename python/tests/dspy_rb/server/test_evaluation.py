@@ -443,12 +443,12 @@ def test_a_measure_calls_dspys_own_metric_once_its_judges_calls_named_apart(peer
     assert peer.ask(exact) == Measured(id=11, score=Score(value=True))
 
 
-def test_a_cancel_while_a_call_waits_for_a_permit_sends_no_model_call(peer: Peer, running: Start) -> None:
-    """In attach mode a call that waited for a permit while its request was cancelled is refused, never sent."""
+def test_a_cancel_while_a_call_waits_for_a_slot_sends_no_model_call(peer: Peer, running: Start) -> None:
+    """In attach mode a call that waited for a slot while its request was cancelled is refused, never sent."""
     gate = threading.Event()
     engine = Engine(gate=gate, answers={"answer": "Paris"})
 
-    # One permit for the evaluate's two workers: the first call holds it, the second waits for it.
+    # One slot for the evaluate's two workers: the first call holds it, the second waits for it.
     running(Server(peer.channel, threads=1, hosting=hosting(engine)))
     peer.send_json(evaluate(1))
     wait_until(lambda: engine.requests)

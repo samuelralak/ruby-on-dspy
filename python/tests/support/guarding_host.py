@@ -2,7 +2,7 @@
 
 `guarded` has another LM check each call's prompt, and `screened` runs a module of plain Python, as a host's guard or
 moderation might. Run as a script, given the two ends Ruby holds the others of, the stand-in provider's URL and its
-threads, two at least, so a guard call finds a permit beside the call it is made in.
+threads, one enough, since a guard call shares the slot of the call it is made in.
 """
 
 import os
@@ -61,7 +61,7 @@ def model(provider: str, name: str, *callbacks: BaseCallback) -> dspy.LM:
 
 
 def main() -> None:
-    """Serve on the ends given, with a permit for each thread and a deadline of 1 s, until Ruby's end of input."""
+    """Serve on the ends given, with a slot for each thread and a deadline of 1 s, until Ruby's end of input."""
     requests, replies, provider, threads = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], int(sys.argv[4])
 
     # Offline as the gem's own Python is, so a priced call fetches no price map.

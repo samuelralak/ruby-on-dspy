@@ -672,8 +672,8 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
 
 
 @pytest.mark.usefixtures("host_config")
-def test_a_host_start_hook_raising_its_stop_leaks_no_permit(peer: Peer, running: Start) -> None:
-    """A stop a host raises as a call starts gives back the permit the gate took for that call, so later calls run."""
+def test_a_host_start_hook_raising_its_stop_leaks_no_slot(peer: Peer, running: Start) -> None:
+    """A stop a host raises as a call starts gives back the slot its frame took for that call, so later calls run."""
     stopped: list[str] = []
 
     class Stopping(BaseCallback):
@@ -689,7 +689,7 @@ def test_a_host_start_hook_raising_its_stop_leaks_no_permit(peer: Peer, running:
 
                 raise Stop(reason, 75)
 
-    # One permit: a leaked one would leave the second call waiting for good.
+    # One slot: a leaked one would leave the second call waiting for good.
     dspy.configure(callbacks=[Stopping()])
     running(Server(peer.channel, threads=1, hosting=hosted(Engine(answers={"answer": "Paris"}))))
 
@@ -698,8 +698,8 @@ def test_a_host_start_hook_raising_its_stop_leaks_no_permit(peer: Peer, running:
 
 
 @pytest.mark.usefixtures("host_config")
-def test_a_permit_an_lms_own_callback_keeps_fails_later_calls_in_time(peer: Peer, running: Start) -> None:
-    """An LM's own callbacks start after the recorder, so a stop one raises keeps its permit: later calls fail."""
+def test_a_stop_an_lms_own_callback_raises_keeps_no_slot(peer: Peer, running: Start) -> None:
+    """A call's frame holds its slot from before its first hook, so a stop any hook raises gives it back."""
     stopped: list[str] = []
 
     class Stopping(BaseCallback):
@@ -715,28 +715,22 @@ def test_a_permit_an_lms_own_callback_keeps_fails_later_calls_in_time(peer: Peer
 
                 raise Stop(reason, 75)
 
-    # One permit, which the stop keeps; a call waits for it no longer than the host's deadline.
+    # One slot: one a stop kept would fail the next call once the host's deadline has passed.
     model = lm(Engine(answers={"answer": "Paris"}), callbacks=[Stopping()])
     hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=KEPT)
 
     running(Server(peer.channel, threads=1, hosting=hosting))
 
-    assert isinstance(peer.ask(call(32)), Stopped)
+    stopped_reply = peer.ask(call(32))
 
-    failed = peer.ask(call(33))
-
-    assert isinstance(failed, Failed)
-    assert (failed.error.ancestry[0], failed.error.message) == (
-        "NoPermit",
-        f"no permit for a model call came free within the host's deadline of {KEPT:g} s: every permit was busy that "
-        "long, or a stop kept one; a stop raised by an LM's own callback, or by a callback added during a request, "
-        "keeps its permit until the host restarts",
-    )
+    assert isinstance(stopped_reply, Stopped)
+    assert (stopped_reply.unrecorded, stopped_reply.running) == (0, 0)
+    assert isinstance(peer.ask(call(33)), Completed)
 
 
 @pytest.mark.usefixtures("host_config")
-def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_permit(peer: Peer, running: Start) -> None:
-    """DSPy logs a host's error as a call starts and makes the call, which holds its permit to its end."""
+def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(peer: Peer, running: Start) -> None:
+    """DSPy logs a host's error as a call starts and makes the call, which holds its slot to its end."""
     gate = threading.Event()
     engine = Engine(gate=gate, answers={"answer": "Paris"})
 
@@ -752,15 +746,15 @@ def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_permit(p
 
     dspy.configure(callbacks=[Raising()])
     server = Server(peer.channel, threads=1, hosting=hosted(engine))
-    permits = server.gate.permits
+    slots = server.slots
 
     running(server)
     peer.send_json(call(27))
     wait_until(lambda: engine.requests)
 
-    assert permits is not None
+    assert slots is not None
 
-    taken = permits.acquire(blocking=False)
+    taken = slots.free.acquire(blocking=False)
 
     gate.set()
 
@@ -769,7 +763,7 @@ def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_permit(p
 
 @pytest.mark.usefixtures("host_config")
 def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_runs(peer: Peer, running: Start) -> None:
-    """A host's callback, guarded while a request runs, still equals itself in DSPy's list, so a host finds it there."""
+    """A host's callback is in DSPy's list as itself while a request runs, so a host finds it there by equality."""
     seen: list[tuple[bool, bool]] = []
 
     class Finding(BaseCallback):
@@ -845,8 +839,8 @@ class Failing(Engine):
 
 
 @pytest.mark.usefixtures("host_config")
-def test_a_permit_is_held_to_its_calls_end_though_its_request_answers_first(peer: Peer, running: Start) -> None:
-    """An evaluate's leftover call, in a host's start hook as the evaluate answers, keeps its permit to its end."""
+def test_a_slot_is_held_to_its_calls_end_though_its_request_answers_first(peer: Peer, running: Start) -> None:
+    """An evaluate's leftover call, in a host's start hook as the evaluate answers, keeps its slot to its end."""
     engine = Failing(answers={"answer": "Paris"})
     hold = threading.Event()
 
@@ -864,11 +858,11 @@ def test_a_permit_is_held_to_its_calls_end_though_its_request_answers_first(peer
 
     dspy.configure(callbacks=[Holding()])
     server = Server(peer.channel, threads=2, hosting=hosted(engine))
-    permits = server.gate.permits
+    slots = server.slots
 
     running(server)
 
-    # The booming row fails once the held row has its permit, and max_errors ends the evaluate.
+    # The booming row fails once the held row has its slot, and max_errors ends the evaluate.
     peer.send_json(
         {
             "id": 26,
@@ -887,20 +881,20 @@ def test_a_permit_is_held_to_its_calls_end_though_its_request_answers_first(peer
     )
 
     assert isinstance(peer.reply(), Failed)
-    assert permits is not None
+    assert slots is not None
 
-    taken = [permits.acquire(blocking=False) for _ in range(2)]
+    taken = [slots.free.acquire(blocking=False) for _ in range(2)]
 
     for _ in range(sum(taken)):
-        permits.release()
+        slots.give()
 
     hold.set()
 
     assert taken == [True, False]
-    assert [permits.acquire(timeout=WAIT) for _ in range(2)] == [True, True]
+    assert [slots.free.acquire(timeout=WAIT) for _ in range(2)] == [True, True]
 
     for _ in range(2):
-        permits.release()
+        slots.give()
 
 
 LOOKUP: dict[str, JsonValue] = {

@@ -33,34 +33,37 @@ RSpec.describe "An attached host and a Timeout landing mid-write" do
   end
 end
 
-RSpec.describe "A Python host whose permit a stop keeps" do
+RSpec.describe "A Python host whose LM's own callback stops a call as it starts" do
   include Support::PythonHost
 
-  it "fails each later call with NoPermit naming both causes, within Ruby's window, and keeps the host" do
+  it "gives back the stopped call's slot, so the next call on its one thread answers" do
     predictor = DSPyRb::Predict["question -> answer"]
-    no_permit = /\ANoPermit: no permit .* within the host's deadline of 1 s: every permit was busy .* a stop kept one; /
+
+    Support.script({ text: "[[ ## answer ## ]]\nParis\n\n[[ ## completed ## ]]" })
 
     expect { predictor.call(question: "?") }.to raise_error(DSPyRb::Stopped)
-    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
-    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
+    expect(predictor.call(question: "?").answer).to eq("Paris")
   end
 
-  it "counts the call its stop left open unrecorded, none running, so Ruby follows nothing past the reply" do
+  it "counts nothing for the call it stopped, which was never sent, so Ruby follows nothing past the reply" do
+    sent = Support.recorded.size
+
     expect { DSPyRb::Predict["question -> answer"].call(question: "?") }.to raise_error(DSPyRb::Stopped) do |stopped|
-      expect([stopped.spend.unrecorded, stopped.spend.running]).to eq([1, 0])
+      expect([stopped.spend.unrecorded, stopped.spend.running, Support.recorded.size - sent]).to eq([0, 0, 0])
     end
   end
 
-  it "counts a direct call its stop left open unrecorded too, though no module ends around it" do
+  it "counts nothing for a direct call it stopped either" do
+    sent = Support.recorded.size
+
     expect { DSPyRb::LM.host(:task).call("Hi") }.to raise_error(DSPyRb::Stopped) do |stopped|
-      expect([stopped.spend.unrecorded, stopped.spend.running]).to eq([1, 0])
+      expect([stopped.spend.unrecorded, stopped.spend.running, Support.recorded.size - sent]).to eq([0, 0, 0])
     end
   end
 end
 
-RSpec.describe "A Python host whose LM's own callback runs DSPy as each call starts",
-               host_script: "guarding_host",
-               host_threads: 2 do
+RSpec.describe "A Python host of one thread whose LM's own callback runs DSPy as each call starts",
+               host_script: "guarding_host" do
   include Support::PythonHost
 
   before { Support.script({ text: "[[ ## answer ## ]]\nParis\n\n[[ ## completed ## ]]" }) }
@@ -101,8 +104,11 @@ end
 RSpec.describe "A Python host whose stop an evaluate's worker thread raises", host_threads: 4 do
   include Support::PythonHost
 
-  it "counts the call left open unrecorded, so the host's Python falls silent and a shutdown waits for nothing" do
+  before { Support.script({ text: "[[ ## answer ## ]]\nParis\n\n[[ ## completed ## ]]", delay: 1 }) }
+
+  it "counts the other row's call running and follows it to its end, then the host falls silent and shuts at once" do
     heard = Queue.new
+    late = Queue.new
 
     allow_any_instance_of(DSPyRb::Runtime::Channel).to receive(:heard).and_wrap_original do |original|
       heard << :line
@@ -112,12 +118,15 @@ RSpec.describe "A Python host whose stop an evaluate's worker thread raises", ho
     devset = Array.new(2) { DSPyRb::Example[question: "Q#{_1}?", answer: "Paris"].with_inputs(:question) }
     evaluate = DSPyRb::Evaluate[devset:, metric: DSPyRb::Metric.answer_exact_match, num_threads: 2]
 
-    expect { evaluate.call(DSPyRb::Predict["question -> answer"]) }.to raise_error(DSPyRb::Stopped) do |stopped|
-      expect(stopped.spend.unrecorded).to eq(1)
+    DSPyRb.context(on_call: ->(call) { late << call.outcome }) do
+      expect { evaluate.call(DSPyRb::Predict["question -> answer"]) }.to raise_error(DSPyRb::Stopped) do |stopped|
+        expect([stopped.spend.unrecorded, stopped.spend.running]).to eq([0, 1])
+      end
     end
 
-    # Past the other row's call, which runs on; then two and a half of Python's alive intervals.
-    sleep 1
+    # The late call's end, then two and a half of Python's alive intervals.
+    expect(late.pop(timeout: 5)).to eq("completed")
+    sleep 0.5
     heard.clear
     sleep 2.5
     idle = heard.size

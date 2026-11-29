@@ -1,7 +1,7 @@
 """A real host Ruby's host_calls_spec.rb attaches to: DSPy served by dspy_rb.serve on one thread, or the number given.
 
-Its LM's own callback stops the first call, which so keeps one permit. Run as a script, given the two ends Ruby holds
-the others of, the stand-in provider's URL, and optionally its threads.
+Its LM's own callback stops the first call as it starts. Run as a script, given the two ends Ruby holds the others of,
+the stand-in provider's URL, and optionally its threads.
 """
 
 import os
@@ -37,7 +37,7 @@ class Stopping(BaseCallback):
 
 
 def main() -> None:
-    """Serve on the ends given, with a permit for each thread and a deadline of 1 s, until Ruby's end of input."""
+    """Serve on the ends given, with a slot for each thread and a deadline of 1 s, until Ruby's end of input."""
     requests, replies, provider = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
     threads = int(sys.argv[4]) if sys.argv[4:] else 1
 

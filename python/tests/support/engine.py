@@ -1,12 +1,14 @@
 """A stand-in model in DSPy's chat format, its LM, the text a request sends, and a callback that counts its calls."""
 
+import asyncio
 import re
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Final
 
 import dspy
-from dspy.lm15 import Message, Request, Response, TextPart, Usage
+from dspy.lm15 import Message, Request, Response, TextPart, Usage, response_to_events
 from dspy.utils.callback import BaseCallback
 
 from tests.support.bounds import WAIT
@@ -56,6 +58,24 @@ class Engine:
             usage=Usage(input_tokens=40, output_tokens=8, total_tokens=48, cache_read_tokens=CACHE_READ),
             provider_data=None if self.cost is None else {"_hidden_params": {"response_cost": self.cost}},
         )
+
+    def stream(self, request: Request) -> Iterator[object]:
+        """Answer `request` as the script says, as a stream of DSPy's events, as a program DSPy streams asks."""
+        return response_to_events(self.complete(request))
+
+
+@dataclass
+class AsyncEngine:
+    """The async side of `engine`, answering after `delay` seconds, never holding its loop meanwhile."""
+
+    engine: Engine
+    delay: float = 0.0
+
+    async def complete(self, request: Request) -> Response:
+        """Answer `request` as `engine` does, after the delay."""
+        await asyncio.sleep(self.delay)
+
+        return self.engine.complete(request)
 
 
 def lm(engine: Engine, **options: object) -> dspy.LM:

@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 class Reasoning:
     effort: str
     thinking_budget: int | None
@@ -41,4 +43,6 @@ class Response:
     ) -> None: ...
 
 class RateLimitError(Exception):
-    def __init__(self, message: str = "", *, provider: str | None = None) -> None: ...
+    def __init__(self, message: str = "", *, provider: str | None = None, retry_after: float | None = None) -> None: ...
+
+def response_to_events(response: Response) -> Iterator[object]: ...

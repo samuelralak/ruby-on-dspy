@@ -575,12 +575,12 @@ def test_a_nested_call_is_written_once_under_its_own_request_and_joins_the_outer
 
 
 @pytest.mark.usefixtures("host_config")
-def test_a_call_the_gate_refuses_leaves_no_host_callback_open(
+def test_a_call_its_frame_refuses_leaves_no_host_callback_open(
     peer: Peer,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The gate runs before a host's own callbacks, so a refused call starts none of them."""
+    """A call's frame refuses it before a host's own callbacks, so a refused call starts none of them."""
     gate = threading.Event()
     slow = Engine(gate=gate, raw="no fields at all")
     meter = Meter()

@@ -2,20 +2,17 @@
 
 import dataclasses
 import platform
-import threading
-from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, suppress
 from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
-from typing import Final, assert_never, cast
+from typing import Final, assert_never
 
 import dspy
 
-from dspy_rb.server import build, conversion, data, evaluation, facts, standins, traffic
-from dspy_rb.server.gate import Gate, NoPermit
+from dspy_rb.server import build, calls, conversion, data, evaluation, facts, standins, traffic
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
+from dspy_rb.server.slots import NoPermit, Slots
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
 from dspy_rb.values import Hosting, Malformed, Mismatch
 from dspy_rb.wire import lines
@@ -93,13 +90,13 @@ class Server:
         return ThreadPoolExecutor(self.threads, thread_name_prefix="dspy_rb")
 
     @cached_property
-    def gate(self) -> Gate:
-        """The first callback of every model call; in attach mode its permits bound the calls in flight."""
+    def slots(self) -> Slots | None:
+        """In attach mode, the host's slots, one held by each model call from before its first hook to its end."""
         # The host's ledger holds for at most its threads' worth of model calls at once.
         if self.hosting is None:
-            return Gate()
+            return None
 
-        return Gate(permits=threading.Semaphore(self.threads), deadline=self.hosting.deadline)
+        return Slots.of(self.threads, self.hosting.deadline)
 
     @cached_property
     def _pulse(self) -> Pulse:
@@ -120,6 +117,8 @@ class Server:
             message = "DSPy's history is off; each call's facts are read from it"
 
             raise ValueError(message)
+
+        calls.install()
 
         # Started before the first line, and stopped at the end of input, when Ruby waits for nothing more.
         pulse = self._pulse
@@ -191,7 +190,7 @@ class Server:
             self.channel.stop()
 
     def _respond(self, request: Request, exchange: Exchange) -> BaseException | None:
-        recorder = facts.Recorder(self.channel, exchange, gate=self.gate, pulse=self._pulse)
+        recorder = facts.Recorder(self.channel, exchange, pulse=self._pulse, slots=self.slots)
         reply, raised = self._reply(request, exchange, recorder)
 
         # Answered before its reply is written: from then on nothing more starts for it.
@@ -280,7 +279,7 @@ class Server:
     def _complete(self, request: CallRequest, exchange: Exchange, recorder: facts.Recorder) -> Completed:
         built = build.predictor(request.predictor, self.ruby)
 
-        with self._settings(request, exchange, recorder):
+        with dspy.context(**self._context(request, exchange, recorder)):
             prediction = built.module(**request.inputs)
 
         return Completed(id=request.id, outputs=conversion.outputs(prediction))
@@ -292,7 +291,7 @@ class Server:
         # Set before any call starts, so each judge's calls go apart from the program's.
         exchange.named = evaluation.judges(metric)
 
-        with self._settings(request, exchange, recorder):
+        with dspy.context(**self._context(request, exchange, recorder)):
             return evaluation.evaluate(request, program, metric)
 
     def _measure(self, request: Measure, exchange: Exchange, recorder: facts.Recorder) -> Measured:
@@ -300,7 +299,7 @@ class Server:
 
         exchange.named = evaluation.judges(metric)
 
-        with self._settings(request, exchange, recorder):
+        with dspy.context(**self._context(request, exchange, recorder)):
             return evaluation.measure(request, metric)
 
     def _generate(self, request: Generate, exchange: Exchange, recorder: facts.Recorder) -> Generated:
@@ -308,7 +307,7 @@ class Server:
 
         # Options pass whole: DSPy's call takes cache and rollout_id as its own and refuses messages= itself
         # (clients/base_lm.py:182-188, clients/execution.py:100-101).
-        with self._settings(request, exchange, recorder):
+        with dspy.context(**self._context(request, exchange, recorder)):
             outputs = lm(request.prompt, **request.options)
 
         return Generated(
@@ -316,25 +315,8 @@ class Server:
             outputs=[conversion.value(output, f"output {index}") for index, output in enumerate(outputs)],
         )
 
-    @contextmanager
-    def _settings(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> Generator[None]:
-        # Each host's own guarded, so a stop raised as a call starts gives back the permit the gate took for it.
-        hosts = [
-            self.gate.guarded(each) for each in dspy.settings.callbacks if not isinstance(each, Gate | facts.Recorder)
-        ]
-
-        # The gate first and this request's own recorder last, with a host's own callbacks between them.
-        callbacks: list[object] = [self.gate, *hosts, recorder]
-        given = list(callbacks)
-
-        try:
-            with dspy.context(callbacks=callbacks, **self._context(request, exchange)):
-                yield
-        finally:
-            _kept(given, callbacks)
-
-    def _context(self, request: Called, exchange: Exchange) -> dict[str, object]:
-        context: dict[str, object] = {traffic.KEY: exchange}
+    def _context(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
+        context: dict[str, object] = {traffic.KEY: exchange, calls.KEY: recorder}
 
         # Left as it is when none is named: a host's configured LM serves it, as in DSPy; else it runs with none, as a
         # metric or a Ruby program that calls no model does.
@@ -396,19 +378,6 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
 
     # A reply Ruby would refuse fails only its own request, naming where it broke.
     return lines.line_or_raise(Failed(id=request, error=facts.broken(written), unrecorded=unrecorded, running=running))
-
-
-def _kept(given: list[object], served: list[object]) -> None:
-    # A host's change to the callbacks a request ran under lasts past it, as one to DSPy's own list does.
-    configured = cast("list[object]", dspy.settings.callbacks)
-
-    for each in given:
-        if not any(each is other for other in served):
-            # A guard equals its host, so the host's own is taken off; another request may have taken it already.
-            with suppress(ValueError):
-                configured.remove(each)
-
-    configured.extend(each for each in served if not any(each is other for other in given))
 
 
 def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:

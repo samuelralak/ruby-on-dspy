@@ -2,8 +2,8 @@
 
 module Support
   # A real host the spec attaches to: DSPy's Python serving through dspy_rb.serve on one thread, or the group's
-  # `host_threads`. It is python/tests/support/stopping_host.py, whose LM's own callback stops the first call, which so
-  # keeps one permit, or the group's `host_script` there.
+  # `host_threads`. It is python/tests/support/stopping_host.py, whose LM's own callback stops the first call as it
+  # starts, or the group's `host_script` there.
   module PythonHost
     class << self
       def included(group)

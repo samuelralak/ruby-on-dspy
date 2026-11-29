@@ -74,6 +74,14 @@ class Peer:
 
         return parsed
 
+    def made(self, seconds: float = WAIT) -> Call:
+        """Read Python's next line, which must be a model call it recorded, and give the call."""
+        read = self.line(seconds)
+
+        assert isinstance(read, Progress), read
+
+        return read.call
+
     def reply(self) -> Heard:
         """Read Python's next line that is no model call, keeping the model calls before it."""
         read = self.reply_within(WAIT)
@@ -140,9 +148,9 @@ def shut(server: Server) -> None:
     draining.start()
 
     while draining.is_alive() and time.monotonic() < ends:
-        # A permit never given back would keep a pool thread waiting for good.
-        if server.gate.permits is not None:
-            server.gate.permits.release()
+        # A slot never given back would keep a pool thread waiting for good.
+        if server.slots is not None:
+            server.slots.give()
 
         draining.join(0.01)
 
