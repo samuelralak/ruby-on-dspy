@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Values do
+RSpec.describe DSPyRb::Values, "as the home of structs" do
   let(:homes) { %w[values wire].map { File.join(Support::ROOT, "lib", "dspy_rb", _1, "") } }
 
   it "holds every struct the gem defines, beside the wire's messages" do
@@ -10,6 +10,10 @@ RSpec.describe DSPyRb::Values do
     expect(structs.map(&:name)).to include("DSPyRb::Values::Prediction", "DSPyRb::Wire::Completed")
     expect(stray.map(&:name)).to eq([])
   end
+end
+
+RSpec.describe DSPyRb::Values, "as the home of named types" do
+  let(:homes) { %w[values wire].map { File.join(Support::ROOT, "lib", "dspy_rb", _1, "") } }
 
   it "holds every named type the gem defines, beside the wire's, and none in a program's file" do
     named = constants(DSPyRb).select { |owner, name| type?(owner.const_get(name, false)) }
@@ -19,7 +23,7 @@ RSpec.describe DSPyRb::Values do
     expect(stray.map { _1.join("::") }).to eq([])
   end
 
-  # A type that is no struct, whose own class the first example places.
+  # A type that is no struct, whose own class the group of structs places.
   def type?(value)
     value.is_a?(Dry::Types::Type) && !value.is_a?(Module)
   end
