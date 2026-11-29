@@ -87,21 +87,25 @@ RSpec.describe DSPyRb::DataLoader, "refusing an argument" do
 end
 
 RSpec.describe DSPyRb::DataLoader, "and DSPy's own" do
-  # A Ruby keyword's name; a positional parameter is named for what it holds, since no Ruby caller names it.
-  def option(kind, name)
-    name.to_s if %i[key keyreq].include?(kind)
+  # Each Ruby keyword's name, and how many it takes by place alone, each named for what it holds, as no caller names it.
+  def taken(parameters)
+    keywords = parameters.filter_map { |kind, name| name.to_s if %i[key keyreq].include?(kind) }
+
+    [keywords, parameters.count { |kind, _| kind == :req }]
   end
 
-  # DSPy's options: the parameters it gives a default, or takes by keyword alone.
-  it "takes DSPy's own options for each of its methods as keywords, no more and no fewer" do
+  # DSPy's options, the parameters it gives a default or takes by keyword alone, and those it takes by place alone.
+  it "takes DSPy's own options for each of its methods as keywords, no more and no fewer, and as many by place" do
     dspys = Support.python_json(<<~PYTHON)
       import inspect, json
       from dspy.datasets import DataLoader
       option = lambda p: p.kind == p.KEYWORD_ONLY or (p.kind == p.POSITIONAL_OR_KEYWORD and p.default is not p.empty)
+      placed = lambda p: p.name != "self" and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) and p.default is p.empty
+      taken = lambda ps: [[p.name for p in ps if option(p)], sum(1 for p in ps if placed(p))]
       methods = ["from_huggingface", "from_csv", "from_json", "from_parquet", "sample", "train_test_split"]
-      print(json.dumps({m: [p.name for p in inspect.signature(getattr(DataLoader, m)).parameters.values() if option(p)] for m in methods}))
+      print(json.dumps({m: taken(inspect.signature(getattr(DataLoader, m)).parameters.values()) for m in methods}))
     PYTHON
-    rubys = dspys.keys.to_h { [_1, described_class.method(_1).parameters.filter_map { |kind, arg| option(kind, arg) }] }
+    rubys = dspys.keys.to_h { [_1, taken(described_class.method(_1).parameters)] }
 
     expect(rubys).to eq(dspys)
   end
