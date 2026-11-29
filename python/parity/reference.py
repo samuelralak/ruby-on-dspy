@@ -324,6 +324,22 @@ class _Generating(dspy.Module):
         return dspy.Prediction(outputs=outputs, costs=[entry["cost"] for entry in lm.history])
 
 
+class _Priced(dspy.Module):
+    """A predictor's answer, and what each of its calls' history entry holds under `key`: the cost's details."""
+
+    def __init__(self, key: str = "cost_details") -> None:
+        super().__init__()
+        self.key = key
+        self.answer = dspy.Predict("question -> answer")
+
+    def forward(self, question: str) -> dspy.Prediction:
+        """Answer, then read each entry of the LM's own history."""
+        lm = cast("dspy.BaseLM", dspy.settings.lm)
+        answer = self.answer(question=question).answer
+
+        return dspy.Prediction(answer=answer, details=[entry.get(self.key) for entry in lm.history])
+
+
 class _Outlined(dspy.Module):
     def __init__(self) -> None:
         super().__init__()
@@ -741,6 +757,8 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "generation.candidates": lambda _: _Generating({"n": 2}),
     "generation.candidates.one": lambda _: _Generating(),
     "generation.module": lambda texts: _gepa(_Outlined(), texts),
+    "cost_details": lambda texts: _gepa(_Priced(), texts),
+    "cost_details.cost": lambda texts: _gepa(_Priced("cost"), texts),
     "data.drawn": lambda _: _Drawn(),
     "data.drawn.seed": lambda _: _Drawn(seed=1),
     "data.csv": lambda _: _FromCsv(),

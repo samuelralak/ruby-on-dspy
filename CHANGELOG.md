@@ -330,3 +330,12 @@ These change the direct calls slice of the Phase A design (2.13, 3 and 4), each 
   nothing else.
 - **The outputs are frozen**, as a prediction's are, and an output DSPy gives as a dict is a Hash with String keys.
 - **The direct call parity cases** follow 5.3, with a second control: two candidates with `n` dropped make one request.
+- **A call carries `cost_details` beside `cost`** (the owner, after the slice 6 review), as DSPy's history entry holds
+  them (`dspy/clients/execution.py:565-566`, `dspy/clients/costs.py`): reported, estimated with the price map's source,
+  or unknown with DSPy's reason; absent when DSPy gives none, predictor and direct calls alike, and a parity case
+  compares a predictor call's with the entry's. DSPy prices from its bundled map, which `__main__.py` keeps by
+  `setdefault` (R8) since the same map tells DSPy what a model supports. An app that wants another sets DSPy's own
+  variables in `config.env`, `LITELLM_LOCAL_MODEL_COST_MAP` to `"False"` and `LITELLM_MODEL_COST_MAP_URL` to its map,
+  which DSPy reads once a process, keeping its bundled one when the map holds under half as many models: a spec proves
+  it with a `file://` copy and a made-up model, and no network. No setting of the gem's repeats them, and the gem sums
+  no cost.

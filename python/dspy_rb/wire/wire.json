@@ -223,6 +223,12 @@
             }
           ]
         }
+      },
+      "cost_details": {
+        "required": false,
+        "value": {
+          "type": "values"
+        }
       }
     },
     "CallRequest": {

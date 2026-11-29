@@ -52,6 +52,11 @@ module DSPyRb
       # DSPy's own figure in US dollars, as its history entry holds it (dspy/clients/execution.py:562); absent when
       # DSPy knows no price.
       attribute? :cost, Types::Number
+
+      # Where that figure comes from, or why there is none, as the entry holds it (dspy/clients/execution.py:565-566,
+      # dspy/clients/costs.py): reported, estimated from a price list, or unknown with a reason; absent when DSPy gives
+      # none.
+      attribute? :cost_details, Types::Values
     end
   end
 end

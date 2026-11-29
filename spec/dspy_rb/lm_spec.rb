@@ -202,3 +202,40 @@ RSpec.describe DSPyRb::LM, "called directly, by DSPy", :one_python do
       .to raise_error(DSPyRb::DSPyError, /\ATypeError: lm\(messages=\[\.\.\.\]\) was removed in DSPy 3\.5/)
   end
 end
+
+RSpec.describe DSPyRb::LM, "priced by DSPy from a price map the app names" do
+  let(:map) { File.join(Dir.mktmpdir("dspy-rb-prices-"), "prices.json") }
+
+  after { FileUtils.remove_entry(File.dirname(map)) }
+
+  # The one call a direct call of the made-up model makes, in a Python of its own started with `env`.
+  def priced(env)
+    lm = described_class["openai/#{Support::PriceMap::MODEL}", **Support.openai.description.options]
+    calls = []
+
+    Support.fresh_python(lm:, env: Support::KEYS.merge(Support::HUGGING_FACE, env)) do
+      Support.script({ text: "Paris." })
+
+      DSPyRb.context(on_call: ->(call) { calls << call }) { lm.call("Capital of France?") }
+    end
+
+    calls.first
+  end
+
+  it "prices a model the bundled map lacks from the app's own map, once DSPy is told to fetch it, with no network" do
+    Support::PriceMap.write(map)
+
+    made = priced("LITELLM_LOCAL_MODEL_COST_MAP" => "False", "LITELLM_MODEL_COST_MAP_URL" => "file://#{map}")
+
+    expect(made.cost).to be_within(1e-12).of(Support::PriceMap.cost(made.usage))
+    expect(made.cost_details).to include(kind: "estimate", currency: "USD", model: Support::PriceMap::MODEL)
+    expect(made.cost_details[:metadata]).to include("source" => "remote", "is_env_forced" => false)
+  end
+
+  it "gives no cost for that model with the bundled map, and DSPy's reason in its details" do
+    made = priced({})
+
+    expect([made.cost, made.cost_details])
+      .to eq([nil, { kind: "unknown", reason: "a billed token dimension has no known rate" }])
+  end
+end

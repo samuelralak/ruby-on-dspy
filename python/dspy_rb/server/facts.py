@@ -4,7 +4,8 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - caller_modules' innermost Predict (primitives/module.py:92-101), and with none, a direct call's history entry in its
   LM's own history, its request built after the call starts (clients/base_lm.py:28-31, 181-209,
   clients/execution.py:94-131), read here and in serve.py;
-- a history entry's keys, its cost among them (clients/base_lm.py:19-31, clients/execution.py:558-573);
+- a history entry's keys, its cost and cost_details among them (clients/base_lm.py:19-31, clients/execution.py:558-573,
+  clients/costs.py);
 - request.config and history_messages (_vendor/lm15/types.py:2000-2040, clients/lm15_boundary.py:160-170);
 - on_lm_end firing for a failed call (utils/callback.py:107-135, 395-420);
 - start hooks run before the call's try, each caught as Exception, so the gate's BaseException, raised first, stops a
@@ -48,7 +49,7 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, TypedDict, cast, override
+from typing import Final, NotRequired, TypedDict, cast, override
 
 import dspy
 from dspy.clients import base_lm
@@ -102,6 +103,9 @@ class _Entry(TypedDict):
     usage: _Usage
     response_model: str | None
     cost: float | None
+
+    # Set only when DSPy has details to give (clients/execution.py:565-566).
+    cost_details: NotRequired[dict[str, JsonValue]]
 
 
 class _Part(TypedDict, total=False):
@@ -234,6 +238,7 @@ class Recorder(BaseCallback):
             outcome="completed" if exception is None else "failed",
             error=None if exception is None else failure(exception),
             cost=None if entry is None else entry["cost"],
+            cost_details=None if entry is None else entry.get("cost_details"),
         )
 
 

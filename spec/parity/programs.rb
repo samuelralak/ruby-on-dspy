@@ -346,6 +346,21 @@ module Parity
       end
     end
 
+    # A predictor's answer, and the details of each of its calls' cost, as DSPy gives them.
+    class Priced < DSPyRb::Module
+      def initialize
+        super
+        @answer = DSPyRb::Predict["question -> answer"]
+      end
+
+      def forward(question:)
+        details = []
+        answer = DSPyRb.context(on_call: ->(call) { details << call.cost_details }) { @answer.call(question:).answer }
+
+        DSPyRb::Prediction[answer:, details:]
+      end
+    end
+
     # An outline of the answer from the LM it holds, called directly, then the answer of a predictor at `answer`.
     class Outlined < DSPyRb::Module
       def initialize(lm)

@@ -211,6 +211,26 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
     assert (made.usage.prompt_tokens, made.usage.completion_tokens, made.usage.cached_tokens) == (40, 8, 3)
     assert (made.settings.temperature, made.settings.max_tokens) == (1.0, 1000)
     assert (made.outcome, made.cache_hit, made.error, made.cost) == ("completed", False, None, 0.0025)
+    assert made.cost_details == {
+        "kind": "reported",
+        "currency": "USD",
+        "source": "litellm",
+        "field": "_hidden_params.response_cost",
+    }
+
+
+def test_a_call_dspy_cannot_price_carries_dspys_reason_and_no_cost(peer: Peer, running: Start) -> None:
+    """A call of an engine DSPy has no price for gives no cost, and the details DSPy gives for it, as it holds them."""
+    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))))
+
+    assert isinstance(peer.ask(call(4)), Completed)
+
+    [made] = peer.calls(4)
+
+    assert (made.cost, made.cost_details) == (
+        None,
+        {"kind": "unknown", "reason": "custom engine has no pricing provider"},
+    )
 
 
 def test_a_direct_call_gives_dspys_outputs_its_options_whole_and_one_call_of_no_predictor(

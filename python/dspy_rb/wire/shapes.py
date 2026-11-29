@@ -51,6 +51,7 @@ class Call:
     outcome: Literal["completed", "failed"]
     error: Failure | None = None
     cost: float | None = None
+    cost_details: Values | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

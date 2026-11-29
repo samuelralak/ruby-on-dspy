@@ -2,7 +2,7 @@
 
 module Parity
   module Cases
-    # LM options, other providers, and a key from the environment.
+    # LM options, other providers, a key from the environment, and the details of a call's cost.
     LMS = [
       Case.new(
         name: "LM options pass whole",
@@ -67,6 +67,16 @@ module Parity
         api_key_env: "PARITY_TASK_KEY",
         controls: [
           Control.new(name: "the provider's own key in its place", api_key_env: nil, differs: "sent other headers")
+        ]
+      ),
+      Case.new(
+        name: "a predictor call's cost details, as DSPy's history holds them",
+        reference: "cost_details",
+        program: -> { Programs::Priced.new },
+        runs: HAMLET,
+        script: ANSWERED,
+        controls: [
+          Control.new(name: "the cost in their place", reference: "cost_details.cost", differs: "gave other outcomes")
         ]
       )
     ].freeze
