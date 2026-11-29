@@ -79,7 +79,10 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
     )
 
     expect { LookUp.arg(:at, Time) }.to raise_error(DSPyRb::Error, /\ALookUp\.arg takes a type that is .* not Time\z/)
-    expect { LookUp.arg(:at, default: Time.at(0)) }.to raise_error(DSPyRb::Error, /value is a Time/)
+
+    expect { LookUp.arg(:at, default: Time.at(0)) }
+      .to raise_error(DSPyRb::Error, "LookUp.arg's default is a Time, which JSON cannot carry")
+
     expect { LookUp.desc(1) }.to raise_error(DSPyRb::Error, "LookUp.desc takes text, not an Integer")
   end
 

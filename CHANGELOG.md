@@ -69,7 +69,9 @@ ruling or for the reason given.
   `PythonRandom` refuses as their builders do, `ReAct.new` without `tools:` too. A string form's refusals name the
   builder given it (`DSPyRb::Predict takes no second field named a`), and a signature or tool class of no name is
   named plainly (`an unnamed signature's input`), never as its class prints. A name is quoted only when it has a
-  name's form (a field declared twice, a Python keyword), since any other may be a value given by mistake.
+  name's form (a field declared twice, a Python keyword), since any other may be a value given by mistake. A tool's
+  default or a Hub dataset's argument that JSON cannot carry names its call too (round 2's nit 1:
+  `LookUp.arg's default is a Time, which JSON cannot carry`).
 - **`Predict.new(signature, **options)` became `Predict[signature, instructions: ...]`**, and the same for
   `ChainOfThought` (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for
   `instructions:` was dropped without a word; the builder's Ruby keywords raise for it instead. Each is an object over

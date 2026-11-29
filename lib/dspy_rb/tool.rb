@@ -36,7 +36,7 @@ module DSPyRb
         Signature.refuse_name(name, place, "argument")
         raise Error, "#{place} takes no second argument named #{name}" if arguments.any? { _1.name == name }
 
-        declared = { name:, type: type && Types.annotation(type, place), desc:, **given(default) }
+        declared = { name:, type: type && Types.annotation(type, place), desc:, **given(default, place) }
 
         (@arguments ||= []) << Wire::Departure.taken(Wire::ToolArg, declared.compact, place)
       end
@@ -78,10 +78,11 @@ module DSPyRb
         taken.sort == arguments.map(&:name).sort && parameters.none? { |kind, _| %i[req opt].include?(kind) }
       end
 
-      def given(default)
+      # A default refused naming the declaration, as the wire's own check cannot.
+      def given(default, place)
         return { required: true } if default.equal?(REQUIRED)
 
-        { required: false, default: }
+        { required: false, default: Wire::Types.json_value(default, "#{place}'s default") }
       end
 
       def snake_case

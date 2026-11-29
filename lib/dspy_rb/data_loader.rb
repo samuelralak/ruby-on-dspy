@@ -6,8 +6,10 @@ module DSPyRb
     class << self
       # A Hugging Face dataset's rows, by split, or as one list when one is named (split:); the arguments and options
       # are load_dataset's own, and a local folder is named in full, since Python's working folder may not be Ruby's.
+      # The arguments are refused naming the call, as the wire's own check of them cannot.
       def from_huggingface(dataset_name, *arguments, input_keys: nil, fields: nil, **options)
         dataset_name = File.expand_path(dataset_name) if dataset_name.is_a?(::String) && File.exist?(dataset_name)
+        arguments = Wire::Types.json_value(arguments, "DataLoader.from_huggingface's arguments")
         source = { dataset_name:, arguments:, options:, input_keys: names(input_keys), fields: names(fields) }
 
         Execution::Rows.new.load(Wire::HubDataset, source.compact, "DataLoader.from_huggingface")

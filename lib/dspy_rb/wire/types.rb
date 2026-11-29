@@ -35,8 +35,9 @@ module DSPyRb
           end
         end
 
-        def json_value(value)
-          json(value, "value")
+        # `value` as JSON carries it, a refusal naming where it departs from `path`, the place it was given at.
+        def json_value(value, path = "value")
+          json(value, path)
         end
 
         private

@@ -70,6 +70,11 @@ RSpec.describe DSPyRb::DataLoader, "refusing an argument" do
 
     expect { described_class.from_huggingface(5) }
       .to raise_error(DSPyRb::Error, "DataLoader.from_huggingface cannot take dataset_name as given")
+
+    expect { described_class.from_huggingface("hub", "train", [Time.at(0)]) }.to raise_error(
+      DSPyRb::Error,
+      "DataLoader.from_huggingface's arguments[1][0] is a Time, which JSON cannot carry"
+    )
   end
 
   it "refuses a count, a size or a random_state of a type DSPy's draws take not, naming the call" do
