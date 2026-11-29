@@ -79,6 +79,12 @@ RSpec.describe DSPyRb::Predict, "of another kind, made by new from a signature" 
     expect { DSPyRb::ReAct.new(predictor) }
       .to raise_error(DSPyRb::Error, "DSPyRb::ReAct.new needs tools: make one with DSPyRb::ReAct[signature, tools:]")
   end
+
+  it "has no class method of its own for the builder those refusals advise, which DSPy has not" do
+    kinds = [described_class, DSPyRb::ChainOfThought, DSPyRb::ReAct]
+
+    expect(kinds.map { _1.respond_to?(:builder) }).to eq([false, false, false])
+  end
 end
 
 RSpec.describe DSPyRb::Predict, "copied and checked" do

@@ -40,6 +40,18 @@ RSpec.describe DSPyRb::ReAct, "given an option it cannot take" do
   end
 end
 
+RSpec.describe DSPyRb::ReAct, "subclassed" do
+  it "names the subclass where its tools to new are refused, as where none are given" do
+    stub_const("Agent", Class.new(described_class))
+    predictor = described_class["q -> a", tools: []].predictor
+
+    expect { Agent.new(predictor, tools: "x") }.to raise_error(DSPyRb::Error, "Agent.new cannot take the value given")
+
+    expect { Agent.new(predictor) }
+      .to raise_error(DSPyRb::Error, "Agent.new needs tools: make one with Agent[signature, tools:]")
+  end
+end
+
 RSpec.describe DSPyRb::ReAct, "copied" do
   it "copies itself with new instructions or demos, its tools kept, and is named by DSPy's react leaf" do
     tools = [Support::Programs::Lookup.new]

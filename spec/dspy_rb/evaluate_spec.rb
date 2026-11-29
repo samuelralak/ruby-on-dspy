@@ -25,6 +25,21 @@ RSpec.describe DSPyRb::Evaluate, "given what it cannot take" do
   end
 end
 
+RSpec.describe DSPyRb::Evaluate, "subclassed" do
+  it "names the subclass where its options, its call's overrides or its program are refused" do
+    stub_const("Scoring", Class.new(described_class))
+    scoring = Scoring[devset: [], metric: ->(*) { 1 }]
+
+    expect { Scoring.new([], nil, "x") }.to raise_error(DSPyRb::Error, "Scoring.new cannot take the value given")
+    expect { Scoring[devset: [], num_thread: 4] }.to raise_error(DSPyRb::Error, "Scoring takes no num_thread")
+
+    expect { scoring.call(DSPyRb::Predict["q -> a"], num_thread: 4) }
+      .to raise_error(DSPyRb::Error, "Scoring#call takes no num_thread")
+
+    expect { scoring.call(5) }.to raise_error(DSPyRb::Error, /\AScoring#call scores a DSPyRb::Predict/)
+  end
+end
+
 RSpec.describe DSPyRb::Evaluate, "as it is made" do
   it "takes a devset of Examples alone, refusing any other by place and class" do
     expect { described_class[devset: [{ question: "a secret" }]] }

@@ -5,9 +5,7 @@ module DSPyRb
   class ReAct < Predict
     # The Ruby tools DSPy calls back, by their names: its own frozen copy, as Python holds those it was described with;
     # any but an Array refused by the place alone, and none by the builder, where dry-initializer's own is a KeyError.
-    option :tools,
-           ->(given) { Values::Types.frozen(Wire::Departure.taken(Wire::Types::Strict::Array, given, "#{name}.new")) },
-           default: proc { raise Error, "#{self.class.name}.new needs tools: make one with #{self.class.builder}" }
+    option :tools, proc { |given, react| taken_tools(given, react.class) }, default: proc { needs_tools }
 
     # The signature's instructions go into ReAct's own text as its task; no max_iters leaves DSPy's 20.
     def self.[](signature, tools:, max_iters: nil)
@@ -34,7 +32,12 @@ module DSPyRb
       raise Error, "a ReAct's tools are DSPyRb::Tool instances: item #{stray} is #{Error.class_of(tools[stray])}"
     end
 
-    private_class_method :usable
+    # Tools given to `new` of `made`, any but an Array refused by the place alone.
+    def self.taken_tools(given, made)
+      Values::Types.frozen(Wire::Departure.taken(Wire::Types::Strict::Array, given, "#{made.name}.new"))
+    end
+
+    private_class_method :usable, :taken_tools
 
     def call(**inputs)
       Execution::Step.new(self).call(predictor, inputs, serve: Execution::Toolbox.new(tools))
@@ -59,6 +62,11 @@ module DSPyRb
 
     def rebuilt(predictor)
       self.class.new(predictor, tools:)
+    end
+
+    # As `new` is refused without tools, advising its builder.
+    def needs_tools
+      raise Error, "#{self.class.name}.new needs tools: make one with #{self.class.name}[signature, tools:]"
     end
   end
 end
