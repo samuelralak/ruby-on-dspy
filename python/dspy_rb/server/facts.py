@@ -33,6 +33,7 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 """
 
 import logging
+import os
 import re
 import threading
 import time
@@ -116,6 +117,8 @@ class Recorder:
     # In attach mode, the host's slots its calls hold.
     slots: Slots | None = None
 
+    # The process it was made in, whose calls alone it records.
+    pid: int = field(init=False, default_factory=os.getpid)
     _running: int = field(init=False, default=0)
     _unrecorded: int = field(init=False, default=0)
 

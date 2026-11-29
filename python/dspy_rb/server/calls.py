@@ -133,17 +133,10 @@ class _Send:
 
 @dataclass
 class _Seams:
-    """DSPy's two seams in this process: wrapped once, by the first server to run, and passed through once forked."""
+    """DSPy's two seams in this process: wrapped once, by the first server to run."""
 
     installed: bool = False
-
-    # A forked child would write a request's lines to its parent's channel.
-    forked: bool = False
     lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def fork(self) -> None:
-        """Pass every call through in a forked child."""
-        self.forked = True
 
 
 SEAMS: Final = _Seams()
@@ -181,7 +174,6 @@ def install() -> None:
             _put(found)
             raise
 
-        os.register_at_fork(after_in_child=SEAMS.fork)
         SEAMS.installed = True
 
 
@@ -215,10 +207,11 @@ def _put(seams: Seams) -> None:
 
 
 def current() -> facts.Recorder | None:
-    """Give the recorder of the request whose DSPy code runs here, if any, and none in a forked child."""
+    """Give the recorder of the request whose DSPy code runs here, if any; none of one a forked child inherited."""
     recorder = dspy.settings.get(KEY)
 
-    return recorder if isinstance(recorder, facts.Recorder) and not SEAMS.forked else None
+    # A forked child would write its parent's request's lines to its parent's channel.
+    return recorder if isinstance(recorder, facts.Recorder) and recorder.pid == os.getpid() else None
 
 
 def _framed(call: LMCall) -> LMCall:

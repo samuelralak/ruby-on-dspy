@@ -149,22 +149,37 @@ def bounded(order: str) -> dict[str, object]:
 
 
 def forked() -> dict[str, object]:
-    """Fork inside a request, the child making a call there: what reached the parent's channel."""
+    """Fork inside a request, the child calling there, then in a request of its own: what each channel heard."""
     recorder, lines = _recorder(None)
     model = dspy.LM("standin/model", engine=Engine(raw="ok"), cache=False, num_retries=0)
+    heard, telling = os.pipe()
     child = None
 
     with serving(recorder):
         child = os.fork()
 
         if child == 0:
-            code = 0 if model("in the child") == ["ok"] else 1
+            os.write(telling, json.dumps(_served(model)).encode())
+            os._exit(0)
 
-            os._exit(code)
-
+    os.close(telling)
     _, status = os.waitpid(child, 0)
 
-    return {"child": os.waitstatus_to_exitcode(status), "lines": lines(), "counts": list(replied(recorder))}
+    with os.fdopen(heard) as told:
+        seen = json.loads(told.read())
+
+    return {"child": os.waitstatus_to_exitcode(status), **seen, "lines": lines(), "counts": list(replied(recorder))}
+
+
+def _served(model: dspy.LM) -> dict[str, object]:
+    # In the child: a call in the request it inherited, then one in a request it serves on a channel of its own.
+    inherited = model("in the parent's request")
+    recorder, lines = _recorder(Slots.of(1, DEADLINE))
+
+    with serving(recorder):
+        own = model("in the child's own request")
+
+    return {"answered": inherited == own == ["ok"], "own": lines(), "own_counts": list(replied(recorder))}
 
 
 def moved() -> dict[str, object]:

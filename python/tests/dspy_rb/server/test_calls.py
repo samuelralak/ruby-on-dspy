@@ -968,9 +968,16 @@ def test_a_coroutine_abandoned_on_a_closed_loop_is_recorded_failed_and_gives_its
     )
 
 
-def test_a_forked_childs_call_writes_nothing_to_its_parents_channel() -> None:
-    """A host that forks inside a request: the child's calls pass through, and the parent's channel hears nothing."""
-    assert fresh("fork") == {"child": 0, "lines": 0, "counts": [0, 0]}
+def test_a_forked_child_writes_nothing_of_its_parents_request_and_records_its_own() -> None:
+    """A host that forks inside a request: the child's call there passes through, and a request it serves is its own."""
+    assert fresh("fork") == {
+        "child": 0,
+        "answered": True,
+        "own": 1,
+        "own_counts": [0, 0],
+        "lines": 0,
+        "counts": [0, 0],
+    }
 
 
 def test_two_servers_in_one_process_share_one_installation_and_each_records_its_own(
