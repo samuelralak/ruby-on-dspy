@@ -239,8 +239,8 @@ Copies share every instance variable that isn't a predictor (a cache, a log), so
 Every prediction carries its `spend`, and so does every error from a request that made model calls:
 
 - `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars. `nil` means unknown, never free, and `cost_details` says why. A call served from DSPy's cache (`cache_hit`) shows the cost of the call it repeats, though nothing was billed.
-- `unrecorded`: calls made but not recorded. Normally 0; otherwise the real spend may be higher than `calls` shows.
-- `running`: calls still running at the reply. They go on, are billed, and reach your listener when they end, if that is within an hour of the reply.
+- `unrecorded`: calls started but not recorded. Normally 0; otherwise the real spend may be higher than `calls` shows.
+- `running`: calls still running at the reply. They go on, are billed, and reach your listener if they end within an hour of the reply, unless a host's stop ends one as it starts: that one is never sent.
 
 Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`, beside your keys:
 
