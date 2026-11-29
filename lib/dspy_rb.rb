@@ -104,8 +104,7 @@ module DSPyRb
 
   class << self
     def context(lm: nil, adapter: nil, on_call: nil, &)
-      # Refused before it joins the outer listeners, so the refusal names it as it was given.
-      raise Error, "DSPyRb.context cannot take on_call as given" if on_call && !on_call.respond_to?(:call)
+      refuse_context(lm, on_call)
 
       outer = Execution::Context.current
       fields = {
@@ -130,6 +129,15 @@ module DSPyRb
 
     def shutdown
       Runtime::Registry.shutdown
+    end
+
+    private
+
+    # Each refused before the context is built: a listener before it joins the outer ones, so the refusal names it as
+    # it was given, and an LM by its class, as config.lm is, since a context below the API knows one by its description.
+    def refuse_context(lm, on_call)
+      raise Error, "DSPyRb.context cannot take on_call as given" if on_call && !on_call.respond_to?(:call)
+      raise Error, "DSPyRb.context cannot take lm as given" unless lm.nil? || lm.is_a?(LM)
     end
   end
 end

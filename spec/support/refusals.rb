@@ -20,10 +20,14 @@ module Support
       env.define_singleton_method(:to_s) { "ENV" }
     end.freeze
 
+    # An LM's look-alike, its description a key.
+    DESCRIBED = Object.new.tap { |lm| lm.define_singleton_method(:description) { KEY } }.freeze
+
     ALL = {
       "config.env given ENV" => -> { DSPyRb.config.env = ENV_STAND_IN },
       "config.threads" => -> { DSPyRb.config.threads = HOLDER },
       "a context's LM" => -> { DSPyRb.context(lm: { model: "openai/x", secret: KEY }) { nil } },
+      "a context's LM by its description" => -> { DSPyRb.context(lm: DESCRIBED) { nil } },
       "an LM's description to new" => -> { DSPyRb::LM.new(HOLDER) },
       "a metric's description to new" => -> { DSPyRb::Metric.new(HOLDER) },
       "an evaluate's option" => -> { DSPyRb::Evaluate[devset: [], num_threads: KEY] },

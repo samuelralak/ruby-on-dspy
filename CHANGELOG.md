@@ -53,7 +53,9 @@ ruling or for the reason given.
   struct does no I/O): an object over the `Wire::LM` or `Wire::HostLM` Python builds it from, its `description`, the
   one thing `new` takes. The description is a strict `Dry::Struct`, so an unknown or missing key raises and nothing is
   dropped. `[]` and `host` are its builders, so no `new` is overridden, and `api_key:` is refused in the one type that
-  holds its options, whose constraint carries the refusal into `wire.json` for Python's reader.
+  holds its options, whose constraint carries the refusal into `wire.json` for Python's reader. `config.lm` and
+  `DSPyRb.context(lm:)` take only an `LM`, told by its class, so a look-alike with a `description` is refused as it is
+  given (the slice 6 review's S1).
 - **A bad argument is a `DSPyRb::Error` naming where it was given** (the owner, on the slice 5 review's nit 5): every
   public constructor, builder, factory, copy, setting and context takes its arguments through `Wire::Departure.taken`,
   which names the call and where a value departs from its type, never the value (`DSPyRb::Evaluate takes no

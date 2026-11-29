@@ -85,9 +85,14 @@ RSpec.describe DSPyRb, "given a setting it cannot take" do
 end
 
 RSpec.describe DSPyRb, "given a context it cannot take" do
-  it "refuses a context's LM of no kind it takes, naming the context" do
-    expect { described_class.context(lm: "openai/gpt-4.1-mini") { nil } }
-      .to raise_error(DSPyRb::Error, "DSPyRb.context cannot take lm as given")
+  it "refuses a context's LM of no kind it takes, naming the context, though it has a description" do
+    described = Struct.new(:description).new(DSPyRb::LM.host(:task).description)
+    given = ["openai/gpt-4.1-mini", DSPyRb::Metric.gsm8k_metric, DSPyRb::Tool, described]
+
+    given.each do |lm|
+      expect { described_class.context(lm:) { nil } }
+        .to raise_error(DSPyRb::Error, "DSPyRb.context cannot take lm as given")
+    end
   end
 
   it "refuses a listener that takes no call as on_call alone, inside contexts with listeners of their own too" do
