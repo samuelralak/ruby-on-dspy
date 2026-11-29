@@ -19,6 +19,7 @@ module DSPyRb
       option :on_loss, Wire::Types.Interface(:call).optional, default: proc {}, reader: :private
       option :traffic, default: proc { Traffic.new(limit) }, reader: :private
       option :writer, default: proc { Writer.new(requests, lose: method(:lose)) }, reader: :private
+      option :settler, default: proc { Settler.new(traffic, channel: self) }, reader: :private
       option :numbering, default: proc { Mutex.new }, reader: :private
       option :last_id, default: proc { 0 }, reader: :private
 
@@ -53,7 +54,7 @@ module DSPyRb
 
         exchange
       ensure
-        settle(exchange) if exchange
+        settler.settle(exchange) if exchange
       end
 
       def drain(grace)
@@ -119,44 +120,6 @@ module DSPyRb
       # A loss in the write reaches the exchange, admitted already, as its last line.
       def post(exchange)
         writer.put(Wire.write(exchange.request)) { exchange.written! }
-      end
-
-      # Its reply frees its slot; a request left without one is cancelled, its slot held until the reply.
-      def settle(exchange)
-        Thread.handle_interrupt(Object => :never) do
-          if exchange.answered?
-            traffic.release(exchange)
-            exchange.late? ? follow(exchange) : traffic.drop(exchange)
-          elsif exchange.written? && !lost?
-            cancel(exchange)
-          else
-            traffic.drop(exchange)
-          end
-        end
-      end
-
-      # Written under settle's mask, so a second interrupt cannot drop it and leave Python spending for the request.
-      def cancel(exchange)
-        exchange.cancel!
-        follow(exchange)
-        notify(Wire::Cancel.new(of: exchange.id))
-      end
-
-      def follow(exchange)
-        Thread.new(exchange) { followed(_1) }
-      rescue ThreadError
-        lose("Ruby could not start a thread to follow a request (ThreadError)")
-        traffic.drop(exchange)
-      end
-
-      # Its reply and late model calls, taken on a thread of their own: a missed window still loses the channel.
-      def followed(exchange)
-        Thread.current.report_on_exception = false
-        exchange.wait { lose("no reply within #{exchange.window} s") } unless exchange.answered?
-        traffic.release(exchange)
-        exchange.trail
-      ensure
-        traffic.drop(exchange)
       end
     end
   end

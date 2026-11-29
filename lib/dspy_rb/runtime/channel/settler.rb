@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+module DSPyRb
+  module Runtime
+    class Channel
+      # Sees each request through once its caller stops waiting, on a thread of its own while Python writes for it.
+      class Settler
+        extend Dry::Initializer
+
+        param :traffic, Wire::Types.Instance(Traffic), reader: :private
+        option :channel, Wire::Types.Instance(Channel), reader: :private
+
+        # Its reply frees its slot; a request left without one is cancelled, its slot held until the reply.
+        def settle(exchange)
+          Thread.handle_interrupt(Object => :never) do
+            if exchange.answered?
+              traffic.release(exchange)
+              exchange.late? ? follow(exchange) : traffic.drop(exchange)
+            elsif exchange.written? && !channel.lost?
+              cancel(exchange)
+            else
+              traffic.drop(exchange)
+            end
+          end
+        end
+
+        private
+
+        # Written under settle's mask, so a second interrupt cannot drop it and leave Python spending for the request.
+        def cancel(exchange)
+          exchange.cancel!
+          follow(exchange)
+          channel.notify(Wire::Cancel.new(of: exchange.id))
+        end
+
+        def follow(exchange)
+          Thread.new(exchange) { followed(_1) }
+        rescue ThreadError
+          channel.lose("Ruby could not start a thread to follow a request (ThreadError)")
+          traffic.drop(exchange)
+        end
+
+        # Its reply and late model calls, taken on a thread of their own: a missed window still loses the channel.
+        def followed(exchange)
+          Thread.current.report_on_exception = false
+          exchange.wait { channel.lose("no reply within #{exchange.window} s") } unless exchange.answered?
+          traffic.release(exchange)
+          exchange.trail
+        ensure
+          traffic.drop(exchange)
+        end
+      end
+    end
+  end
+end
