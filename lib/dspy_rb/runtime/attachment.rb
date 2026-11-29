@@ -40,8 +40,8 @@ module DSPyRb
         opened.each { _1.close_on_exec = true }
       rescue SystemCallError => e
         raise SetupError,
-              "#{Wire::ATTACH} names #{ends}, ends this process does not hold (#{e.class}): start it with the " \
-              "host's Channel.child_args()"
+              "#{Wire::ATTACH} names ends this process does not hold (#{e.class}): start it with the host's " \
+              "Channel.child_args()"
       end
 
       private
@@ -55,9 +55,7 @@ module DSPyRb
 
         return found if found.size == 2 && found.all?
 
-        raise SetupError,
-              "#{Wire::ATTACH} is #{ends.inspect}: it names two file descriptors, as a host's Channel.child_args() " \
-              "sets it"
+        raise SetupError, "#{Wire::ATTACH} is not two file descriptors, as a host's Channel.child_args() sets it"
       end
     end
   end

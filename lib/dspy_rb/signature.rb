@@ -20,7 +20,7 @@ module DSPyRb
 
       def instructions(text = nil)
         return @instructions if text.nil?
-        raise ArgumentError, "instructions are text, not #{text.inspect}" unless text.is_a?(::String)
+        raise Error, "#{self}.instructions takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
 
         @instructions = text
       end
@@ -37,16 +37,15 @@ module DSPyRb
         (@fields || []).dup.freeze
       end
 
-      # Names only: a typed or described field takes the class form.
-      def parse(text)
-        sides = text.split("->", -1)
+      # Names only, refused as a whole for the builder at `place`: a typed or described field takes the class form.
+      def parse(text, place)
+        inputs, outputs, *rest = text.split("->", -1).map { |side| side.split(",").map(&:strip).reject(&:empty?) }
 
-        if sides.size != 2
-          raise ArgumentError,
-                "a signature's string form is \"inputs -> outputs\", not #{text.inspect}"
+        unless outputs && rest.empty? && [*inputs, *outputs].all? { _1.match?(NAME) }
+          raise Error,
+                "#{place} takes a signature's string form as \"inputs -> outputs\", of names alone: a typed or " \
+                "described field takes the class form"
         end
-
-        inputs, outputs = sides.map { |side| side.split(",").map(&:strip).reject(&:empty?) }
 
         Class.new(self) do
           inputs.each { input(_1) }
@@ -55,37 +54,40 @@ module DSPyRb
         end
       end
 
-      # Refused as it is declared, for a field or a tool's argument (`noun`): no Python function or class takes it.
-      def refuse_keyword(name, noun)
-        return unless KEYWORDS.include?(name)
+      # Refused as declared at `place`, for a field or a tool's argument (`noun`); a keyword alone is named, since a
+      # name of another form may be any value given.
+      def refuse_name(name, place, noun)
+        unless name.match?(NAME)
+          raise Error, "#{place} takes a name of letters, digits and underscores, not starting with a digit"
+        end
 
-        raise ArgumentError, "#{name.inspect} is a Python keyword: DSPy takes no #{noun} by that name"
+        raise Error, "#{place} takes no #{noun} named #{name}, a Python keyword" if KEYWORDS.include?(name)
       end
 
-      def for(signature)
-        return parse(signature) if signature.is_a?(::String)
+      # The signature the builder at `place` was given, a class or its string form.
+      def for(signature, place)
+        return parse(signature, place) if signature.is_a?(::String)
         return signature if signature.is_a?(::Class) && signature <= Signature
 
-        raise ArgumentError, "a signature is a DSPyRb::Signature class or its string form, not #{signature.inspect}"
+        raise Error,
+              "#{place} takes a signature as a DSPyRb::Signature class or its string form, not " \
+              "#{Error.class_of(signature)}"
       end
 
       private
 
       def declare(name, role, type, desc)
         name = name.to_s
+        place = "#{self}.#{role}"
 
-        unless name.match?(NAME)
-          raise ArgumentError, "#{name.inspect} is not a field name DSPy takes (the string form names fields only)"
-        end
-
-        refuse_keyword(name, "field")
-        raise ArgumentError, "#{self} already has a field #{name}" if fields.any? { _1.name == name }
+        refuse_name(name, place, "field")
+        raise Error, "#{self} already has a field #{name}" if fields.any? { _1.name == name }
 
         refuse_hidden(name) if role == "output"
 
-        field = { name:, role:, type: type && Types.annotation(type), desc: }.compact
+        field = { name:, role:, type: type && Types.annotation(type, place), desc: }.compact
 
-        (@fields ||= []) << Wire::Departure.taken(Wire::Field, field, "#{self}.#{role}")
+        (@fields ||= []) << Wire::Departure.taken(Wire::Field, field, place)
       end
 
       # Refused as it is declared, by the rule every Prediction keeps.

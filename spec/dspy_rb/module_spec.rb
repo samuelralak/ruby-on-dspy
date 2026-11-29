@@ -54,7 +54,7 @@ RSpec.describe DSPyRb::Module, "its instructions" do
 
   it "refuses a text for a predictor it does not hold, or texts not given by name" do
     expect { nested_program.with_instructions("nope" => "A.") }
-      .to raise_error(ArgumentError, /has no predictor named nope/)
+      .to raise_error(DSPyRb::Error, "Support::Programs::Nested has no predictor named nope")
 
     expect { nested_program.with_instructions(5) }
       .to raise_error(DSPyRb::Error, /takes its predictors' texts and demos by name, as a Hash, not an Integer\z/)
@@ -73,7 +73,12 @@ RSpec.describe DSPyRb::Module, "its forward" do
       end
     end
 
-    expect { bare.call(question: "?") }.to raise_error(TypeError, /forward returned a String, not a DSPyRb::Prediction/)
+    expect { bare.call(question: "?") }
+      .to raise_error(DSPyRb::Error, /\A#<Class:.*>#forward returned a String, not a DSPyRb::Prediction\z/)
+  end
+
+  it "refuses to be called with no forward of its own, naming its class" do
+    expect { program.call(question: "?") }.to raise_error(DSPyRb::Error, /\A#<Class:.*> defines no forward\z/)
   end
 
   it "refuses a predictor called in forward that it does not hold" do
@@ -105,6 +110,7 @@ RSpec.describe DSPyRb::Module, "its demos" do
   end
 
   it "refuses demos for a predictor it does not hold" do
-    expect { nested_program.with_demos("nope" => [demo]) }.to raise_error(ArgumentError, /has no predictor named nope/)
+    expect { nested_program.with_demos("nope" => [demo]) }
+      .to raise_error(DSPyRb::Error, "Support::Programs::Nested has no predictor named nope")
   end
 end

@@ -59,7 +59,15 @@ ruling or for the reason given.
   num_thread`, `DSPyRb::Predict cannot take instructions as given`, `DSPyRb.config.threads cannot take the value
   given`); an error a type raises itself, saying why, stands. A struct's own `new` is dry-struct's, so the specs check
   a value's strictness with `valid?`. Ruby's own `ArgumentError` for a misspelled keyword stays, and a message names a
-  value's class with its article (`Error.class_of`: `an Integer`, `a Hash`), in Python's messages too.
+  value's class with its article (`Error.class_of`: `an Integer`, `a Hash`, and `nil`, `true` and `false` by name), in
+  Python's messages too.
+- **No refused value reaches what an error prints** (the restyle review's B1 and S1): the library's error, which quotes
+  the value, is never kept as the cause, since Ruby and error trackers print an error's causes, so `config.env = ENV`
+  shows no variable. The gem raises nothing but a `DSPyRb::Error` of its own: the signature and tool declarations,
+  `Evaluate#call`, a Module's copies and a Module or Tool with no `forward` or `call` name their place
+  (`TriageTicket.input takes no field named from, a Python keyword`), and `new` of `Evaluate`, `ReAct` and
+  `PythonRandom` refuses as their builders do. A name is quoted only when it has a name's form (a field declared
+  twice, a Python keyword), since any other may be a value given by mistake.
 - **`Predict.new(signature, **options)` became `Predict[signature, instructions: ...]`**, and the same for
   `ChainOfThought` (the owner). dry-initializer ignores an undeclared option, so `instruction: "x"` for
   `instructions:` was dropped without a word; the builder's Ruby keywords raise for it instead. Each is an object over

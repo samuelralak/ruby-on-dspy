@@ -65,14 +65,28 @@ RSpec.describe DSPyRb::Tool, "checked" do
     expect { optional.description }.to raise_error(DSPyRb::Error, /\Aoptional#call takes each declared .*\(limit:\)/)
     expect { undeclared.description }.to raise_error(DSPyRb::Error, /\Aundeclared#call takes each declared argument/)
   end
+end
 
+RSpec.describe DSPyRb::Tool, "declared wrongly" do
   it "refuses an argument declared twice or of no name DSPy takes, a default JSON cannot carry, a desc of no text" do
-    tool = Class.new(described_class) { arg :query }
+    stub_const("LookUp", Class.new(described_class) { arg :query })
 
-    expect { tool.arg(:query) }.to raise_error(ArgumentError, /already has an argument query/)
-    expect { tool.arg(:"no name") }.to raise_error(ArgumentError, /not an argument name/)
-    expect { tool.arg(:at, default: Time.at(0)) }.to raise_error(DSPyRb::Error, /value is a Time/)
-    expect { tool.desc(1) }.to raise_error(ArgumentError, "a tool's description is text, not an Integer")
+    expect { LookUp.arg(:query) }.to raise_error(DSPyRb::Error, "LookUp already has an argument query")
+
+    expect { LookUp.arg(:"no name") }.to raise_error(
+      DSPyRb::Error,
+      "LookUp.arg takes a name of letters, digits and underscores, not starting with a digit"
+    )
+
+    expect { LookUp.arg(:at, Time) }.to raise_error(DSPyRb::Error, /\ALookUp\.arg takes a type that is .* not Time\z/)
+    expect { LookUp.arg(:at, default: Time.at(0)) }.to raise_error(DSPyRb::Error, /value is a Time/)
+    expect { LookUp.desc(1) }.to raise_error(DSPyRb::Error, "LookUp.desc takes text, not an Integer")
+  end
+
+  it "refuses to be called with no call of its own, naming its class" do
+    stub_const("LookUp", Class.new(described_class))
+
+    expect { LookUp.new.call }.to raise_error(DSPyRb::Error, "LookUp defines no call")
   end
 end
 
@@ -119,13 +133,13 @@ RSpec.describe DSPyRb::Tool, "checked as Python takes a function" do
   end
 
   it "refuses an argument named as a Python keyword, which no Python function takes, and takes a soft keyword" do
-    tool = Class.new(described_class)
+    stub_const("LookUp", Class.new(described_class))
 
-    expect { tool.arg(:from) }
-      .to raise_error(ArgumentError, "\"from\" is a Python keyword: DSPy takes no argument by that name")
+    expect { LookUp.arg(:from) }
+      .to raise_error(DSPyRb::Error, "LookUp.arg takes no argument named from, a Python keyword")
 
-    expect { tool.arg(:class) }.to raise_error(ArgumentError, /"class" is a Python keyword/)
-    expect(tool.arg(:match).last.name).to eq("match")
+    expect { LookUp.arg(:class) }.to raise_error(DSPyRb::Error, /named class, a Python keyword/)
+    expect(LookUp.arg(:match).last.name).to eq("match")
   end
 end
 

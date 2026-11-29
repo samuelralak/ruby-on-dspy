@@ -20,6 +20,32 @@ RSpec.describe DSPyRb::Error do
   end
 end
 
+RSpec.describe DSPyRb::Error, "naming a value's class" do
+  it "names it with its article, and nil, true and false, each its class's one value, by name" do
+    expect([1, {}, nil, true, false].map { described_class.class_of(_1) })
+      .to eq(["an Integer", "a Hash", "nil", "true", "false"])
+  end
+end
+
+RSpec.describe DSPyRb::Error, "for an argument the gem refuses" do
+  # A failure names only the refusals that show the key, never the key.
+  it "is the gem's own, and never shows the value given, in its message, a cause, its full message or its inspect" do
+    raised = Support::Refusals::ALL.to_h do |label, refusal|
+      refusal.call
+
+      [label, nil]
+    rescue StandardError => e
+      [label, e]
+    end
+
+    expect(raised.reject { _2.is_a?(described_class) }.keys).to eq([])
+
+    shown = raised.select { |_, error| Support::Refusals.printed(error).any? { _1.include?(Support::Refusals::KEY) } }
+
+    expect(shown.keys).to eq([])
+  end
+end
+
 RSpec.describe DSPyRb::RequestError do
   it "is the base of every error raised for a request, each carrying what it spent and its request" do
     spend = DSPyRb::Spend.new(unrecorded: 1)

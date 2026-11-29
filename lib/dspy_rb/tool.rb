@@ -23,7 +23,7 @@ module DSPyRb
       # Its description, given to DSPy exactly as written.
       def desc(text = nil)
         return @desc if text.nil?
-        raise ArgumentError, "a tool's description is text, not #{Error.class_of(text)}" unless text.is_a?(::String)
+        raise Error, "#{self}.desc takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
 
         @desc = text
       end
@@ -31,15 +31,14 @@ module DSPyRb
       # An argument, typed as a signature's field is; a default, declared here and nowhere else, makes it optional.
       def arg(name, type = nil, default: REQUIRED, desc: nil)
         name = name.to_s
+        place = "#{self}.arg"
 
-        raise ArgumentError, "#{name.inspect} is not an argument name DSPy takes" unless name.match?(Signature::NAME)
+        Signature.refuse_name(name, place, "argument")
+        raise Error, "#{self} already has an argument #{name}" if arguments.any? { _1.name == name }
 
-        Signature.refuse_keyword(name, "argument")
-        raise ArgumentError, "#{self} already has an argument #{name}" if arguments.any? { _1.name == name }
+        declared = { name:, type: type && Types.annotation(type, place), desc:, **given(default) }
 
-        declared = { name:, type: type && Types.annotation(type), desc:, **given(default) }
-
-        (@arguments ||= []) << Wire::Departure.taken(Wire::ToolArg, declared.compact, "#{self}.arg")
+        (@arguments ||= []) << Wire::Departure.taken(Wire::ToolArg, declared.compact, place)
       end
 
       def arguments
@@ -93,7 +92,7 @@ module DSPyRb
     end
 
     def call(**)
-      raise NotImplementedError, "#{self.class} defines no call"
+      raise Error, "#{self.class} defines no call"
     end
 
     # DSPy's own JSON schema of its arguments, Tool.args, read back from Python.

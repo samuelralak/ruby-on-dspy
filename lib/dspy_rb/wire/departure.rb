@@ -22,7 +22,8 @@ module DSPyRb
           # By `call`, since a struct's own `[]` may be the constructor that asks for this.
           type.call(value)
         rescue Dry::Types::CoercionError
-          raise Error, refusal(type, value, place)
+          # No cause: the library's error quotes the value, and Ruby and error trackers print an error's causes.
+          raise Error, refusal(type, value, place), cause: nil
         end
 
         private

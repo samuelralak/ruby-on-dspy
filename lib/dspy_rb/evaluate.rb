@@ -7,7 +7,11 @@ module DSPyRb
 
     param :devset, Values::Types::Examples, reader: :private
     param :metric, Execution::Evaluation::METRIC, reader: :private
-    param :options, Wire::Types.Instance(Wire::EvaluateOptions), reader: :private
+
+    # As `[]` makes them; any other refused by the place alone.
+    param :options,
+          proc { |given| Wire::Departure.taken(Wire::Types.Instance(Wire::EvaluateOptions), given, "#{name}.new") },
+          reader: :private
 
     # Each of DSPy's options by its name; nil leaves DSPy's default.
     def self.[](devset:, metric: nil, **options)
@@ -30,7 +34,9 @@ module DSPyRb
       case program
       when Predict then program.predictor
       when Module then nil
-      else raise ArgumentError, "Evaluate scores a DSPyRb::Predict, its kinds or a Module, not #{program.inspect}"
+      else
+        raise Error,
+              "DSPyRb::Evaluate#call scores a DSPyRb::Predict, its kinds or a Module, not #{Error.class_of(program)}"
       end
     end
   end

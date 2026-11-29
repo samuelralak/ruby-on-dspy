@@ -27,10 +27,19 @@ RSpec.describe DSPyRb::Predict, "given what it cannot take" do
   it "refuses a misspelled option or an extra argument rather than dropping it" do
     expect { described_class["q -> a", instruction: "x"] }.to raise_error(ArgumentError, /:instruction/)
     expect { described_class["q -> a", "x"] }.to raise_error(ArgumentError)
-    expect { described_class[Object] }.to raise_error(ArgumentError, /a signature is a DSPyRb::Signature class/)
 
     expect { described_class["q -> a", instructions: 42] }
       .to raise_error(DSPyRb::Error, "DSPyRb::Predict cannot take instructions as given")
+  end
+
+  it "refuses what is no signature, naming the builder given it" do
+    expect { described_class[Object] }.to raise_error(
+      DSPyRb::Error,
+      "DSPyRb::Predict takes a signature as a DSPyRb::Signature class or its string form, not a Class"
+    )
+
+    expect { DSPyRb::ReAct["question", tools: []] }
+      .to raise_error(DSPyRb::Error, /\ADSPyRb::ReAct takes a signature's string form as "inputs -> outputs"/)
   end
 
   it "refuses instructions of no text in a copy, naming the call" do

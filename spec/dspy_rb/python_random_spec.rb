@@ -36,7 +36,8 @@ RSpec.describe DSPyRb::PythonRandom, "refusing an argument" do
 
   it "takes an Integer seed and count alone, and rows as an Array, naming the call" do
     expect { described_class["3"] }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not a String")
-    expect { described_class[1.5] }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not a Float")
+    expect { described_class[nil] }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not nil")
+    expect { described_class.new(1.5) }.to raise_error(DSPyRb::Error, "PythonRandom takes an Integer seed, not a Float")
 
     expect { described_class[3].sample(rows, 1.5) }
       .to raise_error(DSPyRb::Error, "PythonRandom#sample takes an Integer count, not a Float")

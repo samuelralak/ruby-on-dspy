@@ -3,8 +3,11 @@
 module DSPyRb
   # Every error dspy-rb raises.
   class Error < StandardError
-    # A value's class as a message names it, with its article ("an Integer", "a Hash"), never the value itself.
+    # A value's class as a message names it, with its article ("an Integer", "a Hash"), never the value itself; nil,
+    # true and false, each its class's one value, by name.
     def self.class_of(value)
+      return value.inspect if value.nil? || value.equal?(true) || value.equal?(false)
+
       name = value.class.name || value.class.inspect
 
       "#{name.match?(/\A[AEIOU]/) ? "an" : "a"} #{name}"

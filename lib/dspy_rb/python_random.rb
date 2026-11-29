@@ -5,13 +5,21 @@ module DSPyRb
   class PythonRandom
     extend Dry::Initializer
 
-    param :seed, Wire::Types::Strict::Integer, reader: :private
+    # Python's seed, refused alike by `new` and `[]`.
+    param :seed, proc { |given| seeded(given) }, reader: :private
 
     def self.[](seed)
-      raise Error, "PythonRandom takes an Integer seed, not #{Error.class_of(seed)}" unless seed.is_a?(::Integer)
-
       new(seed)
     end
+
+    # An Integer, any other refused by its class alone.
+    def self.seeded(given)
+      return given if given.is_a?(::Integer)
+
+      raise Error, "PythonRandom takes an Integer seed, not #{Error.class_of(given)}"
+    end
+
+    private_class_method :seeded
 
     # random.Random(seed).shuffle's order, as a new Array; each call starts from a fresh Random(seed).
     def shuffle(rows)

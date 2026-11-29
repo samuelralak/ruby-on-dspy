@@ -62,7 +62,7 @@ end
 
 RSpec.describe DSPyRb, "given a setting or a context it cannot take" do
   around do |example|
-    saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging)
+    saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging, :grace)
 
     example.run
   ensure
@@ -77,6 +77,10 @@ RSpec.describe DSPyRb, "given a setting or a context it cannot take" do
     expect { described_class.config.env = { "OPENAI_API_KEY" => 1 } }.to raise_error(DSPyRb::Error, refused[:env])
     expect { described_class.config.environment = 42 }.to raise_error(DSPyRb::Error, refused[:environment])
     expect { described_class.config.logging = "yes" }.to raise_error(DSPyRb::Error, refused[:logging])
+
+    ["30", nil, -1, -0.5].each do |grace|
+      expect { described_class.config.grace = grace }.to raise_error(DSPyRb::Error, refused[:grace])
+    end
   end
 
   it "refuses a context's LM of no kind it takes, naming the context" do

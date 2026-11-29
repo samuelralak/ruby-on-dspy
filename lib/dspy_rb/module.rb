@@ -12,7 +12,7 @@ module DSPyRb
     end
 
     def forward(**)
-      raise NotImplementedError, "#{self.class} defines no forward"
+      raise Error, "#{self.class} defines no forward"
     end
 
     def named_predictors
@@ -67,7 +67,7 @@ module DSPyRb
       replacements = {}.compare_by_identity
 
       by_name.each do |name, given|
-        predictor = named.fetch(name.to_s) { raise ArgumentError, "#{self.class} has no predictor named #{name}" }
+        predictor = named.fetch(name.to_s) { raise Error, "#{self.class} has no predictor named #{name}" }
 
         replacements[predictor] = yield(predictor, given)
       end
@@ -119,7 +119,7 @@ module DSPyRb
 
       return prediction if prediction.is_a?(Prediction)
 
-      raise TypeError, "#{self.class}#forward returned #{Error.class_of(prediction)}, not a DSPyRb::Prediction"
+      raise Error, "#{self.class}#forward returned #{Error.class_of(prediction)}, not a DSPyRb::Prediction"
     end
 
     # A stop thrown in forward unwinds to here past every rescue; one met on another thread is kept.

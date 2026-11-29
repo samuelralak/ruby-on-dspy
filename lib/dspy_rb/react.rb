@@ -3,12 +3,14 @@
 module DSPyRb
   # DSPy's ReAct over Ruby tools, ending by submit: DSPyRb::ReAct[signature, tools: [Search.new], max_iters: 4].
   class ReAct < Predict
-    # The Ruby tools DSPy calls back, by their names: its own frozen copy, as Python holds those it was described with.
-    option :tools, Wire::Types::Strict::Array.constructor(Values::Types.method(:frozen))
+    # The Ruby tools DSPy calls back, by their names: its own frozen copy, as Python holds those it was described with;
+    # any but an Array refused by the place alone.
+    option :tools,
+           proc { |given| Values::Types.frozen(Wire::Departure.taken(Wire::Types::Strict::Array, given, "#{name}.new")) }
 
     # The signature's instructions go into ReAct's own text as its task; no max_iters leaves DSPy's 20.
     def self.[](signature, tools:, max_iters: nil)
-      signature = Signature.for(signature)
+      signature = Signature.for(signature, name)
       described = {
         kind: "react",
         fields: signature.fields,

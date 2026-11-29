@@ -52,13 +52,15 @@ RSpec.describe DSPyRb::Runtime::Attachment, "attaching" do
     end
   end
 
-  it "refuses ends it cannot use with a SetupError, naming the variable" do
+  it "refuses ends it cannot use with a SetupError, naming the variable and never what it holds" do
     fresh_python(attach: "nonsense") do
-      expect { DSPyRb::Runtime::Registry.current }.to raise_error(DSPyRb::SetupError, /DSPY_RB_ATTACH is "nonsense"/)
+      expect { DSPyRb::Runtime::Registry.current }
+        .to raise_error(DSPyRb::SetupError, /\ADSPY_RB_ATTACH is not two file descriptors, as a host's /)
     end
 
     fresh_python(attach: "1000,1001") do
-      expect { DSPyRb::Runtime::Registry.current }.to raise_error(DSPyRb::SetupError, /ends this process does not hold/)
+      expect { DSPyRb::Runtime::Registry.current }
+        .to raise_error(DSPyRb::SetupError, /\ADSPY_RB_ATTACH names ends this process does not hold \(Errno::EBADF\)/)
     end
   end
 end

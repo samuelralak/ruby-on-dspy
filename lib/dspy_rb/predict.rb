@@ -14,7 +14,7 @@ module DSPyRb
 
     # Python's description of a predictor of its form (`kind`, and a ChainOfThought's `reasoning`) for `signature`.
     def self.built(signature, instructions:, demos:, **form)
-      signature = Signature.for(signature)
+      signature = Signature.for(signature, name)
       instructions ||= signature.instructions
       demos &&= Values::Types::Examples[demos].map(&:wire)
 

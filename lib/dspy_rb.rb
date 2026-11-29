@@ -80,7 +80,11 @@ module DSPyRb
 
   # Keys go here: Python reads them once, as it starts, and none travels in a request.
   setting :env, default: Values::Env.of({}), constructor: ->(env) { Values::Env.of(env) }
-  setting :grace, default: 30, constructor: taking[:grace, Wire::Types::Number.constrained(gteq: 0)]
+
+  # Each kind of number constrained apart, since a constraint on their sum compares whatever is given.
+  seconds = Wire::Types::Strict::Integer.constrained(gteq: 0) | Wire::Types::Strict::Float.constrained(gteq: 0)
+
+  setting :grace, default: 30, constructor: taking[:grace, seconds]
 
   # DSPy's own logs to stderr, on by default as in DSPy; a spawned Python applies it as it starts, a host keeps its own.
   setting :logging, default: true, constructor: taking[:logging, Wire::Types::Strict::Bool]

@@ -33,7 +33,7 @@ end
 
 RSpec.describe DSPyRb::Signature, "in its string form" do
   it "reads it as names only, each without a type" do
-    signature = described_class.for("question, passages -> answer")
+    signature = described_class.for("question, passages -> answer", "DSPyRb::Predict")
 
     expect(signature.fields.map(&:to_h)).to eq(
       [
@@ -45,48 +45,65 @@ RSpec.describe DSPyRb::Signature, "in its string form" do
     expect(signature.instructions).to be_nil
   end
 
-  it "refuses one that is not one arrow between names" do
-    expect { described_class.for("question") }.to raise_error(ArgumentError, /"inputs -> outputs", not "question"/)
-    expect { described_class.for("a -> b -> c") }.to raise_error(ArgumentError, /"inputs -> outputs"/)
+  it "refuses one that is not one arrow between names, naming the builder given it" do
+    refused = "DSPyRb::Predict takes a signature's string form as \"inputs -> outputs\", of names alone: a typed or " \
+              "described field takes the class form"
 
-    expect { described_class.for("question: str -> answer") }
-      .to raise_error(ArgumentError, /"question: str" is not a field name DSPy takes \(the string form names fields/)
+    ["question", "a -> b -> c", "question: str -> answer"].each do |text|
+      expect { described_class.for(text, "DSPyRb::Predict") }.to raise_error(DSPyRb::Error, refused)
+    end
   end
 end
 
-RSpec.describe DSPyRb::Signature, "refusing" do
-  it "refuses a repeated field, a type outside the vocabulary, and anything but a signature" do
-    expect { Class.new(described_class) { 2.times { input :question } } }
-      .to raise_error(ArgumentError, /already has a field question/)
+RSpec.describe DSPyRb::Signature, "refusing a declaration" do
+  before { stub_const("TriageTicket", Class.new(described_class)) }
 
-    expect { Class.new(described_class) { input :when, Time } }
-      .to raise_error(ArgumentError, /a field's type is String, Integer, Float, Types::Boolean, .* not Time/)
+  it "refuses a repeated field, a name or a type outside the vocabulary, or a desc of no text, naming where" do
+    expect { 2.times { TriageTicket.input :question } }
+      .to raise_error(DSPyRb::Error, "TriageTicket already has a field question")
 
-    expect { described_class.for(Object) }.to raise_error(ArgumentError, /a DSPyRb::Signature class or its string form/)
+    expect { TriageTicket.input :"the ticket" }.to raise_error(
+      DSPyRb::Error,
+      "TriageTicket.input takes a name of letters, digits and underscores, not starting with a digit"
+    )
 
-    expect { Class.new(described_class) { input :question, desc: 42 } }
-      .to raise_error(DSPyRb::Error, /\A#<Class:.*>\.input cannot take desc as given\z/)
+    expect { TriageTicket.output :when, Time }
+      .to raise_error(DSPyRb::Error, /\ATriageTicket\.output takes a type that is String, .* of those, not Time\z/)
+
+    expect { TriageTicket.output :when, Time.at(0) }.to raise_error(DSPyRb::Error, /of those, not a Time\z/)
+    expect { TriageTicket.input :ticket, desc: 42 }.to raise_error(DSPyRb::Error, /\ATriageTicket\.input cannot take/)
   end
 
   it "refuses instructions that are not text, as they are written" do
-    expect { Class.new(described_class) { instructions 42 } }
-      .to raise_error(ArgumentError, "instructions are text, not 42")
+    expect { TriageTicket.instructions 42 }
+      .to raise_error(DSPyRb::Error, "TriageTicket.instructions takes text, not an Integer")
   end
+end
 
-  it "takes a signature class as it is" do
+RSpec.describe DSPyRb::Signature, "given to a builder" do
+  it "is a signature class as it is, or refused as anything else, naming the builder" do
     signature = Class.new(described_class) { input :question }
 
-    expect(described_class.for(signature)).to equal(signature)
+    expect(described_class.for(signature, "DSPyRb::Predict")).to equal(signature)
+
+    expect { described_class.for(Object, "DSPyRb::Predict") }.to raise_error(
+      DSPyRb::Error,
+      "DSPyRb::Predict takes a signature as a DSPyRb::Signature class or its string form, not a Class"
+    )
   end
 end
 
 RSpec.describe DSPyRb::Signature, "naming fields" do
   it "refuses a field named as a Python keyword, in either form, and takes a soft keyword" do
-    expect { Class.new(described_class) { input :from } }
-      .to raise_error(ArgumentError, "\"from\" is a Python keyword: DSPy takes no field by that name")
+    stub_const("TriageTicket", Class.new(described_class))
 
-    expect { described_class.parse("question -> class") }.to raise_error(ArgumentError, /"class" is a Python keyword/)
-    expect(described_class.parse("match -> type").fields.map(&:name)).to eq(%w[match type])
+    expect { TriageTicket.input :from }
+      .to raise_error(DSPyRb::Error, "TriageTicket.input takes no field named from, a Python keyword")
+
+    expect { described_class.for("question -> class", "DSPyRb::Predict") }
+      .to raise_error(DSPyRb::Error, /\.output takes no field named class, a Python keyword\z/)
+
+    expect(described_class.for("match -> type", "DSPyRb::Predict").fields.map(&:name)).to eq(%w[match type])
   end
 
   it "knows Python's keywords as the environment's own Python does, no more and no fewer" do
@@ -103,7 +120,9 @@ RSpec.describe DSPyRb::Signature, "naming outputs" do
     expect { Class.new(described_class) { output :values } }
       .to raise_error(DSPyRb::Error, /\Aan output named values would be hidden by DSPyRb::Prediction#values: name it/)
 
-    expect { described_class.for("question -> spend") }.to raise_error(DSPyRb::Error, /output named spend/)
+    expect { described_class.for("question -> spend", "DSPyRb::Predict") }
+      .to raise_error(DSPyRb::Error, /output named spend/)
+
     expect { Class.new(described_class) { input :values } }.not_to raise_error
   end
 end
