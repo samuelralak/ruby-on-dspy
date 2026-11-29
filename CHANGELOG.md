@@ -463,10 +463,11 @@ on the owner's approval of `dspy-rb-call-ends-design.md` with its critique's cha
   `NoPermit` after the deadline (C1).
 - **The stop is checked before a call's slot, again once it has it, and at the mark under the reply's lock** (M3), so
   no host hook runs for a stopped request's call, and a call is counted `running` exactly when it can still go out:
-  the late-stop race is gone. An async call waits for its slot off its loop and off the loop's default executor,
-  whose threads DSPy's own steps need (M4), on a waiter thread of the slots' own for each call waiting, so none queues
-  behind another's wait; a slot won after its caller is cancelled goes straight back, and the deadline counts from the
-  first wait.
+  the late-stop race is gone. An async call waits for its slot without blocking its loop and off the loop's default
+  executor, whose threads DSPy's own steps need (M4), on no thread at all (the coordinator, in place of a waiter
+  executor, under which a wait queued for a thread missed its own slot coming back): it parks a future of its own loop,
+  which each release resolves, and checks again. Only the waiter claims, on its loop, so one cancelled has taken
+  nothing, and its one deadline counts from its first wait.
 - **A call's facts are read at the mark from `execute`'s `PreparedCall` and `CallResult`** (M1), the values DSPy
   writes its own history entry from, so DSPy's history is never read, and a server runs with it off. What users see
   changes in three ways (C3): `duration_ms` runs from the send to the end, so it leaves out the host's hook time and
