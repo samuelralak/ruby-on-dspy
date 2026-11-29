@@ -25,7 +25,7 @@ module DSPyRb
 
     # DSPy's EvaluationResult for a DSPyRb::Predict, ChainOfThought, ReAct or Module; DSPy applies its overrides.
     def call(program, metric: nil, devset: nil, **overrides)
-      evaluation = Execution::Evaluation.new(metric || self.metric, devset: devset || self.devset)
+      evaluation = Execution::Evaluation.new(scoring(metric || self.metric), devset: devset || self.devset)
 
       overrides = Wire::Departure.taken(Wire::EvaluateOverrides, overrides.compact, "#{self.class.name}#call")
 
@@ -33,6 +33,12 @@ module DSPyRb
     end
 
     private
+
+    # One of DSPy's own metrics as the description Python runs, told by its class, since a Ruby metric wrapping one may
+    # answer its description too; any other is Ruby's, called back.
+    def scoring(metric)
+      metric.is_a?(Metric) ? metric.description : metric
+    end
 
     # The description Python builds a predictor from; none for a Module, which Python calls back.
     def predictor(program)

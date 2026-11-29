@@ -7,7 +7,8 @@ module DSPyRb
       # Examples, as demos and a devset are given.
       Examples = Wire::Types::Strict::Array.constructor { |items| Types.examples(items) }
 
-      # One of DSPy's own metrics, or a Ruby one: a method, a Proc, or any object that takes `call`; or none.
+      # One of DSPy's own metrics, or its description, or a Ruby one: a method, a Proc, or any object that takes `call`;
+      # or none.
       Metric = Wire::Types::Any.constructor { |given| Types.metric(given) }
 
       class << self
@@ -26,7 +27,7 @@ module DSPyRb
 
         # Any other object refused by its class alone.
         def metric(given)
-          return given if given.nil? || given.respond_to?(:call)
+          return given if given.nil? || given.is_a?(Wire::Metric) || given.respond_to?(:call)
 
           raise Error, "a metric takes call: #{Error.class_of(given)} does not"
         end

@@ -55,7 +55,7 @@ module DSPyRb
 
     # DSPy's score: a value, or a Prediction carrying what its judge calls spent.
     def call(example, prediction)
-      Execution::Evaluation.new(self).measure(example, prediction)
+      Execution::Evaluation.new(description).measure(example, prediction)
     end
   end
 end

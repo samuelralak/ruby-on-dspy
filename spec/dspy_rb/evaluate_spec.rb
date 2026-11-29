@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "delegate"
 require "open3"
 
 RSpec.describe DSPyRb::Evaluate, "given what it cannot take" do
@@ -113,14 +114,9 @@ RSpec.describe DSPyRb::Evaluate, "on a host, with a metric object or a Proc" do
   include Support::EvaluatingHost
 
   it "takes a metric's Prediction as its score, and names a Proc and an object as Python names theirs" do
-    # A description of its own, which leaves it Ruby's.
     stub_const(
       "Judges::Halving",
       Class.new do
-        def description
-          "halves every score"
-        end
-
         def call(*)
           DSPyRb::Prediction[score: 0.5, feedback: "half"]
         end
@@ -133,6 +129,39 @@ RSpec.describe DSPyRb::Evaluate, "on a host, with a metric object or a Proc" do
 
     expect([halved.score, halved.results.first.last.feedback]).to eq([50.0, "half"])
     expect(asked("evaluate").map { _1[:metric][:ruby] }).to eq(%w[Halving <lambda>])
+  end
+end
+
+RSpec.describe DSPyRb::Evaluate, "on a host, with a Ruby metric wrapping one of DSPy's" do
+  include Support::EvaluatingHost
+
+  # Each answers the description of DSPy's exact match, as a delegator or a decorator of it does, and halves it.
+  let(:wrappers) do
+    stub_const("Judges::Delegated", Class.new(SimpleDelegator) { define_method(:call) { |*| 0.5 } })
+
+    stub_const(
+      "Judges::Decorated",
+      Struct.new(:metric) do
+        def description
+          metric.description
+        end
+
+        def call(*)
+          0.5
+        end
+      end
+    )
+
+    [Judges::Delegated, Judges::Decorated].map { _1.new(DSPyRb::Metric.answer_exact_match) }
+  end
+
+  it "calls each back as Ruby's, given to Evaluate or to its call, never sending it as DSPy's" do
+    scores = [described_class[devset:, metric: wrappers[0]].call(predict).score]
+
+    scores << described_class[devset:].call(predict, metric: wrappers[1]).score
+
+    expect(scores).to eq([50.0, 50.0])
+    expect(asked("evaluate").map { _1[:metric] }).to eq([{ ruby: "Delegated" }, { ruby: "Decorated" }])
   end
 end
 

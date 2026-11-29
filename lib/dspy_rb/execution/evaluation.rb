@@ -28,7 +28,7 @@ module DSPyRb
       def measure(example, prediction)
         taken(example, Values::Example)
         taken(prediction, Values::Prediction)
-        fields = { metric: metric.description, example: example.wire, prediction: prediction.to_h }
+        fields = { metric:, example: example.wire, prediction: prediction.to_h }
 
         Step.new.ask(Wire::Measure, Wire::Measured, **fields) { |reply, spend| score(reply.score, spend) }
       end
@@ -42,12 +42,9 @@ module DSPyRb
         raise Error, "a metric takes a DSPyRb::#{value_class.name.split("::").last}, not #{Error.class_of(value)}"
       end
 
-      # The metric as the request names it: DSPy's own by its description, else a Ruby one by its name, even one with
-      # a description of its own.
+      # The metric as the request names it: one of DSPy's own by its description, or a Ruby one by its name.
       def sent_metric
-        described = metric.description if metric.respond_to?(:description)
-
-        described.is_a?(Wire::Metric) ? described : Wire::RubyMetric.new(ruby: name(metric))
+        metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
       end
 
       # The name Python gives its counterpart of a Ruby callable: a method's, `<lambda>` for a Proc, else its class's
