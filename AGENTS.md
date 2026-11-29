@@ -74,9 +74,17 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 
 - **Every behaviour starts with a test that fails first,** for its own reason.
 - **Planted mistakes,** in proportion to the risk, each caught by the test meant for it. A test fails; it never hangs: bound every wait.
-- **Fidelity:** the parity harness compares every request (path, all headers, body) byte for byte with hand-written DSPy, and the outputs and raw instructions, per pinned DSPy version (`spec/parity/golden/`). Each control states how it must differ and fails for that reason.
+- **Fidelity:** the parity harness compares every request (path, all headers, body) byte for byte with hand-written DSPy, and the outputs and raw instructions, per pinned DSPy version (`spec/fixtures/parity/`). Each control states how it must differ and fails for that reason.
 - **No network and no paid calls in tests:** stand-in providers on 127.0.0.1.
 - **`bundle exec rake` runs every suite and checker** on both sides and exits 0 with no warning. Report what it printed, never just "clean".
+
+## Where tests live
+
+- **Every folder holds one kind of file:** specs, helpers or data, never two. In `spec/` and `python/tests/` alike, helpers are in `support/`, data in `fixtures/`, and every other folder holds only specs (`*_spec.rb`; `test_*.py` and pytest's `conftest.py`).
+- **A spec sits at its subject's path:** `lib/dspy_rb/wire/facts.rb` is specced in `spec/dspy_rb/wire/facts_spec.rb`, `rakelib/wire/manifest.rb` in `spec/rakelib/wire/manifest_spec.rb`, and `python/dspy_rb/server/facts.py` in `python/tests/dspy_rb/server/test_facts.py`. A helper's own spec has the helper's path without `support/`: `spec/support/conformance/live.rb` is specced in `spec/conformance/live_spec.rb`.
+- **One subject a spec file,** named by its top `describe`. Checks on the gem as a whole (its gemspec, its layers, the run's caches) are in `spec/gem/`.
+- **One helper a job,** kept once, in the folder of what shares it: what both comparisons use is in `spec/support/comparison/`.
+- **DSPy's code, where a test copies it** (a docs block, a translation, a saved request), points to the one copy of DSPy's notice, `LICENSE-DSPy` at the root.
 
 ## Safety
 
