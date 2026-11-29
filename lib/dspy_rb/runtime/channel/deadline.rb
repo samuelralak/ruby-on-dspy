@@ -22,8 +22,9 @@ module DSPyRb
           return HELLO if shape == Wire::Hello
           return LOAD if shape == Wire::Load
 
-          # On a host, a pooled request that names no LM runs on the host's own configured one, as DSPy runs it.
-          return welcome.host.deadline if welcome.host && Wire::POOLED.include?(shape)
+          # On a host, a pooled request that names no LM runs on the host's own configured one, as DSPy runs it. A
+          # call waits up to the deadline for a permit, so the slack lets the host's NoPermit arrive within the window.
+          return welcome.host.deadline + ATTEMPT_SLACK if welcome.host && Wire::POOLED.include?(shape)
 
           # Elsewhere a request with no LM makes no model call: a describe, or an evaluate or metric run with none.
           return DESCRIBE unless fields.key?(:lm)

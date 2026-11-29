@@ -139,8 +139,10 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   own callbacks after the request's (`utils/callback.py:360`), and a callback added during a request starts after the
   recorder too; neither is wrapped, since that would change the host's own objects. A stop one of them raises as a
   call starts keeps that call's permit until the server restarts, which lowers concurrency and so is safe for money. A
-  call that finds no permit free within the host's deadline fails unsent, as `NoPermit` naming the cause, so no model
-  call, drain or exit waits for good. A load that keeps every permit busy for a whole deadline fails a call so too.
+  call that finds no permit free within the host's deadline fails unsent, so no model call, drain or exit waits for
+  good: a `DSPyError` whose message starts `NoPermit:` and names both causes, every permit busy that long or one kept
+  by a stop. Ruby's window on a host is the host's deadline and a minute more (`ATTEMPT_SLACK`), so that reply
+  arrives within it and the host stays attached (the slice 5 review's S1).
 - **`Guarded` reads as the host's callback** (the slice 4 review's nit 5): it passes on every attribute but its own
   `host` and `gate`; its `repr` and `str` are the host's, as DSPy's warning for a failing hook prints them
   (`utils/callback.py:337`); and it equals and hashes as the host's, so a host finds or removes its own by equality.
@@ -165,7 +167,7 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   instruction check.
 - **`lm` is optional on `evaluate` and `measure`** (the owner, on the slice 3 review's S2): Ruby refuses "no LM" only
   for a Ruby predictor's own call, and Python sets no LM when a request names none. An evaluate or a metric with none
-  runs as DSPy runs it: on a host, on the host's configured LM, so within the host's deadline (the slice 4 review's
+  runs as DSPy runs it: on a host, on the host's configured LM, so within the host's window (the slice 4 review's
   S2); in a spawned Python, DSPy's metrics that call no model and a Ruby Module score, and a predictor's rows each fail.
 - **A ReAct's tools are called back by `Execution::Toolbox`** (`execution/toolbox.rb`), a file design 4 lists no
   place for, which also takes over filling defaults from `tool.rb`: it finds the tool DSPy names, the last of a name

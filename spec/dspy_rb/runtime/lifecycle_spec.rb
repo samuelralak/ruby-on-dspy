@@ -126,6 +126,19 @@ RSpec.describe "An attached host and a Timeout landing mid-write" do
   end
 end
 
+RSpec.describe "A Python host whose permit a stop keeps" do
+  include Support::PythonHost
+
+  it "fails each later call with NoPermit naming both causes, within Ruby's window, and keeps the host" do
+    predictor = DSPyRb::Predict["question -> answer"]
+    no_permit = /\ANoPermit: no permit .* within the host's deadline of 1 s: every permit was busy .* kept by a stop/
+
+    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::Stopped)
+    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
+    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
+  end
+end
+
 RSpec.describe "A spawned Python and fork", :python do
   include Support::Owners
 
