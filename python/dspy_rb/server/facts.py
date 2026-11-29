@@ -28,7 +28,8 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
   evaluate/auto_evaluation.py:42-123, datasets/gsm8k.py:79), and MATH's metric reading nothing of its dataset
   (datasets/math.py:27-33), read in evaluation.py;
 - the datasets' options and splits, the DataLoader's loaders and the tuples they take, and its draws on Python's global
-  random (datasets/dataset.py:12-77, dataloader.py:16-200, hotpotqa.py, gsm8k.py, math.py, colors.py), read in data.py;
+  random, a seeded split's through random.seed and random.shuffle alone (datasets/dataset.py:12-77,
+  dataloader.py:16-200, hotpotqa.py, gsm8k.py, math.py, colors.py), read in data.py;
 - raw and cleandoc instructions (signatures/signature.py:196, 223-225, 277-305, 359, 507; gepa_utils.py:219-221);
 - make_signature and Predict's signature (signatures/signature.py:41-52, predict/predict.py:63);
 - ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55);

@@ -221,9 +221,13 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   is DSPy's to refuse. `DSPyDataset`, not `Dataset`, so `Dataset` means the loaded value alone.
 - **A permute names its `draw`, not its `method`**, which would hide `Object#method`, with typed keys (`seed`, `k`,
   `train_size`, `test_size`, `random_state`) in place of `options: Values`. A seed gives `random.Random(seed)`'s order;
-  none, DSPy's DataLoader's on Python's global random, under one lock, so a seed and its draws run together. A key the
+  none, DSPy's DataLoader's on Python's global random, the gem's draws on it one at a time, under one lock. A key the
   draw does not take is refused. Ruby's `sample` takes its `count` by its place, as DSPy's `n` and Python's `k`, named
   for what it holds, since no Ruby caller names it.
+- **A seeded split is DSPy's own though other threads draw from the global random** (the slice 5 review's nit 1), as
+  LiteLLM's retry backoff does (`litellm/utils.py:8611`): while DSPy's `train_test_split(random_state:)` runs, its
+  thread's `random.seed` and `random.shuffle` (`datasets/dataloader.py:161-165`) go to a copy of the global random,
+  every other thread's to the global one, and the global random is then left where DSPy's own calls leave it.
 - **`DSPyRb::Dataset` is a value in `values/`, its factories in `Loading`**, as `Metric`'s call is in `Measurement`,
   since structs live in `values/` and `wire/` alone; `Execution::DataCode` asks for loads and permutes, for `Loading`,
   `DataLoader` and `PythonRandom`, named for running DSPy's data code (`server/data.py`), since `Data` would shadow
