@@ -3,14 +3,30 @@
 module Conformance
   # What every page's translation shares: what it shows its reader, and the files conformance:fetch downloaded.
   module Translation
-    # Its outcomes as JSON, and each error a block raised: each block's method in page order, a block that raises shown
-    # by its error's class, as a notebook shows a cell's and runs the next, then each outcome's method.
-    def self.read(kase)
-      translation = kase.translation.new
-      errors = Docs.chain(kase).filter_map { translation.ran(_1) }
-      outcomes = kase.outcomes.to_h { [_1, Seen.of(translation.public_send(_1))] }
+    class << self
+      # Each block's method in page order, a block that raises shown by its error's class, as a notebook shows a
+      # cell's and runs the next: the translation, and each block's error, by the block's id.
+      def run(kase)
+        translation = kase.translation.new
+        raised = Docs.chain(kase).filter_map { |block| translation.ran(block)&.then { [block, _1] } }
 
-      [JSON.parse(JSON.generate(outcomes)), errors]
+        [translation, raised]
+      end
+
+      # Its outcomes as JSON, each by its method's value; `describe` gives a program as DSPy builds it.
+      def outcomes(kase, translation, describe)
+        outcomes = kase.outcomes.to_h { [_1, Seen.of(translation.public_send(_1), describe)] }
+
+        JSON.parse(JSON.generate(outcomes))
+      end
+
+      # An error as both sides give it: its class, Python's own for one raised in Python, with Python's message.
+      def raised(block, error)
+        python = error.is_a?(DSPyRb::DSPyError)
+        named = { "block" => block, "class" => python ? error.python_class : error.class.name }
+
+        python ? named.merge("message" => error.failure.message) : named
+      end
     end
 
     # Runs one block, giving back what it raised, which it shows by its class.
@@ -18,7 +34,7 @@ module Conformance
       public_send(Docs.method_for(block))
       nil
     rescue StandardError => e
-      show({ "raised" => e.class.name })
+      show({ "raised" => Translation.raised(block, e)["class"] })
       e
     end
 

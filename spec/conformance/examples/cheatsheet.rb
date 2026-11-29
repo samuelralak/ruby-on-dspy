@@ -111,6 +111,7 @@ module Conformance
           because: "the page's evaluate is a fragment: its devset, metric, threads, rows and program are the reader's"
         ),
         script: [{ fields: { reasoning: "It is the capital.", answer: "Paris" } }],
+        concurrent: true,
         live: true
       ),
       Case.new(example: "cheatsheet#25", translation: Examples::Cheatsheet, outcomes: %w[tool result])

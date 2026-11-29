@@ -12,35 +12,6 @@
               "text": "<email>\nTeam offsite on Friday, 4 December, at 10am in Building 4.\n</email>\n\n<turn_budget>\nTurn 1 of 20 (19 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
             }
           ]
-        },
-        {
-          "role": "assistant",
-          "content": [
-            {
-              "type": "output_text",
-              "text": "<next_thought>\nCheck.\n</next_thought>"
-            }
-          ]
-        },
-        {
-          "type": "function_call",
-          "call_id": "call_1_0",
-          "name": "check_calendar",
-          "arguments": "{\"date\":\"2026-12-04\"}"
-        },
-        {
-          "type": "function_call_output",
-          "call_id": "call_1_0",
-          "output": "false"
-        },
-        {
-          "role": "user",
-          "content": [
-            {
-              "type": "input_text",
-              "text": "<turn_budget>\nTurn 2 of 20 (18 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
-            }
-          ]
         }
       ],
       "stream": false,
@@ -145,6 +116,35 @@
             {
               "type": "input_text",
               "text": "<email>\nTeam offsite on Friday, 4 December, at 10am in Building 4.\n</email>\n\n<turn_budget>\nTurn 1 of 20 (19 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "<next_thought>\nCheck.\n</next_thought>"
+            }
+          ]
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_1_0",
+          "name": "check_calendar",
+          "arguments": "{\"date\":\"2026-12-04\"}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_1_0",
+          "output": "false"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<turn_budget>\nTurn 2 of 20 (18 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
             }
           ]
         }

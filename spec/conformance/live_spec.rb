@@ -1,31 +1,139 @@
 # frozen_string_literal: true
 
 require_relative "conformance"
+require_relative "harness"
 require_relative "ledger"
 require_relative "live"
 
-RSpec.describe Conformance::Live, "without a provider's key" do
-  it "refuses to start, naming each missing variable, before a Python or a request" do
-    allow(DSPyRb::Runtime::Registry).to receive(:current).and_raise("a Python was started")
+RSpec.describe Conformance::Live, "without what it needs" do
+  before { allow(DSPyRb::Runtime::Registry).to receive(:current).and_raise("a Python was started") }
 
+  it "refuses to start, naming each missing variable, before a Python or a request" do
     env = { "OPENAI_API_KEY" => "spec-openai-key", "GEMINI_API_KEY" => "" }
     live = described_class.new(env:, out: StringIO.new)
 
-    expect { live.run }
-      .to raise_error(ArgumentError, "conformance:live needs ANTHROPIC_API_KEY, GEMINI_API_KEY in the environment")
+    message = "conformance:live needs ANTHROPIC_API_KEY, GEMINI_API_KEY in the environment"
+
+    expect { live.run }.to raise_error(Conformance::Missing, message)
+  end
+
+  it "refuses to start, naming each file a case reads that no fetch has downloaded, before a Python or a request" do
+    allow(Conformance::Fixtures).to receive(:files).and_return(File.join(Support::CACHES, "never-fetched"))
+
+    env = described_class::PROVIDERS.values.to_h { [_1, "spec-key"] }
+    message = "conformance:live needs ragqa_arena_tech_examples.jsonl: run `bundle exec rake conformance:fetch` first"
+
+    expect { described_class.new(env:, out: StringIO.new).run }.to raise_error(Conformance::Missing, message)
   end
 end
 
 RSpec.describe Conformance::Live::Cut do
-  it "cuts an evaluate's devset to five rows, as design 5.5 has the paid run" do
-    evaluate = Class.new do
+  it "cuts an evaluate's devset to five rows while a live run spends, checking its rows, and touches no other" do
+    evaluate = Struct.new(:devset) do
       def self.[](devset:, **)
-        devset
+        new(devset)
       end
     end
 
     evaluate.singleton_class.prepend(described_class)
 
-    expect(evaluate[devset: (1..9).to_a, metric: nil]).to eq([1, 2, 3, 4, 5])
+    whole = evaluate[devset: (1..9).to_a, metric: nil]
+
+    Fiber[Conformance::Live::SPENDING] = true
+
+    cut = evaluate[devset: (1..9).to_a, metric: nil]
+    checked = [whole, cut].map { _1.singleton_class.include?(Conformance::Live::Rows) }
+
+    expect([whole.devset.size, cut.devset, checked]).to eq([9, [1, 2, 3, 4, 5], [false, true]])
+  ensure
+    Fiber[Conformance::Live::SPENDING] = nil
+  end
+end
+
+RSpec.shared_context "with a live run on the stand-in" do
+  let(:out) { StringIO.new }
+
+  # Made up, as every LM the run makes takes the stand-in's address.
+  let(:keys) { Conformance::Live::PROVIDERS.values.to_h { [_1, "made-up-#{_1.downcase.tr("_", "-")}"] } }
+
+  let(:lines) { out.string.lines.grep(/\A(ok|FAILED) /).map(&:chomp) }
+
+  # The run on the stand-in, each case with its own script or the one `scripts` gives it, the smoke with none.
+  def ran(scripts = {})
+    scripted(scripts)
+    Conformance::StandIn.on(Support.provider)
+
+    Conformance::Harness.logged { Conformance::Live.new(env: keys, out:).run }
+  ensure
+    Conformance::StandIn.off
+  end
+
+  def scripted(scripts)
+    allow(Conformance::Translation).to receive(:run).and_wrap_original do |run, kase|
+      Support.script(*scripts.fetch(kase.example, kase.script))
+      run.call(kase)
+    end
+
+    Support.script
+  end
+
+  def each_provider(&)
+    Conformance::Live::PROVIDERS.keys.flat_map(&)
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in", :python do
+  include_context "with a live run on the stand-in"
+
+  it "runs the smoke on every shape and adapter, and each case that calls a model on every provider, rows cut to 5" do
+    rows = []
+
+    allow(DSPyRb::Evaluate).to receive(:new).and_wrap_original do |made, devset, *rest|
+      rows << devset.size
+      made.call(devset, *rest)
+    end
+
+    smoke = described_class::SHAPES.keys.product(%w[chat json xml]).map do |shape, kind|
+      "ok smoke: #{shape}, #{kind} adapter"
+    end
+
+    cases = each_provider { |model| Conformance::CASES.select(&:live).map { "ok #{_1.example} on #{model}" } }
+
+    expect(ran).to be(true)
+    expect(lines).to eq(smoke + cases)
+    expect(rows).to eq([2, 5] * 3)
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, failing", :python do
+  include_context "with a live run on the stand-in"
+
+  it "fails a case at an error of the gem's, though its class is one its case expects, and at an evaluate's rows" do
+    failure = DSPyRb::Wire::Failure.new(ancestry: %w[TypeError Exception], message: "no format", retryable: false)
+
+    allow_any_instance_of(Conformance::Examples::TutorialsRag).to receive(:block12)
+      .and_raise(DSPyRb::DSPyError.new(failure, DSPyRb::Spend.new))
+
+    expect(ran("index#3" => [], "cheatsheet#9" => [{ text: "nothing parses" }])).to be(false)
+    expect(lines.grep(/\AFAILED /).map { _1.split(": ").first(2).join(": ") }).to eq(
+      each_provider do |model|
+        [
+          "FAILED index#3 on #{model}: DSPyRb::AdapterParseError",
+          "FAILED cheatsheet#9 on #{model}: Conformance::RowsFailed",
+          "FAILED tutorials/rag#12 on #{model}: DSPyRb::DSPyError",
+          "FAILED tutorials/rag#14 on #{model}: DSPyRb::DSPyError"
+        ]
+      end
+    )
+  end
+
+  it "fails a case whose error, which DSPy's docs code raises on the stand-in too, never comes" do
+    stub_const("Conformance::CASES", Conformance::CASES.select { _1.example == "tutorials/rag#12" })
+
+    allow_any_instance_of(Conformance::Examples::TutorialsRag).to receive(:block12).and_return(nil)
+
+    expect(ran).to be(false)
+    expect(lines.grep(/\AFAILED /))
+      .to eq(each_provider { "FAILED tutorials/rag#12 on #{_1}: tutorials/rag#12 raised no TypeError" })
   end
 end

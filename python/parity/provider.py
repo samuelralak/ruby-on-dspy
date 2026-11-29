@@ -225,7 +225,13 @@ def _shaped(path: str, body: dict[str, Json], text: str, calls: tuple[ToolCall, 
             "model": model,
             "content": blocks,
             "stop_reason": "tool_use" if calls else "end_turn",
-            "usage": {"input_tokens": sent, "output_tokens": said},
+            # Real replies' cache counts, which lm15 needs to know the input (_vendor/lm15/providers/anthropic.py:141).
+            "usage": {
+                "input_tokens": sent,
+                "output_tokens": said,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+            },
         }
 
     parts: list[Json] = [{"text": text}]

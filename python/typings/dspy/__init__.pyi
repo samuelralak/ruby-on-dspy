@@ -1,7 +1,7 @@
 # The DSPy 3.5.0 surface dspy-rb and its tests use, typed for pyright and mypy, since DSPy ships no types. Check it
 # with stubtest at every DSPy version bump, with the list in dspy_rb/facts.py.
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import AbstractContextManager
 from typing import Any, ClassVar, Self
 
@@ -62,6 +62,11 @@ class Module:
     def __init__(self) -> None: ...
     def __call__(self, **kwargs: object) -> Prediction: ...
     def named_predictors(self) -> list[tuple[str, Predict]]: ...
+    def named_sub_modules(
+        self,
+        type_: type | None = None,
+        skip_compiled: bool = False,
+    ) -> Iterator[tuple[str, Module]]: ...
     def deepcopy(self) -> Self: ...
 
 class Predict(Module):

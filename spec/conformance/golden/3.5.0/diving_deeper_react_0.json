@@ -12,35 +12,6 @@
               "text": "<question>\nWhat is DSPy?\n</question>\n\n<turn_budget>\nTurn 1 of 10 (9 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
             }
           ]
-        },
-        {
-          "role": "assistant",
-          "content": [
-            {
-              "type": "output_text",
-              "text": "<next_thought>\nLook it up.\n</next_thought>"
-            }
-          ]
-        },
-        {
-          "type": "function_call",
-          "call_id": "call_3_0",
-          "name": "lookup",
-          "arguments": "{\"query\":\"DSPy\"}"
-        },
-        {
-          "type": "function_call_output",
-          "call_id": "call_3_0",
-          "output": "Notes on DSPy."
-        },
-        {
-          "role": "user",
-          "content": [
-            {
-              "type": "input_text",
-              "text": "<turn_budget>\nTurn 2 of 10 (8 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
-            }
-          ]
         }
       ],
       "stream": false,
@@ -93,6 +64,35 @@
             {
               "type": "input_text",
               "text": "<question>\nWhat is DSPy?\n</question>\n\n<turn_budget>\nTurn 1 of 10 (9 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "<next_thought>\nLook it up.\n</next_thought>"
+            }
+          ]
+        },
+        {
+          "type": "function_call",
+          "call_id": "call_3_0",
+          "name": "lookup",
+          "arguments": "{\"query\":\"DSPy\"}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "call_3_0",
+          "output": "Notes on DSPy."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<turn_budget>\nTurn 2 of 10 (8 more after this one).\n</turn_budget>\n\nOutput format (replace placeholders):\n<next_thought>\n{next_thought}\n</next_thought>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
             }
           ]
         }

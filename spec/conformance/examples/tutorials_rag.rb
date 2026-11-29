@@ -81,10 +81,28 @@ module Conformance
     # What every case of the page reads, and what stands in for its download.
     READ = { translation: Examples::TutorialsRag, data: [RAG_DATA], swaps: [RAG_SWAP] }.freeze
 
+    # #12's print of its score, as written (see block12), and so each case whose chain runs it.
+    BROKEN = { "tutorials/rag#12" => "TypeError" }.freeze
+
     TUTORIALS_RAG = [
       *%w[tutorials/rag#10 tutorials/rag#11].map { Case.new(example: _1, outcomes: ["shown"], **READ) },
-      Case.new(example: "tutorials/rag#12", outcomes: %w[shown score], script: JUDGED, live: true, **READ),
-      Case.new(example: "tutorials/rag#14", outcomes: ["shown"], script: JUDGED, live: true, **READ)
+      Case.new(
+        example: "tutorials/rag#12",
+        outcomes: %w[shown score],
+        script: JUDGED,
+        raises: BROKEN,
+        live: true,
+        **READ
+      ),
+      Case.new(
+        example: "tutorials/rag#14",
+        outcomes: ["shown"],
+        script: JUDGED,
+        raises: BROKEN,
+        concurrent: true,
+        live: true,
+        **READ
+      )
     ].freeze
   end
 end

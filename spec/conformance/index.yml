@@ -2,18 +2,25 @@
 # every Python example on DSPy 3.5.0's site, once, with its status.
 index#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a given for inbox_message
 index#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 index#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own, as it runs only in the chain of index#3
+  - a given for Literal
 index#3:
   status: case
 index#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own, as it runs only in the chain of index#5
+  - a given for Literal
 index#5:
   status: case
 index#6:
@@ -24,7 +31,9 @@ index#6:
   - Saving and loading (DSPy JSON state)
 index#7:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a given for Literal, Optional
 index#8:
   status: python_only
   because:
@@ -33,7 +42,8 @@ index#8:
   - the calc tool runs DSPy's PythonInterpreter (Deno sandbox)
 index#9:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 index#10:
   status: pending
   waits_for:
@@ -47,47 +57,61 @@ index#11:
   - Saving and loading (DSPy JSON state)
 getting-started/installation#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/installation#1:
   status: pending
   waits_for:
   - Direct LM calls, LM history and cost
 getting-started/installation#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/installation#3:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a swap for an OpenAI-compatible endpoint you host
 getting-started/first-program#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/expanding-signatures#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/expanding-signatures#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/expanding-signatures#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/expanding-signatures#3:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/expanding-signatures#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/class-based-signatures#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/class-based-signatures#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/class-based-signatures#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/changing-modules#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/react-and-tools#0:
   status: ruby_port
 getting-started/react-and-tools#1:
@@ -132,7 +156,8 @@ getting-started/metrics#2:
   - Ruby tools (ReAct)
 getting-started/gepa-optimization#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 getting-started/gepa-optimization#1:
   status: python_only
   because:
@@ -235,7 +260,8 @@ tutorials/customer_service_agent#7:
   - Pydantic models and Enums from Ruby
 tutorials/customer_service_agent#8:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/customer_service_agent#9:
   status: pending
   waits_for:
@@ -243,7 +269,8 @@ tutorials/customer_service_agent#9:
   - Ruby tools (ReAct)
 tutorials/customer_service_agent#10:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/customer_service_agent#11:
   status: pending
   waits_for:
@@ -288,17 +315,20 @@ tutorials/rag#3:
   - MLflow integration in the Python process
 tutorials/rag#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/rag#5:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/rag#6:
   status: pending
   waits_for:
   - inspect_history
 tutorials/rag#7:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own, as it runs only in the chain of tutorials/rag#12, tutorials/rag#14
 tutorials/rag#8:
   status: pending
   waits_for:
@@ -419,7 +449,11 @@ tutorials/agents#3:
   - MLflow integration in the Python process
 tutorials/agents#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a swap for a host serving Llama-3.2-3B-Instruct (provider left as <provider>)
+  - a swap for an OpenAI-compatible endpoint you host
+  - a stand-in reply that makes it deterministic
 tutorials/agents#5:
   status: pending
   waits_for:
@@ -550,10 +584,12 @@ tutorials/entity_extraction#5:
   - Example primitive
 tutorials/entity_extraction#6:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/entity_extraction#7:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/entity_extraction#8:
   status: pending
   waits_for:
@@ -678,7 +714,9 @@ tutorials/multihop_search#3:
   - MLflow integration in the Python process
 tutorials/multihop_search#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a swap for an OpenAI-compatible endpoint you host
 tutorials/multihop_search#7:
   status: ruby_port
 tutorials/multihop_search#8:
@@ -701,7 +739,8 @@ tutorials/multihop_search#11:
   - 'depends on Python-only libraries: bm25s'
 tutorials/multihop_search#12:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/multihop_search#13:
   status: pending
   waits_for:
@@ -785,7 +824,12 @@ tutorials/image_generation_prompting#2:
   status: ruby_port
 tutorials/image_generation_prompting#3:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a swap for fal.ai image API
+  - 'its Python packages in the reference''s environment: IPython, PIL, dotenv, fal_client,
+    requests'
+  - a stand-in reply that makes it deterministic
 tutorials/image_generation_prompting#4:
   status: pending
   waits_for:
@@ -814,7 +858,8 @@ tutorials/audio#4:
   - Multimodal types (Image, Audio, File)
 tutorials/audio#5:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/audio#6:
   status: pending
   waits_for:
@@ -919,7 +964,8 @@ tutorials/math#3:
   - MLflow integration in the Python process
 tutorials/math#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/math#6:
   status: pending
   waits_for:
@@ -1095,7 +1141,9 @@ tutorials/tool_use#3:
   - MLflow integration in the Python process
 tutorials/tool_use#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - 'its Python packages in the reference''s environment: orjson'
 tutorials/tool_use#5:
   status: pending
   waits_for:
@@ -1142,7 +1190,8 @@ tutorials/games#4:
   - MLflow integration in the Python process
 tutorials/games#5:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/games#6:
   status: python_only
   because:
@@ -1157,10 +1206,14 @@ tutorials/games#8:
   - the agent acts in the AlfWorld/TextWorld simulator, a Python environment pool
 tutorials/games#9:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a given for self
 tutorials/games#10:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a given for self
 tutorials/games#11:
   status: python_only
   because:
@@ -1237,7 +1290,9 @@ tutorials/gepa_aime#3:
   - MLflow integration in the Python process
 tutorials/gepa_aime#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a stand-in reply that makes it deterministic
 tutorials/gepa_aime#5:
   status: pending
   waits_for:
@@ -1252,7 +1307,8 @@ tutorials/gepa_aime#7:
   - Example primitive
 tutorials/gepa_aime#8:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/gepa_aime#9:
   status: ruby_port
 tutorials/gepa_aime#10:
@@ -1263,7 +1319,8 @@ tutorials/gepa_aime#10:
   - Ruby metric and reward callbacks
 tutorials/gepa_aime#11:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/gepa_aime#12:
   status: pending
   waits_for:
@@ -1293,7 +1350,9 @@ tutorials/gepa_facilitysupportanalyzer#3:
   - MLflow integration in the Python process
 tutorials/gepa_facilitysupportanalyzer#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a stand-in reply that makes it deterministic
 tutorials/gepa_facilitysupportanalyzer#5:
   status: pending
   waits_for:
@@ -1308,7 +1367,8 @@ tutorials/gepa_facilitysupportanalyzer#7:
   - Example primitive
 tutorials/gepa_facilitysupportanalyzer#8:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/gepa_facilitysupportanalyzer#9:
   status: ruby_port
 tutorials/gepa_facilitysupportanalyzer#10:
@@ -1320,7 +1380,8 @@ tutorials/gepa_facilitysupportanalyzer#10:
   - Ruby program callbacks (DSPy runs a Ruby forward)
 tutorials/gepa_facilitysupportanalyzer#11:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/gepa_facilitysupportanalyzer#12:
   status: pending
   waits_for:
@@ -1362,7 +1423,9 @@ tutorials/gepa_papillon#3:
   - MLflow integration in the Python process
 tutorials/gepa_papillon#4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a stand-in reply that makes it deterministic
 tutorials/gepa_papillon#5:
   status: pending
   waits_for:
@@ -1453,7 +1516,9 @@ tutorials/gepa_trusted_monitor#8:
   - Async API
 tutorials/gepa_trusted_monitor#9:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a stand-in reply that makes it deterministic
 tutorials/gepa_trusted_monitor#10:
   status: python_only
   because:
@@ -1585,7 +1650,8 @@ tutorials/rl_multihop#8:
   - 'depends on Python-only libraries: bm25s'
 tutorials/rl_multihop#9:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/rl_multihop#10:
   status: pending
   waits_for:
@@ -1635,10 +1701,12 @@ tutorials/mcp#7:
   - Ruby tools (ReAct)
 tutorials/mcp#8:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/mcp#9:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/mcp#10:
   status: pending
   waits_for:
@@ -1746,7 +1814,9 @@ tutorials/saving#7:
     never)'
 tutorials/cache#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a stand-in reply that makes it deterministic
 tutorials/cache#1:
   status: pending
   waits_for:
@@ -1794,14 +1864,17 @@ tutorials/cache#11:
   - a custom Cache is a Python subclass
 tutorials/cache#12:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a stand-in reply that makes it deterministic
 tutorials/cache#13:
   status: python_only
   because:
   - a custom Cache is a Python subclass
 tutorials/deployment#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/deployment#2:
   status: python_only
   because:
@@ -1925,15 +1998,20 @@ tutorials/async#3:
   - Async API
 tutorials/llms_txt_generation#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/llms_txt_generation#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/llms_txt_generation#2:
   status: ruby_port
 tutorials/llms_txt_generation#3:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - llms.txt, fetched
+  - a stand-in reply that makes it deterministic
 tutorials/mem0_react_agent#1:
   status: python_only
   because:
@@ -1990,7 +2068,11 @@ tutorials/email_extraction#8:
   - Pydantic models and Enums from Ruby
 tutorials/sample_code_generation#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a swap for web pages scraped live
+  - 'its Python packages in the reference''s environment: bs4, html2text, requests'
+  - a stand-in reply that makes it deterministic
 tutorials/sample_code_generation#2:
   status: ruby_port
 tutorials/sample_code_generation#3:
@@ -1999,10 +2081,13 @@ tutorials/sample_code_generation#4:
   status: ruby_port
 tutorials/ai_text_game#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - 'its Python packages in the reference''s environment: rich, typer'
 tutorials/ai_text_game#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 tutorials/ai_text_game#3:
   status: ruby_port
 tutorials/ai_text_game#4:
@@ -2100,7 +2185,8 @@ api/modules/BestOfN#doc0:
   - Ruby metric and reward callbacks
 api/modules/ChainOfThought#doc0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/modules/Flex#0:
   status: python_only
   because:
@@ -2111,7 +2197,8 @@ api/modules/Flex#1:
   - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
 api/modules/Flex#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/modules/Flex#3:
   status: python_only
   because:
@@ -2133,20 +2220,24 @@ api/modules/Flex#6:
   - 'Flex is optimizable Python module source; Python by design (design v4.1: never)'
 api/modules/Module#doc0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/modules/Module#doc1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/modules/Module#doc2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/modules/Module#doc3:
   status: pending
   waits_for:
   - Per-predictor LM (set_lm, get_lm)
 api/modules/Module#doc4:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/modules/Parallel#doc0:
   status: pending
   waits_for:
@@ -2512,23 +2603,29 @@ api/utils/Errors#0:
   - Error attributes (model, provider, code, request_id, retry_after)
 api/utils/Errors#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a given for program
 api/utils/configure#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/utils/configure#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/utils/configure#3:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/utils/context#1:
   status: pending
   waits_for:
   - Settings introspection
 api/utils/context#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 api/utils/context#3:
   status: pending
   waits_for:
@@ -2555,10 +2652,12 @@ api/utils/streamify#doc2:
   - Streaming
 community/upgrading-to-3-5#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 community/upgrading-to-3-5#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 community/upgrading-to-3-5#2:
   status: pending
   waits_for:
@@ -2570,7 +2669,8 @@ community/upgrading-to-3-5#3:
   - resumes an RLM (rlm) from a saved History
 community/normalized-lm-api-migration#0:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 community/normalized-lm-api-migration#2:
   status: pending
   waits_for:
@@ -2606,10 +2706,12 @@ faqs#0:
   - Saving and loading (DSPy JSON state)
 faqs#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 faqs#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 faqs#3:
   status: pending
   waits_for:
@@ -2624,10 +2726,12 @@ cheatsheet#0:
   - Per-predictor and per-call config
 cheatsheet#1:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own, as it runs only in the chain of cheatsheet#4
 cheatsheet#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 cheatsheet#3:
   status: python_only
   because:
@@ -2648,7 +2752,8 @@ cheatsheet#7:
   status: ruby_port
 cheatsheet#8:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 cheatsheet#9:
   status: case
 cheatsheet#10:
@@ -2755,7 +2860,8 @@ cheatsheet#27:
   - Async API
 cheatsheet#28:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
 cheatsheet#29:
   status: pending
   waits_for:
@@ -2863,7 +2969,11 @@ tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo#9:
   - the notebook hands pandas DataFrames to RLM's Python sandbox (SandboxSerializable)
 linked:papillon#2:
   status: pending
-  waits_for: []
+  waits_for:
+  - a case of its own
+  - a given for PORT_NUMBER
+  - a swap for SGLang inference server
+  - a stand-in reply that makes it deterministic
 linked:papillon#3:
   status: pending
   waits_for:

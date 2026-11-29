@@ -23,7 +23,8 @@ task "conformance:live" do
   require_relative "../spec/conformance/live"
 
   abort "conformance:live did not complete" unless Conformance::Live.new.run
-rescue ArgumentError => e
+rescue Conformance::Missing => e
+  # Its message says what to set or fetch; any other error keeps its trace.
   abort e.message
 end
 

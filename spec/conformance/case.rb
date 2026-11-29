@@ -40,6 +40,13 @@ module Conformance
     attribute? :given, Given
     attribute :swaps, Types::Array.of(Swap).default([].freeze)
 
+    # The error's class each of its blocks raises by the block's id: DSPy's docs code raises it on the stand-in too, so
+    # conformance:live passes it and no other.
+    attribute :raises, Types::Hash.map(Types::String, Types::String).default({}.freeze)
+
+    # It makes model calls at once, on threads, which arrive in any order, so its requests are compared sorted.
+    attribute :concurrent, Types::Bool.default(false)
+
     # It makes model calls, so conformance:live runs its Ruby side on each provider.
     attribute :live, Types::Bool.default(false)
 

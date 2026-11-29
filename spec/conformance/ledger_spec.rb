@@ -3,7 +3,7 @@
 require_relative "conformance"
 require_relative "ledger"
 
-RSpec.describe Conformance::Ledger, "pricing the stand-in's calls", :python do
+RSpec.shared_context "with five calls under a ledger" do
   # gpt-4o-mini's price for the stand-in's 40 tokens in and 8 out, by the run's table.
   let(:price) { ((40 * 0.15) + (8 * 0.60)) / 1_000_000.0 }
 
@@ -21,13 +21,27 @@ RSpec.describe Conformance::Ledger, "pricing the stand-in's calls", :python do
 
     [reason, Support.recorded.size, ledger.spent]
   end
+end
 
-  it "stops the run before the next call once that call could pass the cap" do
+RSpec.describe Conformance::Ledger, "under its cap", :python do
+  include_context "with five calls under a ledger"
+
+  it "stops the run once the next call could pass the cap" do
     reason, made, spent = spend(described_class.new(cap: 2.5 * price), "openai/gpt-4o-mini")
 
     expect([made, spent]).to eq([2, 2 * price])
-    expect(reason).to start_with("the next call could pass the $0.00 cap")
+    expect(reason).to start_with("the calls in flight could pass the $0.00 cap")
   end
+
+  it "reserves a dearest call for each that may be in flight at once, so threads cannot pass the cap" do
+    reason, made, spent = spend(described_class.new(cap: 4.5 * price, at_once: 3), "openai/gpt-4o-mini")
+
+    expect([reason.nil?, made, spent]).to eq([false, 2, 2 * price])
+  end
+end
+
+RSpec.describe Conformance::Ledger, "pricing the stand-in's calls", :python do
+  include_context "with five calls under a ledger"
 
   it "stops at a call whose model the run's table lacks, counting it as no spend" do
     reason, made, spent = spend(described_class.new(prices: {}), "openai/gpt-4o-mini")
@@ -43,13 +57,33 @@ RSpec.describe Conformance::Ledger, "pricing the stand-in's calls", :python do
 end
 
 RSpec.describe Conformance::Ledger, "once stopped" do
-  it "stops at every call after, a priced one too, as an evaluate's late call reports on a thread of its own" do
-    ledger = described_class.new(prices: { "openai/priced" => [0.15, 0.60] })
-    usage = { prompt_tokens: 40, completion_tokens: 8, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 }
-    calls = [{ model: "openai/unpriced" }, { model: "openai/priced", usage:, cost: 0.0 }]
+  let(:ledger) { described_class.new(prices: { "openai/priced" => [0.15, 0.60] }) }
 
-    reasons = calls.map { |call| catch(described_class::STOP) { ledger.call(DSPyRb::Call.new(Support.model_call({}).merge(call))) } }
+  let(:usage) do
+    { prompt_tokens: 40, completion_tokens: 8, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 }
+  end
+
+  let(:priced) { DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/priced", usage:, cost: 0.0)) }
+
+  let(:unpriced) { DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/unpriced")) }
+
+  def reported(call)
+    catch(described_class::STOP) { ledger.call(call) }
+  end
+
+  it "stops at every call after, and counts a priced one's spend all the same" do
+    reasons = [unpriced, priced].map { reported(_1) }
 
     expect(reasons).to eq(["a call to openai/unpriced has no known price"] * 2)
+    expect(ledger.spent).to eq(((40 * 0.15) + (8 * 0.60)) / 1_000_000.0)
+  end
+
+  it "counts a late call reported on a thread of its own, where it throws nothing, and stops at the next on its own" do
+    reported(unpriced)
+
+    late = Thread.new { ledger.call(priced) }
+
+    expect { late.join(2) }.not_to raise_error
+    expect([ledger.spent.positive?, reported(priced)]).to eq([true, "a call to openai/unpriced has no known price"])
   end
 end

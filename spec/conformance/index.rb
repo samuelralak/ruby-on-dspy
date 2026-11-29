@@ -26,9 +26,8 @@ module Conformance
       # Each of the site's examples by its id, with its status, as the inventory and the cases give it now.
       def entries
         listed = JSON.parse(File.read(EXAMPLES)).fetch("examples")
-        cases = CASES.to_set(&:example)
 
-        listed.select { _1["role"] == "example" && SCOPES.include?(_1["scope"]) }.to_h { [_1["id"], status(_1, cases)] }
+        listed.select { _1["role"] == "example" && SCOPES.include?(_1["scope"]) }.to_h { [_1["id"], status(_1)] }
       end
 
       def read
@@ -37,14 +36,60 @@ module Conformance
 
       private
 
-      def status(example, cases)
+      def status(example)
         return { "status" => "case" } if cases.include?(example["id"])
 
         case example["gem_coverage"]
         when "runs-ruby-port" then { "status" => "ruby_port" }
         when "cannot" then { "status" => "python_only", "because" => example["cannot_run_because"] }
-        else { "status" => "pending", "waits_for" => example["additions_required"] }
+        else { "status" => "pending", "waits_for" => waits(example) }
         end
+      end
+
+      # The additions it needs; or, as the gem runs it now, a case of its own and what the inventory says that case
+      # must give it.
+      def waits(example)
+        return example["additions_required"] if example["additions_required"].any?
+
+        [own(example["id"]), *given(example["undefined_names"]), *needed(example["needs"]), *settled(example)]
+      end
+
+      # A given for the names it leaves undefined.
+      def given(names)
+        Array(names).any? ? ["a given for #{names.join(", ")}"] : []
+      end
+
+      # A swap for each service it needs, each file fetched, and its Python packages beside DSPy's.
+      def needed(needs)
+        packages = needs["python_packages"]
+
+        [
+          *needs["services"].map { "a swap for #{_1}" },
+          *(needs["datasets"] + needs["files"]).map { "#{_1}, fetched" },
+          *("its Python packages in the reference's environment: #{packages.join(", ")}" if packages.any?)
+        ]
+      end
+
+      # A reply that settles what the stand-in cannot.
+      def settled(example)
+        example["deterministic_under_stand_in"] == "no" ? ["a stand-in reply that makes it deterministic"] : []
+      end
+
+      # A case of its own, naming each case whose chain runs it already.
+      def own(id)
+        running = chained.fetch(id, [])
+
+        running.any? ? "a case of its own, as it runs only in the chain of #{running.join(", ")}" : "a case of its own"
+      end
+
+      def cases
+        @cases ||= CASES.to_set(&:example)
+      end
+
+      # Each block a case's chain runs beside the case's own, with the cases that run it.
+      def chained
+        @chained ||= CASES.flat_map { |kase| (Docs.chain(kase) - [kase.example]).map { [_1, kase.example] } }
+                          .group_by(&:first).transform_values { _1.map(&:last) }
       end
     end
   end
