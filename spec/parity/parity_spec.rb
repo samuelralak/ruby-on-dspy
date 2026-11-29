@@ -1,11 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../support/comparison/golden"
-require_relative "../support/parity/case"
-require_relative "../support/parity/programs"
-require_relative "../support/parity/cases"
-require_relative "../support/parity/traceback"
-require_relative "../support/parity/harness"
+require_relative "../support/parity/parity"
 
 RSpec.describe "Parity with DSPy written by hand" do
   before(:all) { Parity::Harness.start }
