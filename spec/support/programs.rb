@@ -150,5 +150,9 @@ module Support
     def calls_to_host
       Support.calls_asked(stopping_host).size
     end
+
+    def seen_by_on_call(&)
+      [].tap { |seen| DSPyRb.context(on_call: ->(call) { seen << call }, &) }
+    end
   end
 end
