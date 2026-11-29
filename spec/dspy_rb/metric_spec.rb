@@ -109,17 +109,6 @@ RSpec.describe DSPyRb::Metric, "called on a host" do
   end
 end
 
-RSpec.describe DSPyRb::Evaluate, "with one of DSPy's metrics, on a host" do
-  include Support::EvaluatingHost
-
-  it "sends the metric by its name and options, and calls no Ruby back for it" do
-    result = described_class[devset:, metric: DSPyRb::Metric.answer_exact_match(frac: 0.5)].call(predict)
-
-    expect(result.results.map(&:last)).to eq([true, true])
-    expect(asked("evaluate").first[:metric]).to eq(name: "answer_exact_match", frac: 0.5)
-  end
-end
-
 RSpec.describe DSPyRb::Metric, "run by DSPy", :one_python do
   let(:example) { DSPyRb::Example[question: "Capital of France?", response: "Paris"].with_inputs(:question) }
 

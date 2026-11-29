@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../rakelib/wire/manifest"
+require_relative "../../../rakelib/wire/manifest"
 
 RSpec.describe DSPyRb::Wire::Manifest, "its files" do
   it "keeps both files Python reads as the structs define them now" do
