@@ -20,9 +20,10 @@ from dspy.clients import execution
 from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.server import calls, pulse
+from dspy_rb.server import calls, facts, pulse
 from dspy_rb.server.serve import Server
 from dspy_rb.server.slots import NoPermit, Slots
+from dspy_rb.server.traffic import Halted
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Completed, Evaluated, Generated, JsonValue, Stopped
 from tests.support.bounds import WAIT, wait_until
@@ -735,6 +736,61 @@ def test_a_call_waiting_for_a_slot_as_its_request_replies_is_never_sent_and_runs
 
     with pytest.raises(TimeoutError):
         peer.line(QUIET)
+
+
+@dataclass
+class Cancelling(BaseCallback):
+    """An LM's own callback that, as each call starts, cancels the call's request, then has the guard check the call."""
+
+    guard: dspy.BaseLM
+    recorded: facts.Recorder
+
+    # On a thread in the request's context but outside the call's frame, as ParallelExecutor's workers are.
+    apart: bool
+    refused: list[float] = field(default_factory=list[float])
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Cancel the request, then make the guard call, here or on a thread of its own."""
+        del call_id, instance, inputs
+        self.recorded.exchange.cancelled = True
+
+        if not self.apart:
+            self._checked()
+
+            return
+
+        thread = threading.Thread(target=self._checked)
+
+        thread.start()
+        thread.join(WAIT)
+
+    def _checked(self) -> None:
+        started = time.monotonic()
+
+        try:
+            with serving(self.recorded):
+                self.guard("Is this allowed?")
+        except Halted:
+            self.refused.append(time.monotonic() - started)
+
+
+@pytest.mark.parametrize("where", ["in its hooks", "on a thread its hook starts"])
+def test_a_call_made_in_a_hook_of_a_stopped_request_runs_no_host_hook_and_waits_for_no_slot(
+    peer: Peer,
+    where: str,
+) -> None:
+    """The stop is checked as a frame opens: the guard call is refused before its own hooks and before any slot wait."""
+    meter, guarding, engine = Meter(), Engine(raw="allowed"), Engine(raw="ok")
+    slots = Slots.of(1, DEADLINE)
+    recorded = recorder(peer, 1, slots)
+    cancelling = Cancelling(named("standin/guard", guarding, meter), recorded, apart=where != "in its hooks")
+    model = named("standin/model", engine, cancelling)
+
+    with serving(recorded), pytest.raises(Halted):
+        model("hi")
+
+    assert (meter.starts, guarding.requests, engine.requests, free(slots, 1)) == ([], [], [], True)
+    assert (len(cancelling.refused), all(each < DEADLINE / 2 for each in cancelling.refused)) == (1, True)
 
 
 def test_a_call_in_its_start_hooks_as_its_request_replies_is_never_sent(peer: Peer) -> None:
