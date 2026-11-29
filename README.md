@@ -154,6 +154,7 @@ DSPyRb::ReAct["question -> answer", tools: [SearchIndex.new(index: Docs.index)]]
 ```
 
 - Defaults live in `arg` only. `call` takes every argument as a required keyword, and any the model leaves out arrive with their defaults.
+- Arguments and signature fields can't be reserved words such as `from` or `class`.
 - A tool is named after its class in snake case (`search_docs`); `tool_name "..."` changes it.
 - `call` returns strings, numbers, booleans, `nil`, arrays and hashes of them, or a `DSPyRb::Prediction`. Anything else reaches the model as an error.
 - When a tool raises, the model sees the error and the agent goes on. An `Interrupt`, a stop or a killed thread ends the agent.
@@ -180,7 +181,7 @@ result.spend.calls                                 # every model call, your metr
 
 ## Datasets
 
-DSPy's datasets and `DataLoader` return Examples. They need `setup --with data`.
+DSPy's datasets and `DataLoader` return Examples. Most need `setup --with data`, and raise `DSPyRb::Refused` without it; `Dataset.colors`, `DataLoader.sample`, `train_test_split` and `PythonRandom` work either way.
 
 ```ruby
 hotpot = DSPyRb::Dataset.hot_pot_qa(train_seed: 1, train_size: 20, eval_seed: 2023, dev_size: 50, test_size: 0)
@@ -193,9 +194,10 @@ split[:train]
 DSPyRb::PythonRandom[0].shuffle(tickets)
 ```
 
-- `Dataset.gsm8k`, `.math(subset:)` and `.colors` load DSPy's other datasets. `DataLoader` also reads `from_json`, `from_parquet` and `from_huggingface`, which returns every split by name, or one with `split:`.
-- To shuffle or sample exactly as DSPy's examples do, use `DSPyRb::PythonRandom[seed]`, not Ruby's `shuffle`.
-- Downloads go to the Hugging Face cache. Set `HF_HOME` in `config.env` to move it.
+- `Dataset.gsm8k`, `.math(subset:)` and `.colors` load DSPy's other datasets, with DSPy's options and defaults; a misspelled option raises. Reading a split a dataset doesn't have raises `DSPyRb::DSPyError`.
+- `DataLoader` also reads `from_json`, `from_parquet` and `from_huggingface`. Without `split:`, `from_huggingface` returns every split, keyed by name (`[:train]`).
+- To shuffle or sample exactly as DSPy's examples do, use `DSPyRb::PythonRandom[seed]`, not Ruby's `shuffle`. Each call starts from the seed, so it repeats. `DataLoader.sample` differs every time.
+- Downloads go to the Hugging Face cache. In `config.env`, set `HF_HOME` to move it, or `HF_HUB_OFFLINE` to work offline.
 
 ## Tuning
 
