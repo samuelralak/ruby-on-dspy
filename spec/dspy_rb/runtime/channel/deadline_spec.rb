@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Runtime::Channel::Deadline do
+RSpec.describe DSPyRb::Runtime::Channel::Deadline, "for a request that makes model calls" do
   let(:defaults) { { num_retries: 3, lm15_timeout: 600, litellm_timeout: 6000 } }
 
   let(:deadline) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1, defaults:).except(:host))) }
@@ -26,6 +26,10 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline do
     expect(call(DSPyRb::LM["openai/m", engine: "litellm"], DSPyRb::Adapter.json)).to eq(4 * 6060)
     expect(call(DSPyRb::LM["openai/m"])).to eq(4 * 2 * 6060)
   end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Deadline, "for a request that makes no model call" do
+  let(:deadline) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1).except(:host))) }
 
   it "gives hello its own window before any welcome, and a load the long one a download needs" do
     expect(described_class.new.for(DSPyRb::Wire::Hello, {})).to eq(described_class::HELLO)
