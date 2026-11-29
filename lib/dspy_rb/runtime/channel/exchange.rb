@@ -27,14 +27,13 @@ module DSPyRb
         # What it spent, as Ruby learns it.
         option :meter, default: proc { Meter.new }
 
+        option :watchdog, default: proc { Watchdog.new(window) }, reader: :private
         option :queue, default: proc { Thread::Queue.new }, reader: :private
         option :lock, default: proc { Mutex.new }, reader: :private
         option :written, default: proc { false }, reader: :private
         option :cancelled, default: proc { false }, reader: :private
         option :answer, default: proc {}, reader: :private
         option :loss, default: proc {}, reader: :private
-        option :serving, default: proc { 0 }, reader: :private
-        option :touched, default: proc { now }, reader: :private
         option :kept, default: proc {}, reader: :private
 
         def id
@@ -71,19 +70,13 @@ module DSPyRb
 
         # Python wrote a line for it, so its window starts again.
         def deliver(item)
-          touch
+          watchdog.touch
           queue.push(item)
         end
 
         # Its window waits while Ruby serves one of its callbacks, and starts again after.
-        def serving_callback
-          lock.synchronize { @serving += 1 }
-
-          yield
-        ensure
-          lock.synchronize { @serving -= 1 }
-
-          touch
+        def serving_callback(&)
+          watchdog.hold(&)
         end
 
         # The first fatal exception one of its callbacks raised, for its caller to raise after the reply.
@@ -94,9 +87,9 @@ module DSPyRb
         # Its last line, giving each model call to `report` as it arrives; a missed window is the block's to answer.
         def wait
           loop do
-            item = queue.pop(timeout: remaining)
+            item = queue.pop(timeout: watchdog.remaining)
 
-            return answered(yield) if item.nil? && !alive?
+            return answered(yield) if item.nil? && !watchdog.alive?
             next if item.nil?
             next add(item.call) if item.is_a?(Wire::Progress)
 
@@ -157,10 +150,6 @@ module DSPyRb
           end
         end
 
-        def touch
-          lock.synchronize { @touched = now }
-        end
-
         def add(call)
           meter.add(call)
           report&.call(call)
@@ -179,18 +168,6 @@ module DSPyRb
           reply = self.reply
 
           reply.respond_to?(:running) ? reply.running : 0
-        end
-
-        def remaining
-          lock.synchronize { serving.positive? ? window : [window - (now - touched), 0].max }
-        end
-
-        def alive?
-          lock.synchronize { serving.positive? || now - touched < window }
-        end
-
-        def now
-          ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
         end
       end
     end
