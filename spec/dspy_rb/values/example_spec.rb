@@ -105,7 +105,7 @@ RSpec.describe DSPyRb::Example, "frozen through" do
     example = described_class[question: given, tags: [+"math"]].with_inputs(:question)
     readers = [example.to_h, example[:tags], example.input_keys, example.inputs.to_h, example.labels.to_h]
 
-    expect(readers + example.values + example.keys).to all(satisfy { frozen_through?(_1) })
+    expect(readers + example.values + example.keys).to all(satisfy { Support::Frozen.through?(_1) })
     expect { example.to_h[:question] = "?" }.to raise_error(FrozenError)
     expect(given.frozen?).to be(false)
   end

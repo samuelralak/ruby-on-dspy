@@ -80,7 +80,7 @@ RSpec.describe DSPyRb::Prediction, "frozen through" do
     prediction = described_class[answer: +"4", steps: [{ said: +"two and two" }]]
     readers = [prediction.to_h, prediction.values, prediction.steps, prediction.spend.calls]
 
-    expect(readers).to all(satisfy { frozen_through?(_1) })
+    expect(readers).to all(satisfy { Support::Frozen.through?(_1) })
     expect { prediction.to_h[:answer] << "!" }.to raise_error(FrozenError)
   end
 end
