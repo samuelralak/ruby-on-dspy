@@ -50,8 +50,8 @@ class Gate(BaseCallback):
         if not self.permits.acquire(timeout=self.deadline):
             message = (
                 f"no permit for a model call came free within the host's deadline of {self.deadline:g} s: every permit "
-                "was busy that long, or kept by a stop, since one an LM's own callback raises, or one added during a "
-                "request, keeps its permit until restart"
+                "was busy that long, or a stop kept one; a stop raised by an LM's own callback, or by a callback added "
+                "during a request, keeps its permit until the host restarts"
             )
 
             raise NoPermit(message)

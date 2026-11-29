@@ -624,7 +624,12 @@ def test_a_permit_an_lms_own_callback_keeps_fails_later_calls_in_time(peer: Peer
     failed = peer.ask(call(33))
 
     assert isinstance(failed, Failed)
-    assert (failed.error.ancestry[0], "permit" in failed.error.message) == ("NoPermit", True)
+    assert (failed.error.ancestry[0], failed.error.message) == (
+        "NoPermit",
+        f"no permit for a model call came free within the host's deadline of {KEPT:g} s: every permit was busy that "
+        "long, or a stop kept one; a stop raised by an LM's own callback, or by a callback added during a request, "
+        "keeps its permit until the host restarts",
+    )
 
 
 @pytest.mark.usefixtures("host_config")
