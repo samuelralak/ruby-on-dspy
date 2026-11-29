@@ -79,30 +79,40 @@ class _Frame:
     lm: dspy.BaseLM
     recorder: facts.Recorder
 
-    # The slot it holds, its own or one lent it; None when the host has none.
+    # The slot it holds, its own or lent by `lender`; None when the host has none.
     lease: _Lease | None = None
+    lender: "_Frame | None" = None
     stage: Stage = "hooks"
+
+    # Held while its slot is out: lent to a call made in its hooks, or used for its own send, so one call at a time
+    # goes out on it, and a call made inside its send takes a slot of its own.
+    _lending: threading.Lock = field(default_factory=threading.Lock)
 
     def sends(self, lm: dspy.BaseLM, recorder: facts.Recorder) -> bool:
         """Whether a call reaching the mark is this frame's own."""
         return self.stage == "hooks" and self.lm is lm and self.recorder is recorder
 
     def lend(self, recorder: facts.Recorder) -> _Lease | None:
-        """Lend its slot to a call of its request made in its own hooks, before it is sent or after."""
-        if self.recorder is not recorder or self.lease is None or self.stage == "sent":
+        """Lend its slot to a call of its request made in its own hooks, while no other call has it out."""
+        if self.recorder is not recorder or self.lease is None or not self._lending.acquire(blocking=False):
             return None
 
         self.lease.hold()
 
         return self.lease
 
+    def returned(self) -> None:
+        """Take its slot back from the call it was lent to, or from its own send."""
+        self._lending.release()
+
 
 @dataclass(eq=False)
 class _Send:
-    """A call at the mark: its request, its own frame, the slot it holds, and how it went."""
+    """A call at the mark: its request, its own frame, the frame whose slot it has out, its slot, and how it went."""
 
     recorder: facts.Recorder
     frame: _Frame | None
+    lender: _Frame | None
     lease: _Lease | None
     start: facts.Sent | None = None
 
@@ -122,6 +132,9 @@ class _Send:
     def _done(self) -> None:
         if self.frame is not None:
             self.frame.stage = "ended"
+
+        if self.lender is not None:
+            self.lender.returned()
 
         if self.lease is not None:
             self.lease.drop()
@@ -302,8 +315,9 @@ def _opened(lm: dspy.BaseLM, recorder: facts.Recorder) -> _Frame:
     _refuse(recorder.exchange)
 
     parent = FRAME.get()
+    lease = None if parent is None else parent.lend(recorder)
 
-    return _Frame(lm, recorder, lease=None if parent is None else parent.lend(recorder))
+    return _Frame(lm, recorder, lease=lease, lender=None if lease is None else parent)
 
 
 def _leased(frame: _Frame, slots: Slots) -> None:
@@ -319,6 +333,9 @@ def _leased(frame: _Frame, slots: Slots) -> None:
 
 def _closed(frame: _Frame, token: Token[_Frame | None]) -> None:
     # The slot first: a coroutine collected outside its task's context cannot reset the frame, and its slot comes back.
+    if frame.lender is not None:
+        frame.lender.returned()
+
     if frame.lease is not None:
         frame.lease.drop()
 
@@ -331,15 +348,19 @@ def _sending(lm: dspy.BaseLM, recorder: facts.Recorder) -> _Send:
     frame = FRAME.get()
 
     if frame is not None and frame.sends(lm, recorder):
-        lease = frame.lend(recorder)
-
         frame.stage = "sent"
 
-        return _Send(recorder, frame, lease)
+        # Its own slot, unless a call made in its hooks still has it out: then one of its own for the send.
+        if frame.lend(recorder) is not None:
+            return _Send(recorder, frame, lender=frame, lease=frame.lease)
+
+        return _Send(recorder, frame, lender=None, lease=None)
 
     # A call that reached no frame of its own, as one of an LM class that bypasses BaseLM's: within another's hooks, it
     # takes that one's slot as a frame would, else one of its own here.
-    return _Send(recorder, None, None if frame is None else frame.lend(recorder))
+    lease = None if frame is None else frame.lend(recorder)
+
+    return _Send(recorder, None, lender=None if lease is None else frame, lease=lease)
 
 
 def _refuse(exchange: Exchange) -> None:
