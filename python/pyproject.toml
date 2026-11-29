@@ -55,9 +55,8 @@ ignore = [
 # it; its function and class names, such as InputField and tqdm; and the Any DSPy itself returns from a field or an
 # attribute.
 "typings/**/*.pyi" = ["A002", "ANN401", "N801", "N802"]
-# The tests and their own helpers, never the Python the Ruby specs run beside them (the stand-in provider, the
-# references and the inventory): pytest's assert is how a test checks (S101), and the tests start their own Python
-# children, with arguments they write themselves (S603).
+# The tests and their helpers, but not the stand-in provider, the references or the inventory: pytest's assert is how
+# a test checks (S101), and the tests start their own Python children, with arguments they write themselves (S603).
 "tests/{__init__,conftest,test_*}.py" = ["S101", "S603"]
 "tests/{dspy_rb,conformance}/**" = ["S101", "S603"]
 "tests/support/{__init__,bounds,engine,guarding_host,peer,programs,stopping_host}.py" = ["S101", "S603"]

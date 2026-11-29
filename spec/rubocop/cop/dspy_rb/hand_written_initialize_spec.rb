@@ -43,7 +43,7 @@ RSpec.describe RuboCop::Cop::DSPyRb::HandWrittenInitialize, "where it leaves one
   end
 
   it "leaves classes outside lib/ that do not use Dry::Initializer" do
-    expect_no_offenses(<<~RUBY, "/gem/spec/support/host.rb")
+    expect_no_offenses(<<~RUBY, "/gem/spec/support/hosts/host.rb")
       class Host
         def initialize(&answer)
           @answer = answer

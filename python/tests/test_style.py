@@ -186,5 +186,5 @@ def test_the_check_finds_each_hand_written_init(source: str, *, programs: bool, 
 
 @pytest.mark.parametrize("path", BUILT, ids=lambda path: str(path.relative_to(ROOT)))
 def test_no_class_writes_its_own_init(path: Path) -> None:
-    """Every class the gem builds is a dataclass or an exception; DSPy programs are written only in parity/."""
+    """Every class the gem builds is a dataclass or an exception; DSPy programs are written only in support/parity/."""
     assert hand_written_inits(path.read_text(), programs=path.is_relative_to(SUPPORT / "parity")) == []
