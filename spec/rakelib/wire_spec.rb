@@ -90,6 +90,6 @@ RSpec.describe DSPyRb::Wire::Manifest, "its constraints" do
   it "refuses a constraint it cannot write, rather than dropping it" do
     odd = DSPyRb::Wire::Types::Strict::String.constrained(format: /x/)
 
-    expect { described_class.send(:descriptor, odd) }.to raise_error(KeyError, /format/)
+    expect { DSPyRb::Wire::Descriptor.of(odd) }.to raise_error(KeyError, /format/)
   end
 end

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "descriptor"
 require_relative "python_views"
 
 module DSPyRb
@@ -7,24 +8,6 @@ module DSPyRb
     # The wire's structs as data, and the two files written from it for Python.
     module Manifest
       ROOT = File.expand_path("../../python/dspy_rb/wire", __dir__)
-
-      PRIMITIVES = {
-        ::String => "string",
-        ::Integer => "integer",
-        ::Float => "number",
-        ::TrueClass => "boolean",
-        ::FalseClass => "boolean",
-        ::Hash => "values",
-        # Types::JsonValue: any one value JSON carries.
-        ::Object => "value"
-      }.freeze
-
-      # dry-logic's predicates Python's reader checks, by the names wire.json gives them.
-      CONSTRAINTS = {
-        min_size?: "min_size",
-        gteq?: "gteq",
-        excludes?: "excludes"
-      }.freeze
 
       # What both sides hold alike, written for Python as its constants.
       CONSTANTS = {
@@ -62,8 +45,8 @@ module DSPyRb
             **CONSTANTS,
             "from_ruby" => tagged(FROM_RUBY),
             "from_python" => tagged(FROM_PYTHON),
-            "groups" => GROUPS.transform_values { |group| group.map { name(_1) } },
-            "shapes" => shapes.to_h { [name(_1), keys(_1)] }
+            "groups" => GROUPS.transform_values { |group| group.map { Descriptor.named(_1) } },
+            "shapes" => shapes.to_h { [Descriptor.named(_1), keys(_1)] }
           }
         end
 
@@ -82,7 +65,7 @@ module DSPyRb
             pending.concat(shape.schema.keys.flat_map { held(_1.type) })
           end
 
-          found.sort_by { name(_1) }
+          found.sort_by { Descriptor.named(_1) }
         end
 
         def held(type)
@@ -94,12 +77,12 @@ module DSPyRb
         end
 
         def tagged(shapes)
-          { "type" => "tagged", "tag" => "kind", "shapes" => shapes.to_h { [_1.kind, name(_1)] } }
+          { "type" => "tagged", "tag" => "kind", "shapes" => shapes.to_h { [_1.kind, Descriptor.named(_1)] } }
         end
 
         def keys(shape)
           shape.schema.keys.to_h do |key|
-            rule = { "required" => key.required?, "value" => descriptor(key.type) }
+            rule = { "required" => key.required?, "value" => Descriptor.of(key.type) }
 
             rule["default"] = default(key.type) if key.type.default?
             [key.name.to_s, rule]
@@ -108,44 +91,6 @@ module DSPyRb
 
         def default(type)
           (type.is_a?(Dry::Types::Enum) ? type.type : type).value
-        end
-
-        def descriptor(type)
-          if type.is_a?(::Class) && type < Shape then { "type" => "shape", "name" => name(type) }
-          elsif type.is_a?(Dry::Types::Enum) then { "type" => "enum", "values" => type.values }
-          elsif type.is_a?(Dry::Types::Sum) then union(type)
-          elsif type.primitive == ::Array then { "type" => "array", "items" => descriptor(type.member) }
-          else primitive(type)
-          end
-        end
-
-        def primitive(type)
-          rules = type.respond_to?(:rule) ? predicates(type.rule.to_ast) : {}
-
-          { "type" => PRIMITIVES.fetch(type.primitive), "constraints" => rules.compact }.reject { _2 == {} }
-        end
-
-        # Each predicate's name and first argument; the type check itself is the descriptor's type.
-        def predicates(ast)
-          case ast
-          in [:and, rules] then rules.map { predicates(_1) }.reduce(:merge)
-          in [:predicate, [:type?, _]] then {}
-          in [:predicate, [name, [[_, argument], *]]] then { CONSTRAINTS.fetch(name) => json(argument) }
-          end
-        end
-
-        def json(argument)
-          argument.is_a?(::Symbol) ? argument.to_s : argument
-        end
-
-        def union(type)
-          forms = [descriptor(type.left), descriptor(type.right)].uniq
-
-          forms.one? ? forms.first : { "type" => "union", "of" => forms }
-        end
-
-        def name(shape)
-          shape.name.split("::").last
         end
       end
     end
