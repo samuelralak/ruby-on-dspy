@@ -119,7 +119,7 @@ lm.call("Name a colour.", n: 2)   # => ["Teal", "Amber"]
 - Options go to DSPy as given (`temperature:`, `max_tokens:`, `n:`, `cache:`, `timeout:`, ...). Keys belong in `config.env`; `api_key:` is refused.
 - An output is text, or a Hash where DSPy returns one.
 - No adapter is applied.
-- The outputs carry no `spend`. Watch the calls with `on_call`, or make them inside a program, whose `spend` counts them.
+- The outputs carry no `spend`. Watch the calls with `on_call`, or make them inside a program, whose `spend` counts them and any it could not record.
 
 ## Examples and demos
 
@@ -238,11 +238,11 @@ Copies share every instance variable that isn't a predictor (a cache, a log), so
 
 Every prediction carries its `spend`, and so does every error from a request that made model calls:
 
-- `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars, or `nil` when DSPy has no price for the model.
+- `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars, or `nil` when DSPy has no price for the model. A call served from DSPy's cache (`cache_hit`) shows the cost of the call it repeats, though nothing was billed.
 - `unrecorded`: calls made but not recorded. Normally 0; otherwise the real spend is higher than `calls` shows.
 - `running`: calls still running at the reply. They finish, are billed, and reach your listener when they end.
 
-A program's `spend` adds up its predictors'. To watch calls as they finish:
+A program's `spend` adds up every model call made inside it. To watch calls as they finish:
 
 ```ruby
 DSPyRb.context(on_call: ->(call) { puts call.usage }) do
