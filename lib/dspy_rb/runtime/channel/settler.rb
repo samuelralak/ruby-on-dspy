@@ -40,10 +40,10 @@ module DSPyRb
           traffic.drop(exchange)
         end
 
-        # Its reply and late model calls, taken on a thread of their own: a missed window still loses the channel.
+        # Its reply and late model calls, taken on a thread of their own: a silent window still loses the channel.
         def followed(exchange)
           Thread.current.report_on_exception = false
-          exchange.wait { channel.lose("no reply within #{exchange.window} s") } unless exchange.answered?
+          exchange.wait { channel.lose(channel.silent(exchange)) } unless exchange.answered?
           traffic.release(exchange)
           exchange.trail
         ensure

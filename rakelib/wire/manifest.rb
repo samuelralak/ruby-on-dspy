@@ -16,6 +16,7 @@ module DSPyRb
         "requests_fd" => REQUESTS_FD,
         "replies_fd" => REPLIES_FD,
         "attach" => ATTACH,
+        "alive_interval" => ALIVE_INTERVAL,
         "key_like" => Secrets::KEY_LIKE.source
       }.freeze
 

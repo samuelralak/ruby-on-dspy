@@ -9,7 +9,7 @@ module DSPyRb
 
         param :request, Wire::Types.Instance(Wire::Shape)
 
-        # How long Python may write nothing for it, while no callback of its is being served.
+        # How long Python may write nothing while it is open.
         option :window, Wire::Types::Number
 
         # Takes each of its model calls as it completes.
@@ -68,15 +68,13 @@ module DSPyRb
           lock.synchronize { answer }
         end
 
-        # Python wrote a line for it, so its window starts again.
         def deliver(item)
-          watchdog.touch
           queue.push(item)
         end
 
-        # Its window waits while Ruby serves one of its callbacks, and starts again after.
-        def serving_callback(&)
-          watchdog.hold(&)
+        # Python wrote a line, so its window starts again.
+        def touch
+          watchdog.touch
         end
 
         # The first fatal exception one of its callbacks raised, for its caller to raise after the reply.
@@ -84,23 +82,22 @@ module DSPyRb
           lock.synchronize { @kept = error unless kept }
         end
 
-        # Its last line, giving each model call to `report` as it arrives; a missed window is the block's to answer.
+        # Its last line, giving each model call to `report` as it arrives; a silent window is the block's to answer.
         def wait
           loop do
-            item = queue.pop(timeout: watchdog.remaining)
+            item = take
 
-            return answered(yield) if item.nil? && !watchdog.alive?
-            next if item.nil?
+            return answered(yield) if item.nil?
             next add(item.call) if item.is_a?(Wire::Progress)
 
             return answered(item)
           end
         end
 
-        # The model calls still running at its reply, each given to `report` as it arrives, within a window apiece.
+        # The model calls still running at its reply, each given to `report` as it arrives, while Python writes.
         def trail
           late.times do
-            item = queue.pop(timeout: window)
+            item = take
 
             break unless item.is_a?(Wire::Progress)
 
@@ -128,6 +125,16 @@ module DSPyRb
         end
 
         private
+
+        # Its next line, waited for while Python writes any; nil once Python has written nothing for a whole window.
+        def take
+          loop do
+            item = queue.pop(timeout: watchdog.remaining)
+
+            return item if item
+            return unless watchdog.alive?
+          end
+        end
 
         def add(call)
           meter.add(call)

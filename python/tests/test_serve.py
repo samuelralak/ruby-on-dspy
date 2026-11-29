@@ -110,8 +110,8 @@ def generate(request_id: int, **options: JsonValue) -> dict[str, JsonValue]:
     }
 
 
-def test_hello_welcomes_with_versions_and_the_defaults_read_from_dspy(peer: Peer, running: Start) -> None:
-    """A spawned server's welcome names its versions and DSPy's own defaults, and no host."""
+def test_hello_welcomes_with_versions_and_no_host(peer: Peer, running: Start) -> None:
+    """A spawned server's welcome names its versions, and no host."""
     running(Server(peer.channel))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
@@ -119,19 +119,18 @@ def test_hello_welcomes_with_versions_and_the_defaults_read_from_dspy(peer: Peer
     assert isinstance(reply, Welcome)
     assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, PROTOCOL, "0.1.0", "3.5.0")
     assert reply.python.startswith("3.12.")
-    assert (reply.defaults.num_retries, reply.defaults.lm15_timeout, reply.defaults.litellm_timeout) == (3, 600, 600)
     assert reply.host is None
 
 
-def test_hello_in_attach_mode_names_the_hosts_lms_threads_and_deadline(peer: Peer, running: Start) -> None:
-    """An attached server's welcome gives Ruby the host's LMs, threads and deadline."""
+def test_hello_in_attach_mode_names_the_hosts_lms_and_threads(peer: Peer, running: Start) -> None:
+    """An attached server's welcome gives Ruby the host's LMs and threads."""
     running(Server(peer.channel, threads=THREADS, hosting=hosted(Engine())))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
 
     assert isinstance(reply, Welcome)
     assert reply.host is not None
-    assert (reply.host.lms, reply.host.threads, reply.host.deadline) == (["standin"], THREADS, WAIT)
+    assert (reply.host.lms, reply.host.threads) == (["standin"], THREADS)
 
 
 def test_describe_reads_back_dspys_default_instruction(peer: Peer, running: Start) -> None:

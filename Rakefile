@@ -19,7 +19,6 @@ PYTHON_CHECKS = [
     -m
     mypy.stubtest
     dspy
-    litellm.litellm_core_utils.request_timeout_resolver
     tqdm
     --mypy-config-file
     stubtest.ini

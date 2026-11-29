@@ -8,13 +8,20 @@ module DSPyRb
 
       FORGOTTEN = "this channel is the parent process's: a forked child forgets it"
 
+      # How long Python may write nothing while a request is open: it writes an alive line each interval meanwhile, so
+      # only a frozen or lost Python stays silent this long, never a stall of its GIL or a slow write.
+      WINDOW = 30 * Wire::ALIVE_INTERVAL
+
+      # Hello's own, since Python writes nothing until it has loaded DSPy and read the hello.
+      HELLO = 120
+
       # The end Ruby reads Python's lines from, and the end it writes its own to.
       option :replies, Wire::Types.Instance(IO), reader: :private
       option :requests, Wire::Types.Instance(IO), reader: :private
       option :limit, Wire::Types::Strict::Integer.constrained(gteq: 1), reader: :private
 
-      # Each request's window: DSPy's defaults are known only once Python's welcome arrives on this channel.
-      option :windows, Wire::Types.Interface(:for), default: proc { Deadline.new }, reader: :private
+      # How long Python may write nothing while a request is open.
+      option :window, Wire::Types::Number, default: proc { WINDOW }, reader: :private
 
       option :on_loss, Wire::Types.Interface(:call).optional, default: proc {}, reader: :private
       option :traffic, default: proc { Traffic.new(limit) }, reader: :private
@@ -29,9 +36,6 @@ module DSPyRb
       # Declared last, so everything it reads exists.
       option :listener, default: proc { listen }, reader: :private
 
-      # The welcome brings DSPy's defaults for the windows.
-      attr_writer :windows
-
       def limit=(limit)
         traffic.limit = limit
       end
@@ -40,7 +44,7 @@ module DSPyRb
         !traffic.lost.nil?
       end
 
-      # A missed window loses the channel: the request may still be running in Python. `parent` is the exchange whose
+      # A window with no line from Python loses the channel: Python is frozen or lost. `parent` is the exchange whose
       # callback it is made within.
       def ask(shape, report: nil, serve: nil, parent: nil, **fields)
         raise Unavailable.new(FORGOTTEN, Values::Spend.new) if forgotten
@@ -50,7 +54,7 @@ module DSPyRb
         traffic.admit(exchange)
         post(exchange)
 
-        exchange.wait { lose("no reply within #{exchange.window} s") }
+        exchange.wait { lose(silent(exchange)) }
 
         exchange
       ensure
@@ -72,6 +76,16 @@ module DSPyRb
         @forgotten = true
 
         [replies, requests].each { _1.close unless _1.closed? }
+      end
+
+      # Python wrote a line, so it is alive: every open request's window starts again.
+      def heard
+        traffic.touch
+      end
+
+      # Why a request's silent window loses the channel.
+      def silent(exchange)
+        "Python wrote nothing for #{exchange.window} s"
       end
 
       # A line of Python's, for the request it belongs to.
@@ -109,7 +123,7 @@ module DSPyRb
       def exchange_for(shape, fields, **)
         request = shape.new(id: next_id, **fields)
 
-        Exchange.new(request, window: windows.for(shape, fields), pooled: pooled?(shape, fields), **)
+        Exchange.new(request, window: shape == Wire::Hello ? HELLO : window, pooled: pooled?(shape, fields), **)
       end
 
       # A request made while serving a callback takes no pool thread: Python serves it on the thread that waits.

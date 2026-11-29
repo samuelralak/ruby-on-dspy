@@ -70,6 +70,11 @@ class Traffic:
 
         return exchange
 
+    def busy(self) -> bool:
+        """Whether any request is open."""
+        with self._lock:
+            return bool(self._open)
+
     def finish(self, exchange: Exchange) -> None:
         """Mark `exchange` answered, before its reply is written."""
         exchange.finished = True

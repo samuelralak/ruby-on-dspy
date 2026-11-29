@@ -35,16 +35,12 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
 - raw and cleandoc instructions (signatures/signature.py:196, 223-225, 277-305, 359, 507; gepa_utils.py:219-221);
 - make_signature and Predict's signature (signatures/signature.py:41-52, predict/predict.py:63);
 - ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55);
-- the timeouts (clients/lm.py:165, lm15 Timeouts().read, completion_timeout.py:123-150, constants.py:675-678);
-- the chat and XML adapters' JSON fallback (adapters/chat_adapter.py:92) and the auto engine's choice
-  (clients/backend_selection.py:45), on which Ruby's deadline rests (lib/dspy_rb/runtime/channel/deadline.rb);
 - history settings and num_threads (dsp/utils/settings.py:15-39);
 - the history's bounds, trimmed by an unlocked check and pop (clients/base_lm.py:12-31);
 - named_predictors (primitives/base_module.py:24-64), mirrored in Ruby's DSPyRb::Module;
 - the exception tree and is_retryable_lm_error (utils/exceptions.py:9-302), mirrored in lib/dspy_rb/errors.rb.
 """
 
-import inspect
 import logging
 import re
 import threading
@@ -58,15 +54,16 @@ import dspy
 from dspy.clients import base_lm
 from dspy.clients.call_result import usage_dict
 from dspy.clients.lm15_boundary import history_messages
-from dspy.lm15 import Request, Response, Timeouts
+from dspy.lm15 import Request, Response
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb.server.gate import Gate
+from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import KEY_LIKE, Call, Defaults, Failure, JsonValue, Message, Progress, Settings, Stop, Usage
+from dspy_rb.wire.shapes import KEY_LIKE, Call, Failure, JsonValue, Message, Progress, Settings, Stop, Usage
 
 MESSAGE_LIMIT: Final = 500
 LOGGER: Final = logging.getLogger(__name__)
@@ -140,6 +137,9 @@ class Recorder(BaseCallback):
     # at its end. An LM's own callbacks start after it (utils/callback.py:360), as do any added during the request.
     gate: Gate | None = None
 
+    # Counts each of its calls while it runs, so Python writes Ruby the alive line while Ruby waits for its progress.
+    pulse: Pulse | None = None
+
     # None for a call whose start could not be read.
     _started: dict[str, _Start | None] = field(init=False, default_factory=dict[str, _Start | None])
     _failed: int = field(init=False, default=0)
@@ -175,6 +175,9 @@ class Recorder(BaseCallback):
         with self._lock:
             self._started[call_id] = start
 
+        if self.pulse is not None:
+            self.pulse.calling()
+
         if self.gate is not None:
             self.gate.claim(call_id)
 
@@ -182,7 +185,12 @@ class Recorder(BaseCallback):
     def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
         """Write the call to Ruby as it ended: what came back and what it cost, or how it failed; else count it."""
         with self._lock:
+            started = call_id in self._started
+
             self._report(self._started.pop(call_id, None), outputs, exception)
+
+        if started and self.pulse is not None:
+            self.pulse.called()
 
     def _report(self, start: _Start | None, outputs: object, exception: BaseException | None) -> None:
         # Its start was never read, and said so as it failed.
@@ -239,22 +247,6 @@ def keep_history(calls: int) -> None:
     base_lm.MAX_HISTORY_SIZE = calls
 
     del base_lm.GLOBAL_HISTORY[: max(0, len(base_lm.GLOBAL_HISTORY) - calls)]
-
-
-def defaults() -> Defaults:
-    """Read what Ruby's deadline for a call needs from DSPy and its engines, so Ruby copies none."""
-    # LiteLLM loads here, not with this module: it takes seconds, and __main__ must set its variables first.
-    from litellm.constants import COMPLETION_HTTP_FALLBACK_SECONDS  # noqa: PLC0415
-    from litellm.litellm_core_utils.request_timeout_resolver import get_configured_request_timeout  # noqa: PLC0415
-
-    # completion() waits the configured request timeout, else the fallback.
-    litellm_timeout = get_configured_request_timeout() or COMPLETION_HTTP_FALLBACK_SECONDS
-
-    return Defaults(
-        num_retries=inspect.signature(dspy.LM).parameters["num_retries"].default,
-        lm15_timeout=Timeouts().read,
-        litellm_timeout=litellm_timeout,
-    )
 
 
 def failure(error: BaseException) -> Failure:

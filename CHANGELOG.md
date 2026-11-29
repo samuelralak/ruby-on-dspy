@@ -7,8 +7,6 @@ ruling or for the reason given.
 
 - **uv is no longer a prerequisite** (the owner): `setup` fetches the pinned uv 0.9.5 when none on the PATH will do,
   checking it against a SHA-256 the gem pins for each machine, never one fetched from the same release.
-- **LiteLLM's default timeout is 600 s, not 6,000 s.** `welcome` reads it from LiteLLM's own resolver
-  (`completion_timeout.py`): 6,000 is only the unset sentinel, which `completion()` replaces with 600.
 - **LiteLLM's offline variables are set before LiteLLM loads, not before DSPy loads.** `python -m dspy_rb` imports
   the package, and so DSPy, before `__main__.py` runs; importing DSPy does not load LiteLLM, and a test pins that.
 - **uv details:** `uv python install --no-bin`, since uv otherwise adds a `python3.12` link to `~/.local/bin`;
@@ -89,13 +87,25 @@ ruling or for the reason given.
 
 These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), each for the reason given.
 
+- **Python writes an alive line while anything of Ruby's is open in it, and one liveness window replaces 2.4's
+  per-request windows** (the owner, on the slice 6 review's S2). Every `ALIVE_INTERVAL` (1 s) while a request is open,
+  or a model call of one runs after its reply, `server/pulse.py` writes `{"kind":"alive"}` from a daemon thread the
+  server starts with its first line and stops at the end of input, in attach mode too, and writes nothing while idle.
+  Any line from Python restarts the window of every open request, 30 s (`Channel::WINDOW`, thirty intervals, so a
+  stall of the GIL or a slow write is not taken for a frozen Python), so the gem waits as long as DSPy does, a
+  provider's `Retry-After` included, and loses only a frozen or lost Python. A Ruby callback no longer suspends the
+  window, since Python's lines go on while it waits. Hello keeps its own 120 s, admission a fixed hour
+  (`Traffic::ADMISSION`), and a host's permit wait its `NoPermit`. The cost, accepted: a request stuck for good in a
+  live Python is no longer cut, as plain DSPy cuts none. `Deadline`, the welcome's `defaults` and its host's
+  `deadline` went with the arithmetic, so Ruby reads no LM's `timeout` or retries and an odd one (`timeout: -100`)
+  reaches DSPy, which refuses it (the review's S3 and nit 5). `PROTOCOL` is 3.
 - **A masked write is bounded by a stall** (the owner, on the core review's R1, which found a masked write blocked for
   good on a Python that stopped reading). A line is always written whole, as M1 has it: a Timeout or Thread#kill that
   lands mid-line takes effect once the line is whole, and only a request's wait for another thread's line can be
   interrupted; a cancel is written whole, however many interrupts follow the first. A write that makes no progress for
   30 s (`Writer::STALL`) loses the channel, in attach mode too: Python's reader drains the pipe while it lives, so only
-  a stuck Python is lost. The bound is fixed and short, not the request's window (up to 5,280 s), since it is how long
-  a Timeout or Thread#kill waits on a stuck Python.
+  a stuck Python is lost. The bound is fixed and short, since it is how long a Timeout or Thread#kill waits on a stuck
+  Python.
 - **`RubyFailure`'s `from` is `of`:** `from` is a Python keyword, which no generated field may be.
 - **A describe carries no `within`:** Python answers a describe as it reads it, on no waiting thread, so only the
   requests that take a pool thread name the callback they are made within.
@@ -105,7 +115,7 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
 - **The channel has a module directory, `runtime/channel/`** (the owner), split as the design planned before the
   class-length limit forced it, and one step further: `Channel::Exchange` (the design's `Flight`: one request and every
   line Python writes for it), `Channel::Traffic` (the open exchanges, Python's pool slots, the first loss),
-  `Channel::Writer` (lines whole, or the channel lost), `Listener`, `Callback` and `Deadline`. Python's side names
+  `Channel::Writer` (lines whole, or the channel lost), `Listener` and `Callback`. Python's side names
   them `Exchange` and `Traffic` too, and its `Callbacks` is `Ruby`, beside no singular and plural pair.
 - **`runtime/` never names `execution/`** (the layering rule): a request carries a report proc and a serving proc the
   execution context makes, in place of the design's captured context on the exchange.
@@ -150,9 +160,8 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   `__class__.__name__` carries no module; a Module's stand-in class takes its name the same way. A metric left out is
   refused in Ruby, where DSPy would fail every row.
 - **An evaluate's `component`** names the predictor it scores, as the program holding it names it, and its spend joins
-  that program's, as a predictor call's does. Its window is its LM's call window, which each line restarts; a kept LM's
-  history keeps an evaluate's workers' worth of calls (its call's `num_threads`, else its own, else DSPy's) when they
-  outnumber the server's threads.
+  that program's, as a predictor call's does. A kept LM's history keeps an evaluate's workers' worth of calls (its
+  call's `num_threads`, else its own, else DSPy's) when they outnumber the server's threads.
 - **`shapes.py` writes a union too long for a line on a line of its own in parentheses, else one member a line**, as
   ruff format does.
 - **The attach-mode permit is taken by the gate, and the request checked again once it is taken** (the owner,
@@ -168,9 +177,8 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   call starts keeps that call's permit until the server restarts, which lowers concurrency and so is safe for money. A
   call that finds no permit free within the host's deadline fails unsent, so no model call, drain or exit waits for
   good: a `DSPyError` whose message starts `NoPermit:` and names both causes, every permit busy that long or one kept
-  by a stop. Ruby's window on a host is twice the host's deadline and a minute more (`ATTEMPT_SLACK`), since a call
-  may wait the deadline for a permit and then run as long (the owner), so that reply arrives within it and the host
-  stays attached (the slice 5 review's S1).
+  by a stop. The host's alive lines keep Ruby's window open while a call waits for its permit and then runs, so its
+  reply arrives and the host stays attached (the slice 5 review's S1).
 - **`Guarded` reads as the host's callback** (the slice 4 review's nit 5): it passes on every attribute but its own
   `host` and `gate`; its `repr` and `str` are the host's, as DSPy's warning for a failing hook prints them
   (`utils/callback.py:337`); and it equals and hashes as the host's, so a host finds or removes its own by equality.
@@ -193,8 +201,8 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   instruction check.
 - **`lm` is optional on `evaluate` and `measure`** (the owner, on the slice 3 review's S2): Ruby refuses "no LM" only
   for a Ruby predictor's own call, and Python sets no LM when a request names none. An evaluate or a metric with none
-  runs as DSPy runs it: on a host, on the host's configured LM, so within the host's window (the slice 4 review's
-  S2); in a spawned Python, DSPy's metrics that call no model and a Ruby Module score, and a predictor's rows each fail.
+  runs as DSPy runs it: on a host, on the host's configured LM (the slice 4 review's S2); in a spawned Python, DSPy's
+  metrics that call no model and a Ruby Module score, and a predictor's rows each fail.
 - **A ReAct's tools are called back by `Execution::Toolbox`** (`execution/toolbox.rb`), a file design 4 lists no
   place for, which also takes over filling defaults from `tool.rb`: it finds the tool DSPy names, the last of a name
   winning as in DSPy's table, and fills its declared defaults, in the execution layer beside `Evaluation`, which calls
@@ -312,9 +320,6 @@ These change the direct calls slice of the Phase A design (2.13, 3 and 4), each 
 - **The prompt and the options are refused in Ruby, before any Python starts**: a prompt that is no text, or no text
   in UTF-8, names the call (`DSPyRb::LM#call takes a prompt of text, not an Integer`), and the options go through the
   LM's own `Wire::LM::Options`, so `api_key:` is refused as it is for the LM.
-- **A direct call's window is its own**: each candidate in turn (`n:` or `num_generations:`, the call's first, then
-  the LM's), each with every attempt its LM may make, the call's `timeout:` before its LM's, and no adapter's JSON
-  fallback (`dspy/clients/execution.py:122-124, 497-507`).
 - **A direct call's messages and settings are read from its history entry**, since its prompt is a string and DSPy
   builds its request after the call starts (`dspy/clients/execution.py:94-131`). A failed direct call is still
   recorded, with no messages and no settings. A call of several candidates records one assistant message for each

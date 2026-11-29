@@ -47,18 +47,22 @@ RSpec.describe DSPyRb::Runtime::Channel, "admitting a request" do
     expect(nested.value.kind).to eq("completed")
   end
 
-  it "waits one window at most for room, then raises Unavailable without losing the channel" do
+  it "waits its fixed bound at most for room, then raises Unavailable without losing the channel" do
+    stub_const("DSPyRb::Runtime::Channel::Traffic::ADMISSION", 0.3)
+
     subject = channel(limit: 1, window: 0.3)
 
     calling(subject)
-    id = requested["id"]
+    requested
 
-    # The call in Python stays alive, so only the wait for room runs out.
-    alive = quietly { 10.times { sleep(0.1).then { reply(progress(id)) } } }
+    # Python stays alive, so only the wait for room runs out.
+    beating = quietly { 10.times { sleep(0.1).then { alive } } }
 
-    expect { calling(subject).join(2) }.to raise_error(DSPyRb::Unavailable, /pool threads stayed busy for a whole/)
+    expect { calling(subject).join(2) }
+      .to raise_error(DSPyRb::Unavailable, "Python's 1 pool threads stayed busy for 0.3 s")
+
     expect(subject.lost?).to be(false)
-    alive.join(2)
+    beating.join(2)
   end
 end
 
@@ -84,7 +88,7 @@ RSpec.describe DSPyRb::Runtime::Channel, "losing itself" do
   it "is lost when a request's window passes with no line from Python: that request and every later one fail" do
     subject = channel(window: 0.2)
 
-    expect { describing(subject).join(2) }.to raise_error(DSPyRb::Unavailable, "no reply within 0.2 s")
+    expect { describing(subject).join(2) }.to raise_error(DSPyRb::Unavailable, "Python wrote nothing for 0.2 s")
     expect { describing(subject).value }.to raise_error(DSPyRb::Unavailable)
     expect(losses.size).to eq(1)
   end
@@ -125,30 +129,51 @@ end
 RSpec.describe DSPyRb::Runtime::Channel, "keeping a request's window" do
   include Support::ChannelPeer
 
-  it "starts the window again with each line Python writes for the request" do
+  it "starts every open request's window again with any line Python writes, an alive line among them" do
     subject = channel(window: 0.4)
-    asking = calling(subject)
-    id = requested["id"]
+    first = calling(subject)
+    second = calling(subject)
+    ids = [requested["id"], requested["id"]]
+
+    reply(progress(ids.first))
 
     4.times do
       sleep 0.25
-      reply(progress(id))
+      alive
     end
 
-    reply(id:, kind: "completed", outputs: {})
-    expect(asking.value.kind).to eq("completed")
-  end
+    ids.each { reply(id: _1, kind: "completed", outputs: {}) }
 
-  it "suspends the window while Ruby serves one of the request's callbacks" do
+    expect([first.value.kind, second.value.kind, subject.lost?]).to eq(["completed", "completed", false])
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel, "serving a request's callback" do
+  include Support::ChannelPeer
+
+  it "keeps a request whose callback Ruby serves for longer than the window while Python writes alive lines" do
     subject = channel(window: 0.3)
     serve = ->(_, _) { sleep(0.8).then { { value: "late but fine" } } }
     asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL).reply }
     id = requested["id"]
 
     reply(tool(1, id))
+    beating = quietly { 8.times { sleep(0.1).then { alive } } }
+
     expect(JSON.parse(drained(3))).to include("id" => 1, "kind" => "returned", "value" => "late but fine")
+    beating.join(2)
     reply(id:, kind: "completed", outputs: {})
     expect([asking.value.kind, subject.lost?]).to eq(["completed", false])
+  end
+
+  it "is lost while Ruby serves a callback when Python writes nothing for a whole window, as a frozen Python does" do
+    subject = channel(window: 0.3)
+    serve = ->(_, _) { sleep(0.8).then { { value: "too late" } } }
+    asking = quietly { replied(subject.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL)) }
+
+    reply(tool(1, requested["id"]))
+
+    expect { asking.join(3) }.to raise_error(DSPyRb::Unavailable, "Python wrote nothing for 0.3 s")
   end
 end
 

@@ -1,9 +1,10 @@
 {
-  "protocol": 2,
+  "protocol": 3,
   "package": "0.1.0",
   "requests_fd": 3,
   "replies_fd": 4,
   "attach": "DSPY_RB_ATTACH",
+  "alive_interval": 1,
   "key_like": "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}",
   "from_ruby": {
     "type": "tagged",
@@ -41,6 +42,7 @@
       "cancelled": "Cancelled",
       "refused": "Refused",
       "progress": "Progress",
+      "alive": "Alive",
       "tool": "ToolCall",
       "metric": "MetricCall",
       "program": "ProgramCall"
@@ -104,6 +106,18 @@
         "value": {
           "type": "values"
         }
+      }
+    },
+    "Alive": {
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "alive"
+          ]
+        },
+        "default": "alive"
       }
     },
     "Call": {
@@ -532,45 +546,6 @@
               "min_size": 1
             }
           }
-        }
-      }
-    },
-    "Defaults": {
-      "num_retries": {
-        "required": true,
-        "value": {
-          "type": "integer",
-          "constraints": {
-            "gteq": 0
-          }
-        }
-      },
-      "lm15_timeout": {
-        "required": true,
-        "value": {
-          "type": "union",
-          "of": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        }
-      },
-      "litellm_timeout": {
-        "required": true,
-        "value": {
-          "type": "union",
-          "of": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "number"
-            }
-          ]
         }
       }
     },
@@ -1240,20 +1215,6 @@
           "constraints": {
             "gteq": 1
           }
-        }
-      },
-      "deadline": {
-        "required": true,
-        "value": {
-          "type": "union",
-          "of": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "number"
-            }
-          ]
         }
       }
     },
@@ -2508,13 +2469,6 @@
           "constraints": {
             "min_size": 1
           }
-        }
-      },
-      "defaults": {
-        "required": true,
-        "value": {
-          "type": "shape",
-          "name": "Defaults"
         }
       },
       "host": {

@@ -11,7 +11,7 @@ from dspy_rb.wire.shapes import Refused
 
 @dataclass(frozen=True, kw_only=True)
 class Hosting:
-    """A host's side of attach mode: its LMs, its stops, its worst case for one call, and whether clients bring LMs."""
+    """A host's side of attach mode: its LMs, its stops, the longest a call waits for a permit, and client LMs' say."""
 
     lms: Mapping[str, dspy.BaseLM]
     deadline: float

@@ -22,9 +22,11 @@ module Support
       exchange
     end
 
-    # Whether another call takes the slot at once, rather than being refused once its short window passes.
+    # Whether another call takes the slot at once, rather than being refused once a short wait for room passes.
     def slot_free?
-      other = call(8, window: 0.2)
+      stub_const("DSPyRb::Runtime::Channel::Traffic::ADMISSION", 0.2)
+
+      other = call(8, window: 5)
 
       traffic.admit(other)
       traffic.drop(other)

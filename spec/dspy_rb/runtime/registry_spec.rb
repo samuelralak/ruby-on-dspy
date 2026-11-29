@@ -7,8 +7,8 @@ RSpec.describe DSPyRb::Runtime::Registry, "attached to a host that runs Python" 
 
   around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
 
-  it "takes the host's threads and deadline from its welcome" do
-    expect(described_class.current.welcome.host).to have_attributes(threads: 2, deadline: 0.5)
+  it "takes the host's threads from its welcome" do
+    expect(described_class.current.welcome.host).to have_attributes(threads: 2)
   end
 
   it "is never replaced once lost: the host owns it" do

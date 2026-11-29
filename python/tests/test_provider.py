@@ -4,6 +4,7 @@ import json
 import socket
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
@@ -91,6 +92,23 @@ def test_dspy_reads_the_tool_calls_a_reply_makes_natively(
 
     assert [request["path"].endswith(path) for request in recorded] == [True]
     assert [(call.name, call.args) for call in calls] == [("weather", {"city": "Paris"})]
+
+
+def test_a_rule_once_answers_one_request_and_a_failure_names_its_retry_after(provider: str) -> None:
+    """A rule given once gives way to the next after one request, and its failure carries the wait it asks for."""
+    post(f"{provider}/__script", {"rules": [{"status": 429, "retry_after": 2, "once": True}, {"text": "Paris."}]})
+
+    url = f"{provider}/v1/chat/completions"
+    body = json.dumps({"messages": [{"role": "user", "content": "?"}]}).encode()
+    request = urllib.request.Request(url, body, {"Content-Type": "application/json"})  # noqa: S310 - as above.
+
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        urllib.request.urlopen(request, timeout=WAIT)  # noqa: S310 - as above.
+
+    with urllib.request.urlopen(request, timeout=WAIT) as answer:  # noqa: S310 - as above.
+        text = cast("dict[str, list[dict[str, dict[str, str]]]]", json.load(answer))["choices"][0]["message"]["content"]
+
+    assert (refused.value.code, refused.value.headers["Retry-After"], text) == (429, "2", "Paris.")
 
 
 def test_a_client_that_hung_up_before_its_reply_is_no_error_but_any_other_is(

@@ -68,6 +68,42 @@ RSpec.describe "A spawned Python lost", :python do
   end
 end
 
+RSpec.describe "A spawned Python whose provider asks for a wait longer than the window", :python do
+  include Support::Owners
+
+  # Three of Python's alive intervals, so the provider's wait outlasts two windows.
+  before { stub_const("DSPyRb::Runtime::Channel::WINDOW", 3) }
+
+  it "waits as long as DSPy does, Python's alive lines keeping the call, and gives DSPy's answer" do
+    script({ match: "Retry", status: 429, retry_after: 7, once: true }, { match: "Retry", text: "Paris." })
+    started = now
+
+    expect(Support.openai(num_retries: 1).call("Retry after a wait?")).to eq(["Paris."])
+    expect(now - started).to be > 7
+  end
+end
+
+RSpec.describe "A spawned Python that freezes", :python do
+  include Support::Owners
+
+  before { stub_const("DSPyRb::Runtime::Channel::WINDOW", 3) }
+
+  it "is lost once it writes nothing for a whole window, though a call is open in it" do
+    python = DSPyRb::Runtime::Registry.current.pid
+    call = quietly { predictor.call(question: "slow") }
+
+    wait_until { recorded.any? }
+
+    Process.kill("STOP", python)
+    stopped = now
+
+    expect { call.join(10) }.to raise_error(DSPyRb::Unavailable, "Python wrote nothing for 3 s")
+    expect(now - stopped).to be_between(1.5, 5)
+  ensure
+    Process.kill("CONT", python) if python && running?(python)
+  end
+end
+
 RSpec.describe "A spawned Python and a Timeout landing mid-write", :python do
   include Support::Owners
 
@@ -102,7 +138,7 @@ RSpec.describe "An attached host and a Timeout landing mid-write" do
       held.pop(timeout: 5) if request.dig(:inputs, :question) == "hold"
 
       case request[:kind]
-      when "hello" then Support.welcome(request[:id], host: { lms: ["task"], threads: 2, deadline: 30 })
+      when "hello" then Support.welcome(request[:id], host: { lms: ["task"], threads: 2 })
       when "cancel" then nil
       else Support.answer(request)
       end
@@ -136,26 +172,6 @@ RSpec.describe "A Python host whose permit a stop keeps" do
     expect { predictor.call(question: "?") }.to raise_error(DSPyRb::Stopped)
     expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
     expect { predictor.call(question: "?") }.to raise_error(DSPyRb::DSPyError, no_permit)
-  end
-end
-
-RSpec.describe "An attached host whose call waits its deadline for a permit, then runs as long" do
-  # Silent for nearly twice the welcome's deadline of 0.5 s, as a call that waits out a permit and then runs.
-  let(:host) do
-    Support::Host.new do |request|
-      sleep 0.95 if request[:kind] == "call"
-
-      Support.answer(request)
-    end
-  end
-
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
-
-  # The slack small, so only twice the deadline keeps the window open.
-  before { stub_const("DSPyRb::Runtime::Channel::Deadline::ATTEMPT_SLACK", 0.2) }
-
-  it "keeps the call's window open for both, so its reply arrives" do
-    expect(DSPyRb::Predict["question -> answer"].call(question: "?").answer).to eq("ok")
   end
 end
 

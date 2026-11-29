@@ -7,7 +7,10 @@ module DSPyRb
       class Traffic
         extend Dry::Initializer
 
-        # At most this many requests that take a pool thread are in Python at once, so none waits there in its window.
+        # The longest a request waits for a slot of Python's pool, whose calls may run as long as DSPy's do.
+        ADMISSION = 3_600
+
+        # At most this many requests that take a pool thread are in Python at once, so none waits there for a thread.
         param :limit, Wire::Types::Strict::Integer.constrained(gteq: 1), reader: :private
 
         option :lock, default: proc { Mutex.new }, reader: :private
@@ -35,7 +38,8 @@ module DSPyRb
           lock.synchronize { losses.first }
         end
 
-        # Registers it, after waiting at most one window for a slot of Python's pool when it takes one.
+        # Registers it, its window starting now, after waiting at most ADMISSION for a slot of Python's pool when it
+        # takes one.
         def admit(exchange)
           lock.synchronize do
             room(exchange) if exchange.pooled
@@ -43,7 +47,13 @@ module DSPyRb
 
             pool << exchange.id if exchange.pooled
             exchanges[exchange.id] = exchange
+            exchange.touch
           end
+        end
+
+        # Python wrote a line: each open exchange's window starts again.
+        def touch
+          lock.synchronize { exchanges.each_value(&:touch) }
         end
 
         # Its reply frees its slot.
@@ -87,13 +97,13 @@ module DSPyRb
         private
 
         def room(exchange)
-          ends = now + exchange.window
+          ends = now + ADMISSION
 
           changed.wait(lock, ends - now) while full? && now < ends
 
           return unless full?
 
-          reason = "Python's #{limit} pool threads stayed busy for a whole window (#{exchange.window} s)"
+          reason = "Python's #{limit} pool threads stayed busy for #{ADMISSION} s"
 
           raise unavailable(exchange, reason)
         end

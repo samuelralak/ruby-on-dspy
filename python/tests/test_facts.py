@@ -69,13 +69,6 @@ def test_the_instruction_is_the_raw_text_the_leaf_holds(ruby: Ruby) -> None:
     assert facts.instruction(built.leaf) == "Be brief.\n"
 
 
-def test_the_defaults_are_dspys_and_each_engines_own() -> None:
-    """Welcome's defaults are DSPy's retries and each engine's own timeout."""
-    defaults = facts.defaults()
-
-    assert (defaults.num_retries, defaults.lm15_timeout, defaults.litellm_timeout) == (3, 600.0, 600.0)
-
-
 @dataclass
 class Counting(Engine):
     """An engine that notes the most calls it was answering at once."""

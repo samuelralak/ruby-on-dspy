@@ -9,18 +9,10 @@ module DSPyRb
     # The model calls still running as the reply was written: each one's progress follows it.
     RUNNING = Types::Count.default(0)
 
-    # DSPy's defaults a call's deadline needs, read from DSPy so Ruby copies none.
-    class Defaults < Shape
-      attribute :num_retries, Types::Count
-      attribute :lm15_timeout, Types::Number
-      attribute :litellm_timeout, Types::Number
-    end
-
     # A host's side of attach mode.
     class Host < Shape
       attribute :lms, Types::Strict::Array.of(Types::Name)
       attribute :threads, Types::Strict::Integer.constrained(gteq: 1)
-      attribute :deadline, Types::Number
     end
 
     # Python's answer to hello.
@@ -31,7 +23,6 @@ module DSPyRb
       attribute :package, Types::Name
       attribute :dspy, Types::Name
       attribute :python, Types::Name
-      attribute :defaults, Defaults
       attribute? :host, Host
     end
 

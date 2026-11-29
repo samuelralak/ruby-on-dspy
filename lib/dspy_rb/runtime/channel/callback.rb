@@ -54,7 +54,7 @@ module DSPyRb
           return refused("no request #{request} waits for this callback") if exchange.nil? || exchange.stopped?
           return refused("request #{request} takes no callbacks") unless exchange.serve
 
-          Wire::Returned.new(id:, **exchange.serving_callback { exchange.serve.call(self, message) })
+          Wire::Returned.new(id:, **exchange.serve.call(self, message))
         end
 
         def refused(reason)

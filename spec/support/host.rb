@@ -127,8 +127,7 @@ module Support
       package: DSPyRb::VERSION,
       dspy: DSPyRb::DSPY_VERSION,
       python: "#{DSPyRb::PYTHON_VERSION}.12",
-      defaults: { num_retries: 3, lm15_timeout: 600.0, litellm_timeout: 600.0 },
-      host: { lms: ["task"], threads: 2, deadline: 0.5 }
+      host: { lms: ["task"], threads: 2 }
     }.merge(changes)
   end
 end

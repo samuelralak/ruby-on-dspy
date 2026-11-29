@@ -32,7 +32,7 @@ module DSPyRb
   # Python refused a request; nothing ran.
   class Refused < RequestError; end
 
-  # The Python process was lost, or missed a reply's window.
+  # The Python process was lost, or wrote nothing for a whole window.
   class Unavailable < RequestError; end
 
   # A line of Python's that breaks the wire, named by where; it fails only the request it belongs to.

@@ -14,6 +14,7 @@ import dspy
 
 from dspy_rb.server import build, conversion, data, evaluation, facts, standins, traffic
 from dspy_rb.server.gate import Gate, NoPermit
+from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
 from dspy_rb.values import Hosting, Malformed, Mismatch
@@ -101,6 +102,10 @@ class Server:
         return Gate(permits=threading.Semaphore(self.threads), deadline=self.hosting.deadline)
 
     @cached_property
+    def _pulse(self) -> Pulse:
+        return Pulse.started(self.channel, self._traffic)
+
+    @cached_property
     def ruby(self) -> Ruby:
         """The Ruby side, as DSPy's code calls back to it: each nested request served on the thread that waits."""
         return Ruby(self.channel, self._traffic, serve=self._respond)
@@ -116,13 +121,19 @@ class Server:
 
             raise ValueError(message)
 
-        for line in self.channel.lines():
-            received = lines.read(line)
+        # Started before the first line, and stopped at the end of input, when Ruby waits for nothing more.
+        pulse = self._pulse
 
-            if isinstance(received, Malformed):
-                self._refuse(received)
-            else:
-                self._take(received)
+        try:
+            for line in self.channel.lines():
+                received = lines.read(line)
+
+                if isinstance(received, Malformed):
+                    self._refuse(received)
+                else:
+                    self._take(received)
+        finally:
+            pulse.stop()
 
         self.ruby.lose()
 
@@ -180,7 +191,7 @@ class Server:
             self.channel.stop()
 
     def _respond(self, request: Request, exchange: Exchange) -> BaseException | None:
-        recorder = facts.Recorder(self.channel, exchange, gate=self.gate)
+        recorder = facts.Recorder(self.channel, exchange, gate=self.gate, pulse=self._pulse)
         reply, raised = self._reply(request, exchange, recorder)
 
         # Answered before its reply is written: from then on nothing more starts for it.
@@ -251,7 +262,6 @@ class Server:
             package=PACKAGE,
             dspy=dspy.__version__,
             python=platform.python_version(),
-            defaults=facts.defaults(),
             host=self._host(),
         )
 
@@ -259,7 +269,7 @@ class Server:
         if self.hosting is None:
             return None
 
-        return Host(lms=sorted(self.hosting.lms), threads=self.threads, deadline=self.hosting.deadline)
+        return Host(lms=sorted(self.hosting.lms), threads=self.threads)
 
     def _tool(self, request: DescribeTool) -> ToolDescribed:
         described = standins.tool(request.tool, self.ruby)

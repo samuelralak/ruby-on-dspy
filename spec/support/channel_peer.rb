@@ -17,13 +17,6 @@ module Support
       inputs: { q: "?" }
     }.freeze
 
-    # Every request's window, whatever it asks.
-    Window = Struct.new(:seconds) do
-      def for(*)
-        seconds
-      end
-    end
-
     # Each example's pipes end with it, so no thread it left writing to Python or reading from it outlives it.
     def self.included(group)
       group.after { [@requests&.first, @replies&.last].compact.each(&:close) }
@@ -43,9 +36,8 @@ module Support
 
     def channel(limit: 8, window: 5)
       on_loss = ->(_) { losses << :lost }
-      windows = Window.new(window)
 
-      DSPyRb::Runtime::Channel.new(replies: replies.first, requests: requests.last, limit:, on_loss:, windows:)
+      DSPyRb::Runtime::Channel.new(replies: replies.first, requests: requests.last, limit:, on_loss:, window:)
     end
 
     # Ruby's next line, or a failure once the seconds pass without one.
@@ -74,6 +66,11 @@ module Support
 
     def described(id, text = "d")
       { id:, kind: "described", instruction: text }
+    end
+
+    # Python's alive line, which names no request.
+    def alive
+      reply(kind: "alive")
     end
 
     def progress(id, **call)

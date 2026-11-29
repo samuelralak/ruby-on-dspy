@@ -22,7 +22,7 @@ from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Malformed
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import Call, FromPython, JsonValue, Pooled, Predictor, Progress, ToolCall
+from dspy_rb.wire.shapes import Alive, Call, Callback, JsonValue, Pooled, Predictor, Progress, Reply, ToolCall
 
 # The chat adapter's closing line names the output fields.
 OUTPUTS: Final = re.compile(r"Respond with the corresponding output fields, starting with the field (.*?), and then")
@@ -34,6 +34,9 @@ WAIT: Final = 10
 
 # The instructions that mark a call for the program that asks Ruby.
 ASKS: Final = "Ask Ruby first."
+
+# Python's lines a test reads: any but its alive lines, which the peer counts apart.
+type Heard = Reply | Progress | Callback
 
 
 @dataclass
@@ -100,6 +103,9 @@ class Peer:
 
         self.channel = Channel.opened(requests, replies)
         self.progress: list[Progress] = []
+
+        # Python's alive lines, counted apart from the lines a test reads.
+        self.alive = 0
         self._writer = os.fdopen(writer, "w", encoding="utf-8")
         self._lines: queue.Queue[str | None] = queue.Queue()
 
@@ -114,12 +120,12 @@ class Peer:
         """Write `request` as its line."""
         self.send(json.dumps(request))
 
-    def ask(self, request: dict[str, JsonValue]) -> FromPython:
+    def ask(self, request: dict[str, JsonValue]) -> Heard:
         """Write `request` and read the next line that is no model call."""
         self.send_json(request)
         return self.reply()
 
-    def line(self, seconds: float = WAIT) -> FromPython | None:
+    def line(self, seconds: float = WAIT) -> Heard | None:
         """Read Python's next line, or None at the end of its output; a test fails rather than waits for good."""
         try:
             read = self._lines.get(timeout=seconds)
@@ -134,10 +140,11 @@ class Peer:
         parsed = lines.read(read, "from_python")
 
         assert not isinstance(parsed, Malformed), parsed.reply.reason
+        assert not isinstance(parsed, Alive)
 
         return parsed
 
-    def reply(self) -> FromPython:
+    def reply(self) -> Heard:
         """Read Python's next line that is no model call, keeping the model calls before it."""
         read = self.reply_within(WAIT)
 
@@ -148,7 +155,7 @@ class Peer:
 
         return read
 
-    def reply_within(self, seconds: float) -> FromPython | None:
+    def reply_within(self, seconds: float) -> Heard | None:
         """Read the next line that is no model call, or None when none comes within `seconds`."""
         try:
             while isinstance(read := self.line(seconds), Progress):
@@ -162,9 +169,9 @@ class Peer:
         """Give the model calls Python wrote for `request` so far."""
         return [each.call for each in self.progress if each.id == request]
 
-    def rest(self) -> list[FromPython]:
+    def rest(self) -> list[Heard]:
         """Read every line left that is no model call, until the server closes its end."""
-        read: list[FromPython] = []
+        read: list[Heard] = []
 
         while (each := self.line()) is not None:
             read.append(each)
@@ -176,7 +183,10 @@ class Peer:
     def _read(self, reader: TextIO) -> None:
         with reader:
             for line in reader:
-                self._lines.put(line)
+                if isinstance(lines.read(line, "from_python"), Alive):
+                    self.alive += 1
+                else:
+                    self._lines.put(line)
 
         self._lines.put(None)
 

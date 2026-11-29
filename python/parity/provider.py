@@ -17,7 +17,7 @@ OUTPUTS: Final = re.compile(r"Your output fields are:\n(.*?)(?:\n\n|\Z)", re.DOT
 FIELD: Final = re.compile(r"^\d+\. `(\w+)`", re.MULTILINE)
 USAGE: Final = (40, 8)
 OK: Final = 200
-RULE_KEYS: Final = frozenset({"match", "fields", "text", "status", "delay", "tool_calls"})
+RULE_KEYS: Final = frozenset({"match", "fields", "text", "status", "delay", "tool_calls", "retry_after", "once"})
 
 
 class ScriptError(ValueError):
@@ -43,6 +43,12 @@ class Rule:
     tool_calls: tuple[ToolCall, ...] = ()
     status: int = OK
     delay: float = 0.0
+
+    # A failure's Retry-After header, in seconds, which DSPy's retry waits out (clients/execution.py:273-275, 507).
+    retry_after: int | None = None
+
+    # Answers one request, then gives way to the rules after it.
+    once: bool = False
 
     @classmethod
     def of(cls, data: dict[str, Json], place: int = 0) -> "Rule":
@@ -73,6 +79,13 @@ class Rule:
 
             raise ScriptError(message)
 
+        retry_after = data.get("retry_after")
+
+        if retry_after is not None and (isinstance(retry_after, bool) or not isinstance(retry_after, int)):
+            message = "a rule's retry_after is a whole number of seconds"
+
+            raise ScriptError(message)
+
         return cls(
             match=_typed(data, "match", str, ""),
             fields=fields,
@@ -80,6 +93,8 @@ class Rule:
             tool_calls=_tool_calls(data.get("tool_calls", []), place),
             status=_typed(data, "status", int, OK),
             delay=float(delay),
+            retry_after=retry_after,
+            once=_typed(data, "once", bool, False),  # noqa: FBT003 - the default, by its place in the call.
         )
 
 
@@ -91,22 +106,28 @@ class Script:
     recorded: list[Json] = field(default_factory=list[Json])
     lock: threading.Lock = field(default_factory=threading.Lock)
 
-    def reply(self, path: str, raw: str, headers: dict[str, Json]) -> tuple[int, Json]:
-        """Record the request, then answer it as the first matching rule says."""
+    def reply(self, path: str, raw: str, headers: dict[str, Json]) -> tuple[int, Json, dict[str, str]]:
+        """Record the request, then answer it as the first matching rule says, with the headers it adds."""
         with self.lock:
             self.recorded.append({"path": path, "body": raw, "headers": headers})
             rule = next((rule for rule in self.rules if rule.match in raw), Rule())
 
+            if rule.once:
+                self.rules.remove(rule)
+
         time.sleep(rule.delay)
 
         if rule.status != OK:
-            return rule.status, {"error": {"message": "scripted failure", "type": "scripted", "code": rule.status}}
+            failure: Json = {"error": {"message": "scripted failure", "type": "scripted", "code": rule.status}}
+            added = {} if rule.retry_after is None else {"Retry-After": str(rule.retry_after)}
+
+            return rule.status, failure, added
 
         body = cast("dict[str, Json]", json.loads(raw))
 
         text = rule.text if rule.text is not None else _rendered(body, rule.fields)
 
-        return OK, _shaped(path, body, text, rule.tool_calls)
+        return OK, _shaped(path, body, text, rule.tool_calls), {}
 
 
 def _strings(value: Json) -> list[str]:
@@ -251,13 +272,17 @@ def _handler(script: Script) -> type[BaseHTTPRequestHandler]:
 
                 self.answer(*script.reply(self.path, raw, headers))
 
-        def answer(self, status: int, body: Json) -> None:
-            """Write `body` as the JSON reply with `status`."""
+        def answer(self, status: int, body: Json, added: dict[str, str] | None = None) -> None:
+            """Write `body` as the JSON reply with `status`, and any headers `added`."""
             data = json.dumps(body).encode()
 
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
+
+            for name, value in (added or {}).items():
+                self.send_header(name, value)
+
             self.end_headers()
             self.wfile.write(data)
 

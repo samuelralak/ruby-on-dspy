@@ -40,8 +40,5 @@ class Response:
         provider_data: dict[str, object] | None = None,
     ) -> None: ...
 
-class Timeouts:
-    read: float
-
 class RateLimitError(Exception):
     def __init__(self, message: str = "", *, provider: str | None = None) -> None: ...

@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, Final, Literal
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
-PROTOCOL: Final = 2
+PROTOCOL: Final = 3
 PACKAGE: Final = "0.1.0"
 REQUESTS_FD: Final = 3
 REPLIES_FD: Final = 4
 ATTACH: Final = "DSPY_RB_ATTACH"
+ALIVE_INTERVAL: Final = 1
 KEY_LIKE: Final = "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}"
 
 type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
@@ -25,6 +26,13 @@ class Adapter:
 
     kind: Literal["chat", "json", "xml"]
     options: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Alive:
+    """The wire's Alive, as the struct DSPyRb::Wire::Alive defines it."""
+
+    kind: Literal["alive"] = "alive"
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -114,15 +122,6 @@ class DataFile:
     file_path: str
     fields: list[str] | None = None
     input_keys: list[str] | None = None
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class Defaults:
-    """The wire's Defaults, as the struct DSPyRb::Wire::Defaults defines it."""
-
-    num_retries: int
-    lm15_timeout: float
-    litellm_timeout: float
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -283,7 +282,6 @@ class Host:
 
     lms: list[str]
     threads: int
-    deadline: float
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -622,7 +620,6 @@ class Welcome:
     package: str
     dspy: str
     python: str
-    defaults: Defaults
     host: Host | None = None
 
 
@@ -655,6 +652,7 @@ type FromPython = (
     | Cancelled
     | Refused
     | Progress
+    | Alive
     | ToolCall
     | MetricCall
     | ProgramCall
@@ -680,6 +678,7 @@ type Pooled = CallRequest | Evaluate | Measure | Generate | Load
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
+    "Alive": Alive,
     "Call": Call,
     "CallRequest": CallRequest,
     "Cancel": Cancel,
@@ -687,7 +686,6 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Completed": Completed,
     "DSPyDataset": DSPyDataset,
     "DataFile": DataFile,
-    "Defaults": Defaults,
     "Describe": Describe,
     "DescribeTool": DescribeTool,
     "Described": Described,

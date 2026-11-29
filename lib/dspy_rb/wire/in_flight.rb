@@ -35,6 +35,11 @@ module DSPyRb
       attribute :call, Call
     end
 
+    # Python is alive, written while a request or a model call of Ruby's is open in it, whatever DSPy waits on.
+    class Alive < Shape
+      attribute :kind, kind_type("alive")
+    end
+
     # A Ruby exception, for Python to raise in the thread waiting on its callback.
     class RubyFailure < Shape
       attribute :ruby_class, Types::Name
