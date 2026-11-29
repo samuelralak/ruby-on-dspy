@@ -1,5 +1,6 @@
 """Stand-ins for Ruby's callables: a metric, a program and a tool DSPy reads with its own code, each asking Ruby."""
 
+import logging
 import threading
 import traceback
 import types
@@ -214,6 +215,45 @@ def hand_written(function: Callable[..., object]) -> dspy.Tool:
 def test_a_tools_stand_in_reads_to_dspy_as_the_function_it_stands_for(ruby: Ruby) -> None:
     """Five tools, every kind of argument among them: DSPy reads each stand-in as it reads the function."""
     assert [viewed(standins.tool(each, ruby)) for each in DESCRIBED] == [viewed(hand_written(each)) for each in HAND]
+
+
+def receivers(self: str, _self: int = 1) -> object:
+    """Take arguments named as a method's receiver."""
+    return self, _self
+
+
+RECEIVERS = Tool(
+    name="receivers",
+    desc="Take arguments named as a method's receiver.",
+    args=[
+        ToolArg(name="self", type="str", required=True),
+        ToolArg(name="_self", type="int", required=False, default=1),
+    ],
+)
+
+
+def test_a_tools_arguments_named_as_a_receiver_read_as_the_functions_own(ruby: Ruby) -> None:
+    """The stand-in's own receiver takes a name no argument has, so arguments named self and _self read as DSPy's."""
+    assert viewed(standins.tool(RECEIVERS, ruby)) == viewed(dspy.Tool(receivers))
+
+
+def test_a_react_over_a_stand_in_deep_copies_as_one_over_a_function_does(
+    peer: Peer,
+    ruby: Ruby,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """GEPA deep-copies the program it tunes: a stand-in copies with no warning, and its copy asks the same Ruby."""
+    react = dspy.ReAct("question -> answer", tools=[standins.tool(DESCRIBED[0], ruby)])
+
+    with caplog.at_level(logging.WARNING):
+        copied = react.deepcopy()
+
+    tool = copied.tools["get_weather"]
+    callback, outcome = asked(ruby, peer, lambda: tool(city="Paris"), Returned(id=1, value="sunny"))
+
+    assert caplog.records == []
+    assert (tool is react.tools["get_weather"], viewed(tool)) == (False, viewed(react.tools["get_weather"]))
+    assert (callback, outcome) == (ToolCall(id=1, request=7, tool="get_weather", args={"city": "Paris"}), "sunny")
 
 
 def test_a_tools_stand_in_departs_from_its_function_for_each_mistake(ruby: Ruby) -> None:

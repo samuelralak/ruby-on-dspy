@@ -5,7 +5,7 @@ import threading
 import types
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Final, cast
+from typing import Final, Self, cast
 
 import dspy
 
@@ -100,6 +100,14 @@ class _Answers(threading.local):
     def value(self) -> object:
         """Give what Ruby's tool returned."""
         return returned(cast("Returned", self._answer))
+
+    # A thread-local cannot be pickled, so it is shared, as copy shares a function: GEPA's candidates are copies made by
+    # DSPy's Module.deepcopy (teleprompt/gepa/gepa_utils.py:209), whole when it can (primitives/base_module.py:117-120).
+    def __deepcopy__(self, memo: dict[int, object]) -> Self:
+        """Give itself, so a copy of its tool asks the same Ruby tool, its answers still each thread's own."""
+        del memo
+
+        return self
 
 
 def tool(description: Tool, ruby: Ruby) -> dspy.Tool:

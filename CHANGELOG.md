@@ -182,6 +182,9 @@ These change the approved Phase A design (`dspy-rb-phase-a-design-v1.1.md`), eac
   there, as Python takes them, and bound to its answers. So a required argument the model leaves out fails with
   Python's own `TypeError`, in DSPy's frame, as a hand-written tool's does. Each default in its code marks an argument
   left out, so only those DSPy gave cross and Ruby still fills its declared defaults, which `__signature__` shows DSPy.
+- **A tool's stand-in survives DSPy's deep copy** (the slice 5 review's nit 2): a copy shares its thread-local answers,
+  as `copy` shares a function, so `Module.deepcopy`, which GEPA makes of each candidate
+  (`teleprompt/gepa/gepa_utils.py:209`), copies a ReAct over one whole and warns of nothing.
 - **A callback's `DSPyRb::Prediction` crosses as its outputs, whatever returns it** (nit 2): one rule, in
   `Execution::Context.serving`, so a tool's reaches DSPy as its own `Prediction`, as a metric's and a program's do. As
   in Python, a ReAct's History holding one then dumps its messages as text, with Pydantic's warning on stderr

@@ -3,7 +3,7 @@
 
 from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 
 from dspy.utils.callback import BaseCallback
 from pydantic.fields import FieldInfo
@@ -52,6 +52,7 @@ class Module:
     def __init__(self) -> None: ...
     def __call__(self, **kwargs: object) -> Prediction: ...
     def named_predictors(self) -> list[tuple[str, Predict]]: ...
+    def deepcopy(self) -> Self: ...
 
 class Predict(Module):
     # Built from a signature, a Predict always holds one.
