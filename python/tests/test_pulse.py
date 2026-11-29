@@ -204,18 +204,20 @@ def test_a_stop_on_an_evaluates_worker_thread_is_unrecorded_at_the_reply_and_the
 
 
 def straggling(recorder: facts.Recorder, *starts: str, ends: threading.Event) -> threading.Thread:
-    """Start each call on a thread of its own, which lives on until `ends` is set."""
+    """Start each call on a thread of its own, which lives on until `ends` is set, once all have started."""
+    started = threading.Event()
 
     def straggle() -> None:
         for each in starts:
             recorder.on_lm_start(each, lm(Engine()), {})
 
+        started.set()
         ends.wait(WAIT)
 
     thread = threading.Thread(target=straggle, daemon=True)
 
     thread.start()
-    wait_until(lambda: recorder.running() == 1 or not thread.is_alive())
+    started.wait(WAIT)
 
     return thread
 

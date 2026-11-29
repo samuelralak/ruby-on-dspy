@@ -50,9 +50,9 @@ module Conformance
         { outcomes: answer.fetch("outcomes") { answer }, raised: answer["raised"], requests: requests(kase) }
       end
 
-      # What the reference gives for `given`'s code alone, run as a fragment's is, and the outcomes it names.
+      # What the reference gives for `given`'s codes alone, each run as a fragment's is, and the outcomes it names.
       def probe(given, outcomes)
-        asked({ blocks: [], swaps: {}, given: [given], outcomes:, lm: DSPyRb.config.lm.description.to_h })
+        asked({ blocks: [], swaps: {}, given:, outcomes:, lm: DSPyRb.config.lm.description.to_h })
       end
 
       # Its block, a Python the gem starts in it writing to a log in the run's caches: DSPy draws an evaluate's

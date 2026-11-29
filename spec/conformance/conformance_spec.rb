@@ -4,10 +4,14 @@ require_relative "../parity/golden"
 require_relative "conformance"
 require_relative "harness"
 
-RSpec.describe "Conformance with DSPy's own docs examples" do
+RSpec.shared_context "with the harness running" do
   before(:all) { Conformance::Harness.start }
 
   after(:all) { Conformance::Harness.stop }
+end
+
+RSpec.describe "Conformance with DSPy's own docs examples" do
+  include_context "with the harness running"
 
   Conformance::CASES.each do |kase|
     it "runs #{kase.example} as DSPy's docs code does, byte for byte, with its outcomes" do
@@ -39,14 +43,12 @@ RSpec.describe "Conformance with DSPy's own docs examples" do
 end
 
 RSpec.describe "The reference that runs DSPy's docs code" do
-  before(:all) { Conformance::Harness.start }
-
-  after(:all) { Conformance::Harness.stop }
+  include_context "with the harness running"
 
   it "runs it offline, an LM a docs block makes taking the stand-in's address with DSPy's cache and retries off" do
     Support.script({ text: "Paris." })
 
-    answer = Conformance::Harness.probe(<<~PYTHON, %w[offline made answer])
+    code = <<~PYTHON
       import os
 
       names = ["LITELLM_OFFLINE_MODE", "LITELLM_LOCAL_MODEL_COST_MAP", "LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS"]
@@ -55,6 +57,8 @@ RSpec.describe "The reference that runs DSPy's docs code" do
       made = [lm.kwargs["api_base"], lm.cache, lm.num_retries]
       answer = lm("Capital of France?")
     PYTHON
+
+    answer = Conformance::Harness.probe([code], %w[offline made answer])
 
     offline = {
       "LITELLM_OFFLINE_MODE" => "true",
@@ -69,5 +73,21 @@ RSpec.describe "The reference that runs DSPy's docs code" do
       "raised" => []
     )
     expect(Support.recorded.map { _1["path"] }).to eq(["/messages"])
+  end
+end
+
+RSpec.describe "The reference's account of a docs block's error" do
+  include_context "with the harness running"
+
+  it "gives each error a block raises by its block and class, with its message where it came out of DSPy's code" do
+    answer = Conformance::Harness.probe(["1 / 0", 'dspy.Predict("not a signature")'], [])
+    message = "Invalid signature format: 'not a signature', must contain exactly one '->'."
+
+    expect(answer["raised"]).to eq(
+      [
+        { "block" => "given", "class" => "ZeroDivisionError" },
+        { "block" => "given", "class" => "ValueError", "message" => message }
+      ]
+    )
   end
 end
