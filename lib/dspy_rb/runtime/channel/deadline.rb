@@ -28,11 +28,28 @@ module DSPyRb
 
           # Elsewhere a request with no LM makes no model call: a describe, or an evaluate or metric run with none.
           return DESCRIBE unless fields.key?(:lm)
+          return generated(fields) if shape == Wire::Generate
 
           called(fields.fetch(:lm), fields[:adapter])
         end
 
         private
+
+        # A direct call makes each candidate in turn, each with every attempt its LM may make, and no adapter falls back
+        # (dspy/clients/execution.py:497-507); the call's own timeout comes before its LM's.
+        def generated(fields)
+          lm, given = fields.fetch_values(:lm, :options)
+          options = lm.is_a?(Wire::LM) ? lm.options : {}
+
+          candidates(given, options) * tries(options) * (timeout(options.merge(given.slice(:timeout))) + ATTEMPT_SLACK)
+        end
+
+        # As many as the call asks for, else its LM (dspy/clients/execution.py:122-124).
+        def candidates(given, options)
+          asked = [given[:n], given[:num_generations], options[:n], options[:num_generations]]
+
+          asked.find { _1.is_a?(::Integer) && _1.positive? } || 1
+        end
 
         # As long as every attempt DSPy may make with `lm` and `adapter` may take.
         def called(lm, adapter)
@@ -47,7 +64,12 @@ module DSPyRb
 
         # A chat or XML adapter retries once as JSON (dspy/adapters/chat_adapter.py:92).
         def attempts(options, adapter)
-          (options.fetch(:num_retries, defaults.num_retries) + 1) * (falls_back?(adapter) ? 2 : 1)
+          tries(options) * (falls_back?(adapter) ? 2 : 1)
+        end
+
+        # The LM's own retries, and its first try.
+        def tries(options)
+          options.fetch(:num_retries, defaults.num_retries) + 1
         end
 
         def timeout(options)

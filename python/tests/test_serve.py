@@ -22,6 +22,7 @@ from dspy_rb.wire.shapes import (
     Completed,
     Described,
     Failed,
+    Generated,
     JsonValue,
     Loaded,
     Permuted,
@@ -95,6 +96,17 @@ def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
         "adapter": {"kind": "chat", "options": {}},
         "inputs": {"question": "Who wrote Hamlet?"},
         **changes,
+    }
+
+
+def generate(request_id: int, **options: JsonValue) -> dict[str, JsonValue]:
+    """Make a direct call of the host's LM, with DSPy's options for it."""
+    return {
+        "id": request_id,
+        "kind": "generate",
+        "lm": {"host": "standin"},
+        "prompt": "What is the capital of France?",
+        "options": options,
     }
 
 
@@ -200,6 +212,45 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
     assert (made.usage.prompt_tokens, made.usage.completion_tokens, made.usage.cached_tokens) == (40, 8, 3)
     assert (made.settings.temperature, made.settings.max_tokens) == (1.0, 1000)
     assert (made.outcome, made.cache_hit, made.error, made.cost) == ("completed", False, None, 0.0025)
+
+
+def test_a_direct_call_gives_dspys_outputs_its_options_whole_and_one_call_of_no_predictor(
+    peer: Peer,
+    running: Start,
+) -> None:
+    """A direct call gives DSPy's list, a candidate an output, after its one Call: no component, no instruction."""
+    engine = Engine(raw="Paris.", cost=0.0025)
+
+    running(Server(peer.channel, hosting=hosted(engine)))
+
+    reply = peer.ask(generate(5, n=2, temperature=0.5, rollout_id=1, cache=False))
+
+    assert isinstance(reply, Generated)
+    assert (reply.outputs, reply.unrecorded, reply.running) == (["Paris.", "Paris."], 0, 0)
+    [made] = peer.calls(5)
+
+    assert (made.component, made.instruction, made.model, made.outcome) == (None, None, "standin/model", "completed")
+    assert [(message.role, message.text) for message in made.messages] == [
+        ("user", "What is the capital of France?"),
+        ("assistant", "Paris."),
+    ]
+    assert made.usage is not None
+    assert (made.usage.prompt_tokens, made.settings.temperature, made.cost) == (80, 0.5, 0.005)
+    assert len(engine.requests) == len(reply.outputs)
+
+
+def test_a_direct_call_dspy_refuses_fails_as_in_python(peer: Peer, running: Start) -> None:
+    """A direct call with DSPy's removed messages= fails with DSPy's own error, and no model call is made."""
+    engine = Engine(raw="Paris.")
+
+    running(Server(peer.channel, hosting=hosted(engine)))
+
+    reply = peer.ask(generate(6, messages=[{"role": "user", "content": "Hi"}]))
+
+    assert isinstance(reply, Failed)
+    assert reply.error.ancestry[0] == "TypeError"
+    assert "lm(messages=[...]) was removed" in reply.error.message
+    assert engine.requests == []
 
 
 def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running: Start) -> None:

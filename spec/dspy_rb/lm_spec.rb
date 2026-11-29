@@ -44,8 +44,12 @@ RSpec.describe DSPyRb::LM, "given a key" do
     raise_error(DSPyRb::Error, /\Aapi_key: is refused: set the key in DSPyRb.config.env/)
   end
 
-  it "refuses it on every path a request is made by, without repeating it" do
+  it "refuses it on every path a request is made by, without repeating it, before any Python starts" do
+    DSPyRb::Runtime::Registry.shutdown
+
     expect { described_class["openai/gpt-4.1-mini", api_key: "sk-test"] }.to refused
+    expect { described_class["openai/gpt-4.1-mini"].call("Hi", api_key: "sk-test") }.to refused
+    expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
     expect { DSPyRb::Wire::LM.new(model: "openai/m", options: { "api_key" => "sk-test" }) }.to refused
 
     expect { DSPyRb::Wire::CallRequest.new(**Support::ChannelPeer::CALL, id: 1, lm: { model: "m", options: { api_key: "k" } }) }
@@ -57,5 +61,120 @@ RSpec.describe DSPyRb::LM, "given a key" do
 
     expect(DSPyRb::Wire::Manifest.to_h.dig("shapes", "LM", "options", "value"))
       .to eq("type" => "values", "constraints" => { "excludes" => "api_key" })
+  end
+end
+
+RSpec.describe DSPyRb::LM, "called directly" do
+  include Support::Programs
+
+  around { |example| on_completing_host(example) }
+
+  def asked(kind)
+    completing.requests.size.times.map { completing.requests.pop }.select { _1[:kind] == kind }
+  end
+
+  it "asks for DSPy's lm(prompt, **options) of its own description, its options whole, and gives DSPy's list" do
+    outputs = described_class.host(:other).call("Hi", n: 2, cache: false, rollout_id: 1)
+
+    expect(outputs).to eq(["ok", { "text" => "ok" }])
+    expect(outputs).to be_frozen
+    expect(asked("generate").map { _1.except(:id) }).to eq(
+      [{ kind: "generate", lm: { host: "other" }, prompt: "Hi", options: { n: 2, cache: false, rollout_id: 1 } }]
+    )
+  end
+
+  it "takes no adapter or component, though a context and a program give them" do
+    lm = described_class.host(:task)
+
+    direct = program do
+      define_method(:forward) { |question:| DSPyRb::Prediction[answer: lm.call(question).first] }
+    end
+
+    DSPyRb.context(adapter: DSPyRb::Adapter.json) { direct.call(question: "Hi") }
+
+    expect(asked("generate").map(&:keys)).to eq([%i[id kind lm prompt options]])
+  end
+end
+
+RSpec.describe DSPyRb::LM, "called directly within a program" do
+  include Support::Programs
+
+  around { |example| on_completing_host(example) }
+
+  it "reaches the listeners in force and the spend of the program it is called in, with no component" do
+    lm = described_class.host(:task)
+
+    both = program do
+      define_method(:forward) do |question:|
+        lm.call(question)
+        @answer.call(question:)
+      end
+    end
+
+    prediction = nil
+    seen = seen_by_on_call { prediction = both.call(question: "Hi") }
+
+    expect(prediction.spend.calls.map { [_1.component, _1.instruction] })
+      .to eq([[nil, nil], ["answer", "Described by the host."]])
+    expect(seen.map(&:component)).to eq([nil, "answer"])
+  end
+end
+
+RSpec.describe DSPyRb::LM, "called directly within a tool" do
+  let(:host) { Support.calling_back_host }
+
+  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+
+  # The calling-back host's tool, which calls the host's LM directly.
+  let(:asking) do
+    Class.new(Support::Programs::Lookup) do
+      tool_name "lookup"
+
+      def call(key:)
+        DSPyRb::LM.host(:task).call("Weather in #{key}?").first
+      end
+    end
+  end
+
+  it "is made within the callback it serves, on the callback's own channel" do
+    answer = DSPyRb::ReAct["question -> answer", tools: [asking.new]].call(question: "?").answer
+    generated = host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "generate" }
+
+    expect([answer, generated.map { _1.slice(:prompt, :within) }])
+      .to eq(["ok", [{ prompt: "Weather in Paris?", within: 102 }]])
+  end
+end
+
+RSpec.describe DSPyRb::LM, "given a prompt it cannot take" do
+  it "refuses one that is no text, or no text in UTF-8, naming the call, before any Python starts" do
+    DSPyRb::Runtime::Registry.shutdown
+    lm = described_class["openai/gpt-4.1-mini"]
+
+    expect { lm.call(5) }.to raise_error(DSPyRb::Error, "DSPyRb::LM#call takes a prompt of text, not an Integer")
+
+    expect { lm.call("\xff".b) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LM#call's prompt is not text in UTF-8 (ASCII-8BIT)")
+
+    expect { lm.call("Hi", stop: Time.at(0)) }.to raise_error(DSPyRb::Error, "stop is a Time, which JSON cannot carry")
+    expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
+  end
+end
+
+RSpec.describe DSPyRb::LM, "called directly, by DSPy", :one_python do
+  it "gives DSPy's outputs, its one call carrying DSPy's own cost and no predictor's facts" do
+    Support.script({ text: "Paris." })
+
+    calls = []
+    outputs = DSPyRb.context(on_call: ->(call) { calls << call }) { Support.openai.call("Capital of France?") }
+    made = calls.first
+
+    expect([outputs, calls.size]).to eq([["Paris."], 1])
+    expect([made.component, made.instruction, made.messages.map(&:role)]).to eq([nil, nil, %w[user assistant]])
+    expect(made.cost).to be_a(Float).and(be_positive)
+  end
+
+  it "raises DSPy's own error for a call DSPy refuses, as in Python" do
+    expect { Support.openai.call("Hi", messages: []) }
+      .to raise_error(DSPyRb::DSPyError, /\ATypeError: lm\(messages=\[\.\.\.\]\) was removed in DSPy 3\.5/)
   end
 end

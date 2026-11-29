@@ -50,20 +50,22 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
     data = described_class.to_h
 
     expect(data["from_ruby"]["shapes"].keys)
-      .to eq(%w[hello describe describe_tool call evaluate measure load permute returned raised cancel])
-    expect(data["from_python"]["shapes"].keys).to include("progress", "tool", "metric", "program", "cancelled")
+      .to eq(%w[hello describe describe_tool call evaluate measure generate load permute returned raised cancel])
+    expect(data["from_python"]["shapes"].keys).to include("progress", "generated", "tool", "metric", "program")
     expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall])
-    expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate Measure Load])
+    expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate Measure Generate Load])
     expect(data.dig("shapes", "Returned", "value", "value")).to eq("type" => "value")
   end
 
   it "renders a union on one line, else on a line of its own, else one member a line, each if it fits, as ruff does" do
+    spoken = %w[Hello Describe DescribeTool CallRequest Evaluate Measure Generate Load Permute Returned Raised]
     rendered = DSPyRb::Wire::PythonViews.render(described_class.to_h)
+    grouped = DSPyRb::Wire::PythonViews.render(described_class.to_h.merge("groups" => { "Spoken" => spoken }))
 
     expect(rendered).to include("type Callback = ToolCall | MetricCall | ProgramCall\n")
-    expect(rendered).to include("type FromRuby = (\n    Hello | Describe | DescribeTool | CallRequest | Evaluate |")
-    expect(rendered).to include("type FromPython = (\n    Welcome\n    | Described\n")
-    expect(rendered.lines.map { _1.chomp.size }.max).to be <= 120
+    expect(grouped).to include("type Spoken = (\n    #{spoken.join(" | ")}\n)\n")
+    expect(rendered).to include("type FromRuby = (\n    Hello\n    | Describe\n")
+    expect([rendered, grouped].flat_map(&:lines).map { _1.chomp.size }.max).to be <= 120
   end
 
   it "renders a Literal too long for its line one value a line, as ruff does" do

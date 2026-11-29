@@ -15,6 +15,7 @@
       "call": "CallRequest",
       "evaluate": "Evaluate",
       "measure": "Measure",
+      "generate": "Generate",
       "load": "Load",
       "permute": "Permute",
       "returned": "Returned",
@@ -32,6 +33,7 @@
       "completed": "Completed",
       "evaluated": "Evaluated",
       "measured": "Measured",
+      "generated": "Generated",
       "loaded": "Loaded",
       "permuted": "Permuted",
       "failed": "Failed",
@@ -52,6 +54,7 @@
       "CallRequest",
       "Evaluate",
       "Measure",
+      "Generate",
       "Load",
       "Permute"
     ],
@@ -62,6 +65,7 @@
       "Completed",
       "Evaluated",
       "Measured",
+      "Generated",
       "Loaded",
       "Permuted",
       "Failed",
@@ -78,6 +82,7 @@
       "CallRequest",
       "Evaluate",
       "Measure",
+      "Generate",
       "Load"
     ]
   },
@@ -112,7 +117,7 @@
         }
       },
       "instruction": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "string"
         }
@@ -1075,6 +1080,117 @@
         "value": {
           "type": "string"
         }
+      }
+    },
+    "Generate": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "generate"
+          ]
+        },
+        "default": "generate"
+      },
+      "lm": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "HostLM"
+            }
+          ]
+        }
+      },
+      "prompt": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "options": {
+        "required": true,
+        "value": {
+          "type": "values",
+          "constraints": {
+            "excludes": "api_key"
+          }
+        }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
+    "Generated": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "generated"
+          ]
+        },
+        "default": "generated"
+      },
+      "outputs": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "value"
+          }
+        }
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      },
+      "running": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
       }
     },
     "Hello": {

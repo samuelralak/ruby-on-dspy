@@ -90,6 +90,18 @@ module DSPyRb
       attribute? :within, Types::Id
     end
 
+    # A direct call of an LM, as DSPy's lm(prompt, **options): no predictor and no adapter, its options passed whole.
+    class Generate < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("generate")
+      attribute :lm, LM | HostLM
+      attribute :prompt, Types::Text
+
+      # As an LM's own, cache and rollout_id among them, no key ever.
+      attribute :options, LM::Options
+      attribute? :within, Types::Id
+    end
+
     # Rows DSPy's own code loads: one of its datasets, a Hugging Face dataset, or a file.
     class Load < Shape
       attribute :id, Types::Id
@@ -121,6 +133,7 @@ module DSPyRb
       CallRequest,
       Evaluate,
       Measure,
+      Generate,
       Load,
       Permute
     ].freeze
@@ -130,6 +143,7 @@ module DSPyRb
       CallRequest,
       Evaluate,
       Measure,
+      Generate,
       Load
     ].freeze
   end

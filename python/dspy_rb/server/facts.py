@@ -1,7 +1,9 @@
 """What DSPy tells Ruby, read from DSPy's own objects and records.
 
 The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (stubtest covers python/typings/):
-- caller_modules' innermost Predict (primitives/module.py:92-101);
+- caller_modules' innermost Predict (primitives/module.py:92-101), and with none, a direct call's history entry in its
+  LM's own history, its request built after the call starts (clients/base_lm.py:28-31, 181-209,
+  clients/execution.py:94-131), read here and in serve.py;
 - a history entry's keys, its cost among them (clients/base_lm.py:19-31, clients/execution.py:558-573);
 - request.config and history_messages (_vendor/lm15/types.py:2000-2040, clients/lm15_boundary.py:160-170);
 - on_lm_end firing for a failed call (utils/callback.py:107-135, 395-420);
@@ -97,6 +99,7 @@ class _Output(TypedDict, total=False):
 
 
 class _Entry(TypedDict):
+    request: Request
     response: Response | tuple[Response, ...]
     outputs: list[str | _Output]
     usage: _Usage
@@ -116,7 +119,12 @@ class _Record(TypedDict):
 @dataclass(frozen=True)
 class _Start:
     model: str
-    leaf: dspy.Predict
+
+    # None for a direct call, which no Predict makes.
+    leaf: dspy.Predict | None
+
+    # Where DSPy puts the call's history entry: its leaf's, else its LM's own (clients/base_lm.py:28-31).
+    history: list[dict[str, object]]
     request: Request | None
     at: float
 
@@ -153,9 +161,11 @@ class Recorder(BaseCallback):
 
         try:
             prompt = inputs.get("prompt")
+            leaf = _leaf()
             start = _Start(
                 model=instance.model,
-                leaf=_leaf(),
+                leaf=leaf,
+                history=instance.history if leaf is None else leaf.history,
                 request=prompt if isinstance(prompt, Request) else None,
                 at=time.monotonic(),
             )
@@ -197,17 +207,20 @@ class Recorder(BaseCallback):
         self.channel.write(line)
 
     def _call(self, start: _Start, outputs: object, exception: BaseException | None) -> Call:
-        entry = None if exception is not None else _entry(start.leaf, outputs)
-        sent = [] if start.request is None else _messages(start.request)
+        entry = None if exception is not None else _entry(start.history, outputs)
+
+        # A direct call's prompt is a string, and DSPy builds its request after the call starts: its entry holds it.
+        request = start.request if start.request is not None or entry is None else entry["request"]
+        sent = [] if request is None else _messages(request)
 
         return Call(
             component=self.exchange.component_of(start.leaf),
-            instruction=instruction(start.leaf),
+            instruction=None if start.leaf is None else instruction(start.leaf),
             model=start.model,
             response_model=None if entry is None else entry["response_model"],
             messages=sent if entry is None else [*sent, *_reply(entry["outputs"])],
             usage=None if entry is None else _usage(entry["usage"]),
-            settings=_settings(start.request),
+            settings=_settings(request),
             cache_hit=entry is not None and _cache_hit(entry),
             duration_ms=round((time.monotonic() - start.at) * 1000),
             outcome="completed" if exception is None else "failed",
@@ -280,17 +293,19 @@ def scrub(text: str) -> str:
     return KEYS.sub("[redacted]", line)[:MESSAGE_LIMIT]
 
 
-def _leaf() -> dspy.Predict:
-    # The innermost Predict on the call path makes the model call; a ChainOfThought holds one.
-    return next(module for module in reversed(dspy.settings.caller_modules or []) if isinstance(module, dspy.Predict))
+def _leaf() -> dspy.Predict | None:
+    # The innermost Predict on the call path makes the model call; a ChainOfThought holds one, and a direct call none.
+    modules = reversed(dspy.settings.caller_modules or [])
+
+    return next((module for module in modules if isinstance(module, dspy.Predict)), None)
 
 
-def _entry(leaf: dspy.Predict, outputs: object) -> _Entry | None:
+def _entry(history: list[dict[str, object]], outputs: object) -> _Entry | None:
     # A call returns its entry's response for a Request, and its outputs for a prompt string.
-    history = cast("list[_Entry]", leaf.history)
+    entries = cast("list[_Entry]", history)
 
     return next(
-        (entry for entry in reversed(history) if outputs is entry["response"] or outputs is entry["outputs"]),
+        (entry for entry in reversed(entries) if outputs is entry["response"] or outputs is entry["outputs"]),
         None,
     )
 

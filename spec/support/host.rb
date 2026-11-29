@@ -86,6 +86,7 @@ module Support
     when "hello" then welcome(id)
     when "describe" then { id:, kind: "described", instruction: "Described by the host." }
     when "measure" then { id:, kind: "measured", score: { prediction: { score: 0.5 } }, calls: [model_call(request)] }
+    when "generate" then { id:, kind: "generated", outputs: ["ok", { text: "ok" }], calls: [model_call(request)] }
     else { id:, kind: "completed", outputs: outputs_for(request[:predictor]), calls: [model_call(request)] }
     end
   end
@@ -99,7 +100,7 @@ module Support
   def model_call(request)
     {
       component: request[:component],
-      instruction: request.dig(:predictor, :instructions) || "Described by the host.",
+      instruction: instruction_of(request),
       model: "task",
       messages: [],
       settings: {},
@@ -107,6 +108,11 @@ module Support
       duration_ms: 1,
       outcome: "completed"
     }.compact
+  end
+
+  # The text a call's predictor holds; none for a direct call, which no predictor makes.
+  def instruction_of(request)
+    request.dig(:predictor, :instructions) || "Described by the host." unless request[:kind] == "generate"
   end
 
   def calls_asked(host)

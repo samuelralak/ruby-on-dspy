@@ -34,6 +34,8 @@ from dspy_rb.wire.shapes import (
     Evaluated,
     Failed,
     FromRuby,
+    Generate,
+    Generated,
     Hello,
     Host,
     HostLM,
@@ -60,7 +62,7 @@ DEFAULT_THREADS: Final = 8
 ANSWERS: Final = ("returned", "raised")
 
 # The requests whose DSPy code may call a model, each under its own settings.
-type Called = CallRequest | Evaluate | Measure
+type Called = CallRequest | Evaluate | Measure | Generate
 
 
 def current_component() -> str | None:
@@ -144,13 +146,14 @@ class Server:
                 CallRequest(within=int() as callback)
                 | Evaluate(within=int() as callback)
                 | Measure(within=int() as callback)
+                | Generate(within=int() as callback)
                 | Load(within=int() as callback)
             ):
                 if not self.ruby.nest(callback, message):
                     reason = f"no callback {callback} is waiting"
 
                     self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
-            case CallRequest() | Evaluate() | Measure() | Load():
+            case CallRequest() | Evaluate() | Measure() | Generate() | Load():
                 self._pool.submit(self._call, message, self._traffic.open(message))
             case Hello() | Describe() | DescribeTool() | Permute():
                 self._respond(message, self._traffic.open(message))
@@ -219,7 +222,7 @@ class Server:
                 return Described(id=request.id, instruction=facts.instruction(built.leaf))
             case DescribeTool():
                 return self._tool(request)
-            case CallRequest() | Evaluate() | Measure():
+            case CallRequest() | Evaluate() | Measure() | Generate():
                 return self._called(request, exchange, recorder)
             case Load():
                 return data.load(request)
@@ -236,6 +239,8 @@ class Server:
                 return self._evaluate(request, exchange, recorder)
             case Measure():
                 return self._measure(request, exchange, recorder)
+            case Generate():
+                return self._generate(request, exchange, recorder)
 
         assert_never(request)
 
@@ -288,6 +293,19 @@ class Server:
         with self._settings(request, exchange, recorder):
             return evaluation.measure(request, metric)
 
+    def _generate(self, request: Generate, exchange: Exchange, recorder: facts.Recorder) -> Generated:
+        lm = self._lm(request.lm)
+
+        # Options pass whole: DSPy's call takes cache and rollout_id as its own and refuses messages= itself
+        # (clients/base_lm.py:182-188, clients/execution.py:100-101).
+        with self._settings(request, exchange, recorder):
+            outputs = lm(request.prompt, **request.options)
+
+        return Generated(
+            id=request.id,
+            outputs=[conversion.value(output, f"output {index}") for index, output in enumerate(outputs)],
+        )
+
     @contextmanager
     def _settings(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> Generator[None]:
         # Each host's own guarded, so a stop raised as a call starts gives back the permit the gate took for it.
@@ -325,8 +343,9 @@ class Server:
 
             context["max_history_size"] = max(self.threads, workers)
 
-        # Left out when absent: passing None would override a host's configured adapter with DSPy's implicit one.
-        if request.adapter is not None:
+        # Left out when absent: passing None would override a host's configured adapter with DSPy's implicit one. A
+        # direct call takes none.
+        if not isinstance(request, Generate) and request.adapter is not None:
             context["adapter"] = build.adapter(request.adapter)
 
         return context
@@ -357,7 +376,7 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
     # A reply that spends carries the counts beside the calls written before it.
     counted = reply
 
-    if isinstance(reply, Completed | Evaluated | Measured | Loaded | Failed | Stopped | Cancelled):
+    if isinstance(reply, Completed | Evaluated | Measured | Generated | Loaded | Failed | Stopped | Cancelled):
         counted = dataclasses.replace(reply, unrecorded=unrecorded, running=running)
 
     written = lines.line(counted)

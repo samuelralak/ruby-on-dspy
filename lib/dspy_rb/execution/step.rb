@@ -21,6 +21,12 @@ module DSPyRb
         end
       end
 
+      # A direct call of the LM `lm` describes, its outputs DSPy's list. It names no predictor and takes no adapter; its
+      # model call reaches the context's listeners and the spend of the program collecting it.
+      def generate(lm, prompt, options)
+        ask(Wire::Generate, Wire::Generated, lm:, prompt:, options:) { |reply, _| Values::Types.frozen(reply.outputs) }
+      end
+
       # DSPy's default instruction for a predictor, read back; it needs no LM.
       def described(predictor)
         exchange = Context.ask(Wire::Describe, predictor:)
@@ -45,7 +51,7 @@ module DSPyRb
         collector = context.collector
 
         collector&.stop_if_stopped
-        exchange = Context.ask(shape, serve:, **request(fields))
+        exchange = Context.ask(shape, serve:, **request(shape, fields))
         spend = exchange.spend
 
         collector&.add(spend)
@@ -57,13 +63,15 @@ module DSPyRb
 
       private
 
-      def request(fields)
-        {
+      # The settings in force that `shape` takes, under the fields given.
+      def request(shape, fields)
+        settings = {
           component: program && context.collector&.name(program),
           lm:,
-          adapter: context.adapter || DSPyRb.config.adapter,
-          **fields
-        }.compact
+          adapter: context.adapter || DSPyRb.config.adapter
+        }
+
+        settings.slice(*shape.attribute_names).merge(fields).compact
       end
 
       # The description of the LM in force, which a request names.

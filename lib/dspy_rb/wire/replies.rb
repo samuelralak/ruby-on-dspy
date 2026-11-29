@@ -78,6 +78,15 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
+    # What a direct call gave: DSPy's list of outputs, a candidate's each, as text or as an object where DSPy gives one.
+    class Generated < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("generated")
+      attribute :outputs, Types::Strict::Array.of(Types::JsonValue)
+      attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
+    end
+
     # One split of a loaded dataset: its Examples, or the error DSPy raised as it was read.
     class Split < Shape
       attribute :name, Types::Name
@@ -149,6 +158,7 @@ module DSPyRb
       Completed,
       Evaluated,
       Measured,
+      Generated,
       Loaded,
       Permuted,
       Failed,

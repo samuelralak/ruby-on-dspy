@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DSPyRb
-  # DSPy's LM, which Python builds from its description: DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0].
+  # DSPy's LM, which Python builds from its description and calls: DSPyRb::LM["openai/gpt-4.1-mini"].call("Hi").
   class LM
     extend Dry::Initializer
 
@@ -29,5 +29,17 @@ module DSPyRb
     end
 
     private_class_method :described
+
+    # DSPy's lm(prompt, **options): its list of outputs, a candidate's each, as text or as a Hash where DSPy gives a
+    # dict. The options pass whole, cache: and rollout_id: among them.
+    def call(prompt, **options)
+      place = "#{self.class.name}#call"
+
+      raise Error, "#{place} takes a prompt of text, not #{Error.class_of(prompt)}" unless prompt.is_a?(::String)
+
+      prompt = Wire::Types.json_value(prompt, "#{place}'s prompt")
+
+      Execution::Step.new.generate(description, prompt, Wire::Departure.taken(Wire::LM::Options, options, place))
+    end
   end
 end

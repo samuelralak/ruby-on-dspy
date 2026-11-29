@@ -289,3 +289,24 @@ These change the datasets slice of the Phase A design (2.10, 3 and 4), each for 
   own too (`DSPY_CACHEDIR`), in the specs, the Python tests and `rake python`'s stubtest, so neither suite writes to
   the home folder (the slice 5 review's nit 10).
 - **`shapes.py` writes a `Literal` too long for its line one value a line**, as ruff format does.
+
+### Phase A: direct LM calls
+
+These change the direct calls slice of the Phase A design (2.13, 3 and 4), each for the reason given.
+
+- **`DSPyRb::LM#call` is a program's call, delegated to `Execution::Step`**, in place of the design's `Generation`
+  module in the LM struct (the owner: a struct does no I/O, and programs are objects). A `Generate` names no component
+  and takes no adapter, which a request now takes only when its shape has it, so a context's adapter never reaches one.
+- **The prompt and the options are refused in Ruby, before any Python starts**: a prompt that is no text, or no text
+  in UTF-8, names the call (`DSPyRb::LM#call takes a prompt of text, not an Integer`), and the options go through the
+  LM's own `Wire::LM::Options`, so `api_key:` is refused as it is for the LM.
+- **A direct call's window is its own**: each candidate in turn (`n:` or `num_generations:`, the call's first, then
+  the LM's), each with every attempt its LM may make, the call's `timeout:` before its LM's, and no adapter's JSON
+  fallback (`dspy/clients/execution.py:122-124, 497-507`).
+- **A direct call's messages and settings are read from its history entry**, since its prompt is a string and DSPy
+  builds its request after the call starts (`dspy/clients/execution.py:94-131`). A failed direct call is still
+  recorded, with no messages and no settings.
+- **`generate` is served in `server/serve.py`, beside a predictor's call**, in place of the design's
+  `server/generation.py`: it is one call of DSPy's under the request's settings, and a module of its own would hold
+  nothing else.
+- **The outputs are frozen**, as a prediction's are, and an output DSPy gives as a dict is a Hash with String keys.

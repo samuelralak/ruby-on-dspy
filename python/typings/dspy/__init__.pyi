@@ -25,6 +25,16 @@ class BaseLM:
     model: str
     kwargs: dict[str, object]
     history: list[dict[str, object]]
+    # A prompt string's outputs, as a direct call makes them, its options passed whole for DSPy to check, its own cache
+    # and rollout_id among them; a Request is DSPy's own adapters' to give.
+    def __call__(
+        self,
+        prompt: str | None = None,
+        *,
+        cache: object = None,
+        rollout_id: object = None,
+        **options: object,
+    ) -> list[str | dict[str, object] | None]: ...
 
 class LM(BaseLM):
     def __init__(self, model: str, **kwargs: object) -> None: ...

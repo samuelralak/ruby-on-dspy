@@ -32,7 +32,7 @@ class Call:
     """The wire's Call, as the struct DSPyRb::Wire::Call defines it."""
 
     component: str | None = None
-    instruction: str
+    instruction: str | None = None
     model: str
     response_model: str | None = None
     messages: list[Message]
@@ -243,6 +243,29 @@ class Field:
     role: Literal["input", "output"]
     type: str | None = None
     desc: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Generate:
+    """The wire's Generate, as the struct DSPyRb::Wire::Generate defines it."""
+
+    id: int
+    kind: Literal["generate"] = "generate"
+    lm: LM | HostLM
+    prompt: str
+    options: Values
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Generated:
+    """The wire's Generated, as the struct DSPyRb::Wire::Generated defines it."""
+
+    id: int
+    kind: Literal["generated"] = "generated"
+    outputs: list[JsonValue]
+    unrecorded: int = 0
+    running: int = 0
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -604,7 +627,18 @@ class Welcome:
 
 
 type FromRuby = (
-    Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Load | Permute | Returned | Raised | Cancel
+    Hello
+    | Describe
+    | DescribeTool
+    | CallRequest
+    | Evaluate
+    | Measure
+    | Generate
+    | Load
+    | Permute
+    | Returned
+    | Raised
+    | Cancel
 )
 type FromPython = (
     Welcome
@@ -613,6 +647,7 @@ type FromPython = (
     | Completed
     | Evaluated
     | Measured
+    | Generated
     | Loaded
     | Permuted
     | Failed
@@ -624,7 +659,7 @@ type FromPython = (
     | MetricCall
     | ProgramCall
 )
-type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Load | Permute
+type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Generate | Load | Permute
 type Reply = (
     Welcome
     | Described
@@ -632,6 +667,7 @@ type Reply = (
     | Completed
     | Evaluated
     | Measured
+    | Generated
     | Loaded
     | Permuted
     | Failed
@@ -640,7 +676,7 @@ type Reply = (
     | Refused
 )
 type Callback = ToolCall | MetricCall | ProgramCall
-type Pooled = CallRequest | Evaluate | Measure | Load
+type Pooled = CallRequest | Evaluate | Measure | Generate | Load
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
@@ -663,6 +699,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Failed": Failed,
     "Failure": Failure,
     "Field": Field,
+    "Generate": Generate,
+    "Generated": Generated,
     "Hello": Hello,
     "Host": Host,
     "HostLM": HostLM,

@@ -37,8 +37,8 @@ module DSPyRb
     class Call < Shape
       attribute? :component, Types::Name
 
-      # Byte for byte: what identifies the text a tuner sent.
-      attribute :instruction, Types::Text
+      # Byte for byte: what identifies the text a tuner sent; absent for a direct call, which no predictor makes.
+      attribute? :instruction, Types::Text
       attribute :model, Types::Name
       attribute? :response_model, Types::Name
       attribute :messages, Types::Strict::Array.of(Message)

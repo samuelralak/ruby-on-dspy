@@ -37,7 +37,7 @@ class Exchange:
 
     named: Judges = ()
 
-    def component_of(self, leaf: dspy.Predict) -> str | None:
+    def component_of(self, leaf: dspy.Predict | None) -> str | None:
         """Give the component a call `leaf` makes goes by: its own when named apart, else its request's."""
         return next((name for each, name in self.named if each is leaf), self.component)
 

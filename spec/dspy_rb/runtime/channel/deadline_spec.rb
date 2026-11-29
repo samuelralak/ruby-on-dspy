@@ -30,6 +30,30 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline, "for a request that makes mod
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Deadline, "for a direct call" do
+  let(:defaults) { { num_retries: 3, lm15_timeout: 600, litellm_timeout: 6000 } }
+
+  let(:deadline) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1, defaults:).except(:host))) }
+
+  def generated(options = {}, **lm_options)
+    lm = DSPyRb::LM["openai/m", **lm_options].description
+
+    deadline.for(DSPyRb::Wire::Generate, { lm:, prompt: "Hi", options: })
+  end
+
+  it "allows every attempt its LM may make, with no adapter's fallback, the call's own timeout first" do
+    expect(generated).to eq(4 * 6060)
+    expect(generated(timeout: 300, num_retries: 0)).to eq(360)
+    expect(generated({ timeout: 120 }, timeout: 300, num_retries: 1)).to eq(2 * 180)
+  end
+
+  it "allows each of its candidates in turn, as many as the call asks for, else its LM" do
+    expect(generated({ n: 3 }, timeout: 300)).to eq(3 * 4 * 360)
+    expect(generated({ num_generations: 2 }, timeout: 300)).to eq(2 * 4 * 360)
+    expect(generated({}, timeout: 300, n: 2)).to eq(2 * 4 * 360)
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Deadline, "for a request that makes no model call" do
   let(:deadline) { described_class.new(DSPyRb::Wire::Welcome.new(Support.welcome(1).except(:host))) }
 

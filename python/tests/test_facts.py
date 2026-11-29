@@ -5,6 +5,7 @@ import time
 from dataclasses import dataclass, field
 
 import dspy
+import pytest
 from dspy.lm15 import RateLimitError, Request, Response
 
 from dspy_rb.server import build, facts, traffic
@@ -129,6 +130,45 @@ def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_fol
 
     assert counts == (0, 1)
     assert [type(peer.line()), type(peer.line())] == [Completed, Progress]
+
+
+def test_a_direct_call_is_read_from_its_lms_own_history_with_no_predictor(peer: Peer) -> None:
+    """With no Predict on its path, a call's facts are its LM's own history entry's: no component, no instruction."""
+    recorder = facts.Recorder(peer.channel, Exchange(7))
+    model = lm(Engine(raw="Paris.", cost=0.0025))
+
+    with dspy.context(callbacks=[recorder]):
+        outputs = model("What is the capital of France?", temperature=0.5)
+
+    progress = peer.line()
+
+    assert outputs == ["Paris."]
+    assert isinstance(progress, Progress)
+    made = progress.call
+
+    assert (made.component, made.instruction, made.cost, made.outcome) == (None, None, 0.0025, "completed")
+    assert [(message.role, message.text) for message in made.messages] == [
+        ("user", "What is the capital of France?"),
+        ("assistant", "Paris."),
+    ]
+    assert (made.settings.temperature, made.usage is not None) == (0.5, True)
+
+
+def test_a_direct_call_that_fails_is_recorded_though_its_request_is_never_read(peer: Peer) -> None:
+    """A failed direct call is recorded, not counted unrecorded: DSPy builds its request after the call starts."""
+    recorder = facts.Recorder(peer.channel, Exchange(8))
+    model = lm(Engine(error=RateLimitError("slow down", provider="standin")))
+
+    with dspy.context(callbacks=[recorder]), pytest.raises(Exception, match="slow down"):
+        model("What is the capital of France?")
+
+    progress = peer.line()
+
+    assert isinstance(progress, Progress)
+    assert (progress.call.outcome, progress.call.messages, progress.call.instruction) == ("failed", [], None)
+
+    with recorder.settled() as counts:
+        assert counts == (0, 0)
 
 
 def gated(engine: Engine, recorder: facts.Recorder) -> None:
