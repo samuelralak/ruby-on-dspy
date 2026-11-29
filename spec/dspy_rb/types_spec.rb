@@ -35,8 +35,13 @@ RSpec.describe DSPyRb::Types, "a Literal" do
     expect { described_class::Literal["bug", :other] }
       .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take its second value as given")
 
-    expect { described_class::Literal[*1..10, 1.5] }
-      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take its 11th value as given")
+    places = [10, 21, 111].map do |before|
+      described_class::Literal[*1..before, 1.5]
+    rescue DSPyRb::Error => e
+      e.message[/its (\S+) value/, 1]
+    end
+
+    expect(places).to eq(%w[11th 22nd 112th])
 
     expect { described_class::Literal[] }
       .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal needs at least one value")
