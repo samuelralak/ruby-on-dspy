@@ -70,6 +70,10 @@ RSpec.describe DSPyRb::Evaluate, "on a host" do
     expect(result.results.map { |example, prediction, score| [example, prediction.answer, score] })
       .to eq([[devset[0], "ok", 1], [devset[1], "ok", 0]])
   end
+end
+
+RSpec.describe DSPyRb::Evaluate, "on a host, with a metric object or a Proc" do
+  include Support::EvaluatingHost
 
   it "takes a metric's Prediction as its score, and names a Proc and an object as Python names theirs" do
     stub_const(
