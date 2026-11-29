@@ -63,6 +63,27 @@ RSpec.describe DSPyRb::Setup::Environment, "its optional groups" do
   end
 end
 
+RSpec.describe DSPyRb::Setup::Environment, ".installed?" do
+  include Support::Setups
+
+  # The venv's record of each package given, as an install leaves it.
+  def holding(*packages)
+    site = File.join(root, DSPyRb::VERSION, "venv", "lib", "python3.12", "site-packages")
+
+    packages.each { FileUtils.mkdir_p(File.join(site, "#{_1}-1.0.dist-info")) }
+  end
+
+  it "takes a group for installed only once the environment holds every package it adds" do
+    holding("datasets")
+
+    expect(isolated { described_class.installed?("data") }).to be(false)
+
+    holding("math_equivalence")
+
+    expect(isolated { described_class.installed?("data") }).to be(true)
+  end
+end
+
 RSpec.describe DSPyRb::Setup::Environment, ".setup with no uv" do
   include Support::Setups
 
