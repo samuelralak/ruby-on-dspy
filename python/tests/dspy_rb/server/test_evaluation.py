@@ -36,10 +36,9 @@ from dspy_rb.wire.shapes import (
     Score,
     Welcome,
 )
-from tests.conftest import Start
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, lm
-from tests.support.peer import Peer
+from tests.support.peer import Peer, Start
 from tests.support.programs import predictor
 
 # More than the server's one thread.

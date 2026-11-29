@@ -1,10 +1,11 @@
-"""A stand-in Ruby peer on a server's channel, and a server's pool ended within a bound."""
+"""A stand-in Ruby peer on a server's channel, a server's start on its own thread, and its pool ended within a bound."""
 
 import json
 import os
 import queue
 import threading
 import time
+from collections.abc import Callable
 from typing import TextIO
 
 from dspy_rb.server.serve import Server
@@ -17,6 +18,9 @@ from tests.support.bounds import WAIT
 
 # Python's lines a test reads: any but its alive lines, which the peer counts apart.
 type Heard = Reply | Progress | Callback
+
+# What the `running` fixture gives: start a server's run on a thread of its own, ended within a bound after the test.
+type Start = Callable[[Server], threading.Thread]
 
 
 class Peer:

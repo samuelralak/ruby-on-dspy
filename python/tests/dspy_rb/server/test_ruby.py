@@ -32,10 +32,9 @@ from dspy_rb.wire.shapes import (
     ToolCall,
     Welcome,
 )
-from tests.conftest import Start
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, Meter, lm, text
-from tests.support.peer import Peer, shut
+from tests.support.peer import Peer, Start, shut
 from tests.support.programs import ASKS, asking, predictor
 
 HELLO: dict[str, JsonValue] = {"id": 99, "kind": "hello", "protocol": 2}

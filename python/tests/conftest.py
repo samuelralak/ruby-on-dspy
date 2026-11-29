@@ -10,7 +10,7 @@ import tempfile
 os.environ["DSPY_CACHEDIR"] = tempfile.mkdtemp(prefix="dspy-rb-tests-")
 
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 
 import dspy
 import pytest
@@ -19,11 +19,9 @@ from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Traffic
 from tests.support.bounds import WAIT
-from tests.support.peer import Peer, shut, unserved
+from tests.support.peer import Peer, Start, shut, unserved
 
 atexit.register(shutil.rmtree, os.environ["DSPY_CACHEDIR"], ignore_errors=True)
-
-type Start = Callable[[Server], threading.Thread]
 
 
 @pytest.fixture(autouse=True, scope="session")
