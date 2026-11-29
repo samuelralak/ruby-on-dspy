@@ -17,9 +17,9 @@ module DSPyRb
           lock.synchronize { calls << call unless calls.frozen? }
         end
 
-        # A model call Ruby could not read, counted beside those Python could not record.
+        # A model call Ruby could not read, counted beside those Python could not record; a later one is not.
         def miss
-          lock.synchronize { @missed += 1 }
+          lock.synchronize { @missed += 1 unless calls.frozen? }
         end
 
         # What a request made within one of the request's callbacks spent, counted until the end.

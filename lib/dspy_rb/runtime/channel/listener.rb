@@ -74,8 +74,8 @@ module DSPyRb
           nil
         end
 
-        # A model call Ruby could not read goes to its request as one Python could not record, which it counts, never
-        # failing, and which ends its follow of a late one.
+        # A model call Ruby could not read goes to its request as one Python could not record, counted until its end,
+        # never failing, and ending its follow of a late one.
         def missed(fault)
           return fault.reason unless fault.request
 

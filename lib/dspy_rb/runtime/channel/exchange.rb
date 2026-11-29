@@ -145,7 +145,7 @@ module DSPyRb
           ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
         end
 
-        # A model call that ended; one Python or Ruby could not record has no call, and is counted.
+        # A model call that ended; one Python or Ruby could not record has no call, and is counted until the end.
         def add(call)
           return meter.miss unless call
 
