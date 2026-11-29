@@ -1,9 +1,11 @@
-"""A stand-in model in DSPy's chat format, its LM, the text a request sends, and a callback that counts its calls."""
+"""A stand-in model in DSPy's chat format, paced or not, its LM, the text a request sends, and a host's callbacks."""
 
 import asyncio
+import contextlib
 import re
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Generator, Iterator
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -78,6 +80,61 @@ class AsyncEngine:
         return self.engine.complete(request)
 
 
+@dataclass
+class Gauge:
+    """The calls the engines sharing it are answering: how many now, and the most at once."""
+
+    now: int = 0
+    most: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    @contextlib.contextmanager
+    def answering(self) -> Generator[None]:
+        """Count one call while it is answered."""
+        with self._lock:
+            self.now += 1
+            self.most = max(self.most, self.now)
+
+        try:
+            yield
+        finally:
+            with self._lock:
+                self.now -= 1
+
+
+@dataclass
+class Paced(Engine):
+    """An engine that answers after a pause, sync or async, counting on its gauge the calls it answers at once."""
+
+    pause: float = 0.05
+    gauge: Gauge = field(default_factory=Gauge)
+
+    def complete(self, request: Request) -> Response:
+        """Answer after the pause."""
+        with self.gauge.answering():
+            time.sleep(self.pause)
+
+            return super().complete(request)
+
+    async def acomplete(self, request: Request) -> Response:
+        """Answer after the pause, without holding the loop."""
+        with self.gauge.answering():
+            await asyncio.sleep(self.pause)
+
+            return super().complete(request)
+
+
+@dataclass
+class AsyncPaced:
+    """The async side of a paced engine."""
+
+    paced: Paced
+
+    async def complete(self, request: Request) -> Response:
+        """Answer as the paced engine does, on the loop."""
+        return await self.paced.acomplete(request)
+
+
 def lm(engine: Engine, **options: object) -> dspy.LM:
     """Make a DSPy LM on `engine`, uncached and without retries, with any other of DSPy's options given."""
     return dspy.LM(
@@ -112,3 +169,27 @@ class Meter(BaseCallback):
         """Note the call's end."""
         del outputs, exception
         self.ends.append(call_id)
+
+
+@dataclass
+class Ledger(BaseCallback):
+    """A host's ledger as an LM's own callback: admits each call as it starts, settles it as it ends."""
+
+    most: int = 0
+    _admitted: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Admit the call, noting the most admitted at once."""
+        del call_id, instance, inputs
+
+        with self._lock:
+            self._admitted += 1
+            self.most = max(self.most, self._admitted)
+
+    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
+        """Settle the call."""
+        del call_id, outputs, exception
+
+        with self._lock:
+            self._admitted -= 1

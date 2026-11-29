@@ -8,7 +8,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Coroutine, Generator, Iterator
+from collections.abc import Coroutine, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, cast
@@ -24,7 +24,7 @@ from dspy_rb.server.slots import Slots
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Completed, Evaluated, Generated, JsonValue, Stopped
 from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import AsyncEngine, Engine, Meter, lm
+from tests.support.engine import AsyncEngine, AsyncPaced, Engine, Ledger, Meter, Paced, lm
 from tests.support.guarding_host import Guarding, Screening
 from tests.support.peer import Peer, Start, shut
 from tests.support.programs import predictor
@@ -126,77 +126,6 @@ class Fanning(BaseCallback):
 
     async def _checked(self) -> None:
         await asyncio.gather(*(self.guard.acall(f"Is part {each} allowed?") for each in range(3)))
-
-
-@dataclass
-class Ledger(BaseCallback):
-    """A host's ledger as an LM's own callback: admits each call as it starts, settles it as it ends."""
-
-    most: int = 0
-    _admitted: int = 0
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Admit the call, noting the most admitted at once."""
-        del call_id, instance, inputs
-
-        with self._lock:
-            self._admitted += 1
-            self.most = max(self.most, self._admitted)
-
-    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-        """Settle the call."""
-        del call_id, outputs, exception
-
-        with self._lock:
-            self._admitted -= 1
-
-
-@dataclass
-class Paced(Engine):
-    """An engine that answers after a pause, sync or async, noting the most calls it was answering at once."""
-
-    pause: float = 0.05
-    most: int = 0
-    _now: int = 0
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def complete(self, request: Request) -> Response:
-        """Answer after the pause."""
-        with self._answering():
-            time.sleep(self.pause)
-
-            return super().complete(request)
-
-    async def acomplete(self, request: Request) -> Response:
-        """Answer after the pause, without holding the loop."""
-        with self._answering():
-            await asyncio.sleep(self.pause)
-
-            return super().complete(request)
-
-    @contextlib.contextmanager
-    def _answering(self) -> Generator[None]:
-        with self._lock:
-            self._now += 1
-            self.most = max(self.most, self._now)
-
-        try:
-            yield
-        finally:
-            with self._lock:
-                self._now -= 1
-
-
-@dataclass
-class AsyncPaced:
-    """The async side of a paced engine."""
-
-    paced: Paced
-
-    async def complete(self, request: Request) -> Response:
-        """Answer as the paced engine does, on the loop."""
-        return await self.paced.acomplete(request)
 
 
 def named(name: str, engine: Engine, *callbacks: BaseCallback, **options: object) -> dspy.LM:
@@ -386,7 +315,7 @@ def test_calls_made_at_once_in_one_hook_take_a_slot_each_beyond_the_one_lent(pee
     reply = peer.ask(asked(1, "task"))
 
     assert isinstance(reply, Completed)
-    assert (models(peer, 1), paced.most) == (["standin/guard"] * 3 + ["standin/model"], 2)
+    assert (models(peer, 1), paced.gauge.most) == (["standin/guard"] * 3 + ["standin/model"], 2)
     assert free(server.slots, 2)
 
 
@@ -570,7 +499,7 @@ def test_forty_async_calls_on_two_slots_all_answer(peer: Peer, loop: asyncio.Abs
     with serving(recorded):
         on(loop, gathered())
 
-    assert (outcomes, paced.most, replied(recorded)) == ([["ok"]] * MANY, 2, (0, 0))
+    assert (outcomes, paced.gauge.most, replied(recorded)) == ([["ok"]] * MANY, 2, (0, 0))
     assert len([peer.made() for _ in range(MANY)]) == MANY
 
 
