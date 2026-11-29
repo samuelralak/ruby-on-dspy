@@ -2,7 +2,7 @@
 
 Ruby bindings for [DSPy](https://dspy.ai).
 
-Ruby on DSPy (`dspy-rb`) gives you DSPy's API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them, so you get DSPy's exact prompts, behaviour and results without writing Python.
+Ruby on DSPy (`dspy-rb`) gives you DSPy's API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them, so you get DSPy's exact prompts, behaviour and results without leaving Ruby.
 
 Unlike [DSPy.rb](https://github.com/vicentereig/dspy.rb), a Ruby reimplementation, it runs DSPy itself.
 
@@ -202,7 +202,8 @@ DSPyRb::PythonRandom[0].shuffle(tickets)
 
 - `Dataset.gsm8k`, `.math(subset:)` and `.colors` load DSPy's other datasets, with DSPy's options and defaults; a misspelled option raises. Reading a split a dataset doesn't have raises `DSPyRb::DSPyError`.
 - `DataLoader` also reads `from_json`, `from_parquet` and `from_huggingface`. Without `split:`, `from_huggingface` returns every split, keyed by name (`[:train]`).
-- To shuffle or sample exactly as DSPy's examples do, use `DSPyRb::PythonRandom[seed]`, not Ruby's `shuffle`. Each call starts from the seed, so it repeats. `DataLoader.sample` differs every time.
+- To shuffle or sample exactly as DSPy's examples do, use `DSPyRb::PythonRandom[seed]`, not Ruby's `shuffle`. Each call starts from the seed, so it repeats. `DataLoader.sample` draws from a shared random, so it doesn't.
+- A loaded column that an `Example` reader would hide (`class`, `values`, `keys`, `size` and the like) raises; leave it out with `fields:`.
 - Downloads go to the Hugging Face cache. In `config.env`, set `HF_HOME` to move it, or `HF_HUB_OFFLINE` to work offline.
 
 ## Tuning
@@ -253,7 +254,7 @@ Every error is a `DSPyRb::Error`:
 - A Ruby timeout cancels the request, but a model call already running finishes and is billed. Set the LM's `timeout:` to limit one call.
 - Wrap thread-pool jobs in `DSPyRb.capture { ... }` to keep your settings.
 - An app can run DSPy itself and attach the gem to it, as Smith does. When such a host stops a run, your code unwinds by `throw`: `ensure` runs, `rescue` doesn't, and a Rails transaction it leaves is committed. Keep model calls out of transactions, or roll back in an `ensure`.
-- On such a host, a stop raised by an LM's own callback, or by one added during a request, holds one of the host's model-call slots until it restarts. A call that finds no slot free within the host's deadline fails with `NoPermit`.
+- On such a host, a stop raised by an LM's own callback, or by one added during a request, holds one of the host's model-call slots until it restarts. A call that finds no slot free within the host's deadline fails with a `DSPyError` starting `NoPermit:`, and the host stays attached.
 - DSPy's process uses about 250 MB of memory.
 
 ## Requirements
