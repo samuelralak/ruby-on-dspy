@@ -4,8 +4,8 @@ Each entry was read by hand from the docs at DSPy 3.5.0. An example's entry repl
 its summary, role, features, needs, continuations, additions and reasons, determinism, notes and model calls. A page's
 entry holds a note, and facts for every example on it.
 
-The home page's blocks are DSPy's docs code, copied under DSPy's MIT licence, whose notice is
-python/conformance/LICENSE-DSPy.
+The home page's blocks are DSPy's docs code, copied under DSPy's MIT licence, whose notice is LICENSE-DSPy at the
+root.
 """
 
 from typing import Final, NotRequired, TypedDict

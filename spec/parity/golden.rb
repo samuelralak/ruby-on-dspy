@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module Parity
-  # Each case's bodies as this DSPy version sends them, which `rake parity:golden` rewrites from Ruby's.
+  # Each case's bodies as this DSPy version sends them, which `rake parity:golden` rewrites from Ruby's; DSPy's text in
+  # them is under its notice, LICENSE-DSPy.
   module Golden
     FOLDER = File.join(__dir__, "golden", DSPyRb::DSPY_VERSION)
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Copied and translated from DSPy's docs under DSPy's MIT licence, whose notice is spec/conformance/LICENSE-DSPy.
+# Copied and translated from DSPy's docs under DSPy's MIT licence, whose notice is LICENSE-DSPy at the root.
 
 module Conformance
   module Examples

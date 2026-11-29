@@ -384,9 +384,9 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   redirected, outside the site) read their names; the repo holds 3.12's.
 - **The docs JSON holds the code of every one of the site's 722 blocks** by its id, as the design has it, which the
   cases' 45 are among, unchanged.
-- **DSPy's MIT notice goes with every copy of its docs code** (the slice 7 review's S6): `python/conformance/` and
-  `spec/conformance/` each hold it as `LICENSE-DSPy`, the two JSON files carry it whole, and `overrides.py`, whose
-  home-page blocks are DSPy's, and each translation, with the Python its cases run beside it, point to it at the top.
+- **DSPy's MIT notice goes with every copy of its docs code** (the slice 7 review's S6): `LICENSE-DSPy` at the root
+  holds it once, the two JSON files carry it whole, and `overrides.py`, whose home-page blocks are DSPy's, and each
+  translation, with the Python its cases run beside it, point to it at the top.
 - **The index**, `spec/conformance/index.yml`, lists all 633 site examples once each with a status (`case`,
   `ruby_port`, `pending` with what it waits for, `python_only` with the inventory's reasons verbatim), written by
   `rake conformance:index` from the repo's `examples.json`; a spec writes it again and compares, so a clone does too.
