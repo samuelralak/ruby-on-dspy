@@ -238,9 +238,19 @@ Copies share every instance variable that isn't a predictor (a cache, a log), so
 
 Every prediction carries its `spend`, and so does every error from a request that made model calls:
 
-- `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars, or `nil` when DSPy has no price for the model. A call served from DSPy's cache (`cache_hit`) shows the cost of the call it repeats, though nothing was billed.
+- `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars. `nil` means unknown, never free, and `cost_details` says why. A call served from DSPy's cache (`cache_hit`) shows the cost of the call it repeats, though nothing was billed.
 - `unrecorded`: calls made but not recorded. Normally 0; otherwise the real spend is higher than `calls` shows.
 - `running`: calls still running at the reply. They finish, are billed, and reach your listener when they end.
+
+Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`:
+
+```ruby
+c.env = { "LITELLM_LOCAL_MODEL_COST_MAP" => "False", "LITELLM_MODEL_COST_MAP_URL" => "file:///path/to/prices.json" }
+```
+
+- DSPy reads the list once, as it starts. Without the URL, it fetches LiteLLM's current list.
+- DSPy keeps its own list if yours names fewer than half as many models, so add to a full copy.
+- The list also tells DSPy what each model supports, so a new one can change the requests it sends.
 
 A program's `spend` adds up every model call made inside it. To watch calls as they finish:
 
@@ -261,12 +271,12 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 | `SetupError` | The install is missing or doesn't match the gem. Run `dspy-rb setup`. |
 | `DSPyError` | DSPy or the provider raised. Subclasses keep DSPy's names (`LMRateLimitError`, `LMAuthError`, `ContextWindowExceededError`, ...); `retryable` says whether a retry may help. |
 | `Refused` | DSPy refused the request; nothing ran. |
-| `Unavailable` | DSPy's process was lost or stopped answering. The next call starts a new one. |
+| `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request), and the next call starts a new one. Or a call found no free thread within an hour: raise `threads`. |
 | `Cancelled` | A request made from a tool or metric after the request around it had stopped. |
 
 ## Good to know
 
-- A Ruby timeout cancels the request, but a model call already running finishes and is billed. Set the LM's `timeout:` to limit one call.
+- The gem never cuts a long call: it waits as long as DSPy does, a provider's `Retry-After` included. To limit one, set the LM's `timeout:` and `num_retries:`. A Ruby timeout cancels the request, but a model call already running finishes and is billed.
 - Wrap thread-pool jobs in `DSPyRb.capture { ... }` to keep your settings.
 - An app can run DSPy itself and attach the gem to it, as Smith does. When such a host stops a run, your code unwinds by `throw`: `ensure` runs, `rescue` doesn't, and a Rails transaction it leaves is committed. Keep model calls out of transactions, or roll back in an `ensure`.
 - On such a host, a stop raised by an LM's own callback, or by one added during a request, holds one of the host's model-call slots until it restarts. A call that finds no slot free within the host's deadline fails with a `DSPyError` starting `NoPermit:`, and the host stays attached.
