@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import contextvars
 import gc
 import json
 import subprocess
@@ -15,16 +16,17 @@ from typing import Final, cast
 
 import dspy
 import pytest
+from dspy.clients import execution
 from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb.server import calls, pulse
 from dspy_rb.server.serve import Server
-from dspy_rb.server.slots import Slots
+from dspy_rb.server.slots import NoPermit, Slots
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Completed, Evaluated, Generated, JsonValue, Stopped
 from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import AsyncEngine, AsyncPaced, Engine, Ledger, Meter, Paced, lm
+from tests.support.engine import AsyncEngine, AsyncPaced, Engine, Gauge, Ledger, Meter, Paced, lm
 from tests.support.guarding_host import Guarding, Screening
 from tests.support.peer import Peer, Start, shut
 from tests.support.programs import predictor
@@ -181,15 +183,10 @@ def evaluated(request_id: int, host: str, rows: int, workers: int) -> dict[str, 
 
 
 def free(slots: Slots | None, count: int) -> bool:
-    """Whether all `count` of the host's slots are free, each given back at once."""
+    """Whether all `count` of the host's slots are free."""
     assert slots is not None
 
-    taken = [slots.free.acquire(blocking=False) for _ in range(count)]
-
-    for _ in range(sum(taken)):
-        slots.give()
-
-    return all(taken)
+    return slots.free == count
 
 
 def models(peer: Peer, request_id: int) -> list[str]:
@@ -303,81 +300,279 @@ def test_guard_calls_on_more_workers_than_slots_all_answer_and_a_ledger_admits_n
     assert free(server.slots, 2)
 
 
-def test_calls_made_at_once_in_one_hook_take_a_slot_each_beyond_the_one_lent(peer: Peer, running: Start) -> None:
-    """A slot is lent to one call at a time: three guard calls at once in one hook, on 2 slots, never run 3 at once."""
+@pytest.mark.parametrize("count", [1, 2])
+def test_calls_made_at_once_in_one_hook_go_out_on_its_slot_one_at_a_time_or_on_a_free_one(
+    peer: Peer,
+    running: Start,
+    count: int,
+) -> None:
+    """Three guard calls at once in one hook all answer, never more out at once than the host's slots."""
     paced = Paced(raw="allowed", pause=0.1)
     guard = named("standin/guard", paced)
     task = lm(Engine(answers={"answer": "Paris"}), callbacks=[Fanning(guard)])
-    server = Server(peer.channel, threads=2, hosting=hosted(deadline=WAIT, task=task))
+    server = Server(peer.channel, threads=count, hosting=hosted(task=task))
 
     running(server)
 
     reply = peer.ask(asked(1, "task"))
 
     assert isinstance(reply, Completed)
-    assert (models(peer, 1), paced.gauge.most) == (["standin/guard"] * 3 + ["standin/model"], 2)
-    assert free(server.slots, 2)
+    assert (models(peer, 1), paced.gauge.most) == (["standin/guard"] * 3 + ["standin/model"], count)
+    assert free(server.slots, count)
 
 
 @dataclass
 class Leaving(BaseCallback):
-    """An LM's own callback that, as each async call starts, leaves a guard call running on the loop, unawaited."""
+    """An LM's own callback that, as each call starts, leaves a guard call running on a thread, back once it is out."""
 
     guard: dspy.BaseLM
-    left: list[asyncio.Task[object]] = field(default_factory=list[asyncio.Task[object]])
+    gauge: Gauge
+    left: list[threading.Thread] = field(default_factory=list[threading.Thread])
 
     def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Start the guard call as a task of the call's own loop."""
+        """Start the guard call in the call's own context, and return once the provider is answering it."""
         del call_id, instance, inputs
+        answering = self.gauge.now
+        thread = threading.Thread(target=contextvars.copy_context().run, args=(self.guard, "Is this allowed?"))
 
-        self.left.append(asyncio.get_running_loop().create_task(self.guard.acall("Is this allowed?")))
+        thread.start()
+        self.left.append(thread)
+        wait_until(lambda: self.gauge.now > answering)
+
+
+@pytest.mark.parametrize("layout", ["1 slot", "2 slots, the other busy", "2 slots, the other free"])
+def test_a_call_sent_while_its_hooks_call_is_out_on_its_slot_waits_for_it_or_takes_a_free_one(
+    peer: Peer,
+    loop: asyncio.AbstractEventLoop,
+    layout: str,
+) -> None:
+    """Its slot back from the guard call, or a free one first: the call answers, never more out than the slots."""
+    count, busy = (1, 0) if layout == "1 slot" else (2, int(layout.endswith("busy")))
+    gauge = Gauge()
+    leaving = Leaving(named("standin/guard", Paced(raw="allowed", pause=0.2, gauge=gauge)), gauge)
+    model = named("standin/model", Paced(raw="ok", gauge=gauge), leaving)
+
+    # Out for longer than the host's deadline, so only the call's own slot can serve it in time.
+    holder = named("standin/busy", Paced(raw="busy", pause=DEADLINE * 2, gauge=gauge))
+    slots = Slots.of(count, DEADLINE)
+    recorded = recorder(peer, 1, slots)
+
+    with serving(recorded):
+        holding = [
+            threading.Thread(target=contextvars.copy_context().run, args=(holder, "Hold the other slot."))
+            for _ in range(busy)
+        ]
+
+        for thread in holding:
+            thread.start()
+
+        wait_until(lambda: gauge.now == busy)
+        on(loop, model.acall("hi"))
+
+    for thread in [*leaving.left, *holding]:
+        thread.join(WAIT)
+
+    assert (len([peer.made() for _ in range(2 + busy)]), gauge.most, free(slots, count)) == (2 + busy, count, True)
 
 
 @dataclass
-class Counting(Engine):
-    """An engine that notes, as it answers, whether a slot of the host's was free."""
+class Lingering(BaseCallback):
+    """An LM's own callback that leaves a guard call to start once the call it was made in has ended."""
 
-    slots: Slots | None = None
-    free: list[bool] = field(default_factory=list[bool])
+    guard: dspy.BaseLM
+    way: str
+    tasks: list[asyncio.Task[object]] = field(default_factory=list[asyncio.Task[object]])
+    threads: list[threading.Thread] = field(default_factory=list[threading.Thread])
 
-    def complete(self, request: Request) -> Response:
-        """Note whether a slot is free, taking none, then answer."""
-        assert self.slots is not None
+    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
+        """Leave a task that waits out the call first."""
+        del call_id, instance, inputs
 
-        taken = self.slots.free.acquire(blocking=False)
+        if self.way == "a start hook's task, begun after its call":
+            self.tasks.append(asyncio.get_running_loop().create_task(self._later()))
 
-        if taken:
-            self.slots.give()
+    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
+        """Leave a task, or a thread in the call's context, to make the guard call."""
+        del call_id, outputs, exception
 
-        self.free.append(taken)
+        if self.way == "an end hook's task":
+            self.tasks.append(asyncio.get_running_loop().create_task(self.guard.acall("Was that allowed?")))
+        elif self.way == "an end hook's thread":
+            thread = threading.Thread(target=contextvars.copy_context().run, args=(self._paused,))
 
-        return super().complete(request)
+            thread.start()
+            self.threads.append(thread)
+
+    async def _later(self) -> object:
+        await asyncio.sleep(QUIET)
+
+        return await self.guard.acall("Is this allowed?")
+
+    def _paused(self) -> None:
+        time.sleep(QUIET / 6)
+        self.guard("Was that allowed?")
 
 
-def test_a_call_whose_lent_slot_is_still_out_as_it_is_sent_goes_out_on_a_slot_of_its_own(
+@pytest.mark.parametrize(
+    "way",
+    ["an end hook's task", "a start hook's task, begun after its call", "an end hook's thread"],
+)
+def test_a_call_a_hook_leaves_to_start_once_its_call_has_ended_takes_a_slot_of_its_own(
     peer: Peer,
     loop: asyncio.AbstractEventLoop,
+    way: str,
 ) -> None:
-    """A guard call its hook leaves running borrows the call's slot, so the call goes out on another: 2 slots."""
-    slots = Slots.of(2, WAIT)
-    guarding = Engine(raw="allowed")
-    leaving = Leaving(dspy.LM("standin/guard", engine=guarding, async_engine=AsyncEngine(guarding, delay=0.5)))
-    counting = Counting(raw="ok", slots=slots)
-    model = named("standin/model", counting, leaving)
+    """A closed frame shares its slot no more: on 1 slot, the late guard call waits for the next call's to come back."""
+    gauge = Gauge()
+    lingering = Lingering(named("standin/guard", Paced(raw="allowed", pause=QUIET, gauge=gauge)), way)
+    model = named("standin/model", Paced(raw="ok", gauge=gauge), lingering)
+    other = named("standin/other", Paced(raw="other", pause=QUIET, gauge=gauge))
+    slots = Slots.of(1, WAIT)
     recorded = recorder(peer, 1, slots)
 
     async def called() -> None:
         await model.acall("hi")
-        await asyncio.gather(*leaving.left)
+        await other.acall("next")
+        await asyncio.gather(*lingering.tasks)
 
     with serving(recorded):
-        on(loop, called())
+        if way.endswith("thread"):
+            model("hi")
+            other("next")
+        else:
+            on(loop, called())
 
-    assert (counting.free, sorted(peer.made().model for _ in range(2)), free(slots, 2)) == (
-        [False],
-        ["standin/guard", "standin/model"],
+    for thread in lingering.threads:
+        thread.join(WAIT)
+
+    assert (sorted(peer.made().model for _ in range(3)), gauge.most, free(slots, 1)) == (
+        ["standin/guard", "standin/model", "standin/other"],
+        1,
         True,
     )
+
+
+@dataclass
+class Auditing(BaseCallback):
+    """The guard LM's own callback: as each of its calls ends, an audit call left running beside it."""
+
+    audit: dspy.BaseLM
+    way: str
+    tasks: list[asyncio.Task[object]] = field(default_factory=list[asyncio.Task[object]])
+    threads: list[threading.Thread] = field(default_factory=list[threading.Thread])
+
+    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
+        """Leave the audit call on a thread in the guard's context, or as a task of its loop."""
+        del call_id, outputs, exception
+
+        if self.way == "a task":
+            self.tasks.append(asyncio.get_running_loop().create_task(self.audit.acall("Log it.")))
+
+            return
+
+        thread = threading.Thread(target=contextvars.copy_context().run, args=(self.audit, "Log it."))
+
+        thread.start()
+        self.threads.append(thread)
+
+        # Long enough for the audit's frame to open while the guard's is still open.
+        time.sleep(QUIET / 6)
+
+
+@pytest.mark.parametrize("way", ["a thread", "a task"])
+def test_a_call_whose_guard_left_an_audit_out_on_their_slot_waits_for_the_audit(
+    peer: Peer,
+    loop: asyncio.AbstractEventLoop,
+    way: str,
+) -> None:
+    """The guard's close leaves the slot out while its audit is: on 1 slot, one call with the provider at once."""
+    gauge = Gauge()
+    auditing = Auditing(named("standin/audit", Paced(raw="logged", pause=QUIET, gauge=gauge)), way)
+    guard = named("standin/guard", Paced(raw="allowed", gauge=gauge), auditing)
+    model = named("standin/model", Paced(raw="ok", pause=QUIET, gauge=gauge), Guarding(guard))
+    slots = Slots.of(1, WAIT)
+    recorded = recorder(peer, 1, slots)
+
+    async def called() -> None:
+        await model.acall("hi")
+        await asyncio.gather(*auditing.tasks)
+
+    with serving(recorded):
+        if way == "a thread":
+            model("hi")
+        else:
+            on(loop, called())
+
+    for thread in auditing.threads:
+        thread.join(WAIT)
+
+    assert (sorted(peer.made().model for _ in range(3)), gauge.most, free(slots, 1)) == (
+        ["standin/audit", "standin/guard", "standin/model"],
+        1,
+        True,
+    )
+
+
+@dataclass
+class Consulting(Engine):
+    """An engine that asks another LM before it answers, as one that routes through another LM would."""
+
+    other: dspy.BaseLM | None = None
+
+    def complete(self, request: Request) -> Response:
+        """Ask the other LM, then answer."""
+        assert self.other is not None
+
+        self.other("Which answer?")
+
+        return super().complete(request)
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_a_call_made_inside_a_send_needs_a_free_slot_so_one_slot_fails_it_no_permit(peer: Peer, count: int) -> None:
+    """The outer call's slot stays out while it is sent: on 2 slots the inner call takes the other, on 1 it cannot."""
+    engine = Consulting(raw="ok", other=named("standin/other", Engine(raw="this one")))
+    model = named("standin/model", engine)
+    slots = Slots.of(count, DEADLINE)
+    recorded = recorder(peer, 1, slots)
+    outcome = "answered"
+
+    with serving(recorded):
+        try:
+            model("hi")
+        except NoPermit:
+            outcome = "NoPermit"
+
+    made = sorted(peer.made().model for _ in range(count))
+
+    assert (outcome, made, free(slots, count)) == (
+        ("NoPermit", ["standin/model"], True) if count == 1 else ("answered", ["standin/model", "standin/other"], True)
+    )
+
+
+class Direct(dspy.LM):
+    """An LM class whose own call goes straight to DSPy's send, never through BaseLM's call and so no frame."""
+
+    def __call__(self, prompt: str | None = None, **options: object) -> list[str | dict[str, object] | None]:
+        """Send the call as BaseLM's body does, without its callbacks, giving its outputs."""
+        return [*execution.execute(self, execution.prepare(self, prompt, dict(options))).outputs]
+
+
+@pytest.mark.parametrize("where", ["alone", "in another call's hooks"])
+def test_a_call_that_reaches_no_frame_holds_at_the_mark_as_a_frame_opened_there_would(peer: Peer, where: str) -> None:
+    """On 1 slot: alone, it takes the slot at the mark; in another's hooks, it joins that call's, as a frame does."""
+    direct = Direct("standin/direct", engine=Engine(raw="allowed"), cache=False, num_retries=0)
+    model = named("standin/model", Engine(raw="ok"), Guarding(direct))
+    slots = Slots.of(1, DEADLINE)
+    recorded = recorder(peer, 1, slots)
+
+    with serving(recorded):
+        (direct if where == "alone" else model)("hi")
+
+    made = sorted(peer.made().model for _ in range(1 if where == "alone" else 2))
+    expected = ["standin/direct"] if where == "alone" else ["standin/direct", "standin/model"]
+
+    assert (made, free(slots, 1)) == (expected, True)
 
 
 @pytest.mark.usefixtures("host_config")

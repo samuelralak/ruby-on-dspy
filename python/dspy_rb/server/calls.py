@@ -29,7 +29,7 @@ from dspy.utils.callback import BaseCallback
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import facts, traffic
-from dspy_rb.server.slots import Slots
+from dspy_rb.server.slots import Hold, Slot, Slots
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire.channel import Channel
 
@@ -50,75 +50,56 @@ type Seams = tuple[tuple[object, str, object], ...]
 
 
 @dataclass(eq=False)
-class _Lease:
-    """One of the host's slots, held by the call that took it and the calls it lends it to, back once none holds it."""
-
-    slots: Slots
-    holders: int = 1
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def hold(self) -> None:
-        """Hold it for one more call."""
-        with self._lock:
-            self.holders += 1
-
-    def drop(self) -> None:
-        """Let go of it for one call; the last gives the slot back."""
-        with self._lock:
-            self.holders -= 1
-            last = self.holders == 0
-
-        if last:
-            self.slots.give()
-
-
-@dataclass(eq=False)
 class _Frame:
-    """A model call from before its first hook to after its last: its LM, its request, its slot, and how far it is."""
+    """A model call from before its first hook to after its last: its LM, its request, its hold, and how far it is."""
 
     lm: dspy.BaseLM
     recorder: facts.Recorder
 
-    # The slot it holds, its own or lent by `lender`; None when the host has none.
-    lease: _Lease | None = None
-    lender: "_Frame | None" = None
+    # Its hold on a slot, its own or joined; None when the host has none.
+    hold: Hold | None = None
     stage: Stage = "hooks"
-
-    # Held while its slot is out: lent to a call made in its hooks, or used for its own send, so one call at a time
-    # goes out on it, and a call made inside its send takes a slot of its own.
-    _lending: threading.Lock = field(default_factory=threading.Lock)
 
     def sends(self, lm: dspy.BaseLM, recorder: facts.Recorder) -> bool:
         """Whether a call reaching the mark is this frame's own."""
         return self.stage == "hooks" and self.lm is lm and self.recorder is recorder
 
-    def lend(self, recorder: facts.Recorder) -> _Lease | None:
-        """Lend its slot to a call of its request made in its own hooks, while no other call has it out."""
-        if self.recorder is not recorder or self.lease is None or not self._lending.acquire(blocking=False):
-            return None
-
-        self.lease.hold()
-
-        return self.lease
-
-    def returned(self) -> None:
-        """Take its slot back from the call it was lent to, or from its own send."""
-        self._lending.release()
-
 
 @dataclass(eq=False)
 class _Send:
-    """A call at the mark: its request, its own frame, the frame whose slot it has out, its slot, and how it went."""
+    """A call at the mark: its request, its own frame or none, the hold it goes out on, its slot out, how it went."""
 
     recorder: facts.Recorder
     frame: _Frame | None
-    lender: _Frame | None
-    lease: _Lease | None
+    hold: Hold | None = None
+    out: Slot | None = None
     start: facts.Sent | None = None
 
-    def counted(self) -> None:
-        """Count the call as it goes out, or give back what it holds as its request refuses it."""
+    def go(self) -> None:
+        """Put the call out on a slot no other call has out, then count it; else give back what it holds."""
+        slots = self.recorder.slots
+
         try:
+            _refuse(self.recorder.exchange)
+
+            if slots is not None and self.hold is not None:
+                self.out = slots.send(self.hold)
+
+            self.start = self.recorder.sent()
+        except BaseException:
+            self._done()
+            raise
+
+    async def ago(self) -> None:
+        """Put the call out as `go` does, waiting off the loop."""
+        slots = self.recorder.slots
+
+        try:
+            _refuse(self.recorder.exchange)
+
+            if slots is not None and self.hold is not None:
+                self.out = await slots.asend(self.hold)
+
             self.start = self.recorder.sent()
         except BaseException:
             self._done()
@@ -130,14 +111,20 @@ class _Send:
         self.recorder.ended(self.start, lm, call, outcome)
 
     def _done(self) -> None:
+        slots = self.recorder.slots
+
         if self.frame is not None:
             self.frame.stage = "ended"
 
-        if self.lender is not None:
-            self.lender.returned()
+        if slots is None:
+            return
 
-        if self.lease is not None:
-            self.lease.drop()
+        if self.out is not None:
+            slots.sent(self.out)
+
+        # A call that reached no frame of its own held as a frame opened here would.
+        if self.frame is None and self.hold is not None:
+            slots.leave(self.hold)
 
 
 @dataclass
@@ -212,12 +199,7 @@ def _framed(call: LMCall) -> LMCall:
         if recorder is None:
             return call(lm, *args, **kwargs)
 
-        frame = _opened(lm, recorder)
-
-        if frame.lease is None and recorder.slots is not None:
-            recorder.slots.take()
-            _leased(frame, recorder.slots)
-
+        frame = _Frame(lm, recorder, _held(recorder))
         token = FRAME.set(frame)
 
         try:
@@ -236,12 +218,7 @@ def _aframed(acall: LMACall) -> LMACall:
         if recorder is None:
             return await acall(lm, *args, **kwargs)
 
-        frame = _opened(lm, recorder)
-
-        if frame.lease is None and recorder.slots is not None:
-            await recorder.slots.atake()
-            _leased(frame, recorder.slots)
-
+        frame = _Frame(lm, recorder, await _aheld(recorder))
         token = FRAME.set(frame)
 
         try:
@@ -262,11 +239,10 @@ def _marked(execute: Execute) -> Execute:
 
         send = _sending(lm, recorder)
 
-        if send.lease is None and recorder.slots is not None:
-            recorder.slots.take()
-            send.lease = _Lease(recorder.slots)
+        if send.frame is None:
+            send.hold = _held(recorder)
 
-        send.counted()
+        send.go()
 
         try:
             result = execute(lm, call)
@@ -291,11 +267,10 @@ def _amarked(aexecute: AExecute) -> AExecute:
 
         send = _sending(lm, recorder)
 
-        if send.lease is None and recorder.slots is not None:
-            await recorder.slots.atake()
-            send.lease = _Lease(recorder.slots)
+        if send.frame is None:
+            send.hold = await _aheld(recorder)
 
-        send.counted()
+        await send.ago()
 
         try:
             result = await aexecute(lm, call)
@@ -310,34 +285,58 @@ def _amarked(aexecute: AExecute) -> AExecute:
     return amarked
 
 
-def _opened(lm: dspy.BaseLM, recorder: facts.Recorder) -> _Frame:
+def _held(recorder: facts.Recorder) -> Hold | None:
     # Before any hook: no host hook runs for a stopped request's call, nor waits for a slot.
     _refuse(recorder.exchange)
+    slots = recorder.slots
 
+    if slots is None:
+        return None
+
+    joined = _joined(recorder, slots)
+
+    return joined if joined is not None else _kept(slots.take(), recorder, slots)
+
+
+async def _aheld(recorder: facts.Recorder) -> Hold | None:
+    _refuse(recorder.exchange)
+    slots = recorder.slots
+
+    if slots is None:
+        return None
+
+    joined = _joined(recorder, slots)
+
+    return joined if joined is not None else _kept(await slots.atake(), recorder, slots)
+
+
+def _joined(recorder: facts.Recorder, slots: Slots) -> Hold | None:
+    # The slot of the open frame of its request it was opened in, which a closed one shares no more.
     parent = FRAME.get()
-    lease = None if parent is None else parent.lend(recorder)
 
-    return _Frame(lm, recorder, lease=lease, lender=None if lease is None else parent)
+    if parent is None or parent.recorder is not recorder or parent.hold is None:
+        return None
+
+    return slots.join(parent.hold)
 
 
-def _leased(frame: _Frame, slots: Slots) -> None:
-    frame.lease = _Lease(slots)
-
+def _kept(hold: Hold, recorder: facts.Recorder, slots: Slots) -> Hold:
     # Again once it has its slot, which it may have waited for while its request stopped.
     try:
-        _refuse(frame.recorder.exchange)
+        _refuse(recorder.exchange)
     except traffic.Halted:
-        frame.lease.drop()
+        slots.leave(hold)
         raise
+
+    return hold
 
 
 def _closed(frame: _Frame, token: Token[_Frame | None]) -> None:
-    # The slot first: a coroutine collected outside its task's context cannot reset the frame, and its slot comes back.
-    if frame.lender is not None:
-        frame.lender.returned()
+    slots = frame.recorder.slots
 
-    if frame.lease is not None:
-        frame.lease.drop()
+    # The slot first: a coroutine collected outside its task's context cannot reset the frame, and its slot comes back.
+    if slots is not None and frame.hold is not None:
+        slots.leave(frame.hold)
 
     # Raised for a coroutine closed outside its task's context, whose context went with it.
     with contextlib.suppress(ValueError):
@@ -350,17 +349,10 @@ def _sending(lm: dspy.BaseLM, recorder: facts.Recorder) -> _Send:
     if frame is not None and frame.sends(lm, recorder):
         frame.stage = "sent"
 
-        # Its own slot, unless a call made in its hooks still has it out: then one of its own for the send.
-        if frame.lend(recorder) is not None:
-            return _Send(recorder, frame, lender=frame, lease=frame.lease)
+        return _Send(recorder, frame, frame.hold)
 
-        return _Send(recorder, frame, lender=None, lease=None)
-
-    # A call that reached no frame of its own, as one of an LM class that bypasses BaseLM's: within another's hooks, it
-    # takes that one's slot as a frame would, else one of its own here.
-    lease = None if frame is None else frame.lend(recorder)
-
-    return _Send(recorder, None, lender=None if lease is None else frame, lease=lease)
+    # A call that reached no frame of its own, as one of an LM class bypassing BaseLM's, holds here as a frame would.
+    return _Send(recorder, None)
 
 
 def _refuse(exchange: Exchange) -> None:

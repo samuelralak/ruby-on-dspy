@@ -103,7 +103,7 @@ def tracers(order: str) -> dict[str, object]:
         "lines": lines(),
         "traced": len(traced.seen),
         "spans": [spans.opened, spans.closed],
-        "free": recorder.slots is not None and recorder.slots.free.acquire(blocking=False),
+        "free": recorder.slots is not None and recorder.slots.free == 1,
     }
 
 

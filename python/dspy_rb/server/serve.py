@@ -92,7 +92,7 @@ class Server:
 
     @cached_property
     def slots(self) -> Slots | None:
-        """In attach mode, the host's slots, one held by each model call from before its first hook to its end."""
+        """In attach mode, the host's slots, each held by a model call's frame and the frames its hooks open."""
         # The host's ledger holds for at most its threads' worth of model calls at once.
         if self.hosting is None:
             return None

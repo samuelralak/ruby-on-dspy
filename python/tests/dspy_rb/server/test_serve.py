@@ -754,11 +754,11 @@ def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(pee
 
     assert slots is not None
 
-    taken = slots.free.acquire(blocking=False)
+    held = slots.free == 0
 
     gate.set()
 
-    assert (taken, isinstance(peer.reply(), Completed)) == (False, True)
+    assert (held, isinstance(peer.reply(), Completed)) == (True, True)
 
 
 @pytest.mark.usefixtures("host_config")
@@ -883,18 +883,12 @@ def test_a_slot_is_held_to_its_calls_end_though_its_request_answers_first(peer: 
     assert isinstance(peer.reply(), Failed)
     assert slots is not None
 
-    taken = [slots.free.acquire(blocking=False) for _ in range(2)]
-
-    for _ in range(sum(taken)):
-        slots.give()
+    free = slots.free
 
     hold.set()
+    wait_until(lambda: slots.free == server.threads)
 
-    assert taken == [True, False]
-    assert [slots.free.acquire(timeout=WAIT) for _ in range(2)] == [True, True]
-
-    for _ in range(2):
-        slots.give()
+    assert free == 1
 
 
 LOOKUP: dict[str, JsonValue] = {

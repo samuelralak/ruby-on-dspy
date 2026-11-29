@@ -4,7 +4,6 @@ import json
 import os
 import queue
 import threading
-import time
 from collections.abc import Callable
 from typing import TextIO
 
@@ -141,18 +140,12 @@ def unserved(request: Pooled, exchange: Exchange) -> None:
 
 
 def shut(server: Server) -> None:
-    """End a server's pool within a bound: what a failing test left waiting is woken, and nothing queued starts."""
+    """End a server's pool within a bound: nothing queued starts, and a call waiting for a slot ends at its deadline."""
     draining = threading.Thread(target=server.drain, kwargs={"cancel": True}, daemon=True)
-    ends = time.monotonic() + WAIT
+    bound = WAIT + (0 if server.slots is None else server.slots.deadline)
 
     server.ruby.lose()
     draining.start()
+    draining.join(bound)
 
-    while draining.is_alive() and time.monotonic() < ends:
-        # A slot never given back would keep a pool thread waiting for good.
-        if server.slots is not None:
-            server.slots.give()
-
-        draining.join(0.01)
-
-    assert not draining.is_alive(), f"the server's pool did not end within {WAIT} s"
+    assert not draining.is_alive(), f"the server's pool did not end within {bound} s"
