@@ -74,3 +74,13 @@ RSpec.describe DSPyRb::Prediction, "holding what DSPy's own would" do
       .to eq([false, false, true, true])
   end
 end
+
+RSpec.describe DSPyRb::Prediction, "frozen through" do
+  it "lets nothing to_h, values or a reader gives change it" do
+    prediction = described_class[answer: +"4", steps: [{ said: +"two and two" }]]
+    readers = [prediction.to_h, prediction.values, prediction.steps, prediction.spend.calls]
+
+    expect(readers).to all(satisfy { frozen_through?(_1) })
+    expect { prediction.to_h[:answer] << "!" }.to raise_error(FrozenError)
+  end
+end

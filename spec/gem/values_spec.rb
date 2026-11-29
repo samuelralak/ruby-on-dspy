@@ -69,27 +69,3 @@ RSpec.describe DSPyRb::Values, "as the home of named types" do
     end
   end
 end
-
-RSpec.describe DSPyRb::Values, "Example and Prediction" do
-  # Whether nothing reachable from `value` can be changed in place.
-  def frozen_through?(value)
-    value.frozen? && case value
-                     when Hash then value.all? { |key, item| frozen_through?(key) && frozen_through?(item) }
-                     when Array then value.all? { frozen_through?(_1) }
-                     else true
-                     end
-  end
-
-  it "are frozen through, so nothing to_h, values or a reader gives changes them, and the caller's own stay as given" do
-    given = +"What is 2+2?"
-    example = DSPyRb::Example[question: given, tags: [+"math"]].with_inputs(:question)
-    prediction = DSPyRb::Prediction[answer: +"4", steps: [{ said: +"two and two" }]]
-    readers = [example.to_h, example[:tags], example.input_keys, example.inputs.to_h, example.labels.to_h]
-    readers += [prediction.to_h, prediction.values, prediction.steps, prediction.spend.calls]
-
-    expect(readers + example.values + example.keys).to all(satisfy { frozen_through?(_1) })
-    expect { example.to_h[:question] = "?" }.to raise_error(FrozenError)
-    expect { prediction.to_h[:answer] << "!" }.to raise_error(FrozenError)
-    expect(given.frozen?).to be(false)
-  end
-end

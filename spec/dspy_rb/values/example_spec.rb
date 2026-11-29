@@ -98,3 +98,15 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
     expect([described_class.of(tagged.wire), described_class.of(tagged.wire).input_keys]).to eq([tagged, [:question]])
   end
 end
+
+RSpec.describe DSPyRb::Example, "frozen through" do
+  it "lets nothing to_h, values or a reader gives change it, and leaves the caller's own as given" do
+    given = +"What is 2+2?"
+    example = described_class[question: given, tags: [+"math"]].with_inputs(:question)
+    readers = [example.to_h, example[:tags], example.input_keys, example.inputs.to_h, example.labels.to_h]
+
+    expect(readers + example.values + example.keys).to all(satisfy { frozen_through?(_1) })
+    expect { example.to_h[:question] = "?" }.to raise_error(FrozenError)
+    expect(given.frozen?).to be(false)
+  end
+end
