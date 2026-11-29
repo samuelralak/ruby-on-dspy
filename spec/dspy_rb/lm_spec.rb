@@ -1,20 +1,21 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::LM, "as it is made" do
-  it "is the wire's own LM, built in one step with DSPy's open option set whole" do
+  it "is a program holding the wire's LM, built in one step with DSPy's open option set whole" do
     lm = described_class["openai/gpt-4.1-mini", temperature: 1.0, model_type: "chat", api_key_env: "TASK_KEY"]
 
-    expect(described_class).to equal(DSPyRb::Wire::LM)
-    expect(lm.to_h).to eq(
+    expect(described_class).not_to be < Dry::Struct
+    expect(lm.description).to be_a(DSPyRb::Wire::LM)
+    expect(lm.description.to_h).to eq(
       model: "openai/gpt-4.1-mini",
       options: { temperature: 1.0, model_type: "chat" },
       api_key_env: "TASK_KEY"
     )
   end
 
-  it "refuses an unknown or a missing key rather than dropping it" do
-    expect(described_class.valid?(model: "openai/m", options: {}, temprature: 1.0)).to be(false)
-    expect(described_class.valid?(options: {})).to be(false)
+  it "describes itself by a strict value, which refuses an unknown or a missing key rather than dropping it" do
+    expect(DSPyRb::Wire::LM.valid?(model: "openai/m", options: {}, temprature: 1.0)).to be(false)
+    expect(DSPyRb::Wire::LM.valid?(options: {})).to be(false)
   end
 
   it "refuses a model or a host of no name as it is made, naming the call, and one of none as needed" do
@@ -24,7 +25,17 @@ RSpec.describe DSPyRb::LM, "as it is made" do
   end
 
   it "names a host's own LM" do
-    expect(described_class.host(:task)).to eq(DSPyRb::Wire::HostLM.new(host: "task"))
+    expect(described_class.host(:task).description).to eq(DSPyRb::Wire::HostLM.new(host: "task"))
+  end
+end
+
+RSpec.describe DSPyRb::LM, "made by new" do
+  it "is refused from anything but its description, advising its builders" do
+    expect { described_class.new("openai/gpt-4.1-mini") }.to raise_error(
+      DSPyRb::Error,
+      "DSPyRb::LM.new takes the description Python builds it from: make one with DSPyRb::LM[model] or " \
+      "DSPyRb::LM.host(name)"
+    )
   end
 end
 
@@ -35,7 +46,7 @@ RSpec.describe DSPyRb::LM, "given a key" do
 
   it "refuses it on every path a request is made by, without repeating it" do
     expect { described_class["openai/gpt-4.1-mini", api_key: "sk-test"] }.to refused
-    expect { described_class.new(model: "openai/m", options: { "api_key" => "sk-test" }) }.to refused
+    expect { DSPyRb::Wire::LM.new(model: "openai/m", options: { "api_key" => "sk-test" }) }.to refused
 
     expect { DSPyRb::Wire::CallRequest.new(**Support::ChannelPeer::CALL, id: 1, lm: { model: "m", options: { api_key: "k" } }) }
       .to refused

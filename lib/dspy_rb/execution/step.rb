@@ -66,8 +66,9 @@ module DSPyRb
         }.compact
       end
 
+      # The description of the LM in force, which a request names.
       def lm
-        context.lm || DSPyRb.config.lm
+        (context.lm || DSPyRb.config.lm)&.description
       end
 
       def failed(error, collector)

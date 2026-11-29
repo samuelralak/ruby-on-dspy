@@ -51,6 +51,7 @@ require_relative "dspy_rb/execution/step"
 require_relative "dspy_rb/execution/evaluation"
 require_relative "dspy_rb/execution/toolbox"
 require_relative "dspy_rb/execution/rows"
+require_relative "dspy_rb/lm"
 require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
 require_relative "dspy_rb/tool"
@@ -69,7 +70,7 @@ module DSPyRb
   # Each setting's value as its type takes it, one it refuses raised naming the setting, never quoting the value.
   taking = ->(name, type) { ->(value) { Wire::Departure.taken(type, value, "DSPyRb.config.#{name}") } }
 
-  setting :lm, constructor: taking[:lm, (Wire::LM | Wire::HostLM).optional]
+  setting :lm, constructor: taking[:lm, Wire::Types.Instance(LM).optional]
   setting :adapter, constructor: taking[:adapter, Wire::Adapter.optional]
 
   # Read from DSPY_RB_ENVIRONMENT, so `dspy-rb setup` and the app agree.
@@ -94,7 +95,6 @@ module DSPyRb
           default: Runtime::Attachment.claim(ENV),
           constructor: ->(ends) { ends && Runtime::Attachment.of(ends) }
 
-  LM = Wire::LM
   Metric = Wire::Metric.include(Measurement)
   Adapter = Wire::Adapter
   Call = Wire::Call

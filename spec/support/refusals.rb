@@ -24,6 +24,7 @@ module Support
       "config.env given ENV" => -> { DSPyRb.config.env = ENV_STAND_IN },
       "config.threads" => -> { DSPyRb.config.threads = HOLDER },
       "a context's LM" => -> { DSPyRb.context(lm: { model: "openai/x", secret: KEY }) { nil } },
+      "an LM's description to new" => -> { DSPyRb::LM.new(HOLDER) },
       "an evaluate's option" => -> { DSPyRb::Evaluate[devset: [], num_threads: KEY] },
       "an evaluate's options to new" => -> { DSPyRb::Evaluate.new([], nil, HOLDER) },
       "an evaluate's program" => -> { DSPyRb::Evaluate[devset: [], metric: ->(*) { 1 }].call(HOLDER) },

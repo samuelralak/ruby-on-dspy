@@ -10,7 +10,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline, "for a request that makes mod
   end
 
   it "allows every attempt DSPy may make, each its LM's timeout and a minute more" do
-    lm = DSPyRb::LM["openai/m", timeout: 300, num_retries: 5]
+    lm = DSPyRb::LM["openai/m", timeout: 300, num_retries: 5].description
 
     expect(call(lm, DSPyRb::Adapter.chat)).to eq(6 * 2 * 360)
     expect(call(lm, DSPyRb::Adapter.json)).to eq(6 * 360)
@@ -18,13 +18,15 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline, "for a request that makes mod
   end
 
   it "gives an evaluate the window of the calls it makes, since each one's line starts it again" do
-    expect(deadline.for(DSPyRb::Wire::Evaluate, { lm: DSPyRb::LM["openai/m", timeout: 300] })).to eq(4 * 2 * 360)
+    lm = DSPyRb::LM["openai/m", timeout: 300].description
+
+    expect(deadline.for(DSPyRb::Wire::Evaluate, { lm: })).to eq(4 * 2 * 360)
   end
 
   it "takes DSPy's retries and each engine's own timeout when the LM sets none" do
-    expect(call(DSPyRb::LM["openai/m", engine: "lm15"], DSPyRb::Adapter.json)).to eq(4 * 660)
-    expect(call(DSPyRb::LM["openai/m", engine: "litellm"], DSPyRb::Adapter.json)).to eq(4 * 6060)
-    expect(call(DSPyRb::LM["openai/m"])).to eq(4 * 2 * 6060)
+    expect(call(DSPyRb::LM["openai/m", engine: "lm15"].description, DSPyRb::Adapter.json)).to eq(4 * 660)
+    expect(call(DSPyRb::LM["openai/m", engine: "litellm"].description, DSPyRb::Adapter.json)).to eq(4 * 6060)
+    expect(call(DSPyRb::LM["openai/m"].description)).to eq(4 * 2 * 6060)
   end
 end
 
@@ -49,7 +51,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Deadline, "on a host" do
   let(:hosted) { (2 * 0.5) + described_class::ATTEMPT_SLACK }
 
   it "gives a call two host deadlines and slack, a describe and a permute their own short wait, a load its long one" do
-    expect(attached.for(DSPyRb::Wire::CallRequest, { lm: DSPyRb::LM.host(:task) })).to eq(hosted)
+    expect(attached.for(DSPyRb::Wire::CallRequest, { lm: DSPyRb::LM.host(:task).description })).to eq(hosted)
     expect([DSPyRb::Wire::DescribeTool, DSPyRb::Wire::Permute].map { attached.for(_1, {}) }).to all(eq(60))
     expect(attached.for(DSPyRb::Wire::Load, {})).to eq(described_class::LOAD)
   end

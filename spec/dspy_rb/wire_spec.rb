@@ -5,7 +5,7 @@ RSpec.describe DSPyRb::Wire, ".write" do
     request = DSPyRb::Wire::CallRequest.new(
       id: 1,
       predictor: Support::ChannelPeer::PREDICTOR,
-      lm: DSPyRb::LM.host(:task),
+      lm: DSPyRb::Wire::HostLM.new(host: "task"),
       inputs: { q: "?" }
     )
 

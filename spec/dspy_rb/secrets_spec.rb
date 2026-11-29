@@ -37,14 +37,14 @@ RSpec.describe DSPyRb::Secrets, "in what travels" do
   end
 
   it "hides key-like options in an LM and in a request that holds it, at any depth" do
-    request = DSPyRb::Wire::CallRequest.new(**Support::ChannelPeer::CALL, id: 1, lm:)
+    request = DSPyRb::Wire::CallRequest.new(**Support::ChannelPeer::CALL, id: 1, lm: lm.description)
 
     expect([lm.inspect, request.inspect]).to all(exclude("a-secret-value", "a-bearer-value", "sk-live"))
     expect(lm.inspect).to include("max_tokens", "400", "X-Trace")
   end
 
   it "keeps the values themselves, which are the request" do
-    expect(lm.options[:extra_headers]["Authorization"]).to eq("Bearer a-bearer-value")
+    expect(lm.description.options[:extra_headers]["Authorization"]).to eq("Bearer a-bearer-value")
   end
 end
 

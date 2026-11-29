@@ -46,13 +46,14 @@ ruling or for the reason given.
   and exit), `Runtime::Startup` (spawn or attach, greet, check), `Runtime::Python` (a running one) and
   `Runtime::Child` (the spawned OS process).
 - **Keys never print** (the owner): `DSPyRb.config.env` holds its variables in a value that prints their names only,
-  and every wire struct, `DSPyRb::LM` among them, hides key-like values when inspected.
+  and every wire struct, `DSPyRb::LM`'s description among them, hides key-like values when inspected.
 - **ruff's COM812 stays on.** Without it the formatter joins a long call's arguments onto one line.
-- **`DSPyRb::LM.new(model, **options)` became `DSPyRb::LM[model, **options]`** (the owner). An LM is a value, so it is
-  a strict `Dry::Struct`: an unknown or missing key raises, and nothing is dropped. `[]` is its named constructor, as
-  `Prediction[**values]` mirrors DSPy's `Prediction(**values)`, so no `new` is overridden. `DSPyRb::LM` is the
-  wire's own `Wire::LM`, as `Adapter` and `Call` are, and `api_key:` is refused in the one type that holds its options,
-  whose constraint carries the refusal into `wire.json` for Python's reader.
+- **`DSPyRb::LM.new(model, **options)` became `DSPyRb::LM[model, **options]`** (the owner). An LM is a program, as
+  `Predict` is (the owner, for the direct calls slice, in place of Phase A's `Generation` module in the struct, since a
+  struct does no I/O): an object over the `Wire::LM` or `Wire::HostLM` Python builds it from, its `description`, the
+  one thing `new` takes. The description is a strict `Dry::Struct`, so an unknown or missing key raises and nothing is
+  dropped. `[]` and `host` are its builders, so no `new` is overridden, and `api_key:` is refused in the one type that
+  holds its options, whose constraint carries the refusal into `wire.json` for Python's reader.
 - **A bad argument is a `DSPyRb::Error` naming where it was given** (the owner, on the slice 5 review's nit 5): every
   public constructor, builder, factory, copy, setting and context takes its arguments through `Wire::Departure.taken`,
   which names the call and where a value departs from its type, never the value (`DSPyRb::Evaluate takes no

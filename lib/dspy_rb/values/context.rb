@@ -6,7 +6,8 @@ module DSPyRb
     class Context < Dry::Struct
       schema schema.strict
 
-      attribute :lm, (Wire::LM | Wire::HostLM).optional
+      # A DSPyRb::LM, which the requests go by its description.
+      attribute :lm, Wire::Types.Interface(:description).optional
       attribute :adapter, Wire::Adapter.optional
       attribute :on_call, Wire::Types::Strict::Array.of(Wire::Types.Interface(:call))
       attribute :collector, Wire::Types.Interface(:add, :name).optional

@@ -144,7 +144,8 @@ module DSPyRb
       attribute :host, Types::Name
     end
 
-    # DSPyRb::LM: a model, DSPy's open option set, and the variable naming its key.
+    # An LM as Python builds it, DSPyRb::LM's description: a model, DSPy's open option set, and the variable naming its
+    # key.
     class LM < Shape
       # No key travels in a request: Python reads it from its own environment.
       REFUSED = "api_key: is refused: set the key in DSPyRb.config.env, under the provider's own variable or the " \
@@ -157,15 +158,6 @@ module DSPyRb
       attribute :model, Types::Name
       attribute :options, Options
       attribute? :api_key_env, Types::Name
-
-      # As DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0].
-      def self.[](model, api_key_env: nil, **options)
-        Departure.taken(self, { model:, options:, api_key_env: }.compact, "DSPyRb::LM")
-      end
-
-      def self.host(name)
-        Departure.taken(HostLM, { host: name.to_s }, "DSPyRb::LM.host")
-      end
     end
 
     # DSPy's chat, JSON or XML adapter with its options.

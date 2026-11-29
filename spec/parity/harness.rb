@@ -114,7 +114,7 @@ module Parity
       def line(kase, control, runs)
         {
           reference: control&.reference || kase.reference,
-          lm: lm(kase, control).to_h,
+          lm: lm(kase, control).description.to_h,
           adapter: adapter(kase, control)&.to_h,
           runs: runs.map(&:to_h)
         }
