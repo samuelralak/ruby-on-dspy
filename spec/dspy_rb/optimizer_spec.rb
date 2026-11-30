@@ -50,6 +50,18 @@ RSpec.describe DSPyRb::Optimizer, "compiling a program that holds compiled modul
 
     expect([compiled.compiled?, compiled.demos.keys]).to eq([false, %w[answer]])
   end
+
+  it "gives demos where both sides name a predictor, a compiled module keeping its own, as DSPy does" do
+    old = DSPyRb::Example[question: "Before?", answer: "old"].with_inputs(:question)
+    own = DSPyRb::Predict["question -> answer", demos: [old]]
+    shared = DSPyRb::ChainOfThought["question -> answer"]
+    frozen = compiled(Support::Programs::Holding.new(own, shared, own))
+    student = Support::Programs::Holding.new(frozen, shared, DSPyRb::Predict["question -> answer"])
+    copy = DSPyRb::LabeledFewShot[k: 1].compile(student, trainset:)
+
+    expect(copy.demos).to eq("thought.predict" => trainset, "plain" => trainset)
+    expect(copy.instance_variable_get(:@inner).demos).to eq("inner" => [old], "thought.predict" => trainset)
+  end
 end
 
 RSpec.describe DSPyRb::Optimizer, "given what it cannot compile" do
