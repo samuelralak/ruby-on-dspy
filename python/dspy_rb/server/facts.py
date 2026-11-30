@@ -1,5 +1,6 @@
 """Each model call's facts, read from DSPy's PreparedCall and CallResult, and each error described for Ruby."""
 
+import json
 import logging
 import os
 import re
@@ -62,10 +63,15 @@ class _Usage(TypedDict, total=False):
 class _Output(TypedDict, total=False):
     text: str | None
     reasoning_content: str
+    tool_calls: list[dict[str, dict[str, str]]]
 
 
 class _Part(TypedDict, total=False):
+    type: str
     text: str
+    name: str
+    input: dict[str, JsonValue]
+    content: list["_Part"]
 
 
 class _Record(TypedDict):
@@ -275,15 +281,36 @@ def _assistant(output: str | _Output) -> Message:
 
     thinking = output.get("reasoning_content")
 
+    # Each tool call read as the part DSPy sends it back in (dspy/clients/call_result.py:48-52).
+    calls = [
+        _Part(type="tool_call", name=call["function"]["name"], input=json.loads(call["function"]["arguments"]))
+        for call in output.get("tool_calls", [])
+    ]
+
     return Message(
         role="assistant",
-        text=_utf8(output.get("text") or ""),
+        text=_text([_Part(text=output.get("text") or ""), *calls]),
         thinking=None if thinking is None else _utf8(thinking),
     )
 
 
 def _text(content: str | list[_Part]) -> str:
-    return _utf8(content if isinstance(content, str) else "".join(part.get("text", "") for part in content))
+    if isinstance(content, str):
+        return _utf8(content)
+
+    # A tool's call or result has no text of its own (dspy/_vendor/lm15/serde.py:199-211), so each takes a line.
+    text = "".join(part.get("text", "") for part in content)
+    tools = [_tool(part) for part in content if part.get("type") in {"tool_call", "tool_result"}]
+
+    return _utf8("\n".join([text, *tools] if text else tools))
+
+
+def _tool(part: _Part) -> str:
+    if part.get("type") == "tool_result":
+        return _text(part.get("content", []))
+
+    # As DSPy's ToolCalls shows a call, by its name and args alone (dspy/adapters/types/tool.py:379-382).
+    return json.dumps({"name": part.get("name"), "args": part.get("input", {})}, ensure_ascii=False)
 
 
 def _usage(usage: _Usage) -> Usage | None:

@@ -160,6 +160,36 @@ def test_a_direct_call_that_fails_is_recorded_with_the_messages_it_sent(peer: Pe
     assert replied(recorded) == (0, 0)
 
 
+def test_a_tools_calls_and_results_are_recorded_by_name_args_and_text_each_on_a_line(
+    peer: Peer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorded = recorder(peer, 12)
+    called = {"type": "tool_call", "id": "call_0", "name": "lookup", "input": {"key": "Rome"}}
+    result = {"type": "tool_result", "id": "call_0", "content": [{"type": "text", "text": "Sunny in Rome"}]}
+    shown = '{"name": "lookup", "args": {"key": "Rome"}}'
+
+    # A tool's call and result as DSPy's history_messages writes them (dspy/_vendor/lm15/serde.py:199-211).
+    sent: list[dict[str, object]] = [
+        {"role": "assistant", "content": [{"type": "text", "text": "Looking."}, called, called]},
+        {"role": "tool", "content": [result, result]},
+    ]
+
+    def written(_: object) -> list[dict[str, object]]:
+        return sent
+
+    monkeypatch.setattr(facts, "history_messages", written)
+
+    with serving(recorded):
+        lm(Engine(raw="Sunny."))("Weather?")
+
+    assert [message.text for message in peer.made().messages] == [
+        f"Looking.\n{shown}\n{shown}",
+        "Sunny in Rome\nSunny in Rome",
+        "Sunny.",
+    ]
+
+
 def test_each_call_carries_an_id_of_its_own_a_random_uuid(peer: Peer) -> None:
     recorded = recorder(peer, 11)
     model = lm(Engine(raw="Paris."))

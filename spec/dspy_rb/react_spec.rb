@@ -124,6 +124,33 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::ReAct, "recording its tool calls", :one_python do
+  # A turn's reply making `call`, in the chat format's text or natively, as the adapter asks for it.
+  def reply(adapter, match, call)
+    return { match:, fields: { next_thought: "Next." }, tool_calls: [call] } if adapter.kind == "json"
+
+    { match:, fields: { next_thought: "Next.", tool_calls: { tool_calls: [call] } } }
+  end
+
+  it "records a tool's call, by its name and arguments, and its result, under the chat or JSON adapter" do
+    lookup = { name: "lookup", args: { key: "Rome" } }
+    called = '"name": "lookup", "args": {"key": "Rome"}'
+
+    [DSPyRb::Adapter.chat, DSPyRb::Adapter.json].each do |adapter|
+      script(reply(adapter, "Sunny in Rome", { name: "submit", args: { answer: "Sunny" } }), reply(adapter, "", lookup))
+
+      result = DSPyRb.context(adapter:) do
+        described_class["question -> answer", tools: [Support::Programs::Weather.new]].call(question: "Weather?")
+      end
+
+      asked, answered = result.spend.calls.map { |made| made.messages.map(&:text) }
+
+      expect(asked.last).to include(called)
+      expect(answered).to include(include(called), include("Sunny in Rome"))
+    end
+  end
+end
+
 RSpec.describe DSPyRb::ReAct, "given an input DSPy reserves", :one_python do
   it "refuses its own two beside DSPy's call options, in its signature or its call, sending nothing" do
     script({ fields: { next_thought: "Done.", tool_calls: { tool_calls: [{ name: "submit", args: {} }] } } })
