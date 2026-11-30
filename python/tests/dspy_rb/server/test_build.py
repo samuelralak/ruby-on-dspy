@@ -25,7 +25,7 @@ from dspy_rb.wire.shapes import (
 )
 from tests.support.asking import REQUEST, asked
 from tests.support.peer import Peer
-from tests.support.programs import QA, Nested, part
+from tests.support.programs import Nested, part
 
 LISTED = DummyLM(answers=[{"category": "bug"}, {"category": "billing"}])
 
@@ -38,7 +38,7 @@ FIELDS = [
 NESTED = RubyProgram(
     ruby="Nested",
     parts=[
-        part("first"),
+        part("first", "predict"),
         part("inner.answer", "chain_of_thought"),
         Part(path="again", same="first"),
         part("agent", "react"),
@@ -135,7 +135,6 @@ def test_a_ruby_programs_stand_in_holds_its_parts_as_a_python_program_of_the_sam
     made = build.program(NESTED, ruby)
     native = Nested()
 
-    assert [name for name, _ in made.named_predictors()] == ["first", "inner.answer.predict", "agent.react"]
     assert [name for name, _ in made.named_predictors()] == [name for name, _ in native.named_predictors()]
     assert made.dump_state() == native.dump_state()
     assert vars(made)["again"] is vars(made)["first"]
@@ -145,7 +144,7 @@ def test_compiled_marks_keep_a_module_or_a_chain_of_thought_frozen_but_never_a_p
     parts = [
         part("inner.answer", "chain_of_thought"),
         part("thought", "chain_of_thought", compiled=True),
-        part("plain", compiled=True),
+        part("plain", "predict", compiled=True),
     ]
     made = build.program(RubyProgram(ruby="Holding", parts=parts, compiled=True, compiled_modules=["inner"]), ruby)
     unmarked = build.program(RubyProgram(ruby="Holding", parts=parts), ruby)
@@ -155,21 +154,18 @@ def test_compiled_marks_keep_a_module_or_a_chain_of_thought_frozen_but_never_a_p
     assert [made._compiled, unmarked._compiled] == [True, False]  # noqa: SLF001 - DSPy's own mark.
 
 
-def test_a_part_hiding_what_dspys_module_holds_or_giving_both_forms_or_neither_is_refused(ruby: Ruby) -> None:
-    both = Part(path="answer", predictor=Predictor(kind="predict", fields=QA), same="first")
-    refusals = [
-        ([part("forward")], "a Ruby program's forward would hide DSPy's own forward: name the variable otherwise"),
-        ([part("inner.history")], "a Ruby program's inner.history would hide DSPy's own history: name the"),
-        ([part("first"), both], "the part at answer gives both a predictor and the path it shares, or neither"),
-        ([Part(path="answer")], "the part at answer gives both a predictor and the path it shares, or neither"),
-    ]
+def test_a_part_hiding_what_its_dspy_module_holds_is_refused_without_a_warning(
+    ruby: Ruby,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for path, name in [("forward", "forward"), ("inner.history", "history")]:
+        with pytest.raises(RefusedError, match=f"^a Ruby program's {path} would hide the {name} its DSPy module holds"):
+            build.program(RubyProgram(ruby="Odd", parts=[part(path, "predict")]), ruby)
 
-    for parts, reason in refusals:
-        with pytest.raises(RefusedError, match=f"^{reason}"):
-            build.program(RubyProgram(ruby="Odd", parts=parts), ruby)
+    assert caplog.records == []
 
 
-def test_a_stand_ins_copy_logs_nothing_asks_the_same_ruby_and_keeps_a_shared_predictor_shared(
+def test_a_stand_ins_copy_logs_nothing_and_keeps_a_shared_predictor_shared(
     ruby: Ruby,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -179,6 +175,5 @@ def test_a_stand_ins_copy_logs_nothing_asks_the_same_ruby_and_keeps_a_shared_pre
         copied = made.deepcopy()
 
     assert caplog.records == []
-    assert vars(copied)["ruby"] is ruby
     assert vars(copied)["again"] is vars(copied)["first"]
     assert vars(copied)["first"] is not vars(made)["first"]

@@ -20,7 +20,7 @@ module DSPyRb
       def applied(state)
         copy = walks?(program) ? module_copy(state.predictors) : predictor_copy(state.predictors.first)
 
-        copy.compiled? == state.compiled ? copy : copy.__send__(:with_compiled, state.compiled)
+        copy.__send__(:with_compiled, state.compiled)
       end
 
       private
@@ -43,10 +43,10 @@ module DSPyRb
 
       # Its description at the first path it is held at, which a later one names.
       def part(path, predictor, first)
-        held = first[predictor]
+        earlier = first[predictor]
 
         first[predictor] ||= path
-        held ? Wire::Part.new(path:, same: held) : Wire::Part.new(path:, predictor: predictor.predictor)
+        earlier ? Wire::Part.new(path:, same: earlier) : Wire::Part.new(path:, predictor: predictor.predictor)
       end
 
       # Python's name for the program's class.

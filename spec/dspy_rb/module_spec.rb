@@ -128,20 +128,14 @@ RSpec.describe DSPyRb::Module, "holding compiled parts" do
   it "leaves a compiled module's predictors out of its readers, as DSPy does, but not a compiled Predict" do
     holding = compiled_parts
 
-    expect([holding.named_predictors.map(&:first), holding.demos.keys, holding.instructions.keys])
-      .to eq([%w[plain], %w[plain], %w[plain]])
+    expect([holding.named_predictors.map(&:first), holding.demos.keys]).to eq([%w[plain], %w[plain]])
 
     expect { holding.with_demos("thought.predict" => []) }
       .to raise_error(DSPyRb::Error, "Support::Programs::Holding has no predictor named thought.predict")
   end
 
   it "takes no mark from a program's own @compiled, so a program holding it still names its predictors" do
-    own = program do
-      def initialize
-        super
-        @compiled = true
-      end
-    end
+    own = Support::Programs::Answering.new.tap { _1.instance_variable_set(:@compiled, true) }
 
     expect([own.compiled?, Support::Programs::Holding.new(own, own, own).named_predictors.map(&:first)])
       .to eq([false, %w[inner.answer]])

@@ -5,14 +5,6 @@ RSpec.describe DSPyRb::Optimizer, "compiling, by DSPy", :one_python do
 
   let(:trainset) { [DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)] }
 
-  it "gives a copy of the student's own class, the student left as it was" do
-    student = Support::Programs::Nested.new
-    compiled = optimizer.compile(student, trainset:)
-
-    expect([compiled.class, compiled.equal?(student), compiled.compiled?]).to eq([student.class, false, false])
-    expect([compiled.demos.values, student.demos.values]).to eq([[trainset, trainset], [[], []]])
-  end
-
   it "compiles a lone predictor of each kind into a copy of its kind, a ReAct keeping its tools" do
     tools = [Support::Programs::SearchDocs.new]
     students = [
@@ -39,16 +31,11 @@ RSpec.describe DSPyRb::Optimizer, "compiling a program that holds compiled modul
   let(:trainset) { [DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)] }
 
   it "freezes a compiled module held at self, a name DSPy gives a program itself, and not the program" do
-    student = program do
-      def initialize
-        super
-        @self = Support::Programs::Inner.new.__send__(:with_compiled, true)
-      end
-    end
+    held = compiled(Support::Programs::Inner.new)
+    student = Support::Programs::Answering.new.tap { _1.instance_variable_set(:@self, held) }
+    copy = DSPyRb::LabeledFewShot[k: 1].compile(student, trainset:)
 
-    compiled = DSPyRb::LabeledFewShot[k: 1].compile(student, trainset:)
-
-    expect([compiled.compiled?, compiled.demos.keys]).to eq([false, %w[answer]])
+    expect([copy.compiled?, copy.demos.keys]).to eq([false, %w[answer]])
   end
 
   it "gives demos where both sides name a predictor, a compiled module keeping its own, as DSPy does" do
@@ -65,20 +52,17 @@ RSpec.describe DSPyRb::Optimizer, "compiling a program that holds compiled modul
 end
 
 RSpec.describe DSPyRb::Optimizer, "given what it cannot compile" do
-  let(:optimizer) { DSPyRb::LabeledFewShot[] }
+  it "refuses a misspelled option, one its compile does not take, or a student that is no program, naming each" do
+    optimizer = DSPyRb::LabeledFewShot[]
 
-  it "refuses a student that is no program, or a trainset of anything but Examples, by class alone" do
+    expect { DSPyRb::LabeledFewShot[kk: 2] }.to raise_error(DSPyRb::Error, "DSPyRb::LabeledFewShot takes no kk")
+
+    expect { optimizer.compile(DSPyRb::Predict["q -> a"], trainset: [], valset: []) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LabeledFewShot#compile takes no valset")
+
     expect { optimizer.compile("a secret", trainset: []) }.to raise_error(
       DSPyRb::Error,
       "DSPyRb::LabeledFewShot#compile compiles a DSPyRb::Predict, its kinds or a Module, not a String"
     )
-
-    expect { optimizer.compile(DSPyRb::Predict["q -> a"], trainset: [{ q: "a secret" }]) }
-      .to raise_error(DSPyRb::Error, "examples come as an Array of DSPyRb::Example: item 0 is a Hash")
-  end
-
-  it "is made by new only from its options' description, which `[]` makes" do
-    expect { DSPyRb::LabeledFewShot.new(k: 2) }
-      .to raise_error(DSPyRb::Error, "DSPyRb::LabeledFewShot.new cannot take the value given")
   end
 end

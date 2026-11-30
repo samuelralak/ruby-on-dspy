@@ -186,10 +186,9 @@ end
 
 RSpec.describe DSPyRb::Predict, "its public methods" do
   it "are DSPy's API alone, how it is marked compiled kept to the gem" do
-    approved = %i[predictor call with_instructions with_demos demos given_instruction instruction component_name]
-
-    expect(described_class.public_instance_methods - Object.public_instance_methods)
-      .to match_array([*approved, :compiled?])
+    expect(described_class.public_instance_methods - Object.public_instance_methods).to match_array(
+      %i[predictor call with_instructions with_demos demos given_instruction instruction component_name compiled?]
+    )
   end
 end
 

@@ -164,8 +164,8 @@ module Support
     request.dig(:predictor, :instructions) || "Described by the host." unless request[:kind] == "generate"
   end
 
-  def calls_asked(host)
-    host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "call" }
+  def calls_asked(host, kind = "call")
+    host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == kind }
   end
 
   def welcome(id)

@@ -48,12 +48,7 @@ def predictor(
     return description
 
 
-def part(
-    path: str,
-    kind: Literal["predict", "chain_of_thought", "react"] = "predict",
-    *,
-    compiled: bool = False,
-) -> Part:
+def part(path: str, kind: Literal["predict", "chain_of_thought", "react"], *, compiled: bool = False) -> Part:
     """Describe a part of a Ruby program at `path`: a predictor of `kind` over QA, marked compiled if said."""
     return Part(path=path, predictor=Predictor(kind=kind, fields=QA, compiled=compiled or None))
 

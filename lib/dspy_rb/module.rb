@@ -17,7 +17,7 @@ module DSPyRb
 
     # A compiled sub-module's are left out, as DSPy keeps one from its optimizers.
     def named_predictors
-      names(frozen: false).map { |predictor, name| [name, predictor] }
+      names(compiled: false).map { |predictor, name| [name, predictor] }
     end
 
     def instructions
@@ -43,15 +43,15 @@ module DSPyRb
 
     protected
 
-    # Each module and predictor it holds by its path, a module before its own; unless `frozen`, no compiled one's.
-    def walk(prefix = nil, frozen: true, &visit)
+    # Each part it holds by its path, a module before its own; `compiled: false` skips what DSPy freezes.
+    def walk(prefix = nil, compiled: true, &visit)
       parts.each do |variable, part|
         path = [prefix, variable.to_s.delete_prefix("@")].compact.join(".")
 
-        next unless frozen || !kept?(part)
+        next unless compiled || !frozen_by_dspy?(part)
 
         visit.call(path, part)
-        part.walk(path, frozen:, &visit) if part.is_a?(Module)
+        part.walk(path, compiled:, &visit) if part.is_a?(Module)
       end
     end
 
@@ -98,14 +98,14 @@ module DSPyRb
     end
 
     # The first name a predictor is held at wins (dspy/primitives/base_module.py:37-39).
-    def names(frozen: true)
+    def names(compiled: true)
       {}.compare_by_identity.tap do |found|
-        walk(frozen:) { |path, part| found[part] ||= part.component_name(path) unless part.is_a?(Module) }
+        walk(compiled:) { |path, part| found[part] ||= part.component_name(path) unless part.is_a?(Module) }
       end
     end
 
-    # A compiled module DSPy keeps frozen, though a Predict is a parameter, never kept (base_module.py:36-58).
-    def kept?(part)
+    # A compiled module DSPy keeps frozen, though a Predict is a parameter, never frozen (base_module.py:36-58).
+    def frozen_by_dspy?(part)
       part.compiled? && (part.is_a?(Module) || part.predictor.kind != "predict")
     end
 

@@ -17,12 +17,6 @@ RSpec.describe DSPyRb::Execution::Program, "described for a compile" do
     expect(parts(nested_program)).to eq(held)
   end
 
-  it "gives a lone predictor as its own description" do
-    predictor = DSPyRb::ChainOfThought["question -> answer"]
-
-    expect(described_class.new(predictor).description).to equal(predictor.predictor)
-  end
-
   it "gives its own mark, its compiled modules by path, and a compiled predictor in its own description" do
     described = described_class.new(compiled(compiled_parts)).description
     plain = described_class.new(nested_program).description

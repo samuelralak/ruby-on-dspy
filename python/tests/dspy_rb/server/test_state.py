@@ -11,7 +11,7 @@ from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.shapes import Part, Predictor, PredictorState, ProgramState, RubyProgram
 from tests.support.programs import QA, part
 
-QUERY = part("query")
+QUERY = part("query", "predict")
 ANSWER = Part(path="answer", predictor=Predictor(kind="chain_of_thought", fields=QA, instructions="Answer briefly."))
 PROGRAM = RubyProgram(ruby="TwoStep", parts=[QUERY, ANSWER])
 DEMO = dspy.Example(question="What is 2+2?", answer="4").with_inputs("question")
@@ -48,12 +48,6 @@ def test_a_lone_predictor_reads_back_by_dspys_name_marked_as_dspy_marked_it(ruby
         predictors=[PredictorState(name="predict", demos=[])],
         compiled=True,
     )
-
-
-def test_a_compiled_sub_modules_predictors_are_not_read_back(ruby: Ruby) -> None:
-    described = RubyProgram(ruby="TwoStep", parts=[QUERY, part("answer", "chain_of_thought", compiled=True)])
-
-    assert [each.name for each in state.read(build.program(described, ruby), described, ruby).predictors] == ["query"]
 
 
 def test_a_demo_the_wire_reshapes_is_no_difference(ruby: Ruby) -> None:

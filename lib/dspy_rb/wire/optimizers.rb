@@ -6,7 +6,7 @@ module DSPyRb
     class LabeledFewShotOptions < Shape
       attribute :name, kind_type("labeled_few_shot")
 
-      # Any Integer, since DSPy refuses a count it cannot draw, a negative one too, with its own error.
+      # Any Integer, as DSPy takes it: one it cannot sample raises, and a slice takes a negative one (vanilla.py:20-23).
       attribute? :k, Types::Strict::Integer
     end
 

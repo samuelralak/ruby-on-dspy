@@ -1,4 +1,4 @@
-"""Descriptions into DSPy's own objects: a fresh predictor and DummyLM for every call, and a table of built LMs."""
+"""Descriptions into DSPy's own objects: a fresh predictor, DummyLM or program stand-in per call, and built LMs."""
 
 import functools
 import hashlib
@@ -158,23 +158,19 @@ def _module(modules: dict[str, dspy.Module], path: str) -> dspy.Module:
     return held
 
 
+# The predictor described, else the one object at an earlier path, as DSPy holds one at two (base_module.py:37-39).
 def _part(made: dspy.Module, part: Part, ruby: Ruby) -> object:
-    match part:
-        case Part(predictor=Predictor() as described, same=None):
-            return predictor(described, ruby).module
-        case Part(predictor=None, same=str() as same):
-            # The one object, as DSPy holds a predictor at two paths, naming it at the first (base_module.py:37-39).
-            return functools.reduce(getattr, same.split("."), made)
-        case _:
-            reason = f"the part at {part.path} gives both a predictor and the path it shares, or neither"
+    if part.same is not None:
+        return functools.reduce(getattr, part.same.split("."), made)
 
-            raise RefusedError(reason)
+    return predictor(cast("Predictor", part.predictor), ruby).module
 
 
-# Ruby keeps a variable apart from a method of its name; in Python, it would hide what DSPy's module holds.
+# Ruby keeps a variable apart from a method of its name; in Python, it would hide what the module holds.
 def _hold(module: dspy.Module, name: str, held: object, path: str) -> None:
-    if hasattr(module, name):
-        reason = f"a Ruby program's {path} would hide DSPy's own {name}: name the variable otherwise"
+    # Listed, not read: reading forward makes DSPy warn (dspy/primitives/module.py:336-349).
+    if name in dir(module):
+        reason = f"a Ruby program's {path} would hide the {name} its DSPy module holds: rename the variable"
 
         raise RefusedError(reason)
 

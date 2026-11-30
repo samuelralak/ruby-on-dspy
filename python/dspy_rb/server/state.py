@@ -15,8 +15,8 @@ class UnfitError(Exception):
 
 def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby) -> ProgramState:
     """Read each predictor DSPy's optimizers see in `result`, refusing any state Ruby's description cannot hold."""
-    held = build.program(description, ruby)
-    leaves = dict(held.named_predictors())
+    rebuilt = build.program(description, ruby)
+    leaves = dict(rebuilt.named_predictors())
     state = ProgramState(
         predictors=[_predictor(name, leaf, leaves.get(name)) for name, leaf in result.named_predictors()],
         compiled=result._compiled,  # noqa: SLF001 - DSPy's own mark, which an optimizer sets on what it gives.
@@ -27,7 +27,7 @@ def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby) 
         if each.name in leaves:
             build.apply(leaves[each.name], each.instructions, each.demos)
 
-    _check(held, result)
+    _check(rebuilt, result)
 
     return state
 
@@ -45,8 +45,8 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None) -> Pred
 
 
 # Each state as it crosses, so a value the wire reshapes, as a set or a tuple, is no difference.
-def _check(held: dspy.Module, result: dspy.Module) -> None:
-    holds = cast("dict[str, JsonValue]", conversion.value(held.dump_state(), "state"))
+def _check(rebuilt: dspy.Module, result: dspy.Module) -> None:
+    holds = cast("dict[str, JsonValue]", conversion.value(rebuilt.dump_state(), "state"))
     gave = cast("dict[str, JsonValue]", conversion.value(result.dump_state(), "state"))
 
     for name in [*gave, *(each for each in holds if each not in gave)]:

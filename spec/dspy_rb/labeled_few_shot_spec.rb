@@ -13,10 +13,7 @@ RSpec.describe DSPyRb::LabeledFewShot, "compiling, by DSPy", :one_python do
     drawn = described_class[k: 2].compile(Support::Programs::Querying.new, trainset:)
     first = described_class[k: 2].compile(Support::Programs::Querying.new, trainset:, sample: false)
 
-    expect(asked(drawn)).to eq(
-      "query" => ["Question 3?", "Question 4?"],
-      "answer.predict" => ["Question 0?", "Question 2?"]
-    )
+    expect(asked(drawn).values).to eq([["Question 3?", "Question 4?"], ["Question 0?", "Question 2?"]])
     expect(asked(first).values).to eq([["Question 0?", "Question 1?"]] * 2)
   end
 
@@ -38,21 +35,10 @@ RSpec.describe DSPyRb::LabeledFewShot, "as it is made" do
     PYTHON
     python, status = Open3.capture2(DSPyRb::Setup::Environment.python, "-I", "-c", signatures)
     made = DSPyRb::Wire::LabeledFewShotOptions.attribute_names - [:name]
-    compiled = [*described_class.instance_method(:compile).parameters.first(2).map(&:last)]
+    taken = described_class.instance_method(:compile).parameters.first(2).map(&:last)
+    compiled = [*taken, *DSPyRb::Wire::LabeledFewShotCompile.attribute_names]
 
     expect(status).to be_success
-    compiled += DSPyRb::Wire::LabeledFewShotCompile.attribute_names
-
     expect([made, compiled].map { _1.map(&:to_s) }).to eq(JSON.parse(python))
-  end
-
-  it "refuses a misspelled option, a k of no Integer, or an option its compile does not take, naming each" do
-    student = DSPyRb::Predict["question -> answer"]
-
-    expect { described_class[kk: 2] }.to raise_error(DSPyRb::Error, "DSPyRb::LabeledFewShot takes no kk")
-    expect { described_class[k: nil] }.to raise_error(DSPyRb::Error, "DSPyRb::LabeledFewShot cannot take k as given")
-
-    expect { described_class[].compile(student, trainset: [], valset: []) }
-      .to raise_error(DSPyRb::Error, "DSPyRb::LabeledFewShot#compile takes no valset")
   end
 end

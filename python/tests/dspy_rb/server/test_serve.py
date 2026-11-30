@@ -575,18 +575,12 @@ def test_a_compile_replies_with_what_it_gave_its_lm_built_for_it_alone_never_fro
     assert built == ["standin", "standin", "standin"]
 
 
-def test_a_compile_that_gave_state_ruby_cannot_hold_replies_unfit_not_refused(
-    peer: Peer,
-    lms: Lms,
-    running: Start,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_compile_ruby_cannot_hold_replies_unfit(peer: Peer, running: Start, monkeypatch: pytest.MonkeyPatch) -> None:
     reason = "a Ruby program cannot hold the compiled predict's lm"
 
     def unfit(*_: object) -> ProgramState:
         raise state.UnfitError(reason)
 
-    lms(standin=lm(Engine()))
     monkeypatch.setattr(state, "read", unfit)
     running(Server(peer.channel))
 
