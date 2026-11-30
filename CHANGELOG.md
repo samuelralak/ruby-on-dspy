@@ -542,10 +542,11 @@ This changes Phase A's rule 2.11 (`dspy-rb-phase-a-design-v1.1.md`), on the owne
   and the kept error outranks the `cancelled` reply. The keep and the write share one interrupt mask, as the settler's
   own cancel does, so a Timeout cannot keep the error and lose the cancel. No wire change. The error carries no spend,
   as a listener's raise on a direct request carries none.
-- **A program stops too.** Within a Module's call, a listener's raise is kept on its outermost program call, as a
-  host's stop is (`Collector#hold`), whether it came from one of the program's requests or from a callback of one,
-  such as an evaluate's metric: the `forward`'s later requests are refused before they are sent, and that call raises
-  the listener's error though `forward` rescued it. Before, each request a Module called directly made was its own
+- **A program stops too** (the owner's ruling, 2026-11-30; the design's rule speaks of requests only). Within a
+  Module's call, a listener's raise is kept on its outermost program call, as a host's stop is (`Collector#hold`),
+  whether it came from one of the program's requests, one of a Module it calls, or a callback of one, such as an
+  evaluate's metric: the `forward`'s later requests are refused before they are sent, and that call raises the
+  listener's error though `forward` rescued it. Before, each request a Module called directly made was its own
   outermost request, so a `forward` that rescued the error went on calling, and each call was billed.
 - **A late call's raise loses no later call.** Once no one waits for a request, a listener's raise for its call no
   longer ends the request's follow: every later call still reaches each listener, as the README promises. Before, it
