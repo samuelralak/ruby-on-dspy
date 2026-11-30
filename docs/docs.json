@@ -71,7 +71,8 @@
         "pages": [
           "helpdesk/new-rails-app",
           "helpdesk/triage",
-          "helpdesk/extraction"
+          "helpdesk/extraction",
+          "helpdesk/reasoning"
         ]
       }
     ]
