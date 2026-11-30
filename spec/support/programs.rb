@@ -14,6 +14,13 @@ module Support
       end
     end
 
+    # A program answering with its Predict at `answer`.
+    class Answering < Logged
+      def forward(question:)
+        @answer.call(question:)
+      end
+    end
+
     # A program holding a ChainOfThought at `answer`.
     class Inner < DSPyRb::Module
       def initialize
