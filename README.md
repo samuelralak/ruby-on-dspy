@@ -67,7 +67,7 @@ For plain text fields, a string does: `"question -> answer"`.
 
 Field types: `String`, `Integer`, `Float`, `Types::Boolean`, and `Types::List`, `Types::Dict`, `Types::Optional` and `Types::Literal` of them.
 
-Some input names are DSPy's own call options and are refused: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct `max_iters` and `history`. An input named `prediction` takes text, but not a Hash, which DSPy would take as predicted-outputs settings.
+Some input names are DSPy's own call options and are refused: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct `max_iters` and `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
 
 ## Predictors
 
