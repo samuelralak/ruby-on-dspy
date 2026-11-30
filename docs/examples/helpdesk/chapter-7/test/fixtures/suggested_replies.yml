@@ -1,0 +1,4 @@
+late_parcel:
+  ticket: late_parcel
+  reply: Your parcel should arrive within 5 business days. The tracking link is in your shipping email.
+  article_ids: [ 2 ]

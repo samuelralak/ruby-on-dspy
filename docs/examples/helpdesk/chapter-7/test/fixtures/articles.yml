@@ -1,0 +1,14 @@
+double_charge:
+  id: 1
+  title: Refunds for double charges
+  body: If you were charged twice for one order, we refund the extra charge within 5 business days.
+
+delivery:
+  id: 2
+  title: Delivery times
+  body: Orders arrive in 3 to 5 business days. Track your parcel from the link in your shipping email.
+
+password:
+  id: 3
+  title: Resetting your password
+  body: Use the Forgot password link on the sign-in page. The reset email arrives within a few minutes.
