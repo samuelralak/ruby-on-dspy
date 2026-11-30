@@ -129,14 +129,6 @@ Expect the same files to differ as in chapter 1.
 
 ## Next
 
-That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API.
-
-[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning and programs. Their code is Python, and its names map to Ruby like this:
-
-- `dspy.LM(...)` is `DSPyRb::LM[...]`, and `dspy.configure(lm=...)` is `DSPyRb.configure { |config| config.lm = ... }`
-- `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
-- `dspy.Predict` is `DSPyRb::Predict`
-- `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
-- `rationale_field_type=str` is `reasoning: :written`
-- `dspy.Module`, the class your programs subclass, is `DSPyRb::Module`
-- `dspy.Prediction` is `DSPyRb::Prediction`
+<Card title="An agent suggests a reply" icon="bot" href="/helpdesk/agent">
+  Let DSPy's ReAct agent search the help center and suggest a reply for each ticket.
+</Card>

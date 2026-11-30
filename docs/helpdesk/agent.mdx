@@ -1,0 +1,298 @@
+---
+title: "An agent suggests a reply"
+description: "Let DSPy's ReAct agent search the help center and suggest a reply for each ticket"
+---
+
+import Seeds from "/snippets/examples/helpdesk/chapter-7/db/seeds.rb.mdx";
+import Article from "/snippets/examples/helpdesk/chapter-7/app/models/article.rb.mdx";
+import SearchArticles from "/snippets/examples/helpdesk/chapter-7/app/tools/search_articles.rb.mdx";
+import SuggestReply from "/snippets/examples/helpdesk/chapter-7/app/signatures/suggest_reply.rb.mdx";
+import ReplyWriter from "/snippets/examples/helpdesk/chapter-7/app/programs/reply_writer.rb.mdx";
+import SuggestedReply from "/snippets/examples/helpdesk/chapter-7/app/models/suggested_reply.rb.mdx";
+import Ticket from "/snippets/examples/helpdesk/chapter-7/app/models/ticket.rb.mdx";
+import Routes from "/snippets/examples/helpdesk/chapter-7/config/routes.rb.mdx";
+import SuggestedRepliesController from "/snippets/examples/helpdesk/chapter-7/app/controllers/suggested_replies_controller.rb.mdx";
+import TicketShow from "/snippets/examples/helpdesk/chapter-7/app/views/tickets/show.html.erb.mdx";
+import SuggestedReplyPartial from "/snippets/examples/helpdesk/chapter-7/app/views/suggested_replies/_suggested_reply.html.erb.mdx";
+import ReplyAnswers from "/snippets/examples/helpdesk/chapter-7/test/fixtures/files/reply_answers.yml.mdx";
+import ArticleFixtures from "/snippets/examples/helpdesk/chapter-7/test/fixtures/articles.yml.mdx";
+import TicketFixtures from "/snippets/examples/helpdesk/chapter-7/test/fixtures/tickets.yml.mdx";
+import SuggestedReplyFixtures from "/snippets/examples/helpdesk/chapter-7/test/fixtures/suggested_replies.yml.mdx";
+import TestHelper from "/snippets/examples/helpdesk/chapter-7/test/test_helper.rb.mdx";
+import ArticleTest from "/snippets/examples/helpdesk/chapter-7/test/models/article_test.rb.mdx";
+import SearchArticlesTest from "/snippets/examples/helpdesk/chapter-7/test/tools/search_articles_test.rb.mdx";
+import ReplyWriterTest from "/snippets/examples/helpdesk/chapter-7/test/programs/reply_writer_test.rb.mdx";
+import SuggestedReplyTest from "/snippets/examples/helpdesk/chapter-7/test/models/suggested_reply_test.rb.mdx";
+import TicketTest from "/snippets/examples/helpdesk/chapter-7/test/models/ticket_test.rb.mdx";
+import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-7/test/integration/ticket_submission_test.rb.mdx";
+
+After reading this guide, you will know:
+
+- what DSPy's ReAct agent and its tools are;
+- how to write a tool as a `DSPyRb::Tool`;
+- how to read an agent's history, and check its citations against it;
+- how to test an agent on scripted turns.
+
+A support agent answers most tickets from the same few help center articles. In this chapter, DSPy's ReAct agent searches those articles and writes a suggested reply, for the support agent to check and send.
+
+A "Suggest a reply" button on the ticket's page asks for one.
+
+## 1. Articles for the help center
+
+The agent's replies come from the help center, so the app needs its articles first. Generate a model for them:
+
+```bash
+bin/rails generate model Article title:string body:text
+bin/rails db:migrate
+```
+
+Add a few articles to the end of `db/seeds.rb`, so the file reads:
+
+<Seeds />
+
+Then load them:
+
+```bash
+bin/rails db:seed
+```
+
+The agent needs a way to search the articles. Replace `app/models/article.rb` with:
+
+<Article />
+
+`search` skips words shorter than four letters, so "for" and "the" match nothing.
+
+## 2. A tool the agent can call
+
+A model that has to answer from the articles needs a way to look them up rather than guess. In the words of DSPy's [ReAct and tools](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) page, "giving the program tools allows our program to research and ground its references".
+
+There, "a DSPy tool is a standard Python function, with type-hinted parameters and a docstring". In dspy-rb, a tool is a `DSPyRb::Tool` subclass: `desc` says what it does, each `arg` declares a typed argument, and `call` does the work.
+
+Create `app/tools/search_articles.rb`:
+
+<SearchArticles />
+
+The model calls the tool `search_articles`, its class name in snake case. It gets back each article's id with its title and body, so it can cite the articles it used.
+
+`app/tools` is a new folder, so restart any running server or console.
+
+## 3. A signature for the reply
+
+The reply needs a signature, as every task does. Create `app/signatures/suggest_reply.rb`:
+
+<SuggestReply />
+
+The articles the reply is based on come back in `article_ids`, apart from the reply's text, which goes to the customer.
+
+## 4. DSPy's ReAct agent
+
+To write the reply, the model has to search, read what it finds, and perhaps search again. DSPy's ReAct does that: "an agent that can use tools to implement the given signature", as DSPy's [Modules](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) page puts it.
+
+From here on, "agent" means DSPy's agent, and "support agent" means the person.
+
+The agent works in turns:
+
+- Each turn, the model can ask for one or more tool calls, which DSPy runs, one after another.
+- DSPy adds a `submit` tool, "whose arguments are the signature's typed output fields". The model calls it with its outputs when it's done.
+- `max_iters` "limits model turns, not individual tool calls". If the turns run out first, DSPy makes one final call that asks for `submit`.
+
+`DSPyRb::ReAct[signature, tools: [...], max_iters: ...]` makes one in Ruby.
+
+## 5. Try the agent in the console
+
+Ask the agent for a reply to a new ticket:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> subject = "Charged twice"
+=> "Charged twice"
+helpdesk(dev)> body = "I was charged twice for order 5521."
+=> "I was charged twice for order 5521."
+helpdesk(dev)> result = DSPyRb::ReAct[SuggestReply, tools: [ SearchArticles.new ], max_iters: 5].call(subject:, body:); result.reply
+=> "Thank you for contacting us about being charged twice for order 5521. If you were indeed charged twice for the same order, we refund the extra charge to your card within 5 business days. Please allow some time for the refund to be processed. If you have any more questions or need further assistance, feel free to reach out."
+helpdesk(dev)> result.article_ids
+=> [1]
+helpdesk(dev)> result.termination_reason
+=> "submit"
+helpdesk(dev)> result.history["messages"].first.dig("tool_calls", "tool_calls")
+=> [{"id" => "call_Mhmde6O5zfzg2x6dUN92O1Aq", "name" => "search_articles", "args" => {"query" => "charged twice order"}}]
+helpdesk(dev)> result.history["messages"].first.dig("tool_calls", "tool_call_results", "tool_call_results")
+=> [{"call_id" => "call_Mhmde6O5zfzg2x6dUN92O1Aq", "name" => "search_articles", "value" => [{"id" => 1, "title" => "Refunds for double charges", "body" => "If you were charged twice for one order, we refund the extra charge to your card within 5 business days."}, {"id" => 5, "title" => "Wrong or damaged items", "body" => "If an item arrives damaged, or isn't what you ordered, send us a photo and we send a replacement."}, {"id" => 3, "title" => "Delivery times", "body" => "Orders arrive in 3 to 5 business days. Track your parcel from the link in your shipping email."}], "is_error" => false}]
+```
+
+Besides the signature's outputs, the prediction carries two more:
+
+- `termination_reason` is `"submit"` when the model submitted, and `"forced_submit"` when DSPy had to make the final call that asks for `submit`.
+- `history` holds "one structured event per loop turn", as DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) page puts it: the model's thought, the tool calls it asked for, and each call's result.
+
+In the words of DSPy's [ReAct and tools](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) page, "when an agent does something surprising, history is the first thing to read".
+
+Here the first turn searched for "charged twice order" and got back articles 1, 5 and 3. The reply cites only article 1.
+
+## 6. A program around the agent
+
+The agent says which articles it used, and a support agent checks the reply against them. So each cited article should be one the agent's searches really found, and the history shows which those were.
+
+Create `app/programs/reply_writer.rb`:
+
+<ReplyWriter />
+
+- `forward` keeps only the articles that were both cited and found.
+- `searches` keeps the search results that worked. A search that failed gives back DSPy's error message instead of articles.
+
+Checking citations against the history is this app's own choice, built on the history DSPy records.
+
+## 7. Where a suggestion lives
+
+Each suggestion belongs to a ticket, with the articles it's based on. Generate a model for them:
+
+```bash
+bin/rails generate model SuggestedReply ticket:references reply:text article_ids:json
+bin/rails db:migrate
+```
+
+Replace `app/models/suggested_reply.rb` with:
+
+<SuggestedReply />
+
+Then give each ticket its suggestions. Replace `app/models/ticket.rb` with:
+
+<Ticket />
+
+`WRITER` is the program, made once like `DESK`. `suggest_reply` runs it, then saves the suggestion with its articles.
+
+## 8. The button
+
+A support agent asks for a suggestion from the ticket's page. Nest a route for it in the tickets' resources, so `config/routes.rb` reads:
+
+<Routes />
+
+Create `app/controllers/suggested_replies_controller.rb`:
+
+<SuggestedRepliesController />
+
+The button and the suggestions go on the ticket's own page, not in `_ticket`, which the list of tickets shows too. Replace `app/views/tickets/show.html.erb` with:
+
+<TicketShow />
+
+Create `app/views/suggested_replies/_suggested_reply.html.erb`:
+
+<SuggestedReplyPartial />
+
+## 9. See it in the browser
+
+Start the server, and open a ticket, such as chapter 6's "Missing item". Click "Suggest a reply". The button waits while the agent works, then the page shows the suggestion, such as:
+
+> **Suggested reply, 30 Nov 21:32**
+>
+> We are sorry to hear your order 6012 arrived without the charging cable. According to our policy on wrong or damaged items, please send us a photo of the package and the item received, and we will arrange to send you the missing charging cable as a replacement. Thank you for your understanding and cooperation.
+>
+> **Based on:** Wrong or damaged items
+
+Click it again, and the same reply appears a second time, from DSPy's cache.
+
+## 10. Scripted turns for the tests
+
+In the tests, the agent runs on `DummyLM`, which takes one scripted answer for each turn: the model's `next_thought`, and the `tool_calls` it makes. Create `test/fixtures/files/reply_answers.yml`:
+
+<ReplyAnswers />
+
+The reply cites the refunds article and the password article, which no search found, so the program has to drop the password article.
+
+The tests also need articles, tickets and a suggestion to start from. Replace the generated `test/fixtures/articles.yml` with:
+
+<ArticleFixtures />
+
+Each article has a fixed id, so the scripted answers can cite it. Replace `test/fixtures/tickets.yml` with:
+
+<TicketFixtures />
+
+Replace the generated `test/fixtures/suggested_replies.yml` with:
+
+<SuggestedReplyFixtures />
+
+The tests now use two answer files, so `scripted_model` takes the file's name. In `test/test_helper.rb`, change it so the file reads:
+
+<TestHelper />
+
+## 11. A test for each new piece
+
+Each piece this chapter adds gets a test of its own. Replace the generated `test/models/article_test.rb` with:
+
+<ArticleTest />
+
+Create `test/tools/search_articles_test.rb`:
+
+<SearchArticlesTest />
+
+Create `test/programs/reply_writer_test.rb`:
+
+<ReplyWriterTest />
+
+Replace the generated `test/models/suggested_reply_test.rb` with:
+
+<SuggestedReplyTest />
+
+Replace `test/models/ticket_test.rb` with:
+
+<TicketTest />
+
+Replace `test/integration/ticket_submission_test.rb` with:
+
+<TicketSubmissionTest />
+
+## 12. Check your work
+
+```bash
+bin/rubocop
+bin/rails test
+```
+
+Both should pass, with no offenses and 18 tests.
+
+## Good to know
+
+<Note>
+- The agent's words vary, and it may search more than once, with other words.
+- With `max_iters: 5`, the agent takes at most five turns, and one final call if it hasn't submitted by then.
+- A suggestion's cost isn't recorded yet. A ticket's model calls, tokens and cost still cover only its triage and details.
+- If a suggestion fails, Rails shows its error page.
+- A large help center would want full-text search. This one fits in memory.
+</Note>
+
+## If something goes wrong
+
+<Warning>
+If you see a `NameError` naming `SearchArticles`, the server or console started before `app/tools` existed. Restart it.
+
+If a suggestion has no "Based on:" line, none of the articles it cited came from its searches. Check that `bin/rails db:seed` ran.
+</Warning>
+
+## Comparing with the tag
+
+The [`chapter-7` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-7) holds the app at the end of this chapter. To compare yours with it:
+
+```bash
+git fetch tutorial --tags
+git add --all
+git diff --cached chapter-7 --stat
+```
+
+Expect the same files to differ as in chapter 1.
+
+## Next
+
+That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API.
+
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs and agents. Their code is Python, and its names map to Ruby like this:
+
+- `dspy.LM(...)` is `DSPyRb::LM[...]`, and `dspy.configure(lm=...)` is `DSPyRb.configure { |config| config.lm = ... }`
+- `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
+- `dspy.Predict` is `DSPyRb::Predict`
+- `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
+- `rationale_field_type=str` is `reasoning: :written`
+- `dspy.Module`, the class your programs subclass, is `DSPyRb::Module`
+- `dspy.Prediction` is `DSPyRb::Prediction`
+- `dspy.ReAct(signature, tools=[...], max_iters=...)` is `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]`
+- a tool, a Python function with a docstring, is a `DSPyRb::Tool` subclass: the docstring is `desc`, each parameter an `arg`, and the body `call`
+- `result.history.messages` is `result.history["messages"]`

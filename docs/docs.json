@@ -74,7 +74,8 @@
           "helpdesk/extraction",
           "helpdesk/reasoning",
           "helpdesk/program",
-          "helpdesk/cost"
+          "helpdesk/cost",
+          "helpdesk/agent"
         ]
       }
     ]
