@@ -329,7 +329,7 @@ RSpec.describe DSPyRb::Evaluate, "given examples with an input DSPy reserves", :
   it "refuses each, by the kind of predictor it scores, sending nothing" do
     script({ fields: { answer: "Paris" } })
 
-    predict = %w[config demos lm signature new_signature prediction].map { [DSPyRb::Predict["question -> answer"], _1] }
+    predict = %w[config demos lm signature new_signature].map { [DSPyRb::Predict["question -> answer"], _1] }
     react = %w[max_iters history].map { [DSPyRb::ReAct["question -> answer", tools: []], _1] }
 
     (predict + react).each do |program, name|
@@ -338,6 +338,11 @@ RSpec.describe DSPyRb::Evaluate, "given examples with an input DSPy reserves", :
       expect { described_class[devset:, metric: exact].call(program) }
         .to raise_error(DSPyRb::Error, /\Aan evaluate's example takes no input named #{name}: DSPy reserves that name/)
     end
+
+    hashed = [DSPyRb::Example[question: "?", prediction: { type: "content" }].with_inputs(:question, :prediction)]
+
+    expect { described_class[devset: hashed, metric: exact].call(DSPyRb::Predict["question, prediction -> verdict"]) }
+      .to raise_error(DSPyRb::Error, /\Aan evaluate's example takes no Hash as prediction: DSPy would take it as/)
 
     expect(recorded).to eq([])
   end

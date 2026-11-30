@@ -84,7 +84,7 @@ module DSPyRb
         raise Error, "#{place} takes no second field named #{name}" if fields.any? { _1.name == name }
 
         refuse_hidden(name, place) if role == "output"
-        Values::Types.refuse_reserved([name], place) if role == "input"
+        Values::Types.refuse_reserved({ name => nil }, place) if role == "input"
 
         field = { name:, role:, type: type && Types.annotation(type, place), desc: }.compact
 

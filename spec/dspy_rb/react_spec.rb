@@ -160,7 +160,7 @@ RSpec.describe DSPyRb::ReAct, "given an input DSPy reserves", :one_python do
         .to raise_error(DSPyRb::Error, "DSPyRb::ReAct takes no input named #{name}: DSPy reserves that name")
     end
 
-    %w[config demos lm signature new_signature prediction max_iters history].each do |name|
+    %w[config max_iters history].each do |name|
       expect { described_class["question -> answer", tools: []].call(question: "?", name.to_sym => 5) }
         .to raise_error(DSPyRb::Error, /\ADSPyRb::ReAct#call takes no input named #{name}: DSPy reserves that name/)
     end

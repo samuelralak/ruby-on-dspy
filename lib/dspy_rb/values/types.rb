@@ -10,8 +10,8 @@ module DSPyRb
       # One of DSPy's metrics or its description, a Ruby one (anything that takes `call`), or none.
       Metric = Wire::Types::Any.constructor { |given| Types.metric(given) }
 
-      # The inputs DSPy takes from a call as its own options or settings (dspy/predict/predict.py:153-160, 186-195).
-      RESERVED = %w[config demos lm signature new_signature prediction].freeze
+      # The inputs DSPy takes from a call as its own options (dspy/predict/predict.py:153-160).
+      RESERVED = %w[config demos lm signature new_signature].freeze
 
       # ReAct's two more (dspy/predict/react.py:140-141); a Predict's history is an input like any other.
       REACT_RESERVED = [*RESERVED, "max_iters", "history"].freeze
@@ -48,9 +48,11 @@ module DSPyRb
           end
         end
 
-        # The first of `names` a predictor of `kind` takes as DSPy's own option, refused at `place` before it is sent.
-        def refuse_reserved(names, place, kind = nil)
-          name = names.map(&:to_s).find { (kind == "react" ? REACT_RESERVED : RESERVED).include?(_1) }
+        # The first of `inputs` a predictor of `kind` has DSPy take as its own, refused at `place` before it is sent.
+        def refuse_reserved(inputs, place, kind = nil)
+          refuse_predicted(inputs, place)
+
+          name = inputs.keys.map(&:to_s).find { (kind == "react" ? REACT_RESERVED : RESERVED).include?(_1) }
 
           return unless name
 
@@ -68,6 +70,15 @@ module DSPyRb
           when ::String then value.frozen? ? value : value.dup.freeze
           else value
           end
+        end
+
+        private
+
+        # DSPy moves a dict given as prediction into the call's settings (dspy/predict/predict.py:186-195).
+        def refuse_predicted(inputs, place)
+          return unless inputs.any? { |name, value| name.to_s == "prediction" && value.is_a?(::Hash) }
+
+          raise Error, "#{place} takes no Hash as prediction: DSPy would take it as predicted-outputs settings"
         end
       end
     end

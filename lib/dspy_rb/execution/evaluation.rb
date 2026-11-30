@@ -45,7 +45,9 @@ module DSPyRb
       # Each example as sent; DSPy's Evaluate calls a predictor on its inputs (dspy/evaluate/evaluate.py:174).
       def sent_devset(predictor)
         devset.map do |example|
-          Values::Types.refuse_reserved(example.input_keys.to_a, "an evaluate's example", predictor.kind) if predictor
+          inputs = example.to_h.slice(*example.input_keys.to_a)
+
+          Values::Types.refuse_reserved(inputs, "an evaluate's example", predictor.kind) if predictor
           example.wire
         end
       end

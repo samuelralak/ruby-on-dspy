@@ -34,8 +34,9 @@ module DSPyRb
     # The signature given, refused naming the builder for an input DSPy's ReAct takes as its own option.
     def self.taken_signature(given)
       signature = Signature.for(given, name)
+      inputs = signature.fields.filter_map { [_1.name, nil] if _1.role == "input" }.to_h
 
-      Values::Types.refuse_reserved(signature.fields.filter_map { _1.name if _1.role == "input" }, name, "react")
+      Values::Types.refuse_reserved(inputs, name, "react")
       signature
     end
 
