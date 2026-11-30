@@ -18,7 +18,7 @@ RSpec.describe "Parity with DSPy written by hand" do
         expect(python[:warnings]).to match(kase.warns.map { start_with(_1) })
         expect(ruby[:requests]).to eq(python[:requests])
         expect(ruby[:outcomes]).to eq(python[:outcomes])
-        expect(Parity::Harness.misreported(kase, ruby)).to eq([])
+        expect(Parity::Verdict.misreported(kase, ruby)).to eq([])
 
         golden = Comparison::Golden.for(kase, ruby[:requests], Parity::Harness::GOLDEN)
 
@@ -29,7 +29,7 @@ RSpec.describe "Parity with DSPy written by hand" do
         it "catches #{control.name}" do
           python = Parity::Harness.python(kase, control)
 
-          expect(Parity::Harness.difference(ruby, python)).to eq(control.differs)
+          expect(Parity::Verdict.difference(ruby, python)).to eq(control.differs)
           expect(python[:warnings]).to match(control.warns ? [start_with(control.warns)] : [])
         end
       end

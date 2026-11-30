@@ -19,13 +19,14 @@ from dataclasses import dataclass, field
 from functools import partial
 from logging.handlers import BufferingHandler
 from pathlib import Path
-from typing import Any, Final, Literal, NotRequired, Optional, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, Optional, TypedDict, cast, final
 
 import dspy
 import pydantic
 from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
+from dspy.utils.dummies import DummyLM
 
 from dspy_rb import RubyError
 
@@ -50,6 +51,7 @@ ADAPTERS: Final = {
 }
 
 
+@final
 class LMCase(TypedDict):
     """An LM as the case gives it: the model, DSPy's options, and the variable naming its key."""
 
@@ -65,6 +67,16 @@ class AdapterCase(TypedDict):
     options: dict[str, Json]
 
 
+@final
+class DummyLMCase(TypedDict):
+    """A DummyLM as the case gives it: its answers, in order or by a text, and DSPy's options for it."""
+
+    answers: list[dict[str, object]] | dict[str, dict[str, object]]
+    follow_examples: NotRequired[bool]
+    reasoning: NotRequired[bool]
+    adapter: NotRequired[AdapterCase]
+
+
 class Run(TypedDict):
     """One call: its inputs, and the texts applied to the program first."""
 
@@ -76,7 +88,7 @@ class Case(TypedDict):
     """One line on stdin: the reference to build, and how to run it."""
 
     reference: str
-    lm: LMCase
+    lm: LMCase | DummyLMCase
     adapter: AdapterCase | None
     runs: list[Run]
 
@@ -648,13 +660,27 @@ def _dumped(value: object) -> object:
     return str(value)
 
 
-def _lm(case: LMCase) -> dspy.LM:
+def _lm(case: LMCase | DummyLMCase) -> dspy.BaseLM:
+    if "answers" in case:
+        return _dummy(case)
+
     options = dict(case["options"])
 
     if "api_key_env" in case:
         options["api_key"] = os.environ[case["api_key_env"]]
 
     return dspy.LM(case["model"], **options)
+
+
+def _dummy(case: DummyLMCase) -> DummyLM:
+    adapter = case.get("adapter")
+
+    return DummyLM(
+        case["answers"],
+        follow_examples=case.get("follow_examples", False),
+        reasoning=case.get("reasoning", False),
+        adapter=None if adapter is None else ADAPTERS[adapter["kind"]](**adapter["options"]),
+    )
 
 
 # GEPA's own path for a candidate's texts: each named predictor's signature, rebuilt with the raw text, last.
@@ -726,6 +752,7 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "evaluate.judge": lambda _: _first_two(_Single(), _judged),
     "evaluate.module": lambda _: _first_two(_TwoStep(), _exact),
     "evaluate.react": lambda _: _first_two(_react([get_weather]), _exact),
+    "evaluate.dummy": lambda _: _Evaluated(dspy.Predict("question -> answer"), CAPITALS, _exact, {"num_threads": 4}),
     "react.five": lambda texts: _gepa(_react(FIVE), texts),
     "react.five.required": lambda texts: _gepa(_react(_five(_like(_search_required, search_docs))), texts),
     "react.five.float": lambda texts: _gepa(_react(_five(_like(_search_float, search_docs))), texts),

@@ -23,6 +23,7 @@ module Parity
     attribute? :adapter, Types.Instance(DSPyRb::Wire::Adapter)
     attribute? :options, Types::Hash
     attribute? :api_key_env, Types::String.optional
+    attribute? :answers, Types::Array | Types::Hash
     attribute? :runs, Types::Array.of(Run)
 
     # The start of the warning DSPy logs running its reference, which it checks; none is logged otherwise.
@@ -41,6 +42,10 @@ module Parity
     attribute :model, Types::String.default("openai/gpt-4.1-mini")
     attribute :options, Types::Hash.default({ model_type: "chat" }.freeze)
     attribute? :api_key_env, Types::String
+
+    # A DummyLM's answers, in place of the model on the stand-in provider, `options` its own: it sends no request, so
+    # the case compares outcomes.
+    attribute? :answers, Types::Array | Types::Hash
 
     # None leaves DSPy's implicit adapter.
     attribute? :adapter, Types.Instance(DSPyRb::Wire::Adapter)

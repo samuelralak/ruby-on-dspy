@@ -13,10 +13,11 @@ require_relative "cases/react"
 require_relative "cases/evaluate"
 require_relative "cases/data"
 require_relative "cases/generation"
+require_relative "cases/dummies"
 
 # Every case: each rule with a mistake it must catch, every type, kind and adapter, the instruction forms,
-# programs, demos, the value table, threads, a key from the environment, Ruby tools and ReAct, Evaluate, data, and
-# direct LM calls.
+# programs, demos, the value table, threads, a key from the environment, Ruby tools and ReAct, Evaluate, data, direct
+# LM calls, and DSPy's DummyLM.
 module Parity
   CASES = [
     *Cases::FIELDS,
@@ -30,6 +31,7 @@ module Parity
     *Cases::REACT,
     *Cases::EVALUATE,
     *Cases::DATA,
-    *Cases::GENERATION
+    *Cases::GENERATION,
+    *Cases::DUMMIES
   ].freeze
 end

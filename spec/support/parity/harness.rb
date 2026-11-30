@@ -43,31 +43,7 @@ module Parity
         { outcomes: answer.fetch("outcomes"), warnings: answer.fetch("warnings"), requests: requests(kase, runs) }
       end
 
-      # A control's first departure from its case: what it raised, its requests' count, bodies or headers, its outcomes.
-      def difference(kase, control)
-        raised = errors(control) - errors(kase)
-
-        return "raised #{raised.join(", ")}" if raised.any?
-
-        departure(kase[:requests], control[:requests]) ||
-          (kase[:outcomes] == control[:outcomes] ? "nothing" : "gave other outcomes")
-      end
-
-      # Each model call's instruction must be the raw text its predictor holds; a judge's calls hold their own, and a
-      # direct call none.
-      def misreported(kase, result)
-        result[:outcomes].zip(result[:calls]).flat_map do |outcome, calls|
-          calls.reject { reported?(kase, outcome["instructions"], _1) }
-        end
-      end
-
       private
-
-      def reported?(kase, held, call)
-        return call.instruction.nil? if kase.direct && call.component.nil?
-
-        kase.judges.include?(call.component) || call.instruction == held.fetch(call.component || held.keys.first)
-      end
 
       def run_ruby(kase)
         Support.script(*kase.script)
@@ -103,7 +79,16 @@ module Parity
         end
       end
 
+      # The LM a case runs on, or its control's: a DummyLM of its answers, else its model on the stand-in provider.
       def lm(kase, control = nil)
+        kase.answers ? dummy_lm(kase, control) : provider_lm(kase, control)
+      end
+
+      def dummy_lm(kase, control)
+        DSPyRb::DummyLM[control&.answers || kase.answers, **(control&.options || kase.options)]
+      end
+
+      def provider_lm(kase, control)
         options = control&.options || kase.options
         key = control&.attributes&.key?(:api_key_env) ? control.api_key_env : kase.api_key_env
         base = kase.model.start_with?("openai/") ? "#{Support.provider}/v1" : Support.provider
@@ -130,17 +115,6 @@ module Parity
         recorded = Support.recorded.map { kase.seen_request(_1.merge("headers" => _1["headers"].except(*VOLATILE))) }
 
         runs.size > 1 || kase.at_once ? recorded.sort_by { _1["body"] } : recorded
-      end
-
-      def errors(result)
-        result[:outcomes].filter_map { _1["error"] }
-      end
-
-      def departure(sent, other)
-        return "made #{other.size} requests, not #{sent.size}" if sent.size != other.size
-        return "sent other bodies" if sent.map { _1["body"] } != other.map { _1["body"] }
-
-        "sent other headers" if sent.map { _1["headers"] } != other.map { _1["headers"] }
       end
     end
   end
