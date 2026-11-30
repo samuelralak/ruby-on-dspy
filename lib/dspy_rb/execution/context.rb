@@ -52,13 +52,21 @@ module DSPyRb
 
         private
 
-        # Each listener in force takes the call; one's raise within a program stops that program too.
+        # Every listener takes the call, though one raises; then the first raise is raised, and stops its program too.
         def listened(context, call)
-          context.on_call.each { _1.call(call) }
-        rescue StandardError => e
-          context.collector&.hold(e)
+          first = nil
 
-          raise
+          context.on_call.each do |listener|
+            listener.call(call)
+          rescue StandardError => e
+            first ||= e
+          end
+
+          return unless first
+
+          context.collector&.hold(first)
+
+          raise first
         end
 
         # A Prediction crosses as its outputs, which DSPy reads as its own; any other value as itself.

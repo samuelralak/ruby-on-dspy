@@ -37,6 +37,17 @@ RSpec.shared_context "with a listener that raises" do
   end
 end
 
+RSpec.shared_context "with a raising listener over one that records" do
+  include_context "with a listener that raises"
+
+  let(:taken) { [] }
+
+  # `outer` stacked over `inner`, which by default records each call it takes in `taken`.
+  def stacked(outer, inner = ->(call) { taken << call }, &block)
+    DSPyRb.context(on_call: outer) { DSPyRb.context(on_call: inner, &block) }
+  end
+end
+
 RSpec.describe "An on_call listener that raises within a Module's forward", :python do
   include_context "with a listener that raises"
 
@@ -292,5 +303,100 @@ RSpec.describe "An on_call listener that raises two requests deep", :python do
     second = listener(->(count) { count == 2 })
 
     expect(stopped { evaluated(agentic, on_call: second, threads: 1) }).to eq(["RuntimeError: over budget", 2])
+  end
+end
+
+RSpec.describe "An on_call listener that raises over one that records", :python do
+  include_context "with a raising listener over one that records"
+
+  before { script({ fields: { answer: "Paris" } }) }
+
+  it "leaves the inner one a call made on the caller's thread, and raises the outer's error" do
+    expect(stopped { stacked(listener) { DSPyRb::Predict["question -> answer"].call(question: "?") } })
+      .to eq(["RuntimeError: over budget", 1])
+    expect(taken.size).to eq(1)
+  end
+
+  it "leaves the inner one a call of a request made within a callback, and raises the outer's error" do
+    evaluate = DSPyRb::Evaluate[devset:, metric: anything, num_threads: 1]
+
+    expect(stopped { stacked(listener) { evaluate.call(Support::Programs::Answering.new) } })
+      .to eq(["RuntimeError: over budget", 1])
+    expect(taken.size).to eq(1)
+  end
+end
+
+RSpec.describe "An on_call listener that raises at a late call, over one that records", :python do
+  include_context "with a raising listener over one that records"
+
+  let(:rules) { [{ match: "slow", fields: { answer: "late" }, delay: 0.6 }, { fields: { answer: "Paris" } }] }
+
+  it "leaves the inner one the call a Timeout left running, and the program raises the outer's error" do
+    script(*rules)
+
+    # Python started, so the Timeout below finds the slow call sent.
+    DSPyRb::Predict["question -> answer"].call(question: "warm")
+    script(*rules)
+
+    timing = program do
+      def forward(question:)
+        Timeout.timeout(0.2) { @answer.call(question:) }
+      rescue Timeout::Error
+        sleep 0.8
+
+        @answer.call(question: "fast")
+      end
+    end
+
+    late = ->(call) { raise "over budget" if call.messages.to_s.include?("slow") }
+
+    expect(stopped { stacked(late) { timing.call(question: "slow") } }).to eq(["RuntimeError: over budget", 1])
+    expect(taken.map { _1.messages.to_s.include?("slow") }).to eq([true])
+  end
+end
+
+RSpec.describe "Two on_call listeners that raise at one call", :python do
+  include_context "with a raising listener over one that records"
+
+  it "each take the call, which raises the outer's error" do
+    script({ fields: { answer: "Paris" } })
+
+    inner = lambda do |call|
+      taken << call
+      raise IOError, "tracer down"
+    end
+
+    expect(stopped { stacked(listener, inner) { DSPyRb::Predict["question -> answer"].call(question: "?") } })
+      .to eq(["RuntimeError: over budget", 1])
+    expect([seen.size, taken.size]).to eq([1, 1])
+  end
+end
+
+RSpec.describe "An on_call listener a Timeout interrupts", :python do
+  include_context "with a raising listener over one that records"
+
+  it "stops the call at once, and no listener inside it takes the call" do
+    script({ fields: { answer: "Paris" } })
+
+    predict = DSPyRb::Predict["question -> answer"]
+    entered = Queue.new
+
+    slow = lambda do |_call|
+      entered << true
+      sleep 2
+    end
+
+    # Python started, so the Timeout lands in the listener.
+    predict.call(question: "warm")
+
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    expect { Timeout.timeout(0.5) { stacked(slow) { predict.call(question: "?") } } }.to raise_error(Timeout::Error)
+    expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1.5
+    expect(entered.size).to eq(1)
+
+    sleep 0.5
+
+    expect(taken).to be_empty
   end
 end
