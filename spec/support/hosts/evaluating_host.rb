@@ -24,8 +24,7 @@ module Support
         group.around { |example| played(host, example) }
       end
 
-      # A host whose evaluate makes one model call, then asks Ruby's metric about every example at once, each
-      # prediction's answer "ok", and answers with the scores Ruby gave; a call made within a metric it answers at once.
+      # A host whose evaluate makes one model call, asks Ruby's metric about each example, and answers with its scores.
       def host
         answers = {}
 

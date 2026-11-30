@@ -135,24 +135,6 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a va
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a host's stop" do
-  include Support::ChannelPeer
-
-  it "answers a stop as fatal, and its request's error, after the reply, is that stop with what it spent itself" do
-    stop = DSPyRb::Stopped.new(DSPyRb::Wire::Stop.new(python_class: "Cap", attributes: {}), DSPyRb::Spend.new, 6)
-    error, asking, id = answered(->(_, _) { raise stop })
-
-    2.times { reply(progress(id)) }
-
-    reply(id:, kind: "failed", error: { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false })
-    raised = asking.value.error
-
-    expect(error).to include("fatal" => true, "of" => 6)
-    expect([raised.class, raised.stop, raised.request, raised.spend.calls.size])
-      .to eq([DSPyRb::Stopped, stop.stop, id, 2])
-  end
-end
-
 RSpec.describe DSPyRb::Runtime::Channel::Callback, "given a callback line that breaks the wire" do
   include Support::ChannelPeer
 

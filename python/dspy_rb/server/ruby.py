@@ -25,7 +25,7 @@ class RubyError(Exception):
 
 
 class RubyAbort(BaseException):
-    """A Ruby callback raised what ends its request (a stop, a signal, an exit), so it escapes DSPy's handlers."""
+    """A Ruby callback raised what ends its request (a signal, an exit), so it escapes DSPy's handlers."""
 
 
 class Lost(BaseException):

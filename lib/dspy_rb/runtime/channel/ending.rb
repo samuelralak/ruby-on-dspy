@@ -11,8 +11,6 @@ module DSPyRb
             case kept
             when nil then of(ended, spend, request)
             when Values::Fault then Malformed.new(kept.reason, spend, request)
-            # A stop met within one of its callbacks ends it too, with what it spent itself.
-            when Stopped then Stopped.new(kept.stop, spend, request)
             else kept
             end
           end
@@ -24,7 +22,6 @@ module DSPyRb
             when Values::Loss then Unavailable.new(ended.reason, spend, request)
             when Values::Fault then Malformed.new(ended.reason, spend, request)
             when Wire::Failed then DSPyError.for(ended.error, spend, request)
-            when Wire::Stopped then Stopped.new(ended.stop, spend, request)
             when Wire::Cancelled then Cancelled.new(spend, request)
             when Wire::Refused then Refused.new(ended.reason, spend, request)
             else Malformed.new("an unexpected #{ended.kind} reply", spend, request)

@@ -38,7 +38,6 @@
       "loaded": "Loaded",
       "permuted": "Permuted",
       "failed": "Failed",
-      "stopped": "Stopped",
       "cancelled": "Cancelled",
       "refused": "Refused",
       "progress": "Progress",
@@ -72,7 +71,6 @@
       "Loaded",
       "Permuted",
       "Failed",
-      "Stopped",
       "Cancelled",
       "Refused"
     ],
@@ -98,7 +96,6 @@
       "Generated",
       "Loaded",
       "Failed",
-      "Stopped",
       "Cancelled"
     ]
   },
@@ -2250,71 +2247,6 @@
           "type": "shape",
           "name": "Failure"
         }
-      }
-    },
-    "Stop": {
-      "python_class": {
-        "required": true,
-        "value": {
-          "type": "string",
-          "constraints": {
-            "min_size": 1
-          }
-        }
-      },
-      "attributes": {
-        "required": true,
-        "value": {
-          "type": "values"
-        }
-      }
-    },
-    "Stopped": {
-      "id": {
-        "required": true,
-        "value": {
-          "type": "integer",
-          "constraints": {
-            "gteq": 1
-          }
-        }
-      },
-      "kind": {
-        "required": true,
-        "value": {
-          "type": "enum",
-          "values": [
-            "stopped"
-          ]
-        },
-        "default": "stopped"
-      },
-      "stop": {
-        "required": true,
-        "value": {
-          "type": "shape",
-          "name": "Stop"
-        }
-      },
-      "unrecorded": {
-        "required": true,
-        "value": {
-          "type": "integer",
-          "constraints": {
-            "gteq": 0
-          }
-        },
-        "default": 0
-      },
-      "running": {
-        "required": true,
-        "value": {
-          "type": "integer",
-          "constraints": {
-            "gteq": 0
-          }
-        },
-        "default": 0
       }
     },
     "Tool": {

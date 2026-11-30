@@ -9,7 +9,6 @@ RSpec.describe DSPyRb::Wire, "unrecorded and running calls" do
       DSPyRb::Wire::Completed,
       DSPyRb::Wire::Generated,
       DSPyRb::Wire::Failed,
-      DSPyRb::Wire::Stopped,
       DSPyRb::Wire::Cancelled
     ]
 

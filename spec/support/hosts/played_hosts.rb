@@ -1,17 +1,15 @@
 # frozen_string_literal: true
 
 module Support
-  # The stopping and completing hosts the spec plays in Ruby.
+  # The failing and completing hosts the spec plays in Ruby.
   module PlayedHosts
-    STOP = { python_class: "pilot.Cap", attributes: { code: 75 } }.freeze
-
     RATE_LIMITED = {
       ancestry: %w[LMRateLimitError LMProviderError LMError DSPyError Exception BaseException],
       message: "rate limited",
       retryable: true
     }.freeze
 
-    # Stops, fails or completes by the question asked.
+    # Fails or completes by the question asked.
     def self.reply(request)
       id = request[:id]
 
@@ -19,24 +17,18 @@ module Support
 
       calls = [Support.model_call(request)]
 
-      case request.dig(:inputs, :question)
-      when "stop" then { id:, kind: "stopped", stop: STOP, calls: }
-      when "fail" then { id:, kind: "failed", error: RATE_LIMITED, calls: }
-      else { id:, kind: "completed", outputs: { answer: "ok" }, calls: }
-      end
+      return { id:, kind: "failed", error: RATE_LIMITED, calls: } if request.dig(:inputs, :question) == "fail"
+
+      { id:, kind: "completed", outputs: { answer: "ok" }, calls: }
     end
 
-    # The stopping host, played in Ruby, answering by `reply`.
-    def stopping_host
-      @stopping_host ||= Host.new(->(request) { PlayedHosts.reply(request) })
+    # The failing host, played in Ruby, answering by `reply`.
+    def failing_host
+      @failing_host ||= Host.new(->(request) { PlayedHosts.reply(request) })
     end
 
-    def on_stopping_host(example)
-      played(stopping_host, example)
-    end
-
-    def calls_to_host
-      Support.calls_asked(stopping_host).size
+    def on_failing_host(example)
+      played(failing_host, example)
     end
 
     # The completing host, played in Ruby: Support.completing_host, one an example.

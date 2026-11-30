@@ -14,7 +14,7 @@ module DSPyRb
         schema.key(:kind).type.values.first
       end
 
-      # Key-like values hidden; read by `[]`, since Stop's own `attributes` hides dry-struct's reader of that name.
+      # Key-like values hidden.
       def inspect
         shown = self.class.attribute_names.map { " #{_1}=#{Secrets.hidden(self[_1]).inspect}" }
 

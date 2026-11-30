@@ -39,7 +39,7 @@ module DSPyRb
         Context.reply(Wire::DescribeTool, Wire::ToolDescribed, tool: description)
       end
 
-      # The block takes the reply asked for and the spend; another reply raises its error, or throws a stop outward.
+      # The block takes the reply asked for and the spend; another reply raises its error.
       def ask(shape, answer, serve: nil, model: in_force, **fields)
         collector = context.collector
 
@@ -83,8 +83,6 @@ module DSPyRb
       end
 
       def failed(error, collector)
-        return collector.stop(error) if collector && error.is_a?(Stopped)
-
         # Kept from within the request, as a nested listener's raise is, not its own end: it stops the program too.
         collector&.hold(error) unless error.is_a?(RequestError)
 

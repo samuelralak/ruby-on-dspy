@@ -10,7 +10,6 @@ RSpec.describe DSPyRb::Error do
       DSPyRb::Refused,
       DSPyRb::Unavailable,
       DSPyRb::Malformed,
-      DSPyRb::Stopped,
       DSPyRb::Cancelled,
       DSPyRb::DSPyError
     ]
@@ -49,35 +48,17 @@ end
 RSpec.describe DSPyRb::RequestError do
   it "is the base of every error raised for a request, each carrying what it spent and its request" do
     spend = DSPyRb::Spend.new(unrecorded: 1)
-    stop = DSPyRb::Wire::Stop.new(python_class: "Cap", attributes: {})
     failure = DSPyRb::Wire::Failure.new(ancestry: %w[KeyError], message: "m", retryable: false)
 
     errors = [
       DSPyRb::Refused.new("r", spend, 2),
       DSPyRb::Unavailable.new("u", spend, 2),
       DSPyRb::Malformed.new("m", spend, 2),
-      DSPyRb::Stopped.new(stop, spend, 2),
       DSPyRb::Cancelled.new(spend, 2),
       DSPyRb::DSPyError.for(failure, spend, 2)
     ]
 
     expect(errors).to all(be_a(described_class).and(have_attributes(spend:, request: 2)))
-  end
-end
-
-RSpec.describe DSPyRb::Stopped do
-  it "carries the host's class and attributes, its request and what was spent before it" do
-    stop = DSPyRb::Wire::Stop.new(python_class: "pilot.Cap", attributes: { code: 75 })
-    error = described_class.new(stop, DSPyRb::Spend.new(unrecorded: 1), 4)
-
-    expect(
-      [
-        error.python_class,
-        error.attributes,
-        error.message
-      ]
-    ).to eq(["pilot.Cap", { code: 75 }, "stopped by the host: pilot.Cap"])
-    expect([error.spend.unrecorded, error.request]).to eq([1, 4])
   end
 end
 

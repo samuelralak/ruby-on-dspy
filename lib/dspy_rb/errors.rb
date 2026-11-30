@@ -36,26 +36,6 @@ module DSPyRb
   # A line of Python's that breaks the wire, named by where; it fails only the request it belongs to.
   class Malformed < RequestError; end
 
-  # A host's stop, raised by the outermost program call.
-  class Stopped < RequestError
-    attr_reader :stop
-
-    # Exception takes its message as it is made.
-    def initialize(stop, spend, request = nil)
-      @stop = stop
-      super("stopped by the host: #{stop.python_class}", spend, request)
-    end
-
-    def python_class
-      stop.python_class
-    end
-
-    # Dry::Struct#attributes is the struct's own hash, so the stop's field is read by its key.
-    def attributes
-      stop[:attributes]
-    end
-  end
-
   # A request Python answered as cancelled: the request whose callback it served was cancelled or had answered.
   class Cancelled < RequestError
     def initialize(spend, request = nil)

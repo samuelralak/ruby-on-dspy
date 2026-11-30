@@ -64,11 +64,8 @@ DSPyRb/HandWrittenInitialize:
 DSPyRb/EmptyLinesBetweenSteps:
   Enabled: true
 
-# Host code keeps its longer comments until the host redesign replaces it.
 DSPyRb/OneLineComments:
   Enabled: true
-  Exclude:
-    - "spec/support/hosts/**/*"
 
 Layout/EmptyLineAfterGuardClause:
   Enabled: true

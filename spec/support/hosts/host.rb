@@ -67,8 +67,7 @@ module Support
     Host.new(->(request) { Support.answer(request) })
   end
 
-  # A host whose call asks Ruby's `lookup` first, by callback 100 more than its id, and answers with what Ruby said; a
-  # call made within a callback it answers at once.
+  # A host whose call asks Ruby's `lookup` by callback id + 100, then answers with what Ruby said; a nested one at once.
   def calling_back_host
     Host.new(->(request) { Support.calling_back(request) })
   end
@@ -88,8 +87,7 @@ module Support
     { id: request + 100, kind: "tool", request:, tool: "lookup", args: {} }
   end
 
-  # A host whose call or direct call asks Ruby for its DummyLM's next answer, by callback 100 more than its id, a
-  # ReAct's then Ruby's `lookup`, by 200 more, and replies with what Ruby gave; for fewer than 100 requests.
+  # A host asking Ruby for its DummyLM's next answer by callback id + 100, then a ReAct's `lookup` by id + 200.
   def next_asking_host
     asked = {}
 

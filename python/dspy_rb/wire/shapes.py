@@ -553,25 +553,6 @@ class Split:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class Stop:
-    """The wire's Stop, as the struct DSPyRb::Wire::Stop defines it."""
-
-    python_class: str
-    attributes: Values
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class Stopped:
-    """The wire's Stopped, as the struct DSPyRb::Wire::Stopped defines it."""
-
-    id: int
-    kind: Literal["stopped"] = "stopped"
-    stop: Stop
-    unrecorded: int = 0
-    running: int = 0
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
 class Tool:
     """The wire's Tool, as the struct DSPyRb::Wire::Tool defines it."""
 
@@ -660,7 +641,6 @@ type FromPython = (
     | Loaded
     | Permuted
     | Failed
-    | Stopped
     | Cancelled
     | Refused
     | Progress
@@ -682,14 +662,13 @@ type Reply = (
     | Loaded
     | Permuted
     | Failed
-    | Stopped
     | Cancelled
     | Refused
 )
 type Callback = ToolCall | MetricCall | ProgramCall | NextCall
 type Pooled = CallRequest | Evaluate | Measure | Generate | Load
 
-COUNTED: Final = (Completed, Evaluated, Measured, Generated, Loaded, Failed, Stopped, Cancelled)
+COUNTED: Final = (Completed, Evaluated, Measured, Generated, Loaded, Failed, Cancelled)
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
@@ -742,8 +721,6 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Score": Score,
     "Settings": Settings,
     "Split": Split,
-    "Stop": Stop,
-    "Stopped": Stopped,
     "Tool": Tool,
     "ToolArg": ToolArg,
     "ToolCall": ToolCall,

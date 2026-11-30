@@ -173,10 +173,9 @@ RSpec.describe DSPyRb::Predict, "given model calls Python could not record" do
 
   around { |example| played(host, example) }
 
-  it "counts them on its prediction, and on a failure or a stop" do
+  it "counts them on its prediction, and on a failure" do
     expect(predictor.call(question: "?").spend.unrecorded).to eq(2)
     expect { predictor.call(question: "fail") }.to raise_error(DSPyRb::LMRateLimitError) { expect(_1.spend.unrecorded).to eq(2) }
-    expect { predictor.call(question: "stop") }.to raise_error(DSPyRb::Stopped) { expect(_1.spend.unrecorded).to eq(2) }
   end
 
   it "sums them over a program's calls, and counts none where all were recorded" do

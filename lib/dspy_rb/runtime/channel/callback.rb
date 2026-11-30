@@ -10,7 +10,7 @@ module DSPyRb
         extend Dry::Initializer
 
         # What ends its request, as only KeyboardInterrupt and SystemExit escape DSPy's handlers in Python.
-        FATAL = [Stopped, SignalException, SystemExit, NoMemoryError].freeze
+        FATAL = [SignalException, SystemExit, NoMemoryError].freeze
 
         # Thrown by a request's serve for a callback it takes not, refused as a request's that takes none is.
         UNSERVED = :dspy_rb_unserved
@@ -76,7 +76,7 @@ module DSPyRb
         # The nested request whose own Python exception Python raises in this one's place.
         def of(error)
           case error
-          when Stopped, Cancelled, DSPyError then error.request
+          when Cancelled, DSPyError then error.request
           end
         end
 

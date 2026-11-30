@@ -104,21 +104,6 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
-    # A host's stop: its class and public attributes.
-    class Stop < Shape
-      attribute :python_class, Types::Name
-      attribute :attributes, Types::Values
-    end
-
-    # A call a host stopped.
-    class Stopped < Shape
-      attribute :id, Types::Id
-      attribute :kind, kind_type("stopped")
-      attribute :stop, Stop
-      attribute :unrecorded, UNRECORDED
-      attribute :running, RUNNING
-    end
-
     # A request cancelled, by Ruby or because the request whose callback it serves was: nothing more starts for it.
     class Cancelled < Shape
       attribute :id, Types::Id
@@ -146,7 +131,6 @@ module DSPyRb
       Loaded,
       Permuted,
       Failed,
-      Stopped,
       Cancelled,
       Refused
     ].freeze

@@ -10,7 +10,6 @@ module DSPyRb
       param :parent, Wire::Types.Instance(Collector).optional, default: proc {}, reader: :private
       option :spent, default: proc { Values::Spend.new }, reader: :private
       option :lock, default: proc { Mutex.new }, reader: :private
-      option :fiber, default: proc { Fiber.current }, reader: :protected
       option :stops, default: proc { [] }, reader: :private
 
       def name(predictor)
@@ -35,16 +34,8 @@ module DSPyRb
         root.first_stop
       end
 
-      # Thrown on the outermost call's fiber, where no rescue can take it; raised on any other.
-      def stop(error)
-        root.keep(error)
-        throw(root, error) if Fiber.current.equal?(root.fiber)
-
-        raise error
-      end
-
       def stop_if_stopped
-        stop(stopped) if stopped
+        raise stopped if stopped
       end
 
       # Kept as its stop: every later request is refused, and the outermost call raises it though forward rescued it.

@@ -19,7 +19,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
   it "holds every shape either side's lines hold, each key with whether it is required" do
     shapes = described_class.to_h["shapes"]
 
-    expect(shapes.keys).to include("Field", "LM", "HostLM", "Call", "Usage", "Stop")
+    expect(shapes.keys).to include("Field", "LM", "HostLM", "Call", "Usage", "Failure")
     expect(shapes["CallRequest"].transform_values { _1["required"] }).to eq(
       "id" => true,
       "kind" => true,
@@ -79,7 +79,7 @@ end
 
 RSpec.describe DSPyRb::Wire::Manifest, "its tuples" do
   it "gives Python the replies that carry counts, as their keys say, as a tuple it checks a reply against" do
-    counted = %w[Completed Evaluated Measured Generated Loaded Failed Stopped Cancelled]
+    counted = %w[Completed Evaluated Measured Generated Loaded Failed Cancelled]
 
     expect(described_class.to_h["tuples"]).to eq("COUNTED" => counted)
     expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))

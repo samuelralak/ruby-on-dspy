@@ -122,10 +122,10 @@ module DSPyRb
       raise Error, "#{self.class}#forward returned #{Error.class_of(prediction)}, not a DSPyRb::Prediction"
     end
 
-    # A stop thrown in forward unwinds to here past every rescue; one met on another thread is kept.
+    # A kept error is the call's own, raised though forward rescued it or raised another.
     def bounded(collector, inputs)
       outcome = begin
-        catch(collector) { run(collector, inputs) }
+        run(collector, inputs)
       rescue StandardError
         raise unless collector.stopped
       end

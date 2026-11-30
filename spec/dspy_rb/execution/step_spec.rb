@@ -4,7 +4,7 @@ RSpec.describe DSPyRb::Execution::Step, "given a reply" do
   include Support::Programs
   include Support::PlayedHosts
 
-  around { |example| on_stopping_host(example) }
+  around { |example| on_failing_host(example) }
 
   it "gives the reply asked for with what it spent, and adds that to the program's spend" do
     prediction = program do

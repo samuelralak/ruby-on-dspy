@@ -63,10 +63,10 @@ RSpec.describe DSPyRb::Secrets, "and what looks like a key" do
     expect(DSPyRb::Wire::Manifest::CONSTANTS["cut_at"]).to eq(described_class::CUT_AT.source)
   end
 
-  it "shows a struct's every key, an absent one as nil, a field named attributes among them" do
-    stop = DSPyRb::Wire::Stop.new(python_class: "pilot.Cap", attributes: { code: 75 })
+  it "shows a struct's every key, an absent one as nil" do
+    failure = DSPyRb::Wire::Failure.new(ancestry: ["KeyError"], message: "m", retryable: false)
 
-    expect(stop.inspect).to eq('#<DSPyRb::Wire::Stop python_class="pilot.Cap" attributes={code: 75}>')
+    expect(failure.inspect).to eq('#<DSPyRb::Wire::Failure ancestry=["KeyError"] message="m" retryable=false>')
     expect(DSPyRb::Wire::Refused.new(reason: "r").inspect).to include("id=nil")
   end
 end
