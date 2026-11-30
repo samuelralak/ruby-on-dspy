@@ -29,7 +29,7 @@ module DSPyRb
         # Asks the callback's own channel while one is served, never this process's Python, which may be another.
         def ask(shape, serve: nil, **)
           context = current
-          report = ->(call) { context.on_call.each { _1.call(call) } }
+          report = ->(call) { listened(context, call) }
 
           (context.callback || Runtime::Registry.current).ask(shape, report:, serve: serve && serving(serve), **)
         end
@@ -42,6 +42,15 @@ module DSPyRb
         end
 
         private
+
+        # Each listener in force takes the call; one's raise within a program stops that program too.
+        def listened(context, call)
+          context.on_call.each { _1.call(call) }
+        rescue StandardError => e
+          context.collector&.hold(e)
+
+          raise
+        end
 
         # What the Ruby code returned as it crosses: a Prediction as its outputs, which DSPy reads as its own, any other
         # value as itself.

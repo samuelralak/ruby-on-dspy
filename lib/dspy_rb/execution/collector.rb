@@ -48,6 +48,12 @@ module DSPyRb
         stop(stopped) if stopped
       end
 
+      # Kept as its stop, as a listener's raise is, which unwinds on its own: every later request is refused, and the
+      # outermost call raises it though its forward rescued it.
+      def hold(error)
+        root.keep(error)
+      end
+
       protected
 
       def root

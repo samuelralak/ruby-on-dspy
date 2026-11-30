@@ -158,6 +158,29 @@ RSpec.describe "An on_call listener that raises with calls in flight", :python d
   end
 end
 
+RSpec.describe "An on_call listener that raises in a Module called directly", :python do
+  include_context "with a listener that raises"
+
+  it "refuses the forward's later calls and raises its error, though the forward rescues every error" do
+    script({ fields: { answer: "Paris" } })
+
+    rescuing = program do
+      def forward(question:)
+        answers = Array.new(3) do
+          @answer.call(question:).answer
+        rescue StandardError => e
+          e.message
+        end
+
+        DSPyRb::Prediction[answer: answers.join(",")]
+      end
+    end
+
+    expect(stopped { DSPyRb.context(on_call: listener) { rescuing.call(question: "?") } })
+      .to eq(["RuntimeError: over budget", 1])
+  end
+end
+
 RSpec.describe "An on_call listener that raises two requests deep", :python do
   include_context "with a listener that raises"
 
