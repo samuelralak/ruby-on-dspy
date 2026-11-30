@@ -58,12 +58,15 @@ RSpec.shared_context "with a live run on the stand-in" do
 
   let(:lines) { out.string.lines.grep(/\A(ok|FAILED) /).map(&:chomp) }
 
+  # Live's own options beside the keys and the output, such as its ledger.
+  let(:options) { {} }
+
   # The run on the stand-in, each case with its own script or the one `scripts` gives it, the smoke with none.
   def ran(scripts = {})
     scripted(scripts)
     Conformance::StandIn.on(Support.provider)
 
-    Conformance::Harness.logged { Conformance::Live.new(env: keys, out:).run }
+    Conformance::Harness.logged { Conformance::Live.new(env: keys, out:, **options).run }
   ensure
     Conformance::StandIn.off
   end
@@ -135,5 +138,39 @@ RSpec.describe Conformance::Live, "on the stand-in, failing", :python do
     expect(ran).to be(false)
     expect(lines.grep(/\AFAILED /))
       .to eq(each_provider { "FAILED tutorials/rag#12 on #{_1}: tutorials/rag#12 raised no TypeError" })
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, stopped off its thread", :python do
+  include_context "with a live run on the stand-in"
+  include Support::Programs
+
+  # gpt-4o-mini's price for the stand-in's 40 tokens in and 8 out, by the run's table.
+  let(:price) { ((40 * 0.15) + (8 * 0.60)) / 1_000_000.0 }
+
+  let(:ledger) { Conformance::Ledger.new(cap: 4.5 * price, at_once: 2) }
+
+  let(:options) { { ledger: } }
+
+  it "ends at the Over a case's evaluate of a Module raises, with no request past those in flight" do
+    stub_const("Conformance::Live::SHAPES", {})
+    stub_const("Conformance::CASES", Conformance::CASES.select { _1.example == "diving-deeper/react#0" })
+
+    answering = program do
+      def forward(question:)
+        @answer.call(question:)
+      end
+    end
+
+    devset = Array.new(5) { DSPyRb::Example[question: "q#{_1}", answer: "Paris"].with_inputs(:question) }
+    evaluate = DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 2]
+
+    allow_any_instance_of(Conformance::Examples::DivingDeeperReAct).to receive(:block0) { evaluate.call(answering) }
+
+    expect(ran("diving-deeper/react#0" => [{ fields: { answer: "Paris" } }])).to be(false)
+
+    # Each case's script starts the provider's record again, so the ledger's spend counts every provider's calls.
+    expect([out.string, recorded.size, ledger.spent <= 4.5 * price])
+      .to match([include("stopped: the calls in flight"), a_value_between(3, 4), true])
   end
 end

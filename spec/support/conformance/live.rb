@@ -52,6 +52,19 @@ module Conformance
 
     DSPyRb::Evaluate.singleton_class.prepend(Cut)
 
+    # Lets the ledger's Over end the run, where a block's other errors are shown and the next block runs.
+    module Stopping
+      def ran(block)
+        raised = super
+
+        raise raised if raised.is_a?(Ledger::Over)
+
+        raised
+      end
+    end
+
+    Translation.prepend(Stopping)
+
     # Where the keys come from, and nowhere else.
     option :env, default: proc { ENV }, reader: :private
 
