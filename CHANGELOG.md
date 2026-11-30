@@ -19,6 +19,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Compile a program with DSPy's `DSPyRb::LabeledFewShot`, which gives each predictor demos from your trainset: `DSPyRb::LabeledFewShot[k: 4].compile(program, trainset:)`. It returns a copy and leaves your program as it was.
 - Save a program's instructions and demos to DSPy's own JSON file with `program.save("program.json")`, and load them back with `load`. A Module loads in place and returns itself, as in DSPy; a predictor's `load` returns a copy. Python's DSPy reads the files the gem writes, and the gem reads DSPy's.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
+- Read the LM in force with `DSPyRb.lm`, as DSPy's `dspy.settings.lm`: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`.
 - Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
 - Run your own code around tools, metrics, a program's `forward`, gates and listeners called off your thread with `DSPyRb.context(around:)`, to carry request state such as a tenant.
 - Test with `DSPyRb::DummyLM`, DSPy's own test model: scripted answers, no key, no network, no cost.

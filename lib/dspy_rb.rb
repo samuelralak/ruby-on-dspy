@@ -129,6 +129,11 @@ module DSPyRb
       Execution::Context.within(inner, &)
     end
 
+    # The LM calls made here go to, as dspy.settings.lm: the innermost context's, else config.lm; nil when none is.
+    def lm
+      Execution::Step.new.in_force
+    end
+
     # A reused pool thread would otherwise keep the first caller's context.
     def capture(&)
       Execution::Context.capture(&)

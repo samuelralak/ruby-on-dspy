@@ -81,6 +81,36 @@ RSpec.describe DSPyRb, ".capture" do
   end
 end
 
+RSpec.describe DSPyRb, ".lm" do
+  around { |example| played(Support.calling_back_host, example) }
+
+  it "is the LM calls go to, as dspy.settings.lm: the innermost context's, else config.lm, else nil" do
+    inner = DSPyRb::DummyLM[[]]
+
+    within = described_class.context(lm: DSPyRb::LM["openai/outer"]) do
+      described_class.context(lm: inner) { described_class.lm }
+    end
+
+    configured = described_class.lm
+
+    described_class.config.lm = nil
+
+    expect([within, configured, described_class.lm]).to eq([inner, Support::Host::TASK, nil])
+  end
+
+  it "is the asker's in a tool DSPy calls back, on the gem's own thread" do
+    seen = []
+    other = DSPyRb::LM["openai/other"]
+    tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
+
+    tool.define_method(:call) { |key:| key.tap { seen << [DSPyRb.lm, Thread.current] } }
+
+    described_class.context(lm: other) { DSPyRb::ReAct["question -> answer", tools: [tool.new]].call(question: "?") }
+
+    expect(seen.map { |lm, thread| [lm, thread == Thread.current] }).to eq([[other, false]])
+  end
+end
+
 RSpec.describe DSPyRb, "given a setting it cannot take" do
   around do |example|
     saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging, :grace, :before_call)

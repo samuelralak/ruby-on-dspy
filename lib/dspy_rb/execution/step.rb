@@ -40,6 +40,11 @@ module DSPyRb
         Context.reply(Wire::DescribeTool, Wire::ToolDescribed, tool: description)
       end
 
+      # The LM a call made here goes to: its context's own, else the configured one; nil when neither is set.
+      def in_force
+        context.lm || DSPyRb.config.lm
+      end
+
       # The block takes the reply asked for and the spend; another reply raises its error.
       def ask(shape, answer, serve: nil, model: in_force, **fields)
         collector = context.collector
@@ -66,10 +71,6 @@ module DSPyRb
         }
 
         settings.slice(*shape.attribute_names).merge(fields).compact
-      end
-
-      def in_force
-        context.lm || DSPyRb.config.lm
       end
 
       # A DummyLM, told by its description, answers its own next callback; any other is `serve`'s.
