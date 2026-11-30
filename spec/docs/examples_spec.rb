@@ -10,7 +10,9 @@ RSpec.describe "docs/examples" do
   Docs::Run.examples.each do |path|
     it "runs #{path} offline, printing what its fixture saves" do
       fixture = YAML.safe_load_file(File.join(fixtures, path.sub(/\.rb\z/, ".yml")))
-      run = Docs::Run.new(File.join(examples, path), fixture.fetch("answers"))
+      loads = fixture.fetch("loads", []).map { File.join(examples, _1) }
+      priced = fixture.fetch("priced", false)
+      run = Docs::Run.new(File.join(examples, path), fixture.fetch("answers"), priced:, loads:)
 
       expect(run.printed).to eq(fixture.fetch("prints"))
     end

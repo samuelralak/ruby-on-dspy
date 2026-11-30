@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "stringio"
+require_relative "active_job"
+require_relative "open_telemetry"
 
 module Docs
   # A docs example run as a reader runs it, offline: each model it names answers from the run's script, all of it.
@@ -12,12 +14,24 @@ module Docs
     # Each model's answers as DSPyRb::DummyLM takes them: a list, or a map from text to answer.
     param :answers, DSPyRb::Wire::Types::Strict::Hash, reader: :private
 
+    # A cost or budget example's run: its model goes to the stand-in provider, where DSPy prices each call itself.
+    option :priced, DSPyRb::Wire::Types::Strict::Bool, default: proc { false }, reader: :private
+
+    # The examples it builds on, loaded before it, as an app's files use each other's classes.
+    option :loads,
+           DSPyRb::Wire::Types::Strict::Array.of(DSPyRb::Wire::Types::Strict::String),
+           default: proc { [] },
+           reader: :private
+
     option :models, default: proc { {} }, reader: :private
 
     # The prompts the example's model calls send, which a text-keyed answer is found in; listeners may run at once.
     option :prompts, default: proc { Thread::Queue.new }, reader: :private
 
     EXAMPLES = File.join(Support::ROOT, "docs", "examples")
+
+    # The frameworks and services a page shows that this repo holds none of, by the names a page's code uses.
+    STAND_INS = { ActiveJob: Docs::ActiveJob, OpenTelemetry: Docs::OpenTelemetry }.freeze
 
     # The examples under `folder` to run, by their paths in it: not the Helpdesk app's copies, its own tests' to prove.
     def self.examples(folder = EXAMPLES)
@@ -26,8 +40,8 @@ module Docs
 
     # What the example prints, once it has used every answer; the gem's settings and the keys are put back after it.
     def printed
-      output = isolated { keyed { listened { captured { load(file, true) } } } }
-      left = unused
+      output = isolated { keyed { listened { captured { loaded } } } }
+      left = priced ? unsent : unused
 
       raise "#{file} leaves answers for #{left.join(" and ")} unused" if left.any?
 
@@ -48,11 +62,20 @@ module Docs
       # A Python started before would keep its own settings, not those the example configures.
       DSPyRb::Runtime::Registry.shutdown
 
-      scripted
+      priced ? priced_lms : scripted
       yield
     ensure
       DSPyRb::Runtime::Registry.shutdown(0)
       Support.configure(**saved)
+    end
+
+    # The example and what it builds on, in a module of their own that names the stand-ins.
+    def loaded
+      wrap = Module.new
+
+      STAND_INS.each { |name, stand_in| wrap.const_set(name, stand_in) }
+
+      [*loads, file].each { load(_1, wrap) }
     end
 
     # LM[] for the spec: built as the page writes it, so Ruby's checks run, then the run's DummyLM takes its place.
@@ -61,6 +84,32 @@ module Docs
         original.call(model, *rest, **options)
         lm(model)
       end
+    end
+
+    # LM[] for a priced run: the page's own LM, sent to the stand-in provider, which answers from the script in order.
+    def priced_lms
+      Support.script(*script.map { { fields: _1, once: true } })
+
+      RSpec::Mocks.allow_message(DSPyRb::LM, :[]).and_wrap_original do |original, model, *rest, **options|
+        answers.fetch(model)
+
+        original.call(model, *rest, **options, **stand_in)
+      end
+    end
+
+    # A priced run's one model's answers, each given once, in order.
+    def script
+      given = answers.values.first
+
+      raise "#{file}'s priced run scripts one model" unless answers.size == 1
+      raise "#{file}'s priced answers are a list of answers, in order" unless given.is_a?(::Array)
+
+      given
+    end
+
+    # Where a priced run's calls go, each sent afresh: DSPy's cache would answer a repeat of an earlier run's call.
+    def stand_in
+      { api_base: "#{Support.provider}/v1", cache: false }
     end
 
     # The specs' made-up keys in the environment, where a reader's app keeps its real ones.
@@ -87,6 +136,16 @@ module Docs
       $stdout.string
     ensure
       $stdout = out
+    end
+
+    # A priced run's model, unless it sent as many calls as its answers script; more than that raises.
+    def unsent
+      sent = Support.recorded.size
+      given = answers.values.first.size
+
+      raise "#{file} sent #{sent} model calls; its answers script #{given}" if sent > given
+
+      sent < given ? answers.keys : []
     end
 
     # The models whose answers the example did not all use.

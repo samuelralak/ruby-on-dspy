@@ -4,12 +4,17 @@ require_relative "../support/docs/run"
 
 RSpec.shared_context "with an example to run" do
   # An example in the run's own folder, which the run removes, with the answers each model gives.
-  def run(code, answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }] })
-    file = File.join(Support::CACHES, "docs", "example.rb")
+  def run(code, answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }] }, priced: false, loads: [])
+    described_class.new(written("example.rb", code), answers, priced:, loads:)
+  end
+
+  # A file of Ruby in the run's own folder, by its name there.
+  def written(name, code)
+    file = File.join(Support::CACHES, "docs", name)
 
     FileUtils.mkdir_p(File.dirname(file))
     File.write(file, "# frozen_string_literal: true\n\n#{code}")
-    described_class.new(file, answers)
+    file
   end
 
   # A configured model and a call to it for each question, as a page's example makes them.
@@ -76,6 +81,20 @@ RSpec.describe Docs::Run, "as it runs an example" do
 
     expect(Object.const_defined?(:Planted)).to be(false)
   end
+
+  it "loads the files the example builds on first, in its own module, as an app's files see each other's classes" do
+    base = written("base.rb", "Greeting = \"Paris\"\n")
+
+    expect(run("puts Greeting\n", {}, loads: [base]).printed).to eq("Paris\n")
+    expect(Object.const_defined?(:Greeting)).to be(false)
+  end
+
+  it "names the stand-ins for the frameworks a page shows in the example, and nowhere else" do
+    printed = run("puts ActiveJob::Base.name, OpenTelemetry.name\n", {}).printed
+
+    expect(printed).to eq("Docs::ActiveJob::Base\nDocs::OpenTelemetry\n")
+    expect([Object.const_defined?(:ActiveJob), Object.const_defined?(:OpenTelemetry)]).to eq([false, false])
+  end
 end
 
 RSpec.describe Docs::Run, "as it checks the answers are used" do
@@ -98,6 +117,53 @@ RSpec.describe Docs::Run, "as it checks the answers are used" do
 
     expect(run(asking("France?", "Spain?"), answers).printed).to eq("Paris\nMadrid\n")
     expect { run(asking("France?"), answers).printed }.to raise_error(/leaves answers for openai/)
+  end
+end
+
+RSpec.describe Docs::Run, "as it runs a priced example" do
+  include_context "with an example to run"
+
+  # Each call's cost, as DSPy priced it.
+  let(:costs) do
+    <<~RUBY
+      DSPyRb.configure { _1.lm = DSPyRb::LM["openai/gpt-4.1-mini", temperature: 0.0] }
+
+      DSPyRb.context(on_call: ->(call) { puts format("%.7f", call.cost) }) do
+        puts DSPyRb::Predict["question -> answer"].call(question: "What is the capital of France?").answer
+      end
+    RUBY
+  end
+
+  it "sends the page's own model to the stand-in provider, where DSPy prices it from the list it ships" do
+    expect(run(costs, priced: true).printed).to eq("0.0000288\nParis\n")
+    expect(recorded.map { JSON.parse(_1["body"]).values_at("model", "temperature") }).to eq([["gpt-4.1-mini", 0.0]])
+  end
+
+  it "sends each call to the provider afresh, never answered from DSPy's cache" do
+    2.times { run(costs, priced: true).printed }
+
+    expect(recorded.size).to eq(1)
+  end
+end
+
+RSpec.describe Docs::Run, "as it checks a priced example's answers" do
+  include_context "with an example to run"
+
+  it "fails an example that leaves a scripted answer unused" do
+    answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }, { answer: "Madrid" }] }
+
+    expect { run(asking("France?"), answers, priced: true).printed }.to raise_error(/leaves answers for openai/)
+  end
+
+  it "fails an example that sends more calls than its answers script" do
+    expect { run(asking("France?", "Spain?"), priced: true).printed }
+      .to raise_error(/sent 2 model calls; its answers script 1/)
+  end
+
+  it "refuses answers keyed by text, which the provider's script does not take" do
+    answers = { "openai/gpt-4.1-mini" => { "France" => { answer: "Paris" } } }
+
+    expect { run(asking("France?"), answers, priced: true).printed }.to raise_error(/a list of answers/)
   end
 end
 
