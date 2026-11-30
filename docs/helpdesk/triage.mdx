@@ -4,7 +4,6 @@ description: "Sort each new ticket by topic and urgency, and show the result on 
 ---
 
 import TriageTicket from "/snippets/examples/helpdesk/chapter-2/app/signatures/triage_ticket.rb.mdx";
-import Migration from "/snippets/examples/helpdesk/chapter-2/db/migrate/20261130113828_add_triage_to_tickets.rb.mdx";
 import Ticket from "/snippets/examples/helpdesk/chapter-2/app/models/ticket.rb.mdx";
 import TicketPartial from "/snippets/examples/helpdesk/chapter-2/app/views/tickets/_ticket.html.erb.mdx";
 import TestHelper from "/snippets/examples/helpdesk/chapter-2/test/test_helper.rb.mdx";
@@ -18,32 +17,25 @@ The model now gives every new ticket a category and an urgent flag, and the tick
 After reading this guide, you will know:
 
 - how a signature declares a task with typed outputs;
-- how to call a predictor from a Rails model, after a ticket is saved;
+- how to run a predictor when a ticket is created;
 - how to save the model's outputs on the ticket;
 - how to test it all with no key, no network and no cost.
 
 ## 1. A signature for triage
 
-A signature declares a task's inputs and its typed outputs. Create the folder `app/signatures`. In it, create `app/signatures/triage_ticket.rb`:
+Create `app/signatures/triage_ticket.rb`:
 
 <TriageTicket />
 
-What it says:
+- `instructions` is the task, in plain words, for the model.
+- The inputs are the ticket's subject and body. A subject such as "Refund for order #1234" often says what the body leaves out.
+- The outputs are typed. DSPy asks the model for those types and checks its answer. `Literal[*CATEGORIES]` allows only the six categories, and `Boolean` makes `urgent` a real `true` or `false`.
+- `desc:` tells the model what an output means.
+- Each output is named after the column it fills, so a result can be saved on the ticket as it is.
 
-- `instructions` tells the model the task, in plain words.
-- The inputs are the ticket's subject and body. The model needs both. A subject such as "Refund for order #1234" often says what the body leaves out.
-- The outputs have types. DSPy asks the model for those types and checks what comes back.
-- Each output is named after the column it fills, which step 3 adds. So a result can be saved on the ticket as it is.
-- `CATEGORIES` lists the six categories. `DSPyRb::Types::Literal[*CATEGORIES]` allows only those values, so every ticket lands in one of them.
-- `DSPyRb::Types::Boolean` makes `urgent` a real `true` or `false`. Its `desc:` tells the model what urgent means.
-
-Rails loads `app/signatures` just like `app/models`. But Rails finds a new folder under `app/` only when it boots, and `reload!` is not enough. So stop any running server or console, and start it again.
+`app/signatures` is a new folder, so restart any running server or console for Rails to load it.
 
 ## 2. Try it in the console
-
-This step calls the model, with your key from chapter 1. So does step 6.
-
-Your model's answers may be worded differently. For example:
 
 ```irb
 $ bin/rails console
@@ -62,39 +54,13 @@ helpdesk(dev)> result.to_h
 => {category: "billing", urgent: true}
 ```
 
-About this session:
-
-- IRB cuts a long result to the width of your terminal, as it does after `result =`.
-- `result.to_h` holds every output by name. Step 4 hands it to the ticket.
+`result.to_h` holds every output by name, and step 4 hands it to the ticket. Your model's answers may differ.
 
 ## 3. Columns for the results
 
 ```bash
 bin/rails generate migration AddTriageToTickets category:string urgent:boolean
-```
-
-```text Output
-      invoke  active_record
-      create    db/migrate/20261130113828_add_triage_to_tickets.rb
-```
-
-The migration's file name starts with the time you ran the generator, so yours will differ.
-
-Rails writes this migration. Leave it as it is:
-
-<Migration />
-
-```bash
 bin/rails db:migrate
-```
-
-```text Output
-== 20261130113828 AddTriageToTickets: migrating ===============================
--- add_column(:tickets, :category, :string)
-   -> 0.0011s
--- add_column(:tickets, :urgent, :boolean)
-   -> 0.0003s
-== 20261130113828 AddTriageToTickets: migrated (0.0014s) ======================
 ```
 
 ## 4. Triage each new ticket
@@ -103,143 +69,78 @@ Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-How it works:
-
 - `TRIAGE` is the predictor, built once.
-- `process` runs the steps from top to bottom. `then` passes the ticket to each step in turn, and one `save!` at the end stores the results. Chapter 3 adds a second step.
-- Each step takes the ticket, sets its own fields and returns the ticket.
-- `triage` sends the ticket's subject and body to the model. Then `assign_attributes(result.to_h)` copies the outputs to the columns with the same names.
-- `after_create_commit` runs `process` after the new ticket is saved and its transaction has committed. So the model call, which takes a second or two, never holds the database open.
-- Creating a ticket now waits for the model. The ticket's page appears once the call returns.
+- `process` runs the steps in order. `then` passes the ticket to each step, and one `save!` at the end stores the results. Chapter 3 adds a second step.
+- `triage` sends the subject and body to the model. `assign_attributes(result.to_h)` copies the outputs to the columns of the same names.
+- `after_create_commit` calls the model only after the ticket's transaction commits, so a slow call never holds the database open.
+- Creating a ticket now waits for the model, usually a second or two.
 
 ## 5. Show the results
 
-Both the ticket list and each ticket's page render `app/views/tickets/_ticket.html.erb`. Replace `app/views/tickets/_ticket.html.erb` with:
+Replace `app/views/tickets/_ticket.html.erb` with:
 
 <TicketPartial />
 
-`<mark>` makes the badge. Browsers show it highlighted, with no CSS needed.
-
 ## 6. See it in the browser
 
-```bash
-bin/rails server
-```
+Start the server and create a ticket at http://localhost:3000/tickets/new. For example, use the subject "Where is my parcel?" and the body "My order 3310 was due on Monday and has not arrived. I need it for a wedding on Saturday."
 
-Open http://localhost:3000/tickets/new and create a ticket. For example, use the subject "Where is my parcel?" and the body "My order 3310 was due on Monday and has not arrived. I need it for a wedding on Saturday."
-
-After a second or two, you should see "Ticket was successfully created.", and then:
-
-- the subject, with "Urgent" highlighted beside it if the model judged the ticket urgent;
-- the body;
-- "Category:" and the category.
-
-For example, this ticket came back as `shipping`, with the "Urgent" badge.
-
-http://localhost:3000/tickets lists every ticket the same way. Tickets from chapter 1 have an empty category, because triage runs only when a ticket is created.
+The ticket's page shows its category, and "Urgent" if the model judged it urgent. This one came back as `shipping`, and urgent.
 
 ## 7. Tests that need no key
 
-Creating a ticket now calls the model. So the tests script the model's answers with `DSPyRb::DummyLM`, DSPy's own test model. It needs no key, no network and no money. `DSPyRb.context(lm: ...)` uses it for the calls made inside its block.
+Creating a ticket now calls the model, so the tests script its answers with `DSPyRb::DummyLM`. It needs no key and no network, and costs nothing. `DSPyRb.context(lm: ...)` uses it for every call inside its block.
 
-The tests must never reach the real model, even after you've set your key. In `test/test_helper.rb`, add two lines after `require "rails/test_help"`, so the file reads:
+To make sure no test ever reaches the real model, even with your key set, clear the model in `test/test_helper.rb`:
 
 <TestHelper />
 
-Now the tests have no model of their own. A model call outside `DSPyRb.context(lm: ...)` fails at once, and sends nothing. It raises:
+A model call outside `DSPyRb.context` now fails at once, and sends nothing:
 
 ```text
 DSPyRb::Error: no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context
 ```
 
-The scripted answers live in a file of their own, one answer for each model call a new ticket makes, in order. Create `test/fixtures/files/ticket_answers.yml`:
+The scripted answers go in `test/fixtures/files/ticket_answers.yml`, one for each model call a new ticket makes, in order:
 
 <TicketAnswers />
 
-Rails keeps `test/fixtures/files/` for files like this one. `file_fixture` finds them there, and Rails doesn't load them as tables.
-
-Next, make the scaffold's ticket fixtures look like real tickets. Replace `test/fixtures/tickets.yml` with:
+Replace `test/fixtures/tickets.yml`, so the fixtures look like real tickets:
 
 <TicketFixtures />
-
-The first subject is in quotes. Without them, YAML would read ` #` as the start of a comment.
 
 Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-About this test:
-
-- `ticket.reload` reads the ticket back from the database, so the test checks what was saved.
-- The ticket's order number is only in its subject, as on many real tickets.
-- The scripted model gives its answer whatever it is asked. So the test checks that `process` saves what the model returns.
+The scripted model gives its answer whatever it's asked, so this test checks that `process` saves what the model returns.
 
 Replace `test/controllers/tickets_controller_test.rb` with:
 
 <TicketsControllerTest />
 
-What changed from the scaffold's tests:
-
-- "should create ticket" creates the ticket on the scripted model. Then it follows the redirect, and checks that the page shows the category and the badge.
-- The new fixtures give it a real ticket to post.
+"should create ticket" now runs on the scripted model, and checks that the page shows the category and the badge.
 
 ## 8. Check your work
 
 ```bash
 bin/rubocop
-```
-
-```text Output
-Inspecting 36 files
-....................................
-
-36 files inspected, no offenses detected
-```
-
-```bash
 bin/rails test
 ```
 
-```text Output
-Running 8 tests in a single process (parallelization threshold is 50)
-Run options: --seed 44731
-
-# Running:
-
-........
-
-Finished in 0.983151s, 8.1371 runs/s, 17.2913 assertions/s.
-8 runs, 17 assertions, 0 failures, 0 errors, 0 skips
-```
-
-The tests need no key, because their model is the scripted one.
-
-## What you see in the browser
-
-- A new ticket's page shows "Ticket was successfully created.", the subject, the body and "Category:". The category is one of billing, shipping, returns, account, bug or other. An urgent ticket also shows "Urgent", highlighted.
-- The list at /tickets shows every ticket the same way. Chapter 1's tickets have no category.
+Both should pass, with no offenses and 8 tests.
 
 ## If something goes wrong
 
 <Warning>
-If you see a `NameError` naming `TriageTicket`, the server or console started before `app/signatures` existed. Restart it.
+If creating a ticket shows `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-your-openai-key), and restart the server. The ticket is still saved, since triage runs after the commit. It just has no category.
 
-If you see `ActiveRecord::PendingMigrationError`, run `bin/rails db:migrate`.
-
-If creating a ticket shows Rails' error page headed `DSPyRb::LMNotConfiguredError`, no key reached DSPy. The page's message is:
-
-```text
-LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env)
-```
-
-Add the key as in [chapter 1, step 6](/helpdesk/new-rails-app#6-your-openai-key), then restart the server. The ticket itself was saved, because triage runs after the commit. It just has no category.
-
-If a test fails with `DSPyRb::Error: no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context`, that test made a model call outside `DSPyRb.context(lm: DSPyRb::DummyLM[...])`. The tests have no model of their own (step 7), so the call fails at once. It sends no request to OpenAI.
+If a test fails with `DSPyRb::Error: no LM`, it made a model call outside `DSPyRb.context(lm: DSPyRb::DummyLM[...])`. Wrap the code that creates the ticket in that block.
 </Warning>
 
 ## Comparing with the tag
 
-The repo's [`chapter-2` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-2) holds the app as it stands at the end of this chapter. You can compare yours with it:
+The [`chapter-2` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-2) holds the app at the end of this chapter:
 
 ```bash
 git fetch tutorial --tags
@@ -247,13 +148,7 @@ git add --all
 git diff --cached chapter-2 --stat
 ```
 
-As in chapter 1, your app will match the tag except for a few files every app makes for itself:
-
-- `config/credentials.yml.enc`
-- the migrations' file names, which start with the time you ran the generator
-- the `version:` line in `db/schema.rb`
-
-A different setup can change a few more files. Chapter 1 lists them.
+The same files differ as in chapter 1.
 
 ## Next
 

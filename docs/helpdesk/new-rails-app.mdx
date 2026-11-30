@@ -5,12 +5,13 @@ description: "Create Helpdesk, add dspy-rb and make a first prediction in the co
 
 import Initializer from "/snippets/examples/helpdesk/chapter-1/config/initializers/dspy_rb.rb.mdx";
 
-Helpdesk is a Rails app for a support team. Customers' tickets come in, and in these chapters the app learns to sort them and pull out their details, with DSPy doing the work behind each step. In this chapter you create the app and make a first prediction.
+Helpdesk is a Rails app for a support team. Over these chapters, DSPy learns to sort its tickets and pull out their details. In this chapter you create the app, add dspy-rb and make a first prediction.
+
+The tutorial assumes you know Ruby and Rails. If Rails is new to you, start with Rails' own [Getting Started](https://guides.rubyonrails.org/getting_started.html) guide.
 
 After reading this guide, you will know:
 
-- how to create Helpdesk and its tickets;
-- how to add dspy-rb and install DSPy for the app;
+- how to add dspy-rb to a Rails app and install DSPy;
 - how to give DSPy your model and your key;
 - how to make a first prediction in the Rails console.
 
@@ -18,256 +19,45 @@ After reading this guide, you will know:
 
 You need:
 
-- Ruby 3.2 or newer. The tutorial was made with Ruby 4.0.10.
-- Rails 8.1. The tutorial was made with Rails 8.1.4.1.
+- Ruby 3.2 or newer, and Rails 8.1. The tutorial uses Ruby 4.0.10 and Rails 8.1.4.1.
 - macOS or Linux.
-- An OpenAI API key. This chapter's console step uses it, and so do the console and browser steps of chapters 2 and 3.
-
-`gem install rails` installs the latest Rails. To use Rails 8.1, as this tutorial does, run `gem install rails -v '~> 8.1.0'`.
-
-Check your versions:
-
-```bash
-ruby --version
-rails --version
-```
-
-```text Output
-ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin27]
-Rails 8.1.4.1
-```
+- An OpenAI API key.
 
 ## 1. Create the app
 
 ```bash
 rails new helpdesk
 cd helpdesk
-```
-
-Here is part of what `rails new helpdesk` prints:
-
-```text
-      create
-      create  README.md
-      create  Rakefile
-      create  .ruby-version
-      create  config.ru
-      create  .gitignore
-      create  .gitattributes
-      create  Gemfile
-         run  git init from "."
-...
-         run  bundle install --quiet
-         run  bundle binstubs kamal
-         run  bundle exec kamal init
-...
-       rails  solid_cache:install solid_queue:install solid_cable:install
-      create  config/cache.yml
-      create  db/cache_schema.rb
-        gsub  config/environments/production.rb
-      create  config/queue.yml
-      create  config/recurring.yml
-      create  db/queue_schema.rb
-      create  bin/jobs
-        gsub  config/environments/production.rb
-      create  db/cable_schema.rb
-       force  config/cable.yml
-```
-
-Rails' own checks pass on the new app. These are the summary lines of what `bin/ci` prints:
-
-```bash
-bin/ci
-```
-
-```text Output
-...
-✅ Setup passed in 2.80s
-✅ Style: Ruby passed in 0.78s
-✅ Security: Gem audit passed in 0.38s
-✅ Security: Importmap vulnerability audit passed in 0.87s
-✅ Security: Brakeman code analysis passed in 4.16s
-✅ Tests: Rails passed in 1.02s
-✅ Tests: Seeds passed in 0.62s
-✅ Continuous Integration passed in 10.62s
-```
-
-## 2. Tickets
-
-A scaffold gives tickets a model, a table, pages and tests, all in one command:
-
-```bash
 bin/rails generate scaffold Ticket subject:string body:text
-```
-
-```text Output
-      invoke  active_record
-      create    db/migrate/20261130113701_create_tickets.rb
-      create    app/models/ticket.rb
-      invoke    test_unit
-      create      test/models/ticket_test.rb
-      create      test/fixtures/tickets.yml
-      invoke  resource_route
-       route    resources :tickets
-      invoke  scaffold_controller
-      create    app/controllers/tickets_controller.rb
-      invoke    erb
-      create      app/views/tickets
-      create      app/views/tickets/index.html.erb
-      create      app/views/tickets/edit.html.erb
-      create      app/views/tickets/show.html.erb
-      create      app/views/tickets/new.html.erb
-      create      app/views/tickets/_form.html.erb
-      create      app/views/tickets/_ticket.html.erb
-      invoke    resource_route
-      invoke    test_unit
-      create      test/controllers/tickets_controller_test.rb
-      invoke    helper
-      create      app/helpers/tickets_helper.rb
-      invoke      test_unit
-      invoke    jbuilder
-      create      app/views/tickets/index.json.jbuilder
-      create      app/views/tickets/show.json.jbuilder
-      create      app/views/tickets/_ticket.json.jbuilder
-```
-
-```bash
 bin/rails db:migrate
 ```
 
-```text Output
-== 20261130113701 CreateTickets: migrating ====================================
--- create_table(:tickets)
-   -> 0.0007s
-== 20261130113701 CreateTickets: migrated (0.0007s) ===========================
-```
+Each ticket has a subject and a body, and the scaffold gives tickets their pages at http://localhost:3000/tickets.
 
-The migration's file name starts with the time you ran the generator, so yours will differ.
+## 2. Add dspy-rb
 
-## 3. See it in the browser
-
-```bash
-bin/rails server
-```
-
-```text Output
-=> Booting Puma
-=> Rails 8.1.4.1 application starting in development
-=> Run `bin/rails server --help` for more startup options
-Puma starting in single mode...
-...
-* Listening on http://127.0.0.1:3000
-```
-
-Open http://localhost:3000/tickets. You should see a page headed "Tickets". It has no tickets yet, and a "New ticket" link.
-
-Click "New ticket", fill in a subject and a body, and click "Create Ticket". You should see:
-
-- "Ticket was successfully created." in green;
-- the subject and the body;
-- the links "Edit this ticket" and "Back to tickets";
-- a "Destroy this ticket" button.
-
-Stop the server with Ctrl-C.
-
-## 4. Add dspy-rb
-
-Open the `Gemfile`. Add a blank line and this line at the end, so the end of the file reads:
+Add the gem to the end of the `Gemfile`:
 
 ```ruby Gemfile
-group :test do
-  # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara"
-  gem "selenium-webdriver"
-end
-
 gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "2634960"
 ```
 
-Then install it:
+dspy-rb isn't on RubyGems yet. `ref:` pins the version this tutorial uses.
 
 ```bash
 bundle install
 ```
 
-```text Output
-Fetching https://github.com/samuelralak/ruby-on-dspy.git
-Fetching gem metadata from https://rubygems.org/........
-Resolving dependencies...
-...
-Bundle complete! 24 Gemfile dependencies, 131 gems now installed.
-Use `bundle info [gemname]` to see where a bundled gem is installed.
-```
-
-Where the output shows `...`, Bundler also prints a "Fetching" and an "Installing" line for each dry-rb gem the gem needs.
-
-`Gemfile.lock` gains a `GIT` section for the gem:
-
-```text Gemfile.lock
-GIT
-  remote: https://github.com/samuelralak/ruby-on-dspy.git
-  revision: 263496075802c590807647606ec63131c8e9e9c1
-  ref: 2634960
-  specs:
-    dspy-rb (0.1.0)
-      dry-configurable (~> 1.3)
-      dry-initializer (~> 3.1)
-      dry-struct (~> 1.8)
-      dry-types (~> 1.8)
-      json (>= 2.13)
-```
-
-The dry-rb gems appear under `GEM`.
-
-## 5. Install DSPy
+## 3. Install DSPy
 
 ```bash
 bundle exec dspy-rb setup
-```
-
-```text Output
-dspy-rb setup: uv 0.9.5 at ~/.local/bin/uv
-Downloading cpython-3.12.12-macos-aarch64-none (download) (15.7MiB)
- Downloading cpython-3.12.12-macos-aarch64-none (download)
-Installed Python 3.12.12 in 6.50s
- + cpython-3.12.12-macos-aarch64-none
-Using CPython 3.12.12
-Creating virtual environment at: ~/.cache/dspy-rb/0.1.0/venv
-Resolved 92 packages in 3ms
-Installed 68 packages in 109ms
-...
- + dspy==3.5.0
-...
-dspy-rb setup: the environment is at ~/.cache/dspy-rb/0.1.0/venv
-```
-
-About this output:
-
-- Where it shows `...`, setup lists the rest of its 68 packages.
-- The first install downloads Python and the packages, so it can take a minute or so.
-- On a machine without uv, the first line says that setup is fetching uv.
-- Run setup again and it prints `Python 3.12 is already installed`, then finishes in a second or two.
-
-Check the install. This doesn't call a model:
-
-```bash
 bundle exec dspy-rb doctor
 ```
 
-```text Output
-ok   uv: 0.9.5 at ~/.local/bin/uv
-ok   python folder: ~/.cache/dspy-rb/python
-ok   environment: ~/.cache/dspy-rb/0.1.0/venv
-ok   data group: not installed: `dspy-rb setup --with data` adds DSPy's dataset loaders
-ok   hello: dspy-rb 0.1.0, DSPy 3.5.0, Python 3.12.12
-ok   describe: Given the fields `question`, produce the fields `answer`.
-```
+`setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, apart from any Python you have. The first run downloads them, which takes a minute or so. `doctor` checks the install without calling a model, and every line it prints should start with `ok`.
 
-These outputs show `~` for the home folder. Yours show the full path to your own home folder, such as `/Users/you` or `/home/you`.
-
-Rails also set up two ways to prepare the app on another machine: `bin/setup` and a GitHub Actions workflow. From chapter 2 on, the tests run DSPy, so both need it installed. Add the install to each.
-
-`bin/setup` prepares a fresh copy of the app, and `bin/ci` runs it first. In `bin/setup`, add one line after the `bundle install` line, so the block reads:
+From chapter 2 on, the tests need DSPy too. Add the install to `bin/setup`, after its `bundle install` line:
 
 ```ruby bin/setup
   puts "== Installing dependencies =="
@@ -275,7 +65,7 @@ Rails also set up two ways to prepare the app on another machine: `bin/setup` an
   system! "bundle exec dspy-rb setup"
 ```
 
-`.github/workflows/ci.yml` runs the tests on GitHub's machines. In `.github/workflows/ci.yml`, find the `test` job. Add an "Install DSPy" step before its "Run tests" step, so that part reads:
+Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
 
 ```yaml .github/workflows/ci.yml
       - name: Install DSPy
@@ -284,48 +74,27 @@ Rails also set up two ways to prepare the app on another machine: `bin/setup` an
       - name: Run tests
 ```
 
-## 6. Your OpenAI key
+## 4. Your OpenAI key
 
-You can keep the key in Rails' encrypted credentials, or in an environment variable.
-
-To use credentials, open them in your editor:
-
-```bash
-EDITOR="code --wait" bin/rails credentials:edit
-```
-
-Any editor works. For example, use `EDITOR=nano` or `EDITOR=vim`. With VS Code, `--wait` makes Rails wait until you close the file. If no editor is set, Rails opens nothing and prints "No $VISUAL or $EDITOR to open file in."
-
-Add this line to the file that opens, then save and close it:
+Add the key to the app's credentials with `bin/rails credentials:edit`:
 
 ```yaml
 openai_api_key: sk-...
 ```
 
-To use an environment variable instead, set it in the shell you run Rails from:
+Or set `OPENAI_API_KEY` in your environment instead.
 
-```bash
-export OPENAI_API_KEY=sk-...
-```
-
-Rails keeps credentials encrypted in `config/credentials.yml.enc`.
-
-## 7. Configure the model
+## 5. Configure the model
 
 Create `config/initializers/dspy_rb.rb`:
 
 <Initializer />
 
-What it does:
+- `config.lm` is the model every call uses, unless a call is given another.
+- `config.env` is the environment DSPy's Python process starts with. The key goes there, and it never travels with a call.
+- Without a key, the app still boots and its tests still run. Only a model call needs the key.
 
-- `config.lm` is the model that every call uses, unless told otherwise.
-- `config.env` is what DSPy's Python process starts with. The key goes there, and it never travels with a call.
-- Without a key, the initializer still runs. So `bin/rails assets:precompile`, `bin/rails db:test:prepare` and the tests all work without one. Only a model call needs the key.
-- Rails loads the gem by its name, `dspy-rb`, as it does every gem in the `Gemfile`. Nothing more is needed to load it.
-
-## 8. A first prediction
-
-Ask the model for a one-sentence summary of a ticket. Your model's answer may be worded differently. For example:
+## 6. A first prediction
 
 ```irb
 $ bin/rails console
@@ -336,77 +105,39 @@ helpdesk(dev)> DSPyRb::Predict["ticket -> summary"].call(ticket:).summary
 => "Customer reports being charged twice for order 4521 and requests a refund for one of the charges."
 ```
 
-About this session:
+`"ticket -> summary"` is a signature in its short form: a `ticket` goes in, and a `summary` comes out. `Predict` asks the model for the summary. Your model's wording will differ.
 
-- `call(ticket:)` is Ruby's shorthand for `call(ticket: ticket)`.
-- The first call takes a few seconds, while DSPy's Python process starts. Later calls only wait for the model.
-- DSPy keeps answers in a cache on disk. The same call again returns the same answer at once, without a new request.
-- Your console's prompt also shows a line counter, such as `helpdesk(dev):001>`.
+- The first call takes a few seconds while DSPy starts. Later calls only wait for the model.
+- DSPy caches answers on disk, so the same call again returns at once.
 
-Leave the console with `exit`.
-
-## 9. Check your work
-
-Run Rails' own style check and tests, as `rails new` set them up:
+## 7. Check your work
 
 ```bash
 bin/rubocop
-```
-
-```text Output
-Inspecting 34 files
-..................................
-
-34 files inspected, no offenses detected
-```
-
-```bash
 bin/rails test
 ```
 
-```text Output
-Running 7 tests in a single process (parallelization threshold is 50)
-Run options: --seed 30819
-
-# Running:
-
-.......
-
-Finished in 0.295034s, 23.7261 runs/s, 37.2838 assertions/s.
-7 runs, 11 assertions, 0 failures, 0 errors, 0 skips
-```
-
-The seven tests are the scaffold's tests for the ticket pages.
-
-## What you see in the browser
-
-- At http://localhost:3000/tickets, the heading "Tickets", each ticket's subject and body with a "Show this ticket" link, and a "New ticket" link.
-- After you create a ticket, "Ticket was successfully created.", its subject and body, "Edit this ticket", "Back to tickets" and "Destroy this ticket".
-- Nothing on the pages calls a model in this chapter. The model answers in the console.
+Both should pass, with no offenses and the scaffold's 7 tests.
 
 ## If something goes wrong
 
 <Warning>
-If you see `DSPyRb::SetupError`, DSPy isn't installed where the app looks for it. Run `bundle exec dspy-rb setup`. The full message reads:
+`DSPyRb::SetupError` means DSPy isn't installed where the app looks for it. Run `bundle exec dspy-rb setup`.
+
+This error means no key reached DSPy:
 
 ```text
-no dspy-rb environment at ~/.cache/dspy-rb/0.1.0/venv: run `dspy-rb setup` (DSPY_RB_ENVIRONMENT says where)
+LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env)
 ```
 
-If the console prints this, no key reached DSPy:
+Add the key as in step 4, then start a new console, since DSPy reads the key once, when it starts. `[cut]` marks where the message was cut, so it never shows a key.
 
-```text
-(helpdesk):2:in '<main>': LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env) (DSPyRb::LMNotConfiguredError)
-```
-
-Add the key as in step 6. Then start a new console, because DSPy reads the key only once, when it starts. The message is cut where it could have shown a key.
-
-If you see `DSPyRb::LMAuthError`, the key reached OpenAI, but OpenAI refused it. Check the key.
+`DSPyRb::LMAuthError` means OpenAI refused the key. Check it.
 </Warning>
 
 ## Comparing with the tag
 
-The repo's [`chapter-1` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-1) holds the app as it stands at the end of this chapter. You can compare yours with it:
+The [`chapter-1` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-1) holds the app at the end of this chapter. To compare yours with it:
 
 ```bash
 git remote add tutorial https://github.com/samuelralak/dspy-tutorial.git
@@ -415,17 +146,13 @@ git add --all
 git diff --cached chapter-1 --stat
 ```
 
-Your app will match the tag except for a few files every app makes for itself:
+These files always differ, since every app makes its own:
 
 - `config/credentials.yml.enc`
-- the migrations' file names, which start with the time you ran the generator
+- the migrations' timestamps
 - the `version:` line in `db/schema.rb`
 
-Some other differences come from your setup:
-
-- With another Rails or Ruby version, the lines that name those versions differ. They are in the `Gemfile`, `.ruby-version` and the `Dockerfile`.
-- On another platform, or on another day, `Gemfile.lock` can differ.
-- If your git's default branch isn't `main`, the `branches:` line in `.github/workflows/ci.yml` differs.
+Another Ruby or Rails version, or a newer `Gemfile.lock`, also shows in the diff.
 
 ## Next
 
