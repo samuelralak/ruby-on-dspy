@@ -23,6 +23,7 @@ from dspy_rb.wire.shapes import (
     Described,
     DummyLM,
     Failed,
+    GateCall,
     Generated,
     JsonValue,
     Loaded,
@@ -149,6 +150,35 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
         "source": "litellm",
         "field": "_hidden_params.response_cost",
     }
+
+
+def test_a_gated_call_asks_ruby_before_its_model_call_goes_and_an_ungated_one_never_asks(
+    peer: Peer,
+    lms: Lms,
+    running: Start,
+) -> None:
+    engine = Engine(answers={"answer": "Shakespeare"})
+
+    lms(standin=lm(engine))
+    running(Server(peer.channel))
+
+    gate = peer.ask(call(5, gated=True))
+
+    assert isinstance(gate, GateCall)
+    assert (gate.request, gate.outgoing.component, gate.outgoing.model, gate.outgoing.n) == (
+        5,
+        "answer",
+        "standin/model",
+        1,
+    )
+    assert [message.role for message in gate.outgoing.messages] == ["system", "user"]
+    assert (gate.outgoing.settings.temperature, len(engine.requests)) == (1.0, 0)
+
+    assert isinstance(peer.ask({"id": gate.id, "kind": "returned"}), Completed)
+    assert [made.id for made in peer.calls(5)] == [gate.outgoing.id]
+
+    # Answered with no callback first.
+    assert isinstance(peer.ask(call(6)), Completed)
 
 
 def test_a_call_dspy_cannot_price_carries_dspys_reason_and_no_cost(peer: Peer, lms: Lms, running: Start) -> None:

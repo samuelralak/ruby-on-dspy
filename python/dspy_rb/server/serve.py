@@ -17,10 +17,12 @@ from dspy_rb.values import Malformed, Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import (
+    CALLED,
     COUNTED,
     LM,
     PACKAGE,
     PROTOCOL,
+    Called,
     CallRequest,
     Cancel,
     Cancelled,
@@ -56,9 +58,6 @@ DEFAULT_THREADS: Final = 8
 # Ruby's own answers to a callback, whose id is Python's.
 ANSWERS: Final = ("returned", "raised")
 
-# The requests whose DSPy code may call a model, each under its own settings.
-type Called = CallRequest | Evaluate | Measure | Generate
-
 
 @dataclass
 class Server:
@@ -81,6 +80,10 @@ class Server:
     @cached_property
     def _pulse(self) -> Pulse:
         return Pulse.started(self.channel, self._traffic)
+
+    @cached_property
+    def _gate(self) -> standins.Gate:
+        return standins.gate(self.ruby)
 
     @cached_property
     def ruby(self) -> Ruby:
@@ -156,7 +159,8 @@ class Server:
             self.channel.stop()
 
     def _respond(self, request: Request, exchange: Exchange) -> BaseException | None:
-        recorder = facts.Recorder(self.channel, exchange, pulse=self._pulse)
+        gate = self._gate if isinstance(request, CALLED) and request.gated else None
+        recorder = facts.Recorder(self.channel, exchange, pulse=self._pulse, gate=gate)
         reply, raised = self._reply(request, exchange, recorder)
 
         # Answered before its reply is written: from then on nothing more starts for it.

@@ -39,6 +39,26 @@ RSpec.describe DSPyRb, ".context" do
   end
 end
 
+RSpec.describe DSPyRb, ".context with a gate" do
+  include Support::PlayedHosts
+
+  around { |example| on_completing_host(example) }
+
+  let(:predictor) { DSPyRb::Predict["question -> answer"] }
+
+  it "names a request gated only while a gate is in force, its own or an outer context's" do
+    described_class.context(before_call: ->(_) {}) do
+      predictor.call(question: "?")
+
+      described_class.context(lm: DSPyRb::LM["openai/other"]) { predictor.call(question: "?") }
+    end
+
+    predictor.call(question: "?")
+
+    expect(Support.calls_asked(completing).map { _1[:gated] }).to eq([true, true, nil])
+  end
+end
+
 RSpec.describe DSPyRb, ".capture" do
   include Support::PlayedHosts
 
@@ -105,6 +125,16 @@ RSpec.describe DSPyRb, "given a context it cannot take" do
       described_class.context(on_call: ->(_) {}) do
         expect { described_class.context(on_call: 2) { nil } }.to raise_error(DSPyRb::Error, refused)
       end
+    end
+  end
+
+  it "refuses a gate that takes no call as before_call alone, inside a context with a gate of its own too" do
+    refused = "DSPyRb.context cannot take before_call as given"
+
+    expect { described_class.context(before_call: "budget") { nil } }.to raise_error(DSPyRb::Error, refused)
+
+    described_class.context(before_call: ->(_) {}) do
+      expect { described_class.context(before_call: "budget") { nil } }.to raise_error(DSPyRb::Error, refused)
     end
   end
 end

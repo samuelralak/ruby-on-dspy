@@ -102,6 +102,12 @@ module DSPyRb
         traffic.lost
       end
 
+      # Stops the outermost request at once, its error kept and its cancel written, unless it had stopped already.
+      def stop(root, error)
+        # Masked, as the settler's cancel is, so an interrupt cannot keep the error yet lose the cancel.
+        Thread.handle_interrupt(Object => :never) { notify(Wire::Cancel.new(of: root.id)) if root.keep(error) }
+      end
+
       private
 
       # Started in a fiber with no storage, so the reader holds no caller's context for good.
@@ -122,12 +128,7 @@ module DSPyRb
 
       # The block given with each call stops the outermost request at once: its error kept, its cancel written.
       def report_for(report)
-        lambda do |call, root|
-          report.call(call) do |error|
-            # Masked, as the settler's cancel is, so an interrupt cannot keep the error yet lose the cancel.
-            Thread.handle_interrupt(Object => :never) { notify(Wire::Cancel.new(of: root.id)) if root.keep(error) }
-          end
-        end
+        ->(call, root) { report.call(call) { |error| stop(root, error) } }
       end
 
       # A request made while serving a callback takes no pool thread: Python serves it on the thread that waits.

@@ -45,7 +45,8 @@
       "tool": "ToolCall",
       "metric": "MetricCall",
       "program": "ProgramCall",
-      "next": "NextCall"
+      "next": "NextCall",
+      "gate": "GateCall"
     }
   },
   "groups": {
@@ -78,7 +79,8 @@
       "ToolCall",
       "MetricCall",
       "ProgramCall",
-      "NextCall"
+      "NextCall",
+      "GateCall"
     ],
     "Pooled": [
       "CallRequest",
@@ -86,6 +88,12 @@
       "Measure",
       "Generate",
       "Load"
+    ],
+    "Called": [
+      "CallRequest",
+      "Evaluate",
+      "Measure",
+      "Generate"
     ]
   },
   "tuples": {
@@ -97,6 +105,12 @@
       "Loaded",
       "Failed",
       "Cancelled"
+    ],
+    "CALLED": [
+      "CallRequest",
+      "Evaluate",
+      "Measure",
+      "Generate"
     ]
   },
   "shapes": {
@@ -323,6 +337,12 @@
           "constraints": {
             "gteq": 1
           }
+        }
+      },
+      "gated": {
+        "required": false,
+        "value": {
+          "type": "boolean"
         }
       }
     },
@@ -818,6 +838,12 @@
             "gteq": 1
           }
         }
+      },
+      "gated": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
       }
     },
     "EvaluateOptions": {
@@ -1127,6 +1153,43 @@
         }
       }
     },
+    "GateCall": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "gate"
+          ]
+        },
+        "default": "gate"
+      },
+      "request": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "outgoing": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Outgoing"
+        }
+      }
+    },
     "Generate": {
       "id": {
         "required": true,
@@ -1192,6 +1255,12 @@
           "constraints": {
             "gteq": 1
           }
+        }
+      },
+      "gated": {
+        "required": false,
+        "value": {
+          "type": "boolean"
         }
       }
     },
@@ -1533,6 +1602,12 @@
             "gteq": 1
           }
         }
+      },
+      "gated": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
       }
     },
     "Measured": {
@@ -1725,6 +1800,61 @@
           "type": "integer",
           "constraints": {
             "gteq": 1
+          }
+        }
+      }
+    },
+    "Outgoing": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "component": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "model": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "messages": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Message"
+          }
+        }
+      },
+      "settings": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "Settings"
+        }
+      },
+      "n": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
           }
         }
       }

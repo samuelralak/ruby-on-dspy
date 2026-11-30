@@ -15,7 +15,7 @@ import pytest
 from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.wire.shapes import JsonValue
+from dspy_rb.wire.shapes import JsonValue, Outgoing
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import AsyncEngine, AsyncPaced, Engine, Paced
 from tests.support.peer import Peer
@@ -134,6 +134,66 @@ def test_calls_through_to_thread_asyncify_and_streamify_are_each_recorded_once(
 
     with pytest.raises(TimeoutError):
         peer.line(QUIET)
+
+
+def test_a_gated_requests_call_asks_its_gate_before_it_counts_or_goes(peer: Peer) -> None:
+    engine = Engine(raw="Paris.")
+    recorded = recorder(peer, 1)
+    asked: list[tuple[Outgoing, int, int]] = []
+
+    def gate(outgoing: Outgoing) -> None:
+        asked.append((outgoing, recorded.running(), len(engine.requests)))
+
+    recorded.gate = gate
+
+    with serving(recorded):
+        named("standin/model", engine)("What is the capital of France?", n=2)
+
+    [(outgoing, running, sent)] = asked
+    made = peer.made()
+
+    assert (running, sent, len(engine.requests)) == (0, 0, 2)
+    assert (outgoing.id, outgoing.component, outgoing.model, outgoing.n) == (made.id, None, "standin/model", 2)
+    assert outgoing.messages == made.messages[:1]
+    assert outgoing.settings == made.settings
+
+
+def test_a_call_its_gate_refuses_is_never_counted_nor_sent(peer: Peer) -> None:
+    engine = Engine(raw="Paris.")
+    recorded = recorder(peer, 1)
+
+    def gate(outgoing: Outgoing) -> None:
+        del outgoing
+        message = "over budget"
+
+        raise PermissionError(message)
+
+    recorded.gate = gate
+
+    with serving(recorded), pytest.raises(PermissionError, match="over budget"):
+        named("standin/model", engine)("What is the capital of France?")
+
+    assert (engine.requests, replied(recorded)) == ([], (0, 0))
+
+    with pytest.raises(TimeoutError):
+        peer.line(QUIET)
+
+
+def test_an_async_call_of_a_gated_request_is_refused_unsent(peer: Peer, loop: asyncio.AbstractEventLoop) -> None:
+    engine = Engine(raw="Paris.")
+    recorded = recorder(peer, 1)
+    asked: list[Outgoing] = []
+    model = named("standin/model", engine)
+
+    recorded.gate = asked.append
+
+    async def run() -> None:
+        await model.acall("What is the capital of France?")
+
+    with serving(recorded), pytest.raises(RuntimeError, match="only from a sync call"):
+        on(loop, run())
+
+    assert (asked, engine.requests, replied(recorded)) == ([], [], (0, 0))
 
 
 @dataclass

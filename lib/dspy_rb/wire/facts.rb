@@ -33,6 +33,19 @@ module DSPyRb
       attribute :retryable, Types::Strict::Bool
     end
 
+    # DSPyRb::Outgoing: one model call as its gates see it, before it is sent.
+    class Outgoing < Shape
+      # The id its Call carries once it is sent.
+      attribute :id, Types::Name
+      attribute? :component, Types::Name
+      attribute :model, Types::Name
+      attribute :messages, Types::Strict::Array.of(Message)
+      attribute :settings, Settings
+
+      # The candidates DSPy asks for, each a request of its own (clients/execution.py:65-71).
+      attribute :n, Types::Count
+    end
+
     # DSPyRb::Call: one model call, as it completed or failed.
     class Call < Shape
       # A UUID made as the call reaches DSPy's send point, unique across processes and restarts.

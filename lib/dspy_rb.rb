@@ -95,6 +95,7 @@ module DSPyRb
   setting :logging, default: true, constructor: taking[:logging, Wire::Types::Strict::Bool]
 
   Adapter = Wire::Adapter
+  Outgoing = Wire::Outgoing
   Call = Wire::Call
   Prediction = Values::Prediction
   Example = Values::Example
@@ -102,16 +103,16 @@ module DSPyRb
   Spend = Values::Spend
 
   class << self
-    def context(lm: nil, adapter: nil, on_call: nil, &)
-      refuse_context(lm, on_call)
+    def context(lm: nil, adapter: nil, on_call: nil, before_call: nil, &)
+      hooks = { on_call:, before_call: }
+
+      refuse_context(lm, hooks)
 
       outer = Execution::Context.current
-      fields = {
-        **outer.attributes,
-        lm: lm || outer.lm,
-        adapter: adapter || outer.adapter,
-        on_call: on_call ? [*outer.on_call, on_call].freeze : outer.on_call
-      }
+
+      # Each hook after those of the contexts around it, which come first.
+      stacked = hooks.to_h { |name, hook| [name, hook ? [*outer[name], hook].freeze : outer[name]] }
+      fields = { **outer.attributes, lm: lm || outer.lm, adapter: adapter || outer.adapter, **stacked }
       inner = Wire::Departure.taken(Values::Context, fields, "DSPyRb.context")
 
       Execution::Context.within(inner, &)
@@ -133,8 +134,11 @@ module DSPyRb
     private
 
     # Refused before the context is built, so a refusal names what was given, an LM by its class as config.lm does.
-    def refuse_context(lm, on_call)
-      raise Error, "DSPyRb.context cannot take on_call as given" if on_call && !on_call.respond_to?(:call)
+    def refuse_context(lm, hooks)
+      hooks.each do |name, hook|
+        raise Error, "DSPyRb.context cannot take #{name} as given" if hook && !hook.respond_to?(:call)
+      end
+
       raise Error, "DSPyRb.context cannot take lm as given" unless lm.nil? || LMS.valid?(lm)
     end
   end

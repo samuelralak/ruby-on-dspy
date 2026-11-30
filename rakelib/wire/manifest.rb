@@ -21,10 +21,16 @@ module DSPyRb
       }.freeze
 
       # The unions Python's code names, beside the two its reader reads by.
-      GROUPS = { "Request" => REQUESTS, "Reply" => REPLIES, "Callback" => CALLBACKS, "Pooled" => POOLED }.freeze
+      GROUPS = {
+        "Request" => REQUESTS,
+        "Reply" => REPLIES,
+        "Callback" => CALLBACKS,
+        "Pooled" => POOLED,
+        "Called" => CALLED
+      }.freeze
 
       # The groups Python's code checks a message against as it runs, as tuples.
-      TUPLES = { "COUNTED" => COUNTED }.freeze
+      TUPLES = { "COUNTED" => COUNTED, "CALLED" => CALLED }.freeze
 
       class << self
         def files

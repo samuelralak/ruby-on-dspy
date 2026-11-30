@@ -33,6 +33,7 @@ module DSPyRb
       attribute? :adapter, Adapter
       attribute :inputs, Types::Values
       attribute? :within, Types::Id
+      attribute? :gated, Types::Strict::Bool
     end
 
     # DSPy's Evaluate options beside devset and metric (dspy/evaluate/evaluate.py:71-85); left out, DSPy's defaults.
@@ -72,6 +73,7 @@ module DSPyRb
       attribute :options, EvaluateOptions
       attribute :overrides, EvaluateOverrides
       attribute? :within, Types::Id
+      attribute? :gated, Types::Strict::Bool
     end
 
     # One call of one of DSPy's metrics, on an example and a prediction's outputs.
@@ -86,6 +88,7 @@ module DSPyRb
       attribute? :lm, LM | DummyLM
       attribute? :adapter, Adapter
       attribute? :within, Types::Id
+      attribute? :gated, Types::Strict::Bool
     end
 
     # A direct call of an LM, as DSPy's lm(prompt, **options): no predictor, its options passed whole.
@@ -101,6 +104,7 @@ module DSPyRb
       # As an LM's own, cache and rollout_id among them, no key ever.
       attribute :options, LM::Options
       attribute? :within, Types::Id
+      attribute? :gated, Types::Strict::Bool
     end
 
     # Rows DSPy's own code loads: one of its datasets, a Hugging Face dataset, or a file.
@@ -136,6 +140,14 @@ module DSPyRb
       Generate,
       Load,
       Permute
+    ].freeze
+
+    # The requests whose DSPy code may call a model; a gated one asks Ruby's gates before each call it makes.
+    CALLED = [
+      CallRequest,
+      Evaluate,
+      Measure,
+      Generate
     ].freeze
 
     # Served on Python's pool, so Ruby admits at most `threads` of them that serve no callback.

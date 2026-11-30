@@ -87,7 +87,7 @@ def _marked(execute: Execute) -> Execute:
         if recorder is None:
             return execute(lm, call)
 
-        start = recorder.sent()
+        start = recorder.sent(lm, call)
 
         try:
             result = execute(lm, call)
@@ -110,7 +110,13 @@ def _amarked(aexecute: AExecute) -> AExecute:
         if recorder is None:
             return await aexecute(lm, call)
 
-        start = recorder.sent()
+        # Ruby's gates are asked from a sync call alone, which every request of Ruby's makes: this one goes unsent.
+        if recorder.gate is not None:
+            message = "dspy-rb asks a model call's gates only from a sync call, so this async call was not sent"
+
+            raise RuntimeError(message)
+
+        start = recorder.sent(lm, call)
 
         try:
             result = await aexecute(lm, call)

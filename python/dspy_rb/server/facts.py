@@ -6,7 +6,7 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, TypedDict, cast
@@ -23,7 +23,18 @@ from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import CUT_AT, KEY_LIKE, Call, Failure, JsonValue, Message, Progress, Settings, Usage
+from dspy_rb.wire.shapes import (
+    CUT_AT,
+    KEY_LIKE,
+    Call,
+    Failure,
+    JsonValue,
+    Message,
+    Outgoing,
+    Progress,
+    Settings,
+    Usage,
+)
 
 MESSAGE_LIMIT: Final = 500
 LOGGER: Final = logging.getLogger(__name__)
@@ -81,6 +92,9 @@ class Recorder:
     # Watches its calls while they run, so Python writes Ruby the alive line while Ruby waits for their progress.
     pulse: Pulse | None = None
 
+    # Ruby's gates, for a request whose context has them: asked of each call before it goes, raising what refuses it.
+    gate: Callable[[Outgoing], None] | None = None
+
     # The process it was made in, whose calls alone it records.
     pid: int = field(init=False, default_factory=os.getpid)
     _running: int = field(init=False, default=0)
@@ -105,9 +119,15 @@ class Recorder:
         with self._lock:
             return self._running
 
-    def sent(self) -> Sent | None:
-        """Count a call as it goes out, raising Halted once its request has stopped; what it knows, else None."""
-        start = _start()
+    def sent(self, lm: dspy.BaseLM, call: PreparedCall) -> Sent | None:
+        """Ask the gates of a call, then count it as it goes out, raising Halted once its request has stopped."""
+        made = str(uuid.uuid4())
+
+        # Before the call counts as running: one its gates refuse never goes out.
+        if self.gate is not None:
+            self.gate(self._outgoing(made, lm, call))
+
+        start = _start(made)
 
         # Under the reply's lock: a call is counted running exactly when it can still go out.
         with self._lock:
@@ -140,6 +160,16 @@ class Recorder:
                 self.channel.write(lines.line_or_raise(Progress(id=self.exchange.request)))
             else:
                 self._unrecorded += 1
+
+    def _outgoing(self, made: str, lm: dspy.BaseLM, call: PreparedCall) -> Outgoing:
+        return Outgoing(
+            id=made,
+            component=self.exchange.component_of(_leaf()),
+            model=lm.model,
+            messages=_messages(call.request),
+            settings=_settings(call.request),
+            n=call.n,
+        )
 
     def _line(
         self,
@@ -212,10 +242,10 @@ def scrub(text: str) -> str:
     return KEYS.sub("[redacted]", line)[:MESSAGE_LIMIT]
 
 
-def _start() -> Sent | None:
+def _start(made: str) -> Sent | None:
     # Read inside DSPy's call, which a fault here would fail: the call is counted unrecorded instead.
     try:
-        return Sent(id=str(uuid.uuid4()), leaf=_leaf(), at=time.monotonic())
+        return Sent(id=made, leaf=_leaf(), at=time.monotonic())
     except Exception:
         LOGGER.exception("dspy-rb could not read a model call's start; the reply counts it unrecorded")
         return None

@@ -67,6 +67,7 @@ class CallRequest:
     adapter: Adapter | None = None
     inputs: Values
     within: int | None = None
+    gated: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -178,6 +179,7 @@ class Evaluate:
     options: EvaluateOptions
     overrides: EvaluateOverrides
     within: int | None = None
+    gated: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -257,6 +259,16 @@ class Field:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class GateCall:
+    """The wire's GateCall, as the struct DSPyRb::Wire::GateCall defines it."""
+
+    id: int
+    kind: Literal["gate"] = "gate"
+    request: int
+    outgoing: Outgoing
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Generate:
     """The wire's Generate, as the struct DSPyRb::Wire::Generate defines it."""
 
@@ -267,6 +279,7 @@ class Generate:
     prompt: str
     options: Values
     within: int | None = None
+    gated: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -343,6 +356,7 @@ class Measure:
     lm: LM | DummyLM | None = None
     adapter: Adapter | None = None
     within: int | None = None
+    gated: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -400,6 +414,18 @@ class NextCall:
     id: int
     kind: Literal["next"] = "next"
     request: int
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Outgoing:
+    """The wire's Outgoing, as the struct DSPyRb::Wire::Outgoing defines it."""
+
+    id: str
+    component: str | None = None
+    model: str
+    messages: list[Message]
+    settings: Settings
+    n: int
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -643,6 +669,7 @@ type FromPython = (
     | MetricCall
     | ProgramCall
     | NextCall
+    | GateCall
 )
 type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Generate | Load | Permute
 type Reply = (
@@ -659,10 +686,12 @@ type Reply = (
     | Cancelled
     | Refused
 )
-type Callback = ToolCall | MetricCall | ProgramCall | NextCall
+type Callback = ToolCall | MetricCall | ProgramCall | NextCall | GateCall
 type Pooled = CallRequest | Evaluate | Measure | Generate | Load
+type Called = CallRequest | Evaluate | Measure | Generate
 
 COUNTED: Final = (Completed, Evaluated, Measured, Generated, Loaded, Failed, Cancelled)
+CALLED: Final = (CallRequest, Evaluate, Measure, Generate)
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
@@ -686,6 +715,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Failed": Failed,
     "Failure": Failure,
     "Field": Field,
+    "GateCall": GateCall,
     "Generate": Generate,
     "Generated": Generated,
     "Hello": Hello,
@@ -699,6 +729,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Metric": Metric,
     "MetricCall": MetricCall,
     "NextCall": NextCall,
+    "Outgoing": Outgoing,
     "Permute": Permute,
     "Permuted": Permuted,
     "Predictor": Predictor,

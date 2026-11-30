@@ -11,9 +11,21 @@ import dspy
 
 from dspy_rb.server import conversion
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.shapes import MetricCall, NextCall, ProgramCall, Returned, Tool, ToolArg, ToolCall, Values
+from dspy_rb.wire.shapes import (
+    GateCall,
+    MetricCall,
+    NextCall,
+    Outgoing,
+    ProgramCall,
+    Returned,
+    Tool,
+    ToolArg,
+    ToolCall,
+    Values,
+)
 
 type Metric = Callable[[dspy.Example, dspy.Prediction], object]
+type Gate = Callable[[Outgoing], None]
 
 
 def metric(name: str, ruby: Ruby) -> Metric:
@@ -33,6 +45,18 @@ def metric(name: str, ruby: Ruby) -> Metric:
     # DSPy names a table's column and a saved file's key after a function's own name (evaluate/evaluate.py:190, 199).
     standin.__name__ = name
     standin.__qualname__ = name
+
+    return standin
+
+
+def gate(ruby: Ruby) -> Gate:
+    """Give the gate that asks Ruby's gates of each call before it goes, raising what refuses it."""
+
+    def standin(outgoing: Outgoing) -> None:
+        def asked(callback: int, request: int) -> GateCall:
+            return GateCall(id=callback, request=request, outgoing=outgoing)
+
+        returned(ruby.ask(asked))
 
     return standin
 

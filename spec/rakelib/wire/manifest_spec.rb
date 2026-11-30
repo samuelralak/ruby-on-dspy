@@ -28,7 +28,8 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
       "lm" => true,
       "adapter" => false,
       "inputs" => true,
-      "within" => false
+      "within" => false,
+      "gated" => false
     )
   end
 
@@ -51,8 +52,9 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
 
     expect(data["from_ruby"]["shapes"].keys)
       .to eq(%w[hello describe describe_tool call evaluate measure generate load permute returned raised cancel])
-    expect(data["from_python"]["shapes"].keys).to include("progress", "generated", "tool", "metric", "program", "next")
-    expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall NextCall])
+    expect(data["from_python"]["shapes"].keys)
+      .to include("progress", "generated", "tool", "metric", "program", "next", "gate")
+    expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall NextCall GateCall])
     expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate Measure Generate Load])
     expect(data.dig("shapes", "Returned", "value", "value")).to eq("type" => "value")
   end
@@ -62,7 +64,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
     rendered = DSPyRb::Wire::PythonViews.render(described_class.to_h)
     grouped = DSPyRb::Wire::PythonViews.render(described_class.to_h.merge("groups" => { "Spoken" => spoken }))
 
-    expect(rendered).to include("type Callback = ToolCall | MetricCall | ProgramCall | NextCall\n")
+    expect(rendered).to include("type Callback = ToolCall | MetricCall | ProgramCall | NextCall | GateCall\n")
     expect(grouped).to include("type Spoken = (\n    #{spoken.join(" | ")}\n)\n")
     expect(rendered).to include("type FromRuby = (\n    Hello\n    | Describe\n")
     expect([rendered, grouped].flat_map(&:lines).map { _1.chomp.size }.max).to be <= 120
@@ -81,9 +83,19 @@ RSpec.describe DSPyRb::Wire::Manifest, "its tuples" do
   it "gives Python the replies that carry counts, as their keys say, as a tuple it checks a reply against" do
     counted = %w[Completed Evaluated Measured Generated Loaded Failed Cancelled]
 
-    expect(described_class.to_h["tuples"]).to eq("COUNTED" => counted)
+    expect(described_class.to_h["tuples"]).to include("COUNTED" => counted)
     expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))
       .to include("COUNTED: Final = (#{counted.join(", ")})\n")
+  end
+
+  it "gives Python the requests that may call a model, as a union and as a tuple it checks a request against" do
+    called = %w[CallRequest Evaluate Measure Generate]
+
+    data = described_class.to_h
+
+    expect([data["groups"]["Called"], data["tuples"]["CALLED"]]).to eq([called, called])
+    expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))
+      .to include("CALLED: Final = (#{called.join(", ")})\n")
   end
 end
 

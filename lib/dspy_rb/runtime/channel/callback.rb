@@ -54,10 +54,23 @@ module DSPyRb
         def run(exchange)
           return refused(refusal) if refusal
           return refused("no request #{request} waits for this callback") if exchange.nil? || exchange.stopped?
+          return gated(exchange) if message.is_a?(Wire::GateCall)
 
-          served = exchange.serve && catch(UNSERVED) { Wire::Returned.new(id:, **exchange.serve.call(self, message)) }
+          served(exchange)
+        end
 
-          served || refused("request #{request} takes no callbacks")
+        def served(exchange)
+          answer = exchange.serve && catch(UNSERVED) { Wire::Returned.new(id:, **exchange.serve.call(self, message)) }
+
+          answer || refused("request #{request} takes no callbacks")
+        end
+
+        # Let go, or refused: a gate's raise stops the outermost request at once, as a listener's does.
+        def gated(exchange)
+          served(exchange)
+        rescue StandardError => e
+          channel.stop(exchange.root, e)
+          raise
         end
 
         def refused(reason)

@@ -4,6 +4,7 @@ from dspy.lm15 import Request
 
 class PreparedCall:
     request: Request
+    n: int
 
 def prepare(
     lm: BaseLM,

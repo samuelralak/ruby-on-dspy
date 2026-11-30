@@ -27,11 +27,15 @@ module DSPyRb
         end
 
         # Asks the callback's own channel while one is served, never this process's Python, which may be another.
-        def ask(shape, serve: nil, **)
+        def ask(shape, serve: nil, **fields)
           context = current
+          gates = gates(context, shape)
           report = ->(call, &stop) { listened(context, call, stop) }
 
-          (context.callback || Runtime::Registry.current).ask(shape, report:, serve: serve && serving(serve), **)
+          # Python asks a gated request's gates before each model call it makes.
+          fields = { **fields, gated: true } if gates
+
+          (context.callback || Runtime::Registry.current).ask(shape, report:, serve: served(serve, gates), **fields)
         end
 
         # The reply of the kind asked for, to a request that spends nothing; any other end is raised.
@@ -44,16 +48,50 @@ module DSPyRb
         end
 
         # A callback's Ruby code runs as asked: under its callback, outside any program, with the asker's fiber storage.
-        def serving(handler)
+        def serving(handler, gating: false)
           asked = current
           storage = stored
 
           lambda do |callback, message|
-            carried(storage) { within(asked.new(callback:, collector: nil)) { returned(handler.call(message)) } }
+            served = asked.new(callback:, collector: nil, gating:)
+
+            carried(storage) { within(served) { returned(handler.call(message)) } }
           end
         end
 
         private
+
+        # The gates in force for a request that may call a model, nil when there are none.
+        def gates(context, shape)
+          return unless Wire::CALLED.include?(shape)
+          raise Error, "a gate cannot make model calls" if context.gating
+
+          context.before_call unless context.before_call.empty?
+        end
+
+        # A gated request's gate calls go to its gates, any model call made in them refused; the rest to its Ruby code.
+        def served(serve, gates)
+          handler = serve && serving(serve)
+
+          return handler unless gates
+
+          gate = serving(asking(gates), gating: true)
+
+          lambda do |callback, message|
+            next gate.call(callback, message) if message.is_a?(Wire::GateCall)
+
+            handler ? handler.call(callback, message) : throw(Runtime::Channel::Callback::UNSERVED)
+          end
+        end
+
+        # Each gate in turn, outermost first; the first to raise refuses the call, and those inside it are not asked.
+        def asking(gates)
+          lambda do |message|
+            gates.each { _1.call(message.outgoing) }
+
+            nil
+          end
+        end
 
         # Every listener takes the call, though one raises; the first raise stops the call at once, and is raised last.
         def listened(context, call, stop)

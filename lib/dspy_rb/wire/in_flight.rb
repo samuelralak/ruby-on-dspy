@@ -35,6 +35,14 @@ module DSPyRb
       attribute :request, Types::Id
     end
 
+    # A model call a gated request is about to send, for Ruby's gates to let go or refuse.
+    class GateCall < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("gate")
+      attribute :request, Types::Id
+      attribute :outgoing, Outgoing
+    end
+
     # One model call of a request, written as DSPy ends it; it may follow the request's reply.
     class Progress < Shape
       attribute :id, Types::Id
@@ -84,7 +92,8 @@ module DSPyRb
       ToolCall,
       MetricCall,
       ProgramCall,
-      NextCall
+      NextCall,
+      GateCall
     ].freeze
   end
 end

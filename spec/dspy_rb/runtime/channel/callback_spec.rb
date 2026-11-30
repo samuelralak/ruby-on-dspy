@@ -173,3 +173,43 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "beside a reader that never w
     big.kill
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "asking a request's gates" do
+  include Support::ChannelPeer
+
+  # The request's gates refuse a gate call; any other callback is answered.
+  let(:refusing) do
+    ->(_, message) { message.is_a?(DSPyRb::Wire::GateCall) ? raise(IOError, "over budget") : { value: "ok" } }
+  end
+
+  def gate(id, request)
+    { id:, kind: "gate", request:, outgoing: { id: "c1", model: "m", messages: [], settings: {}, n: 1 } }
+  end
+
+  it "answers a gate's refusal after a cancel of the outermost request, as a listener's raise stops it" do
+    subject = channel
+    call = Support::ChannelPeer::CALL
+    serve = ->(callback, _) { { value: callback.ask(DSPyRb::Wire::CallRequest, serve: refusing, **call).id } }
+
+    quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **call) }
+
+    outer = requested["id"]
+
+    reply(tool(1, outer))
+    nested = requested["id"]
+
+    reply(gate(2, nested))
+
+    expect([requested, requested].map { _1.values_at("kind", "of", "id") })
+      .to eq([["cancel", outer, nil], ["raised", nil, 2]])
+  end
+
+  it "answers a gate that lets the call go with nothing, and stops no request" do
+    subject = channel
+
+    serving(subject, ->(*) { {} })
+    reply(gate(1, requested["id"]))
+
+    expect(requested).to eq("id" => 1, "kind" => "returned")
+  end
+end
