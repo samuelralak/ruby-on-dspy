@@ -1,5 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;500&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap");
 
 /* Tailwind's Syntax template in ruby, where docs.json cannot reach; each rule on a documented hook. */
 
@@ -607,10 +607,10 @@ html.dark #pagination [data-component-part="pagination-next"]::after {
   color: #FFFFFF;
 }
 
-/* Code in Ubuntu Mono, its lowercase sized to Inter's; docs.json's fonts setting has no code font. */
+/* Code in JetBrains Mono, its lowercase sized to Inter's; docs.json's fonts setting has no code font. */
 pre,
 code,
 kbd {
-  font-family: "Ubuntu Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size-adjust: 0.53;
 }
