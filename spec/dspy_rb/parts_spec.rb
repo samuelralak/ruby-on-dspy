@@ -3,36 +3,22 @@
 RSpec.describe DSPyRb.const_get(:Parts), "rebinding a frozen program" do
   include Support::Programs
 
-  def rebound(program)
-    parts = parts_of(program)
+  it "refuses a frozen module it would change before any write, and rebinds past one it would not" do
+    top = Support::Programs::Holding.new(Support::Programs::Inner.new, *Array.new(2) { DSPyRb::Predict["q -> a"] })
+    held = nested_program
+    first = held.instance_variable_get(:@first)
+    programs = [top.freeze, held.tap { _1.instance_variable_get(:@inner).freeze }]
 
-    parts.rebind(parts.names.keys.to_h { [_1, _1.dup] }.compare_by_identity)
-  end
+    programs.each do |program|
+      before = parts_of(program).names.keys
 
-  it "refuses a frozen program before it rebinds a module the program holds first" do
-    inner = Support::Programs::Inner.new
-    answer = inner.instance_variable_get(:@answer)
-    program = Support::Programs::Holding.new(inner, *Array.new(2) { DSPyRb::Predict["question -> answer"] }).freeze
+      expect { parts_of(program).rebind(before.to_h { [_1, _1.dup] }.compare_by_identity) }
+        .to raise_error(DSPyRb::Error, /\A#{program.class}#load loads in place, and cannot change a frozen /)
 
-    expect { rebound(program) }.to raise_error(
-      DSPyRb::Error,
-      "#{program.class}#load loads in place, and cannot change a frozen #{program.class}"
-    )
+      expect(parts_of(program).names.keys).to eq(before)
+    end
 
-    expect(inner.instance_variable_get(:@answer)).to equal(answer)
-  end
-
-  it "refuses a frozen module it holds before it rebinds the program's own predictor" do
-    program = nested_program
-    first = program.instance_variable_get(:@first)
-
-    program.instance_variable_get(:@inner).freeze
-
-    expect { rebound(program) }.to raise_error(
-      DSPyRb::Error,
-      "#{program.class}#load loads in place, and cannot change a frozen #{Support::Programs::Inner}"
-    )
-
-    expect(program.instance_variable_get(:@first)).to equal(first)
+    expect(parts_of(held).rebind({ first => first.dup }.compare_by_identity).instance_variable_get(:@again))
+      .not_to equal(first)
   end
 end

@@ -69,12 +69,14 @@ module DSPyRb
 
     protected
 
-    # Each write a rebind makes, as the module written, its variable and the part it then holds.
+    # Each write that changes a part, as the module written, its variable and the part it then holds.
     def bindings(replacements)
       parts_of(program).flat_map do |variable, part|
         next Parts.new(part).bindings(replacements) if part.is_a?(Module)
 
-        [[program, variable, replacements.fetch(part, part)]]
+        replaced = replacements.fetch(part, part)
+
+        replaced.equal?(part) ? [] : [[program, variable, replaced]]
       end
     end
 
