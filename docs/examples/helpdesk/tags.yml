@@ -5,7 +5,7 @@ chapter-1:
   paths:
   - config/initializers/dspy_rb.rb
 chapter-2:
-  commit: 4bfdab1f477ab2eaaff964952ef6e18591e4ccd3
+  commit: ee5fe43c02c3cf2408752bf20deb825873320fe8
   paths:
   - app/signatures/triage_ticket.rb
   - app/models/ticket.rb
@@ -15,7 +15,7 @@ chapter-2:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-3:
-  commit: 76b4d8a54ba6ba2d48039c617061838790a51634
+  commit: b9a9409b7891c7bde844fea930f1eabc7a3d8864
   paths:
   - app/signatures/extract_details.rb
   - app/models/ticket.rb
@@ -24,7 +24,7 @@ chapter-3:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-4:
-  commit: fcf46d61ee2c1edef8d357a5b9732b0b6a71c2cf
+  commit: f2de8062d6a0ba61a07c79ff1ad2e39f5abbcc29
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb
@@ -32,7 +32,7 @@ chapter-4:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-5:
-  commit: d9d0d268ac057854b3dc48649d3930af66a37811
+  commit: '0719d415ab2ea73959703da030eb34dde1fb7bfa'
   paths:
   - app/programs/ticket_desk.rb
   - app/models/ticket.rb
@@ -41,7 +41,7 @@ chapter-5:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-6:
-  commit: 034c37d94f303aea1479e6a8d3cadc4bb6b5ec18
+  commit: 97bb8062b7ca9f85d72e0de4c96eab992545b034
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb

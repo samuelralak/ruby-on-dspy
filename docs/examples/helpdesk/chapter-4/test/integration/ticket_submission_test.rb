@@ -1,21 +1,21 @@
 require "test_helper"
 
 class TicketSubmissionTest < ActionDispatch::IntegrationTest
-  test "an agent logs a ticket and sees its category and urgency" do
+  test "a support agent logs a ticket and sees its category and urgency" do
     log_ticket
 
     assert_select "div", /Category:\s+billing/
     assert_select "mark", "Urgent"
   end
 
-  test "an agent sees the order numbers and products a ticket mentions" do
+  test "a support agent sees the order numbers and products a ticket mentions" do
     log_ticket
 
     assert_select "div", /Order numbers:\s+1234/
     assert_select "div", /Products:\s+coffee grinder/
   end
 
-  test "an agent sees why a ticket was marked urgent" do
+  test "a support agent sees why a ticket was marked urgent" do
     log_ticket
 
     assert_select "div", /Why:\s+A double charge takes the customer's money/
