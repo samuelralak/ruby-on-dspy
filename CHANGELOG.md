@@ -30,7 +30,12 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A listener that raises stops the whole call it was made under at once, an evaluate included. The first error is raised once every listener has taken that call.
 - Each model call has an `id`, unique across processes, the same in its gate and in its listeners.
 - A gate can refuse a call before it's sent, by raising any error. Nothing is sent, the whole call stops, and it raises the gate's own error. Gates are asked outermost first, and one that refuses ends the asking.
-- Every call a gate saw reaches your listeners once: as the call, or with outcome `"unsent"` when it was never sent, at no cost and in no `spend`. Only a lost DSPy process, a call that couldn't be recorded, or a gate that never returns leaves one unreported.
+- Every call a gate saw reaches your listeners once: as the call, or with outcome `"unsent"` when it was never sent, at no cost and in no `spend`. A few cases leave a call unreported, so give each reservation an expiry longer than your slowest call:
+  - DSPy's process is lost: it crashes or freezes, or shutdown passes `grace`.
+  - A call couldn't be recorded or read, or still runs an hour after its request ended. It goes unreported, and so does every call of that request that never went.
+  - A gate never returns.
+  - A listener raises an error outside `StandardError`, or an around hook raises or skips its block around a listener called off your thread.
+  - Your Ruby process ends first.
 - A gate that gives no answer within 60 s has its call refused with a `DSPyRb::Error`. Its own code is never cut short.
 - A gate can't make model calls, and with no gate set nothing is asked.
 - Keys come from the app's environment, such as `OPENAI_API_KEY`, or from `config.env` for keys kept elsewhere, such as encrypted credentials.
