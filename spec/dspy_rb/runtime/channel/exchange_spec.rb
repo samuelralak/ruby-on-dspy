@@ -68,6 +68,48 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with model calls still runni
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with a listener that raises at every call" do
+  include Support::ChannelPeer
+
+  let(:seen) { Queue.new }
+
+  # A call whose listener takes each call's model, then raises: the thread asking it, and its id.
+  def asked
+    report = lambda do |call|
+      seen << call.model
+      raise "over budget"
+    end
+
+    [quietly { channel.ask(DSPyRb::Wire::CallRequest, report:, **Support::ChannelPeer::CALL) }, requested["id"]]
+  end
+
+  it "still gives it each late call" do
+    asking, id = asked
+
+    reply(id:, kind: "completed", outputs: {}, running: 2)
+    asking.join(2)
+
+    %w[first second].each { reply(progress(id, model: _1)) }
+
+    expect([seen.pop(timeout: 2), seen.pop(timeout: 2)]).to eq(%w[first second])
+  end
+
+  it "still gives it each call after the one whose raise cancelled the request" do
+    asking, id = asked
+
+    reply(progress(id, model: "first"))
+
+    expect { asking.join(2) }.to raise_error(RuntimeError, "over budget")
+    expect(requested).to eq("kind" => "cancel", "of" => id)
+
+    %w[second third].each { reply(progress(id, model: _1)) }
+
+    reply(id:, kind: "cancelled")
+
+    expect(Array.new(3) { seen.pop(timeout: 2) }).to eq(%w[first second third])
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with a late call that never comes" do
   include Support::ChannelPeer
 

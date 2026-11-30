@@ -153,6 +153,9 @@ module DSPyRb
 
           meter.add(call)
           report&.call(call)
+        rescue StandardError
+          # A listener's raise once no one waits for the request has nothing left to stop, so the follow goes on.
+          raise unless stopped?
         end
 
         # Its end, a reply or the loss of its channel, holds its spend still: a late call reaches `report` alone.
