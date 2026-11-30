@@ -1,0 +1,26 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Ruby on DSPy",
+  "colors": {
+    "primary": "#CC342D",
+    "light": "#F26D66",
+    "dark": "#A8231D"
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Start here",
+            "pages": [
+              "index",
+              "installation"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

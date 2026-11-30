@@ -1,0 +1,46 @@
+---
+title: "Introduction"
+description: "DSPy's API in Ruby, run by the real DSPy"
+---
+
+import Triage from "/snippets/examples/introduction/triage.mdx";
+import TriageOutput from "/snippets/examples/introduction/triage.output.mdx";
+
+Ruby on DSPy (`dspy-rb`) gives you [DSPy](https://dspy.ai)'s API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them.
+
+After reading this guide, you will know:
+
+- what a small dspy-rb program looks like;
+- why it runs the real DSPy, not a copy of it;
+- how a call reaches DSPy and comes back.
+
+## A first look
+
+<Triage />
+
+It prints the model's answer, for example:
+
+<TriageOutput />
+
+`TriageTicket` declares the task: a ticket in, a category and an urgent flag out. `Predict` asks the model for those outputs, and `result` holds them as Ruby values, a `String` from the three categories and `true` or `false`.
+
+## Why the real DSPy
+
+Your program runs on DSPy itself, not on a copy of it, so you get DSPy's exact prompts, behaviour and results without leaving Ruby. The gem's tests run the same programs through dspy-rb and through DSPy in Python, and check that the requests to the model match byte for byte.
+
+[DSPy.rb](https://github.com/vicentereig/dspy.rb) is a different project: a Ruby reimplementation of DSPy.
+
+## How it works
+
+You write only Ruby. Behind it:
+
+- `dspy-rb setup` installs Python 3.12 and DSPy into a folder of their own. Your system Python is never used.
+- The first call starts one Python process. Each call goes to it over a pipe, DSPy runs it, and the outputs come back with every model call it made.
+- Tools and metrics you write in Ruby are called back in Ruby.
+- Many threads can call at once. The process stops when Ruby exits, and each forked worker starts its own.
+
+## Next
+
+<Card title="Installation" icon="download" href="/installation">
+  Add the gem, install DSPy and make a first call.
+</Card>

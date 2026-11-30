@@ -1,0 +1,105 @@
+---
+title: "Installation"
+description: "Add the gem, install DSPy and make a first call"
+---
+
+import Configure from "/snippets/examples/installation/first_call.configure.mdx";
+import FirstCall from "/snippets/examples/installation/first_call.call.mdx";
+import FirstCallOutput from "/snippets/examples/installation/first_call.output.mdx";
+
+After reading this guide, you will know:
+
+- what dspy-rb needs;
+- how to add the gem and install DSPy;
+- where the install lives, and how to move it;
+- how to configure a model and its key;
+- how to make a first call.
+
+## Requirements
+
+- Ruby 3.2 or later
+- macOS or Linux, on arm64 or x86_64
+
+You don't need Python. `dspy-rb setup` installs Python 3.12 and DSPy into a folder of their own, and your system Python is never used.
+
+## Install the gem and DSPy
+
+<Steps>
+  <Step title="Add the gem">
+    Add it to your Gemfile:
+
+    ```ruby Gemfile
+    gem "dspy-rb"
+    ```
+
+    Then install it:
+
+    ```bash
+    bundle install
+    ```
+  </Step>
+  <Step title="Install DSPy">
+    ```bash
+    bundle exec dspy-rb setup
+    ```
+
+    This installs Python 3.12 and DSPy 3.5.0, every package pinned. For DSPy's datasets, add the data group:
+
+    ```bash
+    bundle exec dspy-rb setup --with data
+    ```
+  </Step>
+  <Step title="Check the install">
+    ```bash
+    bundle exec dspy-rb doctor
+    ```
+
+    `doctor` checks the install and starts DSPy once, without calling a model. It prints a line for each check, starting with `ok` or `FAIL`, and exits with status 1 if any check fails.
+  </Step>
+</Steps>
+
+## Where the install lives
+
+The install lives in `~/.cache/dspy-rb`. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs:
+
+```bash
+export DSPY_RB_ENVIRONMENT=/opt/dspy-rb
+bundle exec dspy-rb setup
+```
+
+In Docker, run `setup` while building the image.
+
+## Configure a model and its key
+
+Start a script, `first_call.rb`:
+
+<Configure />
+
+- `lm` is the model, as `provider/model`, with DSPy's LM options, such as `temperature`.
+- `env` holds API keys and other environment variables for DSPy. DSPy reads them once, as it starts, and keys never travel with a call.
+
+## Make a first call
+
+Add a call to the end of the script:
+
+<FirstCall />
+
+With your key in `OPENAI_API_KEY`, run it:
+
+```bash
+bundle exec ruby first_call.rb
+```
+
+It prints the model's answer, for example:
+
+<FirstCallOutput />
+
+The first call starts DSPy. `Predict` asks the model for the `answer` that the signature `"question -> answer"` declares, and DSPy reads it from the reply into the prediction you print.
+
+## Good to know
+
+<Note>
+  - DSPy starts on the first call. `DSPyRb.start` starts it earlier, at boot for example.
+  - DSPy's process uses about 250 MB of memory. It stops when Ruby exits, and each forked worker starts its own.
+  - When the install is missing or doesn't match the gem, a call raises `DSPyRb::SetupError`. Run `bundle exec dspy-rb setup` again, after you update the gem for example.
+</Note>
