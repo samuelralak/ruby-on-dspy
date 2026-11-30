@@ -55,11 +55,16 @@ module DSPyRb
           lambda do |callback, message|
             served = asked.new(callback:, collector: nil, gating:)
 
-            carried(storage) { within(served) { returned(Around.run(asked.around) { handler.call(message) }) } }
+            carried(storage) { within(served) { returned(hooked(asked.around, gating) { handler.call(message) }) } }
           end
         end
 
         private
+
+        # Around a gate, its refusal is raised whatever a hook rescued; around other code, a hook is plain Ruby.
+        def hooked(hooks, gating, &)
+          gating ? Around.guarded(hooks, &) : Around.run(hooks, &)
+        end
 
         # Listeners take a call as asked: on a thread of the gem's own, under the asker's around hooks and storage.
         def reporting(context, gates)

@@ -17,14 +17,31 @@ RSpec.describe DSPyRb::Execution::Around do
     expect([given, order]).to eq(["answer", ["outer in", "inner in", :code, "inner out", "outer out"]])
   end
 
-  it "raises what the code raised, though a hook rescued it and returned" do
+  it "gives a hook's own value where it rescued what the code raised, as plain Ruby does" do
     rescuing = lambda do |&run|
       run.call
-    rescue StandardError
-      "rescued"
+    rescue IOError
+      "fallback"
     end
 
-    expect { described_class.run([rescuing]) { raise IOError, "over budget" } }.to raise_error(IOError, "over budget")
+    expect(described_class.run([rescuing]) { raise IOError, "down" }).to eq("fallback")
+  end
+end
+
+RSpec.describe DSPyRb::Execution::Around, "guarded, as a gate's code is" do
+  it "raises what the code raised, of any kind, though a hook rescued it and returned" do
+    rescuing = lambda do |&run|
+      run.call
+    rescue StandardError, ScriptError
+      "fallback"
+    end
+
+    expect { described_class.guarded([rescuing]) { raise NotImplementedError, "no budget class" } }
+      .to raise_error(NotImplementedError, "no budget class")
+  end
+
+  it "gives what the code gives where it raised nothing" do
+    expect(described_class.guarded([->(&run) { run.call }]) { "answer" }).to eq("answer")
   end
 end
 

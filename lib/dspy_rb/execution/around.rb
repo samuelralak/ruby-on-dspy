@@ -11,21 +11,41 @@ module DSPyRb
       param :hook, Wire::Types.Interface(:call), reader: :private
       option :runs, default: proc { 0 }, reader: :private
       option :value, default: proc {}, reader: :private
-      option :raised, default: proc {}, reader: :private
+      option :returned, default: proc { false }, reader: :private
 
-      # What the block gives, run inside every hook, the outermost first.
-      def self.run(hooks, &block)
-        hooks.reverse.reduce(block) { |inner, hook| -> { new(hook).call(&inner) } }.call
+      class << self
+        # What the block gives, run inside every hook, the outermost first; a hook that rescued it gives its own.
+        def run(hooks, &block)
+          hooks.reverse.reduce(block) { |inner, hook| -> { new(hook).call(&inner) } }.call
+        end
+
+        # As run, but what the block raised, of any kind, is raised though a hook rescued it, as a gate's refusal is.
+        def guarded(hooks)
+          raised = nil
+
+          value = run(hooks) do
+            given = yield
+            kept = true
+
+            given
+          ensure
+            raised = $ERROR_INFO unless kept
+          end
+
+          raise raised if raised
+
+          value
+        end
       end
 
-      # The block runs exactly once, else the code fails; what the block raised is raised, though the hook rescued it.
+      # The block runs exactly once, else the code fails.
       def call(&)
-        hook.call { once(&) }
+        given = hook.call { once(&) }
 
-        raise raised if raised
         raise Error, "an around hook did not run its block" if runs.zero?
+        raise Error, "an around hook ran its block twice" if runs > 1
 
-        value
+        returned ? value : given
       end
 
       private
@@ -34,12 +54,9 @@ module DSPyRb
         raise Error, "an around hook ran its block twice" if (@runs += 1) > 1
 
         @value = yield
-        returned = true
+        @returned = true
 
         value
-      ensure
-        # Of any kind: a gate's refusal a hook hid would let its call go.
-        @raised ||= $ERROR_INFO unless returned
       end
     end
   end

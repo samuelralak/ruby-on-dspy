@@ -119,30 +119,117 @@ RSpec.describe "An around hook that runs its block twice", :python do
   end
 end
 
-RSpec.describe "An around hook that rescues every error", :python do
+RSpec.describe "An around hook that rescues a gate's refusal", :python do
   include_context "with an around hook that sets a tenant"
 
-  it "still has a call its gate refuses go unsent: the caller gets the refusal, and the listeners one unsent report" do
+  # Rescues what these gates raise, a StandardError or not, as a hook rescuing every error would.
+  let(:rescuing) do
+    lambda do |&run|
+      run.call
+    rescue StandardError, ScriptError
+      nil
+    end
+  end
+
+  [IOError, NotImplementedError].each do |error|
+    it "cannot hide a gate's #{error}: the call raises it, nothing is sent, and the listeners take one unsent report" do
+      refusing = ->(_) { raise error, "over budget" }
+      listener = ->(call) { seen << call.outcome }
+
+      raised = begin
+        DSPyRb.context(around: rescuing, before_call: refusing, on_call: listener) { predict.call(question: "?") }
+
+        nil
+      rescue error => e
+        e.message
+      end
+
+      sleep 0.3
+
+      expect([raised, recorded.size, noted]).to eq(["over budget", 0, ["unsent"]])
+    end
+  end
+end
+
+RSpec.describe "An around hook that rescues a listener's raise", :python do
+  include_context "with an around hook that sets a tenant"
+
+  it "cannot hide it: the evaluate still stops at the call, raising the listener's error" do
     rescuing = lambda do |&run|
       run.call
     rescue StandardError
       nil
     end
 
-    refusing = ->(_) { raise IOError, "over budget" }
-    listener = ->(call) { seen << call.outcome }
+    devset = %w[q1 q2].map { DSPyRb::Example[question: _1, answer: "Paris"].with_inputs(:question) }
+    evaluate = DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 1]
+    tracer = ->(_) { raise ArgumentError, "tracer down" }
 
     raised = begin
-      DSPyRb.context(around: rescuing, before_call: refusing, on_call: listener) { predict.call(question: "?") }
+      DSPyRb.context(around: rescuing, on_call: tracer) { evaluate.call(Support::Programs::Answering.new) }
 
       nil
-    rescue IOError => e
+    rescue ArgumentError => e
       e.message
     end
 
     sleep 0.3
 
-    expect([raised, recorded.size, noted]).to eq(["over budget", 0, ["unsent"]])
+    expect([raised, recorded.size]).to eq(["tracer down", 1])
+  end
+end
+
+RSpec.shared_context "with a ReAct whose tool an around hook wraps" do
+  include_context "with an around hook that sets a tenant"
+
+  # A lookup tool whose call is `body`.
+  def lookup(body)
+    Class.new(Support::Programs::Weather) do
+      tool_name "lookup"
+
+      define_method(:call) { |key:| body.call(key) }
+    end.new
+  end
+
+  # The tool's result DSPy gave the model, with `hook` around the tool.
+  def result_of(tool, hook)
+    calling = ->(name, args) { { next_thought: "Next.", tool_calls: { tool_calls: [{ name:, args: }] } } }
+
+    script({ match: "fallback", fields: calling["submit", { answer: "Sunny" }] }, { fields: calling["lookup", {}] })
+
+    agent = DSPyRb::ReAct["question -> answer", tools: [tool], max_iters: 2]
+
+    result = DSPyRb.context(around: hook) { agent.call(question: "?") }
+
+    result.history["messages"].first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value")
+  end
+end
+
+RSpec.describe "An around hook that rescues a tool's error", :python do
+  include_context "with a ReAct whose tool an around hook wraps"
+
+  it "gives DSPy the hook's fallback, as plain Ruby would" do
+    rescuing = lambda do |&run|
+      run.call
+    rescue IOError
+      "fallback"
+    end
+
+    expect(result_of(lookup(->(_) { raise IOError, "down" }), rescuing)).to eq("fallback")
+  end
+end
+
+RSpec.describe "An around hook that bounds a tool with Timeout", :python do
+  include_context "with a ReAct whose tool an around hook wraps"
+
+  it "gives DSPy its fallback where it rescues Timeout::Error, and no error of Timeout's own" do
+    bounded = lambda do |&run|
+      Timeout.timeout(0.1) { run.call }
+    rescue Timeout::Error
+      "fallback"
+    end
+
+    expect(result_of(lookup(->(_) { sleep 2 }), bounded)).to eq("fallback")
   end
 end
 
