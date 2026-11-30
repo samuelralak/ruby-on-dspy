@@ -6,9 +6,6 @@ module DSPyRb
     class Program
       extend Dry::Initializer
 
-      # DSPy's own name for a program itself, as the paths of its compiled modules name it.
-      ROOT = "self"
-
       # A predictor of any kind, or a Module; their walk and mark are the gem's own, private to users.
       param :program, Wire::Types.Interface(:compiled?), reader: :private
 
@@ -16,7 +13,7 @@ module DSPyRb
       def description
         return program.predictor unless walks?(program)
 
-        Wire::RubyProgram.new(ruby: name, **held)
+        Wire::RubyProgram.new(ruby: name, compiled: program.compiled?, **held)
       end
 
       # A copy holding each predictor's instructions and demos by name, marked compiled as DSPy marked the result.
@@ -28,14 +25,14 @@ module DSPyRb
 
       private
 
-      # Each predictor by the path it is held at, and each compiled module's path, the program's own first.
+      # Each predictor by the path it is held at, and each compiled module's path.
       def held
         first = {}.compare_by_identity
-        held = { parts: [], compiled: program.compiled? ? [ROOT] : [] }
+        held = { parts: [], compiled_modules: [] }
 
         program.__send__(:walk) do |path, part|
           if walks?(part)
-            held[:compiled] << path if part.compiled?
+            held[:compiled_modules] << path if part.compiled?
           else
             held[:parts] << part(path, part, first)
           end

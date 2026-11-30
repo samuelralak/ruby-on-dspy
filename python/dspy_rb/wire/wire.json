@@ -2551,6 +2551,12 @@
       "compiled": {
         "required": false,
         "value": {
+          "type": "boolean"
+        }
+      },
+      "compiled_modules": {
+        "required": false,
+        "value": {
           "type": "array",
           "items": {
             "type": "string",

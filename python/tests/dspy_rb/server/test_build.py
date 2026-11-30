@@ -177,7 +177,7 @@ def test_compiled_marks_keep_a_module_or_a_chain_of_thought_frozen_but_never_a_p
         part("thought", "chain_of_thought", compiled=True),
         part("plain", compiled=True),
     ]
-    made = build.program(RubyProgram(ruby="Holding", parts=parts, compiled=["inner", build.ROOT]), ruby)
+    made = build.program(RubyProgram(ruby="Holding", parts=parts, compiled=True, compiled_modules=["inner"]), ruby)
     unmarked = build.program(RubyProgram(ruby="Holding", parts=parts), ruby)
 
     assert [name for name, _ in made.named_predictors()] == ["plain"]

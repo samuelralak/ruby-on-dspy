@@ -20,9 +20,6 @@ from dspy_rb.wire.shapes import LM, Adapter, DummyLM, Example, Field, Part, Pred
 # A new lm15 LM opens a new connection for every call, so built LMs are kept.
 KEPT_LMS: Final = 64
 
-# DSPy's own name for a program itself, as a compiled module's path names it (primitives/base_module.py:47-48).
-ROOT: Final = "self"
-
 ADAPTERS: Final[dict[str, type[dspy.Adapter]]] = {
     "chat": dspy.ChatAdapter,
     "json": dspy.JSONAdapter,
@@ -138,10 +135,11 @@ def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby) -> dspy.Mo
 
         _hold(_module(modules, within), name, _part(made, part, ruby), part.path)
 
-    for path in description.compiled or []:
-        marked = _module(modules, "" if path == ROOT else path)
+    if description.compiled:
+        made._compiled = True  # noqa: SLF001 - DSPy's own mark, which an optimizer sets on what it gives.
 
-        marked._compiled = True  # noqa: SLF001 - DSPy's own mark, which keeps a sub-module frozen.
+    for path in description.compiled_modules or []:
+        _module(modules, path)._compiled = True  # noqa: SLF001 - DSPy's own mark, which keeps a sub-module frozen.
 
     return made
 

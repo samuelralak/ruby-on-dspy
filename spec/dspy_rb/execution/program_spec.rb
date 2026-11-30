@@ -23,12 +23,13 @@ RSpec.describe DSPyRb::Execution::Program, "described for a compile" do
     expect(described_class.new(predictor).description).to equal(predictor.predictor)
   end
 
-  it "names its compiled modules by path, the program itself as self, and a compiled predictor in its own" do
+  it "gives its own mark, its compiled modules by path, and a compiled predictor in its own description" do
     described = described_class.new(compiled(compiled_parts)).description
+    plain = described_class.new(nested_program).description
 
-    expect([described.ruby, described.compiled]).to eq(["Holding", %w[self inner]])
+    expect([described.ruby, described.compiled, described.compiled_modules]).to eq(["Holding", true, %w[inner]])
     expect(described.parts.map { _1.predictor.compiled }).to eq([nil, true, true])
-    expect(described_class.new(nested_program).description.compiled).to eq([])
+    expect([plain.compiled, plain.compiled_modules]).to eq([false, []])
   end
 end
 

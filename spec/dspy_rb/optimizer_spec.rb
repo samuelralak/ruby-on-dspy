@@ -33,6 +33,25 @@ RSpec.describe DSPyRb::Optimizer, "compiling, by DSPy", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::Optimizer, "compiling a program that holds compiled modules", :one_python do
+  include Support::Programs
+
+  let(:trainset) { [DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)] }
+
+  it "freezes a compiled module held at self, a name DSPy gives a program itself, and not the program" do
+    student = program do
+      def initialize
+        super
+        @self = Support::Programs::Inner.new.__send__(:with_compiled, true)
+      end
+    end
+
+    compiled = DSPyRb::LabeledFewShot[k: 1].compile(student, trainset:)
+
+    expect([compiled.compiled?, compiled.demos.keys]).to eq([false, %w[answer]])
+  end
+end
+
 RSpec.describe DSPyRb::Optimizer, "given what it cannot compile" do
   let(:optimizer) { DSPyRb::LabeledFewShot[] }
 

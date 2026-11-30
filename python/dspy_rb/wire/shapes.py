@@ -613,7 +613,8 @@ class RubyProgram:
 
     ruby: str
     parts: list[Part] | None = None
-    compiled: list[str] | None = None
+    compiled: bool | None = None
+    compiled_modules: list[str] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

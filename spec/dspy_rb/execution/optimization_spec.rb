@@ -20,7 +20,7 @@ RSpec.describe DSPyRb::Execution::Optimization, "asking Python to compile" do
 
     expect(request.slice(:optimizer, :compiling, :trainset)).to eq(sent)
     expect(request.slice(:student, :lm).transform_values { _1.except(:parts, :options) })
-      .to eq(student: { ruby: "Answering", compiled: [] }, lm: { model: "openai/task" })
+      .to eq(student: { ruby: "Answering", compiled: false, compiled_modules: [] }, lm: { model: "openai/task" })
   end
 
   it "raises a CompileError for state no Ruby program can hold, saying what, with all the compile spent" do
