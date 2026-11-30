@@ -29,3 +29,45 @@ RSpec.describe DSPyRb::Values::Types do
       .to raise_error(DSPyRb::Error, hidden)
   end
 end
+
+RSpec.describe DSPyRb::Values::Types, "refusing an input DSPy reserves" do
+  it "holds the names DSPy takes from a call, and a ReAct's two more" do
+    expect([described_class::RESERVED, described_class::REACT_RESERVED - described_class::RESERVED])
+      .to eq([%w[config demos lm signature new_signature], %w[max_iters history]])
+  end
+
+  it "refuses each name for its kind, by a Symbol or a String, and takes ReAct's two or another case elsewhere" do
+    { "predict" => described_class::RESERVED, "react" => described_class::REACT_RESERVED }.each do |kind, names|
+      names.flat_map { [_1, _1.to_sym] }.each do |name|
+        expect { described_class.refuse_reserved({ name => 1 }, "Ask#call", kind) }
+          .to raise_error(DSPyRb::Error, /\AAsk#call takes no input named #{name}: DSPy reserves that name/)
+      end
+    end
+
+    expect { described_class.refuse_reserved({ history: 1, "max_iters" => 1, Config: 1 }, "Ask#call", "predict") }
+      .not_to raise_error
+  end
+
+  it "says where an LM's settings go in place of config, naming no API of DSPy's" do
+    expect { described_class.refuse_reserved({ config: {} }, "Ask#call") }.to raise_error(
+      DSPyRb::Error,
+      "Ask#call takes no input named config: DSPy reserves that name for a call's LM settings, which you give the LM " \
+      "as you make it; a way to change them for one call is coming"
+    )
+  end
+end
+
+RSpec.describe DSPyRb::Values::Types, "refusing a prediction DSPy would move" do
+  it "refuses one only of the shape DSPy moves into the call's settings, by Symbol or String keys" do
+    [{ type: "content", content: "x" }, { "type" => "content", "content" => "x" }].each do |moved|
+      expect { described_class.refuse_reserved({ "prediction" => moved }, "Ask#call") }.to raise_error(
+        DSPyRb::Error,
+        "Ask#call takes no prediction of type content: DSPy would take it as predicted-outputs settings"
+      )
+    end
+
+    ["Paris", { "answer" => "Paris" }, { type: "content" }, { type: "text", content: "x" }].each do |kept|
+      expect { described_class.refuse_reserved({ prediction: kept }, "Ask#call") }.not_to raise_error
+    end
+  end
+end

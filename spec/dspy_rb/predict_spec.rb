@@ -298,27 +298,37 @@ RSpec.describe DSPyRb::Predict, "given demos, on a host" do
 end
 
 RSpec.describe DSPyRb::Predict, "given an input DSPy reserves", :one_python do
-  it "refuses each name DSPy takes as its own call option, or a Hash as prediction, sending nothing" do
+  it "refuses it at the call, named by a Symbol or a String, on either kind, sending nothing" do
     script({ fields: { reasoning: "It is.", answer: "Paris" } })
 
-    [described_class, DSPyRb::ChainOfThought].product(%w[config demos lm signature new_signature]) do |kind, name|
-      expect { kind["question -> answer"].call(question: "?", name.to_sym => {}) }
-        .to raise_error(DSPyRb::Error, /\A#{kind.name}#call takes no input named #{name}: DSPy reserves that name/)
+    [described_class, DSPyRb::ChainOfThought].product([:lm, "lm"]) do |kind, name|
+      expect { kind["question -> answer"].call(question: "?", name => {}) }
+        .to raise_error(DSPyRb::Error, "#{kind.name}#call takes no input named lm: DSPy reserves that name")
     end
-
-    expect { described_class["question, prediction -> verdict"].call(question: "?", prediction: { type: "content" }) }
-      .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict#call takes no Hash as prediction: DSPy would take it as/)
-
-    expect(recorded).to eq([])
-  end
-
-  it "sends a judge's prediction as text, an input like any other" do
-    script({ fields: { verdict: "yes" } })
 
     judge = described_class["question, prediction -> verdict"]
 
-    expect(judge.call(question: "?", prediction: "Paris").verdict).to eq("yes")
-    expect(JSON.parse(recorded.last["body"])["messages"].last["content"]).to include("Paris")
+    expect { judge.call(question: "?", prediction: { type: "content", content: "Paris" }) }
+      .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict#call takes no prediction of type content: DSPy would take/)
+
+    expect(recorded).to eq([])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given an input DSPy reserves only elsewhere", :one_python do
+  it "sends a judge's prediction as text or as a Types::Dict, inputs like any other" do
+    script({ fields: { verdict: "yes" } })
+
+    typed = Class.new(DSPyRb::Signature) do
+      input :question
+      input :prediction, DSPyRb::Types::Dict[String, String]
+      output :verdict
+    end
+
+    text = described_class["question, prediction -> verdict"].call(question: "?", prediction: "Paris")
+    dict = described_class[typed].call(question: "?", prediction: { "answer" => "Paris" })
+
+    expect([text.verdict, dict.verdict, recorded.size]).to eq(["yes", "yes", 2])
   end
 
   it "sends an input named as only ReAct reserves, as DSPy's own History input is named" do

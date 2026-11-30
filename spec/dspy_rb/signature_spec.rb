@@ -153,26 +153,16 @@ RSpec.describe DSPyRb::Signature, "naming outputs" do
 end
 
 RSpec.describe DSPyRb::Signature, "naming an input DSPy reserves" do
-  it "refuses each name DSPy takes from a call as its own option, in either form, and takes it as an output" do
+  it "refuses it as an input in either form, and takes it as an output, and a judge's prediction as an input" do
     stub_const("TriageTicket", Class.new(described_class))
 
-    %w[config demos lm signature new_signature].each do |name|
-      expect { TriageTicket.input name }
-        .to raise_error(DSPyRb::Error, /\ATriageTicket\.input takes no input named #{name}: DSPy reserves that name/)
+    expect { TriageTicket.input :config }
+      .to raise_error(DSPyRb::Error, /\ATriageTicket\.input takes no input named config: DSPy reserves that name/)
 
-      expect { described_class.for("#{name} -> answer", "DSPyRb::Predict") }
-        .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict takes no input named #{name}: DSPy reserves/)
-    end
+    expect { described_class.for("demos -> answer", "DSPyRb::Predict") }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict takes no input named demos: DSPy reserves that name")
 
     expect(described_class.for("prediction -> config", "DSPyRb::Predict").fields.map(&:name))
       .to eq(%w[prediction config])
-  end
-
-  it "says where an LM's settings go in place of config, naming no API of DSPy's" do
-    expect { described_class.for("config -> answer", "DSPyRb::Predict") }.to raise_error(
-      DSPyRb::Error,
-      "DSPyRb::Predict takes no input named config: DSPy reserves that name for a call's LM settings, which you give " \
-      "the LM as you make it; a way to change them for one call is coming"
-    )
   end
 end

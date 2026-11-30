@@ -10,7 +10,7 @@ module DSPyRb
       # One of DSPy's metrics or its description, a Ruby one (anything that takes `call`), or none.
       Metric = Wire::Types::Any.constructor { |given| Types.metric(given) }
 
-      # The inputs DSPy takes from a call as its own options (dspy/predict/predict.py:153-160).
+      # The inputs DSPy takes from a call as its own options (dspy/predict/predict.py:154-160).
       RESERVED = %w[config demos lm signature new_signature].freeze
 
       # ReAct's two more (dspy/predict/react.py:140-141); a Predict's history is an input like any other.
@@ -74,11 +74,17 @@ module DSPyRb
 
         private
 
-        # DSPy moves a dict given as prediction into the call's settings (dspy/predict/predict.py:186-195).
         def refuse_predicted(inputs, place)
-          return unless inputs.any? { |name, value| name.to_s == "prediction" && value.is_a?(::Hash) }
+          return unless inputs.any? { |name, value| name.to_s == "prediction" && predicted?(value) }
 
-          raise Error, "#{place} takes no Hash as prediction: DSPy would take it as predicted-outputs settings"
+          raise Error, "#{place} takes no prediction of type content: DSPy would take it as predicted-outputs settings"
+        end
+
+        # A dict of predicted outputs, which DSPy moves into the call's settings (dspy/predict/predict.py:186-195).
+        def predicted?(value)
+          shaped = value.is_a?(::Hash) ? value.transform_keys(&:to_s) : {}
+
+          shaped["type"] == "content" && shaped.key?("content")
         end
       end
     end

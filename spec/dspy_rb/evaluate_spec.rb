@@ -326,23 +326,22 @@ end
 RSpec.describe DSPyRb::Evaluate, "given examples with an input DSPy reserves", :one_python do
   let(:exact) { ->(example, prediction) { example[:answer] == prediction.answer } }
 
-  it "refuses each, by the kind of predictor it scores, sending nothing" do
+  it "refuses one by the kind of predictor it scores, naming the example, sending nothing" do
     script({ fields: { answer: "Paris" } })
 
-    predict = %w[config demos lm signature new_signature].map { [DSPyRb::Predict["question -> answer"], _1] }
-    react = %w[max_iters history].map { [DSPyRb::ReAct["question -> answer", tools: []], _1] }
+    moved = { type: "content", content: "x" }
+    rows = [
+      [DSPyRb::Predict["question -> answer"], :config, 5, "takes no input named config"],
+      [DSPyRb::ReAct["question -> answer", tools: []], :history, 5, "takes no input named history"],
+      [DSPyRb::Predict["question, prediction -> answer"], :prediction, moved, "takes no prediction of type content"]
+    ]
 
-    (predict + react).each do |program, name|
-      devset = [DSPyRb::Example[question: "?", answer: "Paris", name.to_sym => 5].with_inputs(:question, name)]
+    rows.each do |program, name, value, refusal|
+      devset = [DSPyRb::Example[question: "?"], DSPyRb::Example[question: "?", name => value]].map { _1.with_inputs(:question, name) }
 
       expect { described_class[devset:, metric: exact].call(program) }
-        .to raise_error(DSPyRb::Error, /\Aan evaluate's example takes no input named #{name}: DSPy reserves that name/)
+        .to raise_error(DSPyRb::Error, /\Aan evaluate's example 1 #{refusal}/)
     end
-
-    hashed = [DSPyRb::Example[question: "?", prediction: { type: "content" }].with_inputs(:question, :prediction)]
-
-    expect { described_class[devset: hashed, metric: exact].call(DSPyRb::Predict["question, prediction -> verdict"]) }
-      .to raise_error(DSPyRb::Error, /\Aan evaluate's example takes no Hash as prediction: DSPy would take it as/)
 
     expect(recorded).to eq([])
   end
