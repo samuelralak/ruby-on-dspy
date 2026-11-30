@@ -29,14 +29,14 @@ module DSPyRb
 
         raise Error, "#{place} saves DSPy's JSON state, never a pickle: save_program: true is refused" if save_program
 
-        Context.reply(Wire::SaveState, Wire::StateSaved, program: description, path: json_file(path, place))
+        Context.reply(Wire::SaveState, Wire::StateSaved, program: description, path: json_file(path, place, "writes"))
 
         nil
       end
 
       # DSPy's load of the JSON file at `path`: in place for a Module, as DSPy's load is, to a copy for a predictor.
       def load(path)
-        file = json_file(path, "#{program.class}#load")
+        file = json_file(path, "#{program.class}#load", "reads")
         state = Context.reply(Wire::LoadState, Wire::StateLoaded, program: description, path: file).state
 
         parts.module?(program) ? parts.rebind(replacements(state.predictors)) : applied(state)
@@ -106,15 +106,15 @@ module DSPyRb
         state.demos.map { Values::Example.of(_1) }
       end
 
-      # The file at `path` in full, as the wire takes it; a pickle's refused, since the gem never reads or writes one.
-      def json_file(path, place)
+      # The file at `path` in full, as the wire takes it; only .json, which DSPy reads as JSON, so never a pickle.
+      def json_file(path, place, verb)
         raise Error, "#{place} takes a path as a String, not #{Error.class_of(path)}" unless path.is_a?(::String)
 
         file = Wire::Departure.taken(Wire::Types::Path, path, place)
 
-        return file unless File.extname(file) == ".pkl"
+        return file if File.extname(file) == ".json"
 
-        raise Error, "#{place} takes DSPy's JSON state, never a pickle: name a .json file"
+        raise Error, "#{place} #{verb} DSPy's JSON state: the path must end in .json"
       end
     end
   end
