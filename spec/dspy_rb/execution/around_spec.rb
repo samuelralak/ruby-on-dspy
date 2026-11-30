@@ -23,4 +23,14 @@ RSpec.describe DSPyRb::Execution::Around do
     expect { described_class.run([skipping]) { raise "never run" } }
       .to raise_error(DSPyRb::Error, "an around hook did not run its block")
   end
+
+  it "raises what the code raised, though a hook rescued it and returned" do
+    rescuing = lambda do |&run|
+      run.call
+    rescue StandardError
+      "rescued"
+    end
+
+    expect { described_class.run([rescuing]) { raise IOError, "over budget" } }.to raise_error(IOError, "over budget")
+  end
 end

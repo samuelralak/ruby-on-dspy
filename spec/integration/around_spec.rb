@@ -98,6 +98,33 @@ RSpec.describe "An around hook that never runs its block", :python do
   end
 end
 
+RSpec.describe "An around hook that rescues every error", :python do
+  include_context "with an around hook that sets a tenant"
+
+  it "still has a call its gate refuses go unsent: the caller gets the refusal, and the listeners one unsent report" do
+    rescuing = lambda do |&run|
+      run.call
+    rescue StandardError
+      nil
+    end
+
+    refusing = ->(_) { raise IOError, "over budget" }
+    listener = ->(call) { seen << call.outcome }
+
+    raised = begin
+      DSPyRb.context(around: rescuing, before_call: refusing, on_call: listener) { predict.call(question: "?") }
+
+      nil
+    rescue IOError => e
+      e.message
+    end
+
+    sleep 0.3
+
+    expect([raised, recorded.size, noted]).to eq(["over budget", 0, ["unsent"]])
+  end
+end
+
 RSpec.describe "An around hook beside a listener taking a late call", :python do
   include_context "with an around hook that sets a tenant"
 
