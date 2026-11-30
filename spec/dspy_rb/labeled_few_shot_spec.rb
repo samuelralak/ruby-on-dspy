@@ -24,21 +24,3 @@ RSpec.describe DSPyRb::LabeledFewShot, "compiling, by DSPy", :one_python do
     expect(compiled.demos.map(&:input_keys).uniq).to eq([[:question]])
   end
 end
-
-RSpec.describe DSPyRb::LabeledFewShot, "as it is made" do
-  it "declares DSPy's own options, for itself and for its compile, no more and no fewer" do
-    signatures = <<~PYTHON
-      import inspect, json, dspy
-      def names(method):
-          return [n for n, p in inspect.signature(method).parameters.items() if n != "self"]
-      print(json.dumps([names(dspy.LabeledFewShot.__init__), names(dspy.LabeledFewShot.compile)]))
-    PYTHON
-    python, status = Open3.capture2(DSPyRb::Setup::Environment.python, "-I", "-c", signatures)
-    made = DSPyRb::Wire::LabeledFewShotOptions.attribute_names - [:name]
-    taken = described_class.instance_method(:compile).parameters.first(2).map(&:last)
-    compiled = [*taken, *DSPyRb::Wire::LabeledFewShotCompile.attribute_names - [:name]]
-
-    expect(status).to be_success
-    expect([made, compiled].map { _1.map(&:to_s) }).to eq(JSON.parse(python))
-  end
-end

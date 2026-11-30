@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "open3"
+
 RSpec.describe DSPyRb::Optimizer, "compiling, by DSPy", :one_python do
   let(:optimizer) { DSPyRb::LabeledFewShot[k: 1] }
 
@@ -71,5 +73,38 @@ RSpec.describe DSPyRb::Optimizer, "and the wire" do
 
     expect([DSPyRb::Wire::OPTIMIZER_OPTIONS, DSPyRb::Wire::COMPILE_OPTIONS])
       .to eq([optimizers.map { _1::OPTIONS }, optimizers.map { _1::COMPILING }])
+  end
+end
+
+RSpec.describe DSPyRb::Optimizer, "against DSPy's own signatures" do
+  # A struct's keys as DSPy's parameters: "required", or the default its meta records, None where it records none.
+  def described(struct, taken = [])
+    keys = struct.schema.keys.reject { %i[name none].include?(_1.name) }
+    given = keys.to_h { [_1.name, _1.required? ? "required" : { "default" => _1.type.meta[:dspy_default] }] }
+
+    taken.to_h { [_1, "required"] }.merge(given).transform_keys(&:to_s)
+  end
+
+  it "mirrors each optimizer and its compile: names, required options, defaults and kinds, none added or removed" do
+    # Each parameter but self: "required", its default, or its kind where Python cannot pass it by its name.
+    signatures = <<~PYTHON
+      import inspect, json
+      from dspy_rb.server.optimization import OPTIMIZERS
+      named = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+      taken = lambda p: p.kind.name if p.kind not in named else "required" if p.default is p.empty else {"default": p.default}
+      described = lambda method: {n: taken(p) for n, p in inspect.signature(method).parameters.items() if n != "self"}
+      print(json.dumps({n: [c.__name__, described(c.__init__), described(c.compile)] for n, c in OPTIMIZERS.items()}, default=repr))
+    PYTHON
+    python, status = Open3.capture2(DSPyRb::Setup::Environment.python, "-I", "-c", signatures)
+    taken = described_class.instance_method(:compile).parameters.first(2).map(&:last)
+
+    ruby = described_class.subclasses.to_h do |made|
+      named = [made.name.delete_prefix("DSPyRb::"), described(made::OPTIONS), described(made::COMPILING, taken)]
+
+      [made::OPTIONS.schema.key(:name).type.values.first, named]
+    end
+
+    expect(status).to be_success
+    expect(ruby).to eq(JSON.parse(python))
   end
 end
