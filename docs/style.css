@@ -1,65 +1,198 @@
 @import url("https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&display=swap");
 
-/* Every rule hangs on #navbar-transition, so if Mintlify renames it the header falls back to Mintlify's own look. */
-#navbar-transition {
-  background-color: #8E1824;
-  border-bottom-color: transparent;
+/* Syntax's look where docs.json cannot reach; each rule on a documented hook, so updates fall back to Mintlify's. */
+
+/* The header: a light bar with a soft shadow, slate glass in dark mode. */
+[data-layout-item="topbar"] {
+  background-color: rgb(255 255 255 / 0.95);
+  box-shadow: 0 4px 6px -1px rgb(15 23 42 / 0.05), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+  backdrop-filter: blur(8px);
 }
 
-html.dark #navbar-transition {
-  background-color: #5C0F19;
+html.dark [data-layout-item="topbar"] {
+  background-color: rgb(15 23 42 / 0.95);
+  box-shadow: none;
 }
 
-/* The white logo, drawn over the default one, which stays in docs.json for the fallback. */
-#navbar-transition ~ div a[href="/"] {
-  background: url("/images/logo-band.svg") no-repeat left center / contain;
+/* The sidebar and the phone drawer: group titles in slate, and each group's links on a left rule. */
+:is(#sidebar-content, #mobile-nav) .sidebar-title {
+  font-weight: 500;
+  color: rgb(15 23 42);
 }
 
-#navbar-transition ~ div a[href="/"] :is(img, svg) {
-  visibility: hidden;
-}
-
-#navbar-transition ~ div nav a {
+html.dark :is(#sidebar-content, #mobile-nav) .sidebar-title {
   color: #FFFFFF;
 }
 
-#navbar-transition ~ div nav a:hover {
-  color: #F7D9DC;
+:is(#sidebar-content, #mobile-nav) .sidebar-group {
+  margin-left: 1rem;
+  border-left: 2px solid rgb(226 232 240);
 }
 
-/* Mintlify draws a link's icon as a mask filled with its background colour. */
-#navbar-transition ~ div nav a svg {
+html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group {
+  border-left-color: rgb(30 41 59);
+}
+
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li > a {
+  border-radius: 0;
+  background-color: transparent;
+  color: rgb(100 116 139);
+}
+
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li > a:hover {
+  background-color: transparent;
+  color: rgb(71 85 105);
+}
+
+html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li > a {
+  color: rgb(148 163 184);
+}
+
+html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li > a:hover {
+  color: rgb(203 213 225);
+}
+
+/* The current page in ruby, with a dot on the rule. */
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li[data-active] > a {
+  font-weight: 600;
+  color: rgb(var(--primary));
+}
+
+html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li[data-active] > a {
+  color: rgb(var(--primary-light));
+}
+
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li[data-active] > a::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
   background-color: currentColor;
+  transform: translateY(-50%);
 }
 
-/* The desktop search box holds a label; the phone's holds only its icon. */
-#navbar-transition ~ div [data-search-item="trigger"]:has([data-search-item="trigger-label"]) {
-  background-color: rgb(255 255 255 / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24);
+/* Callouts: rounded, tinted panels with no border. */
+.callout:is([data-callout-type="note"], [data-callout-type="warning"]) {
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1.5rem;
 }
 
-#navbar-transition ~ div [data-search-item="trigger"]:has([data-search-item="trigger-label"]):hover {
-  background-color: rgb(255 255 255 / 0.18);
+.callout[data-callout-type="note"] {
+  background-color: #FDF2F3;
 }
 
-#navbar-transition ~ div [data-search-item="trigger"]:has([data-search-item="trigger-label"]),
-#navbar-transition ~ div [data-search-item="trigger"] :is(
-  [data-search-item="trigger-icon"],
-  [data-search-item="trigger-label"],
-  [data-search-item="trigger-hint"]
-) {
-  color: rgb(255 255 255 / 0.82);
+.callout[data-callout-type="note"] [data-component-part="callout-content"] {
+  color: #7C1420;
 }
 
-#navbar-transition ~ div button[aria-haspopup="menu"] {
-  color: rgb(255 255 255 / 0.8);
+.callout[data-callout-type="note"] [data-component-part="callout-icon"] svg {
+  color: #A61B29;
 }
 
-/* Below desktop width the band also holds the menu button and breadcrumbs; a menu inside it keeps its own colours. */
-@media (max-width: 1023px) {
-  #navbar-transition ~ div :is(a, button, button *):not(:is([role="menu"], [role="dialog"], [role="listbox"]) *) {
-    color: rgb(255 255 255 / 0.9);
-  }
+.callout[data-callout-type="warning"] {
+  background-color: #FFFBEB;
+}
+
+.callout[data-callout-type="warning"] [data-component-part="callout-content"] {
+  color: #92400E;
+}
+
+.callout[data-callout-type="warning"] [data-component-part="callout-icon"] svg {
+  color: #F59E0B;
+}
+
+html.dark .callout:is([data-callout-type="note"], [data-callout-type="warning"]) {
+  background-color: rgb(30 41 59 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(203 213 225 / 0.1);
+}
+
+html.dark .callout:is([data-callout-type="note"], [data-callout-type="warning"])
+  [data-component-part="callout-content"] {
+  color: rgb(203 213 225);
+}
+
+html.dark .callout[data-callout-type="note"] [data-component-part="callout-icon"] svg {
+  color: #F06B74;
+}
+
+/* Code blocks: rounded chrome, a soft shadow in light and a faint ring in dark, and the file name as a tab. */
+.code-block {
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.1);
+}
+
+html.dark .code-block {
+  box-shadow: inset 0 0 0 1px rgb(203 213 225 / 0.1);
+}
+
+.code-block [data-component-part="code-block-header-filename"] {
+  padding: 0 0.625rem;
+  border-radius: 9999px;
+  background-color: rgb(var(--primary) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--primary) / 0.3);
+  color: rgb(var(--primary));
+}
+
+html.dark .code-block [data-component-part="code-block-header-filename"] {
+  background-color: rgb(30 41 59);
+  box-shadow: inset 0 0 0 1px rgb(var(--primary-light) / 0.5);
+  color: rgb(var(--primary-light));
+}
+
+/* Previous and next: a rule above, a small label over each title. */
+#pagination {
+  align-items: flex-start;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgb(226 232 240);
+}
+
+html.dark #pagination {
+  border-top-color: rgb(30 41 59);
+}
+
+#pagination :is([data-component-part="pagination-prev"], [data-component-part="pagination-next"]) {
+  flex-wrap: wrap;
+  column-gap: 0.25rem;
+  font-size: 1rem;
+  color: rgb(100 116 139);
+}
+
+html.dark #pagination :is([data-component-part="pagination-prev"], [data-component-part="pagination-next"]) {
+  color: rgb(148 163 184);
+}
+
+#pagination [data-component-part="pagination-next"] {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+#pagination [data-component-part="pagination-prev"]::before,
+#pagination [data-component-part="pagination-next"]::after {
+  flex-basis: 100%;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(15 23 42);
+}
+
+#pagination [data-component-part="pagination-prev"]::before {
+  content: "Previous";
+}
+
+#pagination [data-component-part="pagination-next"]::after {
+  content: "Next";
+  order: -1;
+  text-align: right;
+}
+
+html.dark #pagination [data-component-part="pagination-prev"]::before,
+html.dark #pagination [data-component-part="pagination-next"]::after {
+  color: #FFFFFF;
 }
 
 /* Code in Ubuntu Mono, its lowercase sized to Inter's; docs.json's fonts setting has no code font. */
