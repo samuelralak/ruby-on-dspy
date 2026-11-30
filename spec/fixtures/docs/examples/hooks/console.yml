@@ -1,0 +1,12 @@
+priced: true
+loads:
+  - hooks/job_budget.rb
+  - hooks/initializer.rb
+  - hooks/application_job.rb
+  - hooks/summarize_ticket_job.rb
+answers:
+  openai/gpt-4.1-mini:
+    - summary: Customer reports being charged twice for order 4521 and requests a refund for one of the charges.
+prints: |
+  Customer reports being charged twice for order 4521 and requests a refund for one of the charges.
+  model calls run only inside a job

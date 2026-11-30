@@ -79,6 +79,12 @@
           "helpdesk/another-reply",
           "helpdesk/ledger"
         ]
+      },
+      {
+        "group": "Production",
+        "pages": [
+          "production/hooks"
+        ]
       }
     ]
   },

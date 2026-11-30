@@ -1,0 +1,4 @@
+loads:
+  - hooks/application_job.rb
+answers: {}
+prints: ""

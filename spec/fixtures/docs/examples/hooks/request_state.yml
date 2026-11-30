@@ -1,0 +1,20 @@
+loads:
+  - hooks/model.rb
+  - hooks/current.rb
+  - hooks/order_status.rb
+answers:
+  openai/gpt-4.1-mini:
+    - next_thought: Look up the order.
+      tool_calls:
+        tool_calls:
+          - name: order_status
+            args:
+              number: "8817"
+    - next_thought: The order has shipped.
+      tool_calls:
+        tool_calls:
+          - name: submit
+            args:
+              answer: Order 8817 shipped on Monday.
+prints: |
+  Shipped on Monday
