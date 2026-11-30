@@ -111,8 +111,8 @@ module DSPyRb
     class Compile < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("compile")
-      attribute :optimizer, LabeledFewShotOptions
-      attribute? :compiling, LabeledFewShotCompile
+      attribute :optimizer, OPTIMIZER_OPTIONS.reduce(:|)
+      attribute? :compiling, COMPILE_OPTIONS.reduce(:|)
       attribute :student, Predictor | RubyProgram
       attribute :trainset, Types::Strict::Array.of(Example)
 

@@ -64,3 +64,12 @@ RSpec.describe DSPyRb::Optimizer, "given what it cannot compile" do
     )
   end
 end
+
+RSpec.describe DSPyRb::Optimizer, "and the wire" do
+  it "lists each optimizer's options and its compile's, all a compile request takes, and nothing else" do
+    optimizers = described_class.subclasses
+
+    expect([DSPyRb::Wire::OPTIMIZER_OPTIONS, DSPyRb::Wire::COMPILE_OPTIONS])
+      .to eq([optimizers.map { _1::OPTIONS }, optimizers.map { _1::COMPILING }])
+  end
+end

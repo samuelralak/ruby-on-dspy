@@ -6,9 +6,9 @@ module DSPyRb
     class Optimization
       extend Dry::Initializer
 
-      # The optimizer's options, and its compile's beside the student and trainset.
-      param :optimizer, Wire::Types.Instance(Wire::LabeledFewShotOptions), reader: :private
-      param :compiling, Wire::Types.Instance(Wire::LabeledFewShotCompile), reader: :private
+      # Any optimizer's options, and its compile's beside the student and trainset.
+      param :optimizer, Wire::OPTIMIZER_OPTIONS.map { Wire::Types.Instance(_1) }.reduce(:|), reader: :private
+      param :compiling, Wire::COMPILE_OPTIONS.map { Wire::Types.Instance(_1) }.reduce(:|), reader: :private
 
       # DSPy's compile of the student's parts on the trainset's Examples, under the gates and listeners in force.
       def compile(student, trainset)

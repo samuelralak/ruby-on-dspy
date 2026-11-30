@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator, Callable, Coroutine, Iterable, Iterat
 from contextlib import AbstractContextManager
 from typing import Any, ClassVar, Self
 
+from dspy.teleprompt import Teleprompter
 from dspy.utils.callback import BaseCallback
 from pydantic.fields import FieldInfo
 
@@ -96,9 +97,7 @@ class ChainOfThought(Module):
         rationale_field_type: type | None = None,
     ) -> None: ...
 
-class LabeledFewShot:
-    def __init__(self, **options: object) -> None: ...
-    def compile(self, student: Module, *, trainset: list[Example], **options: object) -> Module: ...
+class LabeledFewShot(Teleprompter): ...
 
 class Evaluate:
     def __init__(

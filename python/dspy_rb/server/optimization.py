@@ -3,6 +3,7 @@
 from typing import Final, cast
 
 import dspy
+from dspy.teleprompt import Teleprompter
 
 from dspy_rb.server import build, conversion, state
 from dspy_rb.server.ruby import Ruby
@@ -10,7 +11,7 @@ from dspy_rb.wire import lines
 from dspy_rb.wire.shapes import Compile, Compiled
 
 # DSPy's optimizers by Ruby's names.
-OPTIMIZERS: Final[dict[str, type[dspy.LabeledFewShot]]] = {
+OPTIMIZERS: Final[dict[str, type[Teleprompter]]] = {
     "labeled_few_shot": dspy.LabeledFewShot,
 }
 

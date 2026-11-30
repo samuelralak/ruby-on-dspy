@@ -15,5 +15,9 @@ module DSPyRb
       attribute :name, kind_type("labeled_few_shot")
       attribute? :sample, Types::Strict::Bool
     end
+
+    # Every optimizer's options and its compile's, which a compile request takes.
+    OPTIMIZER_OPTIONS = [LabeledFewShotOptions].freeze
+    COMPILE_OPTIONS = [LabeledFewShotCompile].freeze
   end
 end
