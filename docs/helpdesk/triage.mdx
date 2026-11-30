@@ -31,7 +31,7 @@ Create `app/signatures/triage_ticket.rb`:
 
 `desc:` gives an output a description, which tells the model what it means. That's where the team's idea of urgent goes.
 
-`Literal[*CATEGORIES]` allows only the six categories, and `Boolean` reads the reply as `true` or `false`. A reply that doesn't fit raises `DSPyRb::AdapterParseError`.
+As in the Introduction, a reply that doesn't fit the types raises an error: `DSPyRb::AdapterParseError`.
 
 `app/signatures` is a new folder, so restart any running server or console for Rails to load it.
 
@@ -86,7 +86,7 @@ The ticket's page shows the category the model chose, `shipping` for this one, w
 
 ## 7. Tests without a real model
 
-Creating a ticket now calls the model, but tests shouldn't depend on one: a real model costs money and answers differently each time. So the tests use `DSPyRb::DummyLM`, DSPy's own stand-in model. It returns the answers you give it, one per call, in order, and never calls a provider.
+Creating a ticket now calls the model, but tests shouldn't depend on one: a real model costs money and needs your key, and no test can know its answer in advance. So the tests use `DSPyRb::DummyLM`, DSPy's own stand-in model. It returns the answers you give it, one per call, in order, and never calls a provider.
 
 A test hands its `DummyLM` to the code it tests with `DSPyRb.context(lm: ...)`, which runs its block with that model in place of `config.lm`.
 

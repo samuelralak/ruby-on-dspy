@@ -73,7 +73,8 @@
           "helpdesk/triage",
           "helpdesk/extraction",
           "helpdesk/reasoning",
-          "helpdesk/program"
+          "helpdesk/program",
+          "helpdesk/cost"
         ]
       }
     ]
