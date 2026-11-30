@@ -84,7 +84,7 @@ The ticket's page shows the category the model chose, `shipping` for this one, w
 
 ## 7. Install DSPy where tests run
 
-Creating a ticket now calls the model, and the tests mustn't. They will run on `DSPyRb::DummyLM`, DSPy's own stand-in model, instead, so they need DSPy installed wherever they run. Add the install to `bin/setup`, after its `bundle install` line:
+Creating a ticket now calls the model, and the tests mustn't. Instead, they will run on `DSPyRb::DummyLM`, DSPy's own stand-in model, so they need DSPy installed wherever they run. Add the install to `bin/setup`, after its `bundle install` line:
 
 ```ruby bin/setup
   puts "== Installing dependencies =="
