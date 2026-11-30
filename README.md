@@ -42,6 +42,7 @@ end
 | `threads` | How many calls run at once. Default 8. |
 | `grace` | Seconds that running calls get to finish at shutdown. Default 30. |
 | `logging` | `false` silences DSPy's logs, which are on by default. |
+| `before_call` | A gate for model calls made where no context sets one, such as in a console or a rake task. Unset, none. |
 
 A key under a variable of your own naming: `DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "TEAM_OPENAI_KEY"]`, with that variable in `env`.
 
@@ -267,6 +268,34 @@ end
 ```
 
 Listeners can run on several threads at once. Each takes every call, outermost first. One that raises stops the whole call it was made under at once, an evaluate included; once every listener has taken that call, that call raises the first error.
+
+### Budgets: gates
+
+A gate sees each model call before it is sent, and refuses it by raising. With a listener, it keeps a hard budget:
+
+```ruby
+DSPyRb.context(before_call: ->(pending) { raise "over budget" unless budget.allow?(pending) },
+               on_call: ->(call) { budget.charge(call) }) do
+  Answer.new.call(question: "Who wrote Hamlet?")
+end
+```
+
+- A gate answers at once, from what your app already holds. It never waits: to wait for budget, reserve it before the work, or refuse and retry later from your job queue.
+- A refusal stops the whole call, as a listener's raise does, and nothing is sent. A gate that takes longer than 60 s refuses its call.
+- `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and no cost: release its hold there.
+- Gates stack, outermost first. `config.before_call` is the gate where no context sets one; make it refuse to keep calls from running unbudgeted.
+
+### Your request's state: `around:`
+
+Tools, metrics, a program's `forward` and gates run on the gem's threads. They see your `Fiber[]` values; for anything else, such as `Current` attributes, wrap them with `around:`:
+
+```ruby
+DSPyRb.context(around: ->(&run) { Current.set(tenant:) { run.call } }) do
+  agent.call(question: "Where is my order?")
+end
+```
+
+Hooks stack, outermost first, and each must run its block.
 
 ## Errors
 
