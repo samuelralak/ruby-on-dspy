@@ -119,6 +119,29 @@ RSpec.describe "An on_call listener in force around a call a Timeout cancels", :
   end
 end
 
+RSpec.describe "An on_call listener that raises at a call a Timeout left running", :python do
+  include_context "with a listener that raises"
+
+  let(:devset) { %w[slow f1 f2 f3 f4 f5].map { DSPyRb::Example[question: _1, answer: "Paris"].with_inputs(:question) } }
+
+  it "still stops the evaluate, which runs on, though the call's own request had stopped" do
+    script({ match: "slow", fields: { answer: "late" }, delay: 1.0 }, { fields: { answer: "Paris" }, delay: 0.2 })
+
+    timing = program do
+      def forward(question:)
+        Timeout.timeout(0.3) { @answer.call(question:) }
+      rescue Timeout::Error
+        DSPyRb::Prediction[answer: "timed out"]
+      end
+    end
+
+    late = ->(call) { raise "over budget" if call.messages.to_s.include?("slow") }
+
+    expect(stopped { evaluated(timing, on_call: late, threads: 1) })
+      .to match(["RuntimeError: over budget", a_value <= 2])
+  end
+end
+
 RSpec.describe "An on_call listener that raises with calls in flight", :python do
   include_context "with a listener that raises"
 
@@ -132,5 +155,30 @@ RSpec.describe "An on_call listener that raises with calls in flight", :python d
     expect(raised).to eq("RuntimeError: over budget")
     expect { wait_until(5) { seen.size == 4 } }.not_to raise_error
     expect(recorded.size).to eq(4)
+  end
+end
+
+RSpec.describe "An on_call listener that raises two requests deep", :python do
+  include_context "with a listener that raises"
+
+  it "stops an evaluate at a ReAct tool's predictor inside a forward" do
+    turn = { next_thought: "Next.", tool_calls: { tool_calls: [{ name: "lookup", args: {} }] } }
+
+    script({ match: "`found`", fields: { found: "x" } }, { fields: turn })
+
+    agentic = program do
+      def initialize
+        super
+        @agent = DSPyRb::ReAct["question -> answer", tools: [Support::Programs::Failing.new], max_iters: 1]
+      end
+
+      def forward(question:)
+        @agent.call(question:)
+      end
+    end
+
+    second = listener(->(count) { count == 2 })
+
+    expect(stopped { evaluated(agentic, on_call: second, threads: 1) }).to eq(["RuntimeError: over budget", 2])
   end
 end
