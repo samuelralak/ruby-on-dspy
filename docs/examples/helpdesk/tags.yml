@@ -31,3 +31,11 @@ chapter-4:
   - test/fixtures/files/ticket_answers.yml
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
+chapter-5:
+  commit: b3f930896a0b006d0780db1eb2dc1ed081110110
+  paths:
+  - app/programs/ticket_desk.rb
+  - app/models/ticket.rb
+  - app/views/tickets/_ticket.html.erb
+  - test/models/ticket_test.rb
+  - test/integration/ticket_submission_test.rb
