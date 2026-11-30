@@ -107,6 +107,30 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup, once its own environment is 
   end
 end
 
+RSpec.describe DSPyRb::Setup::Environment, "under a root whose name reads as a pattern" do
+  include Support::Setups
+
+  # Read as a glob, `env[2]` matches `env2` and never itself.
+  def root
+    @root ||= FileUtils.mkdir_p(File.join(Dir.mktmpdir, "env[2]")).first
+  end
+
+  after { FileUtils.rm_rf(File.dirname(root)) }
+
+  it "sets up, then finds its Python and the packages it holds" do
+    site = File.join(venv, "lib", "python3.12", "site-packages")
+
+    Support::StandInUv.place(managed_uv)
+
+    isolated { described_class.setup(out: StringIO.new) }
+
+    described_class::GROUPS["data"].each { FileUtils.mkdir_p(File.join(site, "#{_1}-1.0.dist-info")) }
+
+    expect(isolated { [described_class.python, described_class.installed?("data")] })
+      .to eq([File.join(venv, "bin", "python"), true])
+  end
+end
+
 RSpec.describe DSPyRb::Setup::Environment, "its optional groups" do
   it "names each by the packages python/pyproject.toml's own group of that name adds" do
     groups = Support.python_json(<<~PYTHON)
@@ -158,10 +182,10 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup with no uv" do
     stale = planted("0.0.1/0123456789ab/venv", File.join(root, "dspy-rb-0123", "python"))
 
     Support::StandInUv.place(managed_uv)
-    ENV["STAND_IN_UV_FAILS"] = "1"
+    ENV["STAND_IN_UV_FAILS"] = "sync"
 
     expect { isolated { described_class.setup(out:) } }
-      .to raise_error(DSPyRb::SetupError, "`uv python install --no-bin 3.12` failed; its output above says why")
+      .to raise_error(DSPyRb::SetupError, /\A`uv sync --locked .+` failed; its output above says why\z/)
 
     expect(File.exist?(stale)).to be(true)
   ensure

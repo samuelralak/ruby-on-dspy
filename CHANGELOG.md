@@ -41,7 +41,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Most dataset loaders, and `Metric.math_metric`, need `setup --with data`. Without it they raise `DSPyRb::Refused`.
 - The install lives in `~/.cache/dspy-rb`. Set `DSPY_RB_ENVIRONMENT` to move it, both for `setup` and for your app.
 - Each installed copy of the gem gets its own environment, so two apps on different commits never break each other.
-- `setup` removes environments whose copy of the gem is gone, naming each and its size.
+- `setup` removes environments whose copy of the gem is gone, naming each and its size. If the folder that held the copy is gone too, as with a removed Ruby or a deleted app, it keeps the environment and says so; delete it yourself if that Ruby or app is gone for good.
 - Configure with `DSPyRb.configure`: `lm`, `adapter`, `env`, `threads`, `grace` and `logging`.
 - `api_key:` is refused. For a key under a variable of your own naming, pass `api_key_env:` and put the variable in `config.env`.
 

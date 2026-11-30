@@ -25,7 +25,7 @@ RSpec.describe DSPyRb::Setup::Stale, ".remove" do
 
   it "reads the root as a folder, never as a pattern that reaches another" do
     own = planted("0.0.1/0123456789ab/venv", gone, under: File.join(root, "env[2]"))
-    sibling = planted("0.0.1/0123456789ab/venv", gone, under: File.join(root, "env2"))
+    sibling = planted("0.0.1/0123456789ab/venv", File.join(Support::ROOT, "python"), under: File.join(root, "env2"))
 
     described_class.remove(File.join(root, "env[2]"), built: venv, out:)
 
@@ -36,14 +36,13 @@ end
 RSpec.describe DSPyRb::Setup::Stale, ".remove, of what it keeps quietly" do
   include Support::Setups
 
-  it "keeps one with no dspy_rb.pth, the one just built, the shared Python and uv, and one on an unmounted volume" do
+  it "keeps one with no dspy_rb.pth, the one just built, and the shared Python and uv" do
     out = StringIO.new
     gone = File.join(root, "dspy-rb-0123", "python")
 
     kept = [
       planted("0.0.1/aaaaaaaaaaaa/venv", nil),
       planted("0.0.1/bbbbbbbbbbbb/venv", gone),
-      planted("0.0.1/cccccccccccc/venv", File.join(root, "unmounted", "dspy-rb-0123", "python")),
       planted("python/venv", gone),
       planted("python/cpython-3.12/venv", gone),
       planted("uv/venv", gone)
@@ -84,8 +83,25 @@ RSpec.describe DSPyRb::Setup::Stale, ".remove, of what it cannot judge" do
 
     expect([File.exist?(unread), File.exist?(unseen)]).to eq([true, true])
     expect(out.string).to eq(
-      "dspy-rb setup: kept #{File.dirname(unread)}: Permission denied - dspy_rb.pth\n" \
-      "dspy-rb setup: kept #{File.dirname(unseen)}: Permission denied - locked\n"
+      "dspy-rb setup: kept #{File.dirname(unread)}: Permission denied\n" \
+      "dspy-rb setup: kept #{File.dirname(unseen)}: Permission denied\n"
+    )
+  end
+end
+
+RSpec.describe DSPyRb::Setup::Stale, ".remove, of one whose gem copy went with the folder that held it" do
+  include Support::Setups
+
+  it "keeps it, as that may be an unmounted volume, and says how to judge it" do
+    out = StringIO.new
+    held = planted("0.0.1/0123456789ab/venv", File.join(root, "Volumes", "SSD", "dspy-rb-0123", "python"))
+
+    described_class.remove(root, built: venv, out:)
+
+    expect(File.exist?(held)).to be(true)
+    expect(out.string).to eq(
+      "dspy-rb setup: kept #{File.dirname(held)}: the folder that held its gem is gone; " \
+      "delete it if that Ruby or app is gone for good\n"
     )
   end
 end
@@ -104,20 +120,33 @@ RSpec.describe DSPyRb::Setup::Stale, ".remove, of one it cannot remove" do
     described_class.remove(root, built: venv, out:)
 
     expect(File.exist?(after)).to be(false)
-    expect(out.string).to start_with("dspy-rb setup: kept #{stuck}: Permission denied - #{stuck}\n")
+    expect(out.string).to start_with("dspy-rb setup: kept #{stuck}: Permission denied\n")
+  end
+
+  it "names one it removed once, though it cannot tidy its version folder" do
+    out = StringIO.new
+    stale = File.dirname(planted("0.0.1/0123456789ab/venv", File.join(root, "dspy-rb-0123", "python")))
+
+    allow(Dir).to receive(:empty?).and_raise(Errno::EACCES)
+    described_class.remove(root, built: venv, out:)
+
+    expect(out.string).to eq("dspy-rb setup: removed #{stale} (0 MB of files)\n")
   end
 end
 
 RSpec.describe DSPyRb::Setup::Stale, ".remove, racing another setup's removal" do
   include Support::Setups
 
-  it "passes over one another setup removed first, quietly, and goes on" do
+  it "passes over one another setup removed first or is building in, quietly, and goes on" do
     out = StringIO.new
     gone = File.join(root, "dspy-rb-0123", "python")
     first = File.dirname(planted("0.0.1/aaaaaaaaaaaa/venv", gone))
-    after = File.dirname(planted("0.0.1/bbbbbbbbbbbb/venv", gone))
+    busy = File.dirname(planted("0.0.1/bbbbbbbbbbbb/venv", gone))
+    after = File.dirname(planted("0.0.1/cccccccccccc/venv", gone))
 
     allow(FileUtils).to receive(:rm_r).and_wrap_original do |original, folder, **options|
+      raise Errno::ENOTEMPTY, folder if folder == busy
+
       original.call(folder, **options)
       raise Errno::ENOENT, folder if folder == first
     end

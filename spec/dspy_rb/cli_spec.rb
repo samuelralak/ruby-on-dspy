@@ -74,7 +74,7 @@ RSpec.describe DSPyRb::CLI, "setup, with an environment its cleanup cannot remov
     expect(out.string.lines.last(2)).to match(
       [
         a_string_starting_with("dspy-rb setup: the environment is at"),
-        "dspy-rb setup: kept #{stuck}: Permission denied - #{stuck}\n"
+        "dspy-rb setup: kept #{stuck}: Permission denied\n"
       ]
     )
   end

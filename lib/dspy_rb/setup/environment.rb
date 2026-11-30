@@ -62,7 +62,7 @@ module DSPyRb
         # Whether the environment holds each package `group` adds.
         def installed?(group)
           GROUPS.fetch(group).all? do |package|
-            Dir.glob(File.join(venv, "lib", "python*", "site-packages", "#{package}-*.dist-info")).any?
+            Dir.glob(File.join("lib", "python*", "site-packages", "#{package}-*.dist-info"), base: venv).any?
           end
         end
 
@@ -99,9 +99,13 @@ module DSPyRb
           raise SetupError, "`uv #{arguments.join(" ")}` failed; its output above says why"
         end
 
+        # Found from the venv, as the root's own path may read as a pattern.
         def site_packages
-          Dir.glob(File.join(venv, "lib", "python*", "site-packages")).first ||
-            raise(SetupError, "uv made no site-packages under #{venv}")
+          found = Dir.glob(File.join("lib", "python*", "site-packages"), base: venv).first
+
+          raise SetupError, "uv made no site-packages under #{venv}" unless found
+
+          File.join(venv, found)
         end
 
         # The gem folder the environment's dspy_rb.pth names, a guard on the folder the venv's path is keyed by.
