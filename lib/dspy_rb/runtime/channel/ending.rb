@@ -6,7 +6,7 @@ module DSPyRb
       # What a request's caller raises for any end but the reply asked for, with what the request spent.
       module Ending
         class << self
-          # `kept`, the first fatal exception one of its callbacks raised, outranks `ended`, its reply or loss.
+          # `kept`, the first error that ended it from within, outranks `ended`, its reply or loss.
           def error(kept, ended, spend, request)
             case kept
             when nil then of(ended, spend, request)

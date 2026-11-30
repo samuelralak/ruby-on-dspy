@@ -49,7 +49,7 @@ module DSPyRb
       def ask(shape, report: nil, serve: nil, parent: nil, **fields)
         raise Unavailable.new(FORGOTTEN, Values::Spend.new) if forgotten
 
-        exchange = exchange_for(shape, fields, report:, serve:, parent:)
+        exchange = exchange_for(shape, fields, report: report_for(report, parent), serve:, parent:)
 
         traffic.admit(exchange)
         post(exchange)
@@ -124,6 +124,21 @@ module DSPyRb
         request = shape.new(id: next_id, **fields)
 
         Exchange.new(request, window: shape == Wire::Hello ? HELLO : window, pooled: pooled?(shape, fields), **)
+      end
+
+      # Within a callback, a listener's raise ends the outermost request too: its error kept there for its caller, its
+      # cancel written before the raise unwinds the Ruby code, so Python reads it before the callback's answer.
+      def report_for(report, parent)
+        return report unless report && parent
+
+        root = parent.root
+
+        lambda do |call|
+          report.call(call)
+        rescue StandardError => e
+          notify(Wire::Cancel.new(of: root.id)) if root.keep(e)
+          raise
+        end
       end
 
       # A request made while serving a callback takes no pool thread: Python serves it on the thread that waits.

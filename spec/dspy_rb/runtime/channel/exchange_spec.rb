@@ -167,6 +167,29 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "ended with no reply Ruby can
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "made within callbacks" do
+  def made(id, parent = nil)
+    described_class.new(DSPyRb::Wire::Describe.new(id:, predictor: Support::ChannelPeer::PREDICTOR), window: 5, parent:)
+  end
+
+  it "has for its root the request its outermost caller waits on, up every parent" do
+    outer = made(1)
+
+    expect([made(3, made(2, outer)).root, outer.root]).to all(equal(outer))
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "keeping an error" do
+  it "keeps only the first, saying whether it kept each, and raises that one" do
+    request = DSPyRb::Wire::Describe.new(id: 1, predictor: Support::ChannelPeer::PREDICTOR)
+    exchange = described_class.new(request, window: 5)
+    first = RuntimeError.new("first")
+
+    expect([exchange.keep(first), exchange.keep(RuntimeError.new("second"))]).to eq([true, false])
+    expect(exchange.error).to equal(first)
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with requests made within its callbacks" do
   include Support::ChannelPeer
 

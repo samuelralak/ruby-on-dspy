@@ -181,6 +181,44 @@ RSpec.describe DSPyRb::Runtime::Channel, "serving a request's callback" do
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel, "given a listener that raises in a request made within a callback" do
+  include Support::ChannelPeer
+
+  it "keeps its error on the outermost request and writes that one's cancel once, before the raise unwinds" do
+    subject = channel
+    over = RuntimeError.new("over budget")
+    raised = Queue.new
+
+    report = lambda do |_|
+      raised << over
+      raise over
+    end
+
+    serve = lambda do |callback, _|
+      { value: callback.ask(DSPyRb::Wire::CallRequest, report:, **Support::ChannelPeer::CALL).id }
+    end
+
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **Support::ChannelPeer::CALL) }
+    outer = requested["id"]
+
+    reply(tool(1, outer))
+    nested = requested["id"]
+
+    2.times { reply(progress(nested)) }
+
+    expect(Array.new(3) { requested.values_at("kind", "of", "id") })
+      .to eq([["cancel", outer, nil], ["cancel", nested, nil], ["raised", nil, 1]])
+
+    2.times { raised.pop(timeout: 2) }
+
+    reply(id: nested, kind: "cancelled")
+    reply(id: outer, kind: "cancelled")
+
+    expect(asking.value.error).to equal(over)
+    expect(requests.first.wait_readable(0.3)).to be_nil
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel, "writing and closing" do
   include Support::ChannelPeer
 
