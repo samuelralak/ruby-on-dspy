@@ -9,7 +9,7 @@ from typing import Final, assert_never, cast
 
 import dspy
 
-from dspy_rb.server import build, calls, conversion, data, evaluation, facts, optimization, standins, traffic
+from dspy_rb.server import build, calls, conversion, data, evaluation, facts, optimization, standins, state, traffic
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
@@ -51,6 +51,7 @@ from dspy_rb.wire.shapes import (
     Request,
     Returned,
     ToolDescribed,
+    Unfit,
     Welcome,
 )
 
@@ -189,6 +190,8 @@ class Server:
             return Cancelled(id=request.id), halted
         except lines.RefusedError as refusal:
             return Refused(id=request.id, reason=str(refusal)), refusal
+        except state.UnfitError as unfit:
+            return Unfit(id=request.id, reason=str(unfit)), unfit
         except (RubyAbort, Exception) as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
             return Failed(id=request.id, error=facts.failure(error)), error
 

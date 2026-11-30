@@ -8,7 +8,6 @@ import pytest
 
 from dspy_rb.server import build, conversion, state
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import Field, Part, Predictor, PredictorState, ProgramState, RubyProgram
 
 QA = [Field(name="question", role="input"), Field(name="answer", role="output")]
@@ -114,7 +113,7 @@ def test_state_a_ruby_program_cannot_hold_is_refused_naming_the_predictor_and_th
 
     change(leaves(result)["query"])
 
-    with pytest.raises(RefusedError, match=f"^a Ruby program cannot hold the compiled {re.escape(where)}$"):
+    with pytest.raises(state.UnfitError, match=f"^a Ruby program cannot hold the compiled {re.escape(where)}$"):
         state.read(result, PROGRAM, ruby)
 
 
@@ -123,5 +122,5 @@ def test_a_predictor_ruby_does_not_hold_is_refused_by_its_name(ruby: Ruby) -> No
 
     setattr(result, "extra", dspy.Predict("question -> answer"))  # noqa: B010 - as an optimizer might add one.
 
-    with pytest.raises(RefusedError, match=r"^a Ruby program cannot hold the compiled extra$"):
+    with pytest.raises(state.UnfitError, match=r"^a Ruby program cannot hold the compiled extra$"):
         state.read(result, PROGRAM, ruby)

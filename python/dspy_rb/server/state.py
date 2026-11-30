@@ -6,8 +6,11 @@ import dspy
 
 from dspy_rb.server import build, conversion, facts
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import JsonValue, Predictor, PredictorState, ProgramState, RubyProgram
+
+
+class UnfitError(Exception):
+    """State a compile gave that a Ruby program cannot hold; the compile ran."""
 
 
 def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby) -> ProgramState:
@@ -53,7 +56,7 @@ def _check(held: dspy.Module, result: dspy.Module) -> None:
             what = f"{name}'s {where}" if where else name
             reason = f"a Ruby program cannot hold the compiled {what}"
 
-            raise RefusedError(reason)
+            raise UnfitError(reason)
 
 
 # Where two states first differ, by key and index; None where they do not.

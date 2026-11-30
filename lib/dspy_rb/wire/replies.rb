@@ -121,6 +121,15 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
+    # A compile that ran but gave state a Ruby program cannot hold: what did not fit.
+    class Unfit < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("unfit")
+      attribute :reason, Types::Text
+      attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
+    end
+
     # A request Python would not run.
     class Refused < Shape
       # Absent when the line could not be read as a request.
@@ -142,6 +151,7 @@ module DSPyRb
       Permuted,
       Failed,
       Cancelled,
+      Unfit,
       Refused
     ].freeze
 

@@ -11,14 +11,15 @@ RSpec.describe DSPyRb::Runtime::Channel::Ending, "for a request's own end" do
       DSPyRb::Wire::Failed.new(id: 3, error: failure),
       DSPyRb::Wire::Cancelled.new(id: 3),
       DSPyRb::Wire::Refused.new(id: 3, reason: "no such predictor"),
+      DSPyRb::Wire::Unfit.new(id: 3, reason: "a Ruby program cannot hold the compiled answer's lm"),
       DSPyRb::Wire::Described.new(id: 3, instruction: "d")
     ]
     errors = ends.map { described_class.error(nil, _1, spend, 3) }
 
     classes = [DSPyRb::Unavailable, DSPyRb::Malformed, DSPyRb::LMAuthError, DSPyRb::Cancelled]
 
-    expect(errors.map(&:class)).to eq([*classes, DSPyRb::Refused, DSPyRb::Malformed])
-    expect(errors.values_at(0, 2, 5).map(&:message))
+    expect(errors.map(&:class)).to eq([*classes, DSPyRb::Refused, DSPyRb::CompileError, DSPyRb::Malformed])
+    expect(errors.values_at(0, 2, 6).map(&:message))
       .to eq(["the Python process ended", "LMAuthError: no key", "an unexpected described reply"])
     expect(errors.map { [_1.request, _1.spend] }.uniq).to eq([[3, spend]])
   end

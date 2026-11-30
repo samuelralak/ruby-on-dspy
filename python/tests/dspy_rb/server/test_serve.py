@@ -13,7 +13,7 @@ from dspy.utils import dummies
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb.__main__ import keep_history
-from dspy_rb.server import build, conversion, facts, traffic
+from dspy_rb.server import build, conversion, facts, state, traffic
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
 from dspy_rb.wire.shapes import (
@@ -30,7 +30,9 @@ from dspy_rb.wire.shapes import (
     Loaded,
     NextCall,
     Permuted,
+    ProgramState,
     Refused,
+    Unfit,
     Usage,
     Welcome,
 )
@@ -571,3 +573,21 @@ def test_a_compile_replies_with_what_it_gave_its_lm_built_for_it_alone_never_fro
     assert isinstance(compiled, Compiled)
     assert [each.record for each in compiled.state.predictors[0].demos] == [{"question": "?", "answer": "!"}]
     assert built == ["standin", "standin", "standin"]
+
+
+def test_a_compile_that_gave_state_ruby_cannot_hold_replies_unfit_not_refused(
+    peer: Peer,
+    lms: Lms,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reason = "a Ruby program cannot hold the compiled predict's lm"
+
+    def unfit(*_: object) -> ProgramState:
+        raise state.UnfitError(reason)
+
+    lms(standin=lm(Engine()))
+    monkeypatch.setattr(state, "read", unfit)
+    running(Server(peer.channel))
+
+    assert peer.ask(compile_request(1)) == Unfit(id=1, reason=reason)

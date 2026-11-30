@@ -685,6 +685,17 @@ class ToolDescribed:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Unfit:
+    """The wire's Unfit, as the struct DSPyRb::Wire::Unfit defines it."""
+
+    id: int
+    kind: Literal["unfit"] = "unfit"
+    reason: str
+    unrecorded: int = 0
+    running: int = 0
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Usage:
     """The wire's Usage, as the struct DSPyRb::Wire::Usage defines it."""
 
@@ -735,6 +746,7 @@ type FromPython = (
     | Permuted
     | Failed
     | Cancelled
+    | Unfit
     | Refused
     | Progress
     | Alive
@@ -758,13 +770,14 @@ type Reply = (
     | Permuted
     | Failed
     | Cancelled
+    | Unfit
     | Refused
 )
 type Callback = ToolCall | MetricCall | ProgramCall | NextCall | GateCall
 type Pooled = CallRequest | Evaluate | Measure | Generate | Compile | Load
 type Called = CallRequest | Evaluate | Measure | Generate | Compile
 
-COUNTED: Final = (Completed, Evaluated, Measured, Generated, Compiled, Loaded, Failed, Cancelled)
+COUNTED: Final = (Completed, Evaluated, Measured, Generated, Compiled, Loaded, Failed, Cancelled, Unfit)
 CALLED: Final = (CallRequest, Evaluate, Measure, Generate, Compile)
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
@@ -830,6 +843,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "ToolArg": ToolArg,
     "ToolCall": ToolCall,
     "ToolDescribed": ToolDescribed,
+    "Unfit": Unfit,
     "Usage": Usage,
     "Welcome": Welcome,
 }

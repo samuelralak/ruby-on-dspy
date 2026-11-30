@@ -41,6 +41,7 @@
       "permuted": "Permuted",
       "failed": "Failed",
       "cancelled": "Cancelled",
+      "unfit": "Unfit",
       "refused": "Refused",
       "progress": "Progress",
       "alive": "Alive",
@@ -77,6 +78,7 @@
       "Permuted",
       "Failed",
       "Cancelled",
+      "Unfit",
       "Refused"
     ],
     "Callback": [
@@ -111,7 +113,8 @@
       "Compiled",
       "Loaded",
       "Failed",
-      "Cancelled"
+      "Cancelled",
+      "Unfit"
     ],
     "CALLED": [
       "CallRequest",
@@ -2784,6 +2787,53 @@
         "value": {
           "type": "string"
         }
+      }
+    },
+    "Unfit": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "unfit"
+          ]
+        },
+        "default": "unfit"
+      },
+      "reason": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      },
+      "running": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
       }
     },
     "Usage": {

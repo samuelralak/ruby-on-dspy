@@ -81,7 +81,7 @@ end
 
 RSpec.describe DSPyRb::Wire::Manifest, "its tuples" do
   it "gives Python the replies that carry counts, as their keys say, as a tuple it checks a reply against" do
-    counted = %w[Completed Evaluated Measured Generated Compiled Loaded Failed Cancelled]
+    counted = %w[Completed Evaluated Measured Generated Compiled Loaded Failed Cancelled Unfit]
 
     expect(described_class.to_h["tuples"]).to include("COUNTED" => counted)
     expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))

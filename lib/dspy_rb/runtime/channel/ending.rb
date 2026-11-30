@@ -24,6 +24,7 @@ module DSPyRb
             when Wire::Failed then DSPyError.for(ended.error, spend, request)
             when Wire::Cancelled then Cancelled.new(spend, request)
             when Wire::Refused then Refused.new(ended.reason, spend, request)
+            when Wire::Unfit then CompileError.new(ended.reason, spend, request)
             else Malformed.new("an unexpected #{ended.kind} reply", spend, request)
             end
           end
