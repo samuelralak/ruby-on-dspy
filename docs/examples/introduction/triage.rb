@@ -6,14 +6,12 @@ DSPyRb.configure do |config|
   config.lm = DSPyRb::LM["openai/gpt-4.1-mini"]
 end
 
-# Sorts a support ticket by topic and urgency.
+# Labels a support ticket with a category and an urgent flag.
 class ClassifyTicket < DSPyRb::Signature
-  instructions "Classify the support ticket."
-
   input :ticket, String
 
   output :category, DSPyRb::Types::Literal["billing", "bug", "other"]
-  output :urgent, DSPyRb::Types::Boolean, desc: "Needs a reply today"
+  output :urgent, DSPyRb::Types::Boolean
 end
 
 classify = DSPyRb::Predict[ClassifyTicket]

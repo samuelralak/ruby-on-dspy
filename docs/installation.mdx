@@ -11,15 +11,18 @@ After reading this guide, you will know:
 
 - what dspy-rb needs;
 - how to add the gem and install DSPy;
-- where the install lives;
-- how to configure a model and make a first call.
+- how to choose a model and make a first call;
+- how DSPy runs beside your app, in development and in production.
+
+dspy-rb runs [DSPy](/) from Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
 
 ## Requirements
 
 - Ruby 3.2 or later
 - macOS or Linux, on arm64 or x86_64
+- an API key for your model's provider, such as OpenAI
 
-You don't need Python: `dspy-rb setup` installs its own.
+You don't need Python. The gem installs its own.
 
 ## Install the gem and DSPy
 
@@ -42,41 +45,28 @@ You don't need Python: `dspy-rb setup` installs its own.
     bundle exec dspy-rb setup
     ```
 
-    This installs Python 3.12 and DSPy 3.5.0, apart from any Python you have. The first run downloads them, which takes a minute or so.
+    `dspy-rb setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, or in `DSPY_RB_ENVIRONMENT` if set, without touching any Python you have. The first run downloads them, which takes about a minute.
   </Step>
   <Step title="Check the install">
     ```bash
     bundle exec dspy-rb doctor
     ```
 
-    `doctor` checks the install and starts DSPy once, without calling a model. Every line it prints should start with `ok`.
+    `dspy-rb doctor` checks the install and starts DSPy once, without calling a model. It prints six lines, each starting with `ok`. One says the data group isn't installed, which is fine: that group only adds DSPy's dataset loaders.
   </Step>
 </Steps>
 
-## Where the install lives
+## Make a first call
 
-The install lives in `~/.cache/dspy-rb`. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs:
-
-```bash
-export DSPY_RB_ENVIRONMENT=/opt/dspy-rb
-bundle exec dspy-rb setup
-```
-
-<Note>
-  Docker is optional: dspy-rb never needs it. To ship DSPy in a Docker image, set `DSPY_RB_ENVIRONMENT` to a folder the final image keeps, and run `bundle exec dspy-rb setup` while building. With Rails' Dockerfile, put `ENV DSPY_RB_ENVIRONMENT=/rails/vendor/dspy-rb` in the base stage and run setup after `bundle install` in the build stage, since the final stage copies `/rails`.
-</Note>
-
-## Configure a model
-
-Start a script, `first_call.rb`:
+DSPy needs to know which model to call. Start a script, `first_call.rb`:
 
 <Configure />
 
-`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it, such as `temperature`. `config.lm` makes it the model every call uses.
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses. The names are LiteLLM's, and [DSPy's language model docs](https://dspy.ai/learn/programming/language_models/) list the providers and their options.
 
-DSPy's process starts with your app's environment, so it finds your key in `OPENAI_API_KEY`. To pass a key from somewhere else, such as Rails credentials, set it in `config.env`, as the [tutorial](/helpdesk/new-rails-app) does.
+DSPy also needs your key. Its Python process inherits your app's environment, so a key in `OPENAI_API_KEY` reaches DSPy as it is. For a key kept elsewhere, such as Rails credentials, `config.env` adds variables on top, as the [tutorial](/helpdesk/new-rails-app) shows.
 
-## Make a first call
+Now give the model a task. A signature declares a task by its inputs and outputs. The short form is a string, so `"question -> answer"` takes a question and gives back an answer. `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
 
 Add a call to the end of the script:
 
@@ -88,20 +78,33 @@ With your key in `OPENAI_API_KEY`, run it:
 bundle exec ruby first_call.rb
 ```
 
-It prints the model's answer, for example:
-
 <FirstCallOutput />
 
-- A signature declares a task by its inputs and outputs. `"question -> answer"` is the short form: a `question` goes in, and an `answer` comes out.
-- `Predict` makes a predictor from the signature. Its `call` asks the model and returns a prediction, and `.answer` reads its output.
+## Running in your app
 
-## Good to know
+DSPy starts on the first call, which takes a few seconds; later calls only wait for the model. `DSPyRb.start` starts it earlier. DSPy stops when Ruby exits.
+
+Each forked process, such as a Puma worker, starts its own DSPy, about 250 MB each. If you run Puma with workers, call `DSPyRb.start` in `before_worker_boot` in `config/puma.rb` (Puma 8), so each worker starts DSPy as it boots, not on its first request.
+
+After you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
 
 <Note>
-  - DSPy starts on the first call, which takes a few seconds. `DSPyRb.start` starts it earlier. Each forked process, such as a Puma worker, starts its own, so call it after the fork.
-  - DSPy's process uses about 250 MB of memory, and stops when Ruby exits.
-  - After you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
+  DSPy caches answers in `~/.dspy_cache`, so the same call returns the same answer at once, without calling the model. `cache: false` in `DSPyRb::LM[...]` turns it off.
 </Note>
+
+## Docker
+
+Docker is optional. If you ship your app in a Docker image, install DSPy while the image builds, in a folder the final image keeps. With Rails' Dockerfile, add two lines:
+
+```dockerfile Dockerfile
+# In the base stage
+ENV DSPY_RB_ENVIRONMENT=/rails/vendor/dspy-rb
+
+# In the build stage, after the bundle install step
+RUN bundle exec dspy-rb setup
+```
+
+Set in the base stage, `DSPY_RB_ENVIRONMENT` points both `setup` and your app at the same folder. The final stage copies `/rails`, so the image carries DSPy.
 
 ## Next
 

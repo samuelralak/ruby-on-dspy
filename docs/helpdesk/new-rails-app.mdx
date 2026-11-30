@@ -5,15 +5,20 @@ description: "Create Helpdesk, add dspy-rb and make a first prediction in the co
 
 import Initializer from "/snippets/examples/helpdesk/chapter-1/config/initializers/dspy_rb.rb.mdx";
 
-Helpdesk is a Rails app for a support team. Over these chapters, it uses a language model, through DSPy, to sort its tickets and pull out their details. In this chapter you create the app, add dspy-rb and make a first prediction.
-
-The tutorial assumes you know Ruby and Rails. If Rails is new to you, start with Rails' own [Getting Started](https://guides.rubyonrails.org/getting_started.html) guide.
-
 After reading this guide, you will know:
 
 - how to add dspy-rb to a Rails app and install DSPy;
-- how to give DSPy your model and your key;
-- what a signature and a predictor are, and how to make a first prediction.
+- how to give DSPy a model and your key;
+- what a signature, a predictor and a prediction are;
+- how to make a first prediction in the console.
+
+In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket and pulls out the orders and products it mentions. The app talks to the model through DSPy.
+
+[DSPy](https://dspy.ai) is a Python library for programming language models: you declare what a task takes in and gives back, and DSPy writes the prompt, calls the model and reads the reply back as typed values. dspy-rb runs DSPy from Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
+
+This chapter creates the app, adds dspy-rb and asks the model for a first answer, from the console.
+
+The tutorial assumes you know Ruby and Rails. If Rails is new to you, start with Rails' own [Getting Started](https://guides.rubyonrails.org/getting_started.html) guide.
 
 ## Before you start
 
@@ -25,6 +30,8 @@ You need:
 
 ## 1. Create the app
 
+Start with a new app and a scaffold for tickets, each with a subject and a body:
+
 ```bash
 rails new helpdesk
 cd helpdesk
@@ -34,13 +41,19 @@ bin/rails db:migrate
 
 ## 2. Add dspy-rb
 
-Add the gem to the end of the `Gemfile`:
+dspy-rb isn't on RubyGems yet, so Bundler installs it from GitHub, and `ref:` pins the version this tutorial uses. Add it at the end of the `Gemfile`, after a blank line, so the file ends like this:
 
 ```ruby Gemfile
+group :test do
+  # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
+  gem "capybara"
+  gem "selenium-webdriver"
+end
+
 gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "2634960"
 ```
 
-dspy-rb isn't on RubyGems yet. `ref:` pins the version this tutorial uses.
+Then install it:
 
 ```bash
 bundle install
@@ -48,33 +61,42 @@ bundle install
 
 ## 3. Install DSPy
 
+The gem is in place, but DSPy isn't yet. Let the gem install it, then check the install:
+
 ```bash
 bundle exec dspy-rb setup
 bundle exec dspy-rb doctor
 ```
 
-`setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, apart from any Python you have. The first run takes a minute or so. `doctor` checks the install without calling a model, and every line it prints should start with `ok`.
+`dspy-rb setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, without touching any Python you have. The first run downloads them, which takes about a minute.
 
-## 4. Your OpenAI key
+`dspy-rb doctor` checks the install and starts DSPy once, without calling a model. It prints six lines, each starting with `ok`. One says the data group isn't installed, which is fine: that group only adds DSPy's dataset loaders.
 
-Add the key to the app's credentials with `bin/rails credentials:edit`:
+## 4. The model and your key
+
+Now tell DSPy which model to call, and give it your key. Add the key to the app's credentials with `bin/rails credentials:edit`:
 
 ```yaml
 openai_api_key: sk-...
 ```
 
-Or set `OPENAI_API_KEY` in your environment instead.
-
-## 5. Configure the model
-
-Create `config/initializers/dspy_rb.rb`:
+Then create `config/initializers/dspy_rb.rb`:
 
 <Initializer />
 
-- `DSPyRb::LM["openai/gpt-4.1-mini"]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
-- DSPy's process starts with your app's environment, so it finds a key in `OPENAI_API_KEY`. `config.env` adds variables to that environment, here the key from your credentials.
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
 
-## 6. A first prediction
+DSPy's Python process inherits the app's environment, and `config.env` adds variables on top, for keys kept elsewhere, such as Rails credentials. If you already keep your key in `OPENAI_API_KEY`, it reaches DSPy as it is, and you can leave it out of the credentials.
+
+## 5. A first prediction
+
+With a model in place, try a first task: summing up a ticket in a sentence.
+
+You give DSPy a task as a signature. A signature declares a task by its inputs and outputs. The short form is a string, `"ticket -> summary"`: a ticket goes in, and a summary comes out.
+
+To run a signature, you make a predictor. `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
+
+Open the console and give it a ticket:
 
 ```irb
 $ bin/rails console
@@ -85,14 +107,13 @@ helpdesk(dev)> DSPyRb::Predict["ticket -> summary"].call(ticket:).summary
 => "Customer reports being charged twice for order 4521 and requests a refund for one of the charges."
 ```
 
-- A signature declares a task by its inputs and outputs. `"ticket -> summary"` is the short form: a `ticket` goes in, and a `summary` comes out. DSPy writes the prompt from those names.
-- `DSPyRb::Predict[...]` makes a predictor from the signature. Its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output, here `.summary`.
+There's no prompt in that call: DSPy wrote one from the signature's names. The first call takes a few seconds, while DSPy starts; later calls only wait for the model.
 
-Your model's wording will differ. The first call takes a few seconds while DSPy starts.
+<Note>
+  DSPy caches answers in `~/.dspy_cache`, so the same call returns the same answer at once, without calling the model. `cache: false` in `DSPyRb::LM[...]` turns it off.
+</Note>
 
-DSPy caches answers in `~/.dspy_cache`, so the same call returns the same answer at once, even without a key. `DSPyRb::LM["openai/gpt-4.1-mini", cache: false]` turns the cache off.
-
-## 7. Check your work
+## 6. Check your work
 
 ```bash
 bin/rubocop
@@ -104,15 +125,15 @@ Both should pass, with no offenses and the scaffold's 7 tests.
 ## If something goes wrong
 
 <Warning>
-`DSPyRb::SetupError` means DSPy isn't installed where the app looks for it. Run `bundle exec dspy-rb setup`.
+`DSPyRb::SetupError` means DSPy isn't installed where the app looks for it, or was installed for another version of the gem. Run `bundle exec dspy-rb setup`.
 
-This error means DSPy found no key:
+If a call fails with this error, DSPy found no key:
 
 ```text
 LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env)
 ```
 
-Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts. `[cut]` is where the gem cut the message short, as it does wherever a key might show.
+`[cut]` is where the gem hid part of DSPy's message, which could hold a key. Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts.
 
 `DSPyRb::LMAuthError` means OpenAI refused the key. Check it.
 </Warning>
@@ -135,10 +156,10 @@ Leave out `--stat` to see each change. Expect these to differ, since every app m
 - the `version:` line in `db/schema.rb`
 - the `branches:` line in `.github/workflows/ci.yml`, if git's default branch isn't `main`
 
-Another Ruby or Rails version, or a newer `Gemfile.lock`, also shows in the diff.
+A different Ruby or Rails version, or a newer `Gemfile.lock`, also shows in the diff.
 
 ## Next
 
 <Card title="Triage" icon="tags" href="/helpdesk/triage">
-  Sort each new ticket by topic and urgency, and show the result on its page.
+  Label each new ticket with a category and an urgent flag, and show them on its page.
 </Card>
