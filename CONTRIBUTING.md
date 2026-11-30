@@ -29,8 +29,9 @@ diff is the release note.
 
 `spec/conformance/` runs DSPy's own docs examples the same way, its helpers in `spec/support/conformance/` and
 `python/tests/support/conformance/`: each docs block's code as DSPy wrote it, beside a Ruby translation of its page,
-compared request by request and outcome by outcome. `bundle exec rake conformance:live` runs the cases that call a model on real providers, with keys from the
-environment, under a $1 cap; it costs money, so it is never part of `bundle exec rake`.
+compared request by request and outcome by outcome. `bundle exec rake conformance:live` runs the cases that call a
+model on real providers, with keys from the environment, under a $1 cap; it costs money, so it is never part of
+`bundle exec rake`.
 
 ## Bumping DSPy
 
