@@ -5,6 +5,7 @@ import importlib.util
 import random
 from collections.abc import Mapping, Sequence
 from importlib.machinery import ModuleSpec
+from typing import get_args, get_type_hints
 
 import dspy
 import pytest
@@ -200,3 +201,7 @@ def test_a_key_a_draw_does_not_take_is_refused() -> None:
 
     with pytest.raises(RefusedError, match=r"^a train_test_split takes no seed$"):
         permuted(Permute(id=1, draw="train_test_split", count=len(ROWS), seed=1))
+
+
+def test_the_datasets_are_the_wires_own_names() -> None:
+    assert set(data.DATASETS) == set(get_args(get_type_hints(DSPyDataset)["name"]))

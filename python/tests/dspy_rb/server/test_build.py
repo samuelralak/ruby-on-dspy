@@ -1,7 +1,7 @@
 """Building DSPy's objects from descriptions: each kind's own keys, LMs, adapters and DummyLMs."""
 
 import dataclasses
-from typing import Literal
+from typing import Literal, get_args, get_type_hints
 
 import dspy
 import pytest
@@ -111,3 +111,7 @@ def test_a_dummy_lms_ruby_error_is_dspys_unexpected_one_and_what_ends_a_request_
     assert type(failed).__name__ == "LMUnexpectedError"
     assert isinstance(aborted, RubyAbort)
     assert str(aborted) == "ArgumentError: no"
+
+
+def test_the_adapters_are_the_wires_own_kinds() -> None:
+    assert set(build.ADAPTERS) == set(get_args(get_type_hints(Adapter)["kind"]))

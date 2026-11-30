@@ -4,6 +4,7 @@ import importlib.util
 import threading
 import time
 from importlib.machinery import ModuleSpec
+from typing import get_args, get_type_hints
 
 import dspy
 import pytest
@@ -261,3 +262,7 @@ def test_a_cancel_while_a_call_waits_for_a_slot_sends_no_model_call(peer: Peer, 
 
     assert peer.reply() == Cancelled(id=1)
     assert len(engine.requests) == 1
+
+
+def test_the_metrics_are_the_wires_own_names() -> None:
+    assert {*evaluation.FUNCTIONS, *evaluation.MODULES} == set(get_args(get_type_hints(Metric)["name"]))
