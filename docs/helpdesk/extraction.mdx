@@ -11,7 +11,7 @@ import TicketAnswers from "/snippets/examples/helpdesk/chapter-3/test/fixtures/f
 import TicketTest from "/snippets/examples/helpdesk/chapter-3/test/models/ticket_test.rb.mdx";
 import TicketsControllerTest from "/snippets/examples/helpdesk/chapter-3/test/controllers/tickets_controller_test.rb.mdx";
 
-Every new ticket now also gets the order numbers and products it mentions, as lists, and its page shows them.
+The model now also lists the order numbers and products each new ticket mentions, and the ticket's page shows them.
 
 After reading this guide, you will know:
 
@@ -34,7 +34,7 @@ What it says:
 - The `desc:` on `products` asks for each product as the customer wrote it. So "the milk jug" stays "milk jug".
 - As with triage, each output is named after the column it fills, which step 3 adds.
 
-`app/signatures` exists since chapter 2. So a running console finds the new file after `reload!`, and a running server finds it on the next request.
+`app/signatures` has existed since chapter 2. So a running console finds the new file after `reload!`, and a running server finds it on the next request.
 
 ## 2. Try it in the console
 

@@ -13,7 +13,7 @@ import TicketFixtures from "/snippets/examples/helpdesk/chapter-2/test/fixtures/
 import TicketTest from "/snippets/examples/helpdesk/chapter-2/test/models/ticket_test.rb.mdx";
 import TicketsControllerTest from "/snippets/examples/helpdesk/chapter-2/test/controllers/tickets_controller_test.rb.mdx";
 
-Every new ticket gets a category and an urgent flag, from the model, and its page shows them.
+The model now gives every new ticket a category and an urgent flag, and the ticket's page shows them.
 
 After reading this guide, you will know:
 
@@ -182,7 +182,6 @@ What changed from the scaffold's tests:
 
 - "should create ticket" creates the ticket on the scripted model. Then it follows the redirect, and checks that the page shows the category and the badge.
 - The new fixtures give it a real ticket to post.
-- In every test, an empty line now separates the request from the checks.
 
 ## 8. Check your work
 
