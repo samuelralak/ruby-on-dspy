@@ -31,7 +31,6 @@ bundle exec dspy-rb doctor    # checks the install, without calling a model
 ```ruby
 DSPyRb.configure do |c|
   c.lm = DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0]
-  c.env = { "OPENAI_API_KEY" => ENV.fetch("OPENAI_API_KEY") }
 end
 ```
 
@@ -39,12 +38,14 @@ end
 |---|---|
 | `lm` | The model, as `provider/model`, with DSPy's LM options (`temperature`, `max_tokens`, `timeout`, ...). |
 | `adapter` | How prompts are formatted: `DSPyRb::Adapter.chat`, `.json` or `.xml`. Unset, DSPy's default. |
-| `env` | API keys and other environment variables for DSPy, read when it starts. Keys never travel with a call. |
+| `env` | Keys and other variables for DSPy beyond the app's own environment, read when it starts. Keys never travel with a call. |
 | `threads` | How many calls run at once. Default 8. |
 | `grace` | Seconds that running calls get to finish at shutdown. Default 30. |
 | `logging` | `false` silences DSPy's logs, which are on by default. |
 
 A key under a variable of your own naming: `DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "TEAM_OPENAI_KEY"]`, with that variable in `env`.
+
+A key in the app's environment, such as `OPENAI_API_KEY`, reaches DSPy as it is. `env` is for keys kept elsewhere, such as an app's encrypted credentials.
 
 DSPy starts on the first call; `DSPyRb.start` starts it earlier, at boot for example.
 
@@ -301,9 +302,7 @@ end
 
 - The gem never cuts a long call: it waits as long as DSPy does, a provider's `Retry-After` included. To limit one, set the LM's `timeout:` and `num_retries:`. A Ruby timeout cancels the request, but a model call already running finishes and is billed.
 - Wrap thread-pool jobs in `DSPyRb.capture { ... }` to keep your settings.
-- An app can run DSPy itself and attach the gem to it, as Smith does. When such a host stops a run, your code unwinds by `throw`: `ensure` runs, `rescue` doesn't, and a Rails transaction it leaves is committed. Keep model calls out of transactions, or roll back in an `ensure`.
-- On such a host, a call that finds none of the host's model-call slots free within the host's deadline fails with a `DSPyError` starting `NoPermit:`, and the host stays attached. A model call made while another is with the provider (as by an LM that calls a second LM to answer), or on a DSPy worker thread a hook starts (`ParallelExecutor`), takes a slot of its own, so such a host needs two slots at least. Model calls a hook makes at once take turns on its slot, their own hooks included, unless a slot is free, so on a full host slow hooks run one after another.
-- Calls to an embedding model are not counted in `spend`, nor are calls on a thread a hook starts without copying its context (`contextvars.copy_context()`); those take no slot either.
+- Calls to an embedding model are not counted in `spend`.
 - DSPy's process uses about 250 MB of memory.
 
 ## Requirements
