@@ -18,14 +18,9 @@ RSpec.describe DSPyRb::LM, "as it is made" do
     expect(DSPyRb::Wire::LM.valid?(options: {})).to be(false)
   end
 
-  it "refuses a model or a host of no name as it is made, naming the call, and one of none as needed" do
+  it "refuses a model of no name as it is made, naming the call, and one of none as needed" do
     expect { described_class[42] }.to raise_error(DSPyRb::Error, "DSPyRb::LM cannot take model as given")
-    expect { described_class.host("") }.to raise_error(DSPyRb::Error, "DSPyRb::LM.host cannot take host as given")
     expect { described_class[nil] }.to raise_error(DSPyRb::Error, "DSPyRb::LM needs model")
-  end
-
-  it "names a host's own LM" do
-    expect(described_class.host(:task).description).to eq(DSPyRb::Wire::HostLM.new(host: "task"))
   end
 end
 
@@ -33,8 +28,7 @@ RSpec.describe DSPyRb::LM, "made by new" do
   it "is refused from anything but its description, advising its builders" do
     expect { described_class.new("openai/gpt-4.1-mini") }.to raise_error(
       DSPyRb::Error,
-      "DSPyRb::LM.new takes the description Python builds it from: make one with DSPyRb::LM[model] or " \
-      "DSPyRb::LM.host(name)"
+      "DSPyRb::LM.new takes the description Python builds it from: make one with DSPyRb::LM[model]"
     )
   end
 
@@ -42,7 +36,7 @@ RSpec.describe DSPyRb::LM, "made by new" do
     unnamed = Class.new(described_class)
 
     expect { unnamed[42] }.to raise_error(DSPyRb::Error, /\A#<Class:0x\h+> cannot take model as given\z/)
-    expect { unnamed.new(1) }.to raise_error(DSPyRb::Error, end_with("#{unnamed}[model] or #{unnamed}.host(name)"))
+    expect { unnamed.new(1) }.to raise_error(DSPyRb::Error, end_with("make one with #{unnamed}[model]"))
   end
 end
 

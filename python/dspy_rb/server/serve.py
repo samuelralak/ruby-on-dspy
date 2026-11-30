@@ -36,7 +36,6 @@ from dspy_rb.wire.shapes import (
     Generate,
     Generated,
     Hello,
-    HostLM,
     Load,
     Measure,
     Measured,
@@ -294,12 +293,8 @@ class Server:
 
         return context
 
-    def _lm(self, description: LM | HostLM | DummyLM) -> dspy.BaseLM:
+    def _lm(self, description: LM | DummyLM) -> dspy.BaseLM:
         match description:
-            case HostLM(host=name):
-                reason = f"no host LM named {name}"
-
-                raise lines.RefusedError(reason)
             case LM():
                 return self._lms.get(description)
             case DummyLM():

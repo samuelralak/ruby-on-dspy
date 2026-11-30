@@ -33,7 +33,7 @@ RSpec.describe DSPyRb::Metric, "made by new" do
 
     expect(described_class.new(description).description).to be(description)
     expect { described_class.new({ name: "gsm8k_metric" }) }.to raise_error(DSPyRb::Error, refused)
-    expect { described_class.new(DSPyRb::LM.host(:task).description) }.to raise_error(DSPyRb::Error, refused)
+    expect { described_class.new(DSPyRb::LM["openai/m"].description) }.to raise_error(DSPyRb::Error, refused)
     expect { described_class.new(described_class.gsm8k_metric) }.to raise_error(DSPyRb::Error, refused)
   end
 

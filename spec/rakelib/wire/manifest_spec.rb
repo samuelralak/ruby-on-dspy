@@ -19,7 +19,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
   it "holds every shape either side's lines hold, each key with whether it is required" do
     shapes = described_class.to_h["shapes"]
 
-    expect(shapes.keys).to include("Field", "LM", "HostLM", "Call", "Usage", "Failure")
+    expect(shapes.keys).to include("Field", "LM", "DummyLM", "Call", "Usage", "Failure")
     expect(shapes["CallRequest"].transform_values { _1["required"] }).to eq(
       "id" => true,
       "kind" => true,
@@ -126,7 +126,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its maps and unions of unions" do
   end
 
   it "lists a union of unions' forms once each, in one list, as the views write them" do
-    shapes = %w[LM HostLM DummyLM].map { { "type" => "shape", "name" => _1 } }
+    shapes = %w[LM DummyLM].map { { "type" => "shape", "name" => _1 } }
 
     expect(value("Generate", "lm")).to eq("type" => "union", "of" => shapes)
   end

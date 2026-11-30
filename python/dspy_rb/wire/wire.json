@@ -289,10 +289,6 @@
             },
             {
               "type": "shape",
-              "name": "HostLM"
-            },
-            {
-              "type": "shape",
               "name": "DummyLM"
             }
           ]
@@ -779,10 +775,6 @@
             },
             {
               "type": "shape",
-              "name": "HostLM"
-            },
-            {
-              "type": "shape",
               "name": "DummyLM"
             }
           ]
@@ -1157,10 +1149,6 @@
             },
             {
               "type": "shape",
-              "name": "HostLM"
-            },
-            {
-              "type": "shape",
               "name": "DummyLM"
             }
           ]
@@ -1272,17 +1260,6 @@
         "required": true,
         "value": {
           "type": "integer"
-        }
-      }
-    },
-    "HostLM": {
-      "host": {
-        "required": true,
-        "value": {
-          "type": "string",
-          "constraints": {
-            "min_size": 1
-          }
         }
       }
     },
@@ -1524,10 +1501,6 @@
             {
               "type": "shape",
               "name": "LM"
-            },
-            {
-              "type": "shape",
-              "name": "HostLM"
             },
             {
               "type": "shape",

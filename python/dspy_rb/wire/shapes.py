@@ -62,7 +62,7 @@ class CallRequest:
     kind: Literal["call"] = "call"
     predictor: Predictor
     component: str | None = None
-    lm: LM | HostLM | DummyLM
+    lm: LM | DummyLM
     adapter: Adapter | None = None
     inputs: Values
     within: int | None = None
@@ -172,7 +172,7 @@ class Evaluate:
     devset: list[Example]
     metric: Metric | RubyMetric
     component: str | None = None
-    lm: LM | HostLM | DummyLM | None = None
+    lm: LM | DummyLM | None = None
     adapter: Adapter | None = None
     options: EvaluateOptions
     overrides: EvaluateOverrides
@@ -261,7 +261,7 @@ class Generate:
 
     id: int
     kind: Literal["generate"] = "generate"
-    lm: LM | HostLM | DummyLM
+    lm: LM | DummyLM
     adapter: Adapter | None = None
     prompt: str
     options: Values
@@ -286,13 +286,6 @@ class Hello:
     id: int
     kind: Literal["hello"] = "hello"
     protocol: int
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class HostLM:
-    """The wire's HostLM, as the struct DSPyRb::Wire::HostLM defines it."""
-
-    host: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -346,7 +339,7 @@ class Measure:
     metric: Metric
     example: Example
     prediction: Values
-    lm: LM | HostLM | DummyLM | None = None
+    lm: LM | DummyLM | None = None
     adapter: Adapter | None = None
     within: int | None = None
 
@@ -695,7 +688,6 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Generate": Generate,
     "Generated": Generated,
     "Hello": Hello,
-    "HostLM": HostLM,
     "HubDataset": HubDataset,
     "LM": LM,
     "Load": Load,

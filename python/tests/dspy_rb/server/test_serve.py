@@ -263,28 +263,15 @@ def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Pe
     assert made.error.ancestry[0] == "LMRateLimitError"
 
 
-@pytest.mark.parametrize(
-    ("changes", "reason"),
-    [
-        ({"lm": {"host": "standin"}}, "no host LM named standin"),
-        ({"lm": {"model": "openai/m", "options": {"api_key": "a secret"}}}, "lm.options: holds api_key"),
-    ],
-)
-def test_a_request_the_server_will_not_run_is_refused(
-    peer: Peer,
-    running: Start,
-    changes: dict[str, JsonValue],
-    reason: str,
-) -> None:
-    """A host LM, or a key in a request, is refused, and nothing runs."""
+def test_a_request_holding_a_key_is_refused_and_nothing_runs(peer: Peer, running: Start) -> None:
     running(Server(peer.channel))
 
     request_id = 6
-    reply = peer.ask(call(request_id, **changes))
+    reply = peer.ask(call(request_id, lm={"model": "openai/m", "options": {"api_key": "a secret"}}))
 
     assert isinstance(reply, Refused)
     assert reply.id == request_id
-    assert reason in reply.reason
+    assert "lm.options: holds api_key" in reply.reason
 
 
 @pytest.mark.parametrize(

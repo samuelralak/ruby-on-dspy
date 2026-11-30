@@ -14,7 +14,7 @@ module Conformance
 
     CAP = 1.0
 
-    # Thrown past every rescue, as a host's stop is, to the live run's catch, with the reason it stopped.
+    # Thrown past every rescue to the live run's catch, with the reason it stopped.
     STOP = :conformance_ledger_stop
 
     # Raised off the run's thread, where no catch waits; as a listener's raise, it ends the call's outermost request.

@@ -101,11 +101,6 @@ module DSPyRb
       attribute :ruby, Types::Name
     end
 
-    # A host's own LM, by the name it serves it under.
-    class HostLM < Shape
-      attribute :host, Types::Name
-    end
-
     # A model, DSPy's open option set, and the variable naming its key: DSPyRb::LM's description.
     class LM < Shape
       # No key travels in a request: Python reads it from its own environment.

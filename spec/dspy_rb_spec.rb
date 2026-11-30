@@ -87,7 +87,7 @@ end
 
 RSpec.describe DSPyRb, "given a context it cannot take" do
   it "refuses a context's LM of no kind it takes, naming the context, though it has a description" do
-    described = Struct.new(:description).new(DSPyRb::LM.host(:task).description)
+    described = Struct.new(:description).new(DSPyRb::LM["openai/gpt-4.1-mini"].description)
     given = ["openai/gpt-4.1-mini", DSPyRb::Metric.gsm8k_metric, DSPyRb::Tool, described]
 
     given.each do |lm|

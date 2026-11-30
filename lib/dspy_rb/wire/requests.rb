@@ -29,7 +29,7 @@ module DSPyRb
       attribute :kind, kind_type("call")
       attribute :predictor, Predictor
       attribute? :component, Types::Name
-      attribute :lm, LM | HostLM | DummyLM
+      attribute :lm, LM | DummyLM
       attribute? :adapter, Adapter
       attribute :inputs, Types::Values
       attribute? :within, Types::Id
@@ -67,7 +67,7 @@ module DSPyRb
       attribute? :component, Types::Name
 
       # Left out when none is configured: DSPy then runs on its own LM, if any, else each row calling a model fails.
-      attribute? :lm, LM | HostLM | DummyLM
+      attribute? :lm, LM | DummyLM
       attribute? :adapter, Adapter
       attribute :options, EvaluateOptions
       attribute :overrides, EvaluateOverrides
@@ -83,7 +83,7 @@ module DSPyRb
       attribute :prediction, Types::Values
 
       # Left out when none is configured: DSPy then runs on its own LM, if any, as for a metric that calls no model.
-      attribute? :lm, LM | HostLM | DummyLM
+      attribute? :lm, LM | DummyLM
       attribute? :adapter, Adapter
       attribute? :within, Types::Id
     end
@@ -92,7 +92,7 @@ module DSPyRb
     class Generate < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("generate")
-      attribute :lm, LM | HostLM | DummyLM
+      attribute :lm, LM | DummyLM
 
       # The adapter in force, as DSPy's call runs under it: only a DummyLM reads it, to format its answer.
       attribute? :adapter, Adapter

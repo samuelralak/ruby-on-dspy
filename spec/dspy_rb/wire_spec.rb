@@ -5,7 +5,7 @@ RSpec.describe DSPyRb::Wire, ".write" do
     request = DSPyRb::Wire::CallRequest.new(
       id: 1,
       predictor: Support::ChannelPeer::PREDICTOR,
-      lm: DSPyRb::Wire::HostLM.new(host: "task"),
+      lm: DSPyRb::Wire::LM.new(model: "openai/task", options: {}),
       inputs: { q: "?" }
     )
 
@@ -19,7 +19,7 @@ RSpec.describe DSPyRb::Wire, ".write" do
           { "name" => "a", "role" => "output" }
         ]
       },
-      "lm" => { "host" => "task" },
+      "lm" => { "model" => "openai/task", "options" => {} },
       "inputs" => { "q" => "?" }
     )
   end

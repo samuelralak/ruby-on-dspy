@@ -20,7 +20,6 @@ from dspy_rb.wire.shapes import (
     DummyLM,
     Generate,
     Hello,
-    HostLM,
     JsonValue,
     Progress,
     Raised,
@@ -55,7 +54,7 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
                     {"name": "a", "role": "output"},
                 ],
             },
-            "lm": {"host": "task"},
+            "lm": {"model": "openai/m", "options": {}},
             "inputs": {"q": ["one", None]},
         },
     )
@@ -63,7 +62,7 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
     request = lines.read(line.encode())
 
     assert isinstance(request, CallRequest)
-    assert request.lm == HostLM(host="task")
+    assert request.lm == LM(model="openai/m", options={})
     assert request.inputs == {"q": ["one", None]}
     assert (request.component, request.adapter) == (None, None)
     assert lines.read(b'{"id": 1, "kind": "hello", "protocol": 1}') == Hello(id=1, protocol=1)

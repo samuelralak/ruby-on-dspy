@@ -5,7 +5,7 @@ module DSPyRb
   class LM
     extend Dry::Initializer
 
-    # What Python builds it from: a model and DSPy's options, or a host's own LM by its name.
+    # What Python builds it from: a model and DSPy's options.
     param :description, proc { |given, lm| described(given, lm.class) }
 
     # DSPy's options whole, the variable naming its key apart.
@@ -15,18 +15,11 @@ module DSPyRb
       new(Wire::Departure.taken(Wire::LM, { model:, options:, api_key_env: }.compact, to_s))
     end
 
-    # A host's own LM, by the name it serves it under.
-    def self.host(served)
-      new(Wire::Departure.taken(Wire::HostLM, { host: served.to_s }, "#{self}.host"))
-    end
-
     # The description `new` takes; anything else is its builders'.
     def self.described(given, made)
-      return given if given.is_a?(Wire::LM) || given.is_a?(Wire::HostLM)
+      return given if given.is_a?(Wire::LM)
 
-      builders = "#{made}[model] or #{made}.host(name)"
-
-      raise Error, "#{made}.new takes the description Python builds it from: make one with #{builders}"
+      raise Error, "#{made}.new takes the description Python builds it from: make one with #{made}[model]"
     end
 
     private_class_method :described
