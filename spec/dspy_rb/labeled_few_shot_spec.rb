@@ -36,7 +36,7 @@ RSpec.describe DSPyRb::LabeledFewShot, "as it is made" do
     python, status = Open3.capture2(DSPyRb::Setup::Environment.python, "-I", "-c", signatures)
     made = DSPyRb::Wire::LabeledFewShotOptions.attribute_names - [:name]
     taken = described_class.instance_method(:compile).parameters.first(2).map(&:last)
-    compiled = [*taken, *DSPyRb::Wire::LabeledFewShotCompile.attribute_names]
+    compiled = [*taken, *DSPyRb::Wire::LabeledFewShotCompile.attribute_names - [:name]]
 
     expect(status).to be_success
     expect([made, compiled].map { _1.map(&:to_s) }).to eq(JSON.parse(python))

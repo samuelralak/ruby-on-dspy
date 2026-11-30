@@ -1580,6 +1580,16 @@
       }
     },
     "LabeledFewShotCompile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "labeled_few_shot"
+          ]
+        },
+        "default": "labeled_few_shot"
+      },
       "sample": {
         "required": false,
         "value": {

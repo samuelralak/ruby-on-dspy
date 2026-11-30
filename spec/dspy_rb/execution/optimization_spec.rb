@@ -14,12 +14,12 @@ RSpec.describe DSPyRb::Execution::Optimization, "asking Python to compile" do
     described_class.new(options, DSPyRb::Wire::LabeledFewShotCompile.new({})).compile(parts_of(student), trainset)
   end
 
-  it "sends the optimizer, the student's parts, the trainset and the LM in force" do
+  it "sends the optimizer, its compile's options by its name, the student's parts, the trainset and the LM in force" do
     compile(Support::Programs::Answering.new)
     request = Support.calls_asked(compiling_host, "compile").first
-    sent = { optimizer: { name: "labeled_few_shot", k: 1 }, compiling: {}, trainset: [demo.wire.to_h] }
+    sent = { optimizer: { name: "labeled_few_shot", k: 1 }, trainset: [demo.wire.to_h] }
 
-    expect(request.slice(:optimizer, :compiling, :trainset)).to eq(sent)
+    expect(request.slice(:optimizer, :compiling, :trainset)).to eq(compiling: { name: "labeled_few_shot" }, **sent)
     expect(request.slice(:student, :lm).transform_values { _1.except(:parts, :options) })
       .to eq(student: { ruby: "Answering", compiled: false, compiled_modules: [] }, lm: { model: "openai/task" })
   end

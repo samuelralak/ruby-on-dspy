@@ -10,8 +10,9 @@ module DSPyRb
       attribute? :k, Types::Strict::Integer
     end
 
-    # What LabeledFewShot's compile takes beside the student and its trainset (dspy/teleprompt/vanilla.py:10).
+    # What LabeledFewShot's compile takes beside the student and trainset (dspy/teleprompt/vanilla.py:10), by its name.
     class LabeledFewShotCompile < Shape
+      attribute :name, kind_type("labeled_few_shot")
       attribute? :sample, Types::Strict::Bool
     end
   end

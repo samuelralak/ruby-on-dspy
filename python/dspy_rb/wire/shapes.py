@@ -353,6 +353,7 @@ class LM:
 class LabeledFewShotCompile:
     """The wire's LabeledFewShotCompile, as the struct DSPyRb::Wire::LabeledFewShotCompile defines it."""
 
+    name: Literal["labeled_few_shot"] = "labeled_few_shot"
     sample: bool | None = None
 
 
