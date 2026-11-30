@@ -58,9 +58,6 @@ module DSPyRb
     end
   end
 
-  # An error that would recur on every call, so a driver stops on it.
-  module Permanent; end
-
   # A request Python answered as cancelled: the request whose callback it served was cancelled or had answered.
   class Cancelled < RequestError
     # Exception takes its message as it is made.
@@ -126,12 +123,11 @@ module DSPyRb
   class LMServerError < LMProviderError; end
   class LMInvalidRequestError < LMProviderError; end
   class ContextWindowExceededError < LMInvalidRequestError; end
-
-  class LMAuthError < LMProviderError; include Permanent; end
-  class LMBillingError < LMProviderError; include Permanent; end
-  class LMUnsupportedModelError < LMInvalidRequestError; include Permanent; end
-  class LMConfigurationError < LMError; include Permanent; end
-  class LMUnsupportedFeatureError < LMError; include Permanent; end
+  class LMAuthError < LMProviderError; end
+  class LMBillingError < LMProviderError; end
+  class LMUnsupportedModelError < LMInvalidRequestError; end
+  class LMConfigurationError < LMError; end
+  class LMUnsupportedFeatureError < LMError; end
 
   # Python cuts DSPy's account of a missing key before the key's name (python/dspy_rb/server/facts.py, scrub), so the
   # gem says where the key goes.

@@ -110,23 +110,6 @@ RSpec.describe DSPyRb::DSPyError, "for a failure" do
   end
 end
 
-RSpec.describe DSPyRb::Permanent do
-  it "tags the errors that would recur on every call" do
-    permanent = DSPyRb.constants.map { DSPyRb.const_get(_1) }.select { _1.is_a?(Class) && _1 < described_class }
-
-    expect(permanent.map(&:name).sort).to eq(
-      %w[
-        DSPyRb::LMAuthError
-        DSPyRb::LMBillingError
-        DSPyRb::LMConfigurationError
-        DSPyRb::LMNotConfiguredError
-        DSPyRb::LMUnsupportedFeatureError
-        DSPyRb::LMUnsupportedModelError
-      ]
-    )
-  end
-end
-
 RSpec.describe DSPyRb::DSPyError, "and DSPy's tree" do
   it "mirrors DSPy's own tree, each class under the parent it has there" do
     tree = <<~PYTHON
