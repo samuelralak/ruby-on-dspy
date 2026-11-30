@@ -1,11 +1,11 @@
 # The Helpdesk app's files each chapter page shows, copied from its tag by `bundle exec rake "docs:helpdesk[CHECKOUT]"`,
 # with the commit the tag named then. The app's own tests prove them.
 chapter-1:
-  commit: f16fafb40d17c9da6592a88ac22eda5ff05acc20
+  commit: 4c065d31d4188099ee4a2cb349edde2d00c2ebda
   paths:
   - config/initializers/dspy_rb.rb
 chapter-2:
-  commit: e20b87772c6e21af6f96456744bdb37697be404b
+  commit: 9f076bae096df19e7d916c0b8cd7092890a9183a
   paths:
   - app/signatures/triage_ticket.rb
   - app/models/ticket.rb
@@ -15,7 +15,7 @@ chapter-2:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-3:
-  commit: d218b33c46483bb3bab95d15f2c6ea25ea79cbe6
+  commit: be1bd994393c8185c025b43adda4ac1140d952a7
   paths:
   - app/signatures/extract_details.rb
   - app/models/ticket.rb
@@ -24,7 +24,7 @@ chapter-3:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-4:
-  commit: 4f87352b15ed78437bba5475f60a88f0818f96dc
+  commit: d2fd4e45997f585f920f26f75915024e36e04414
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb
