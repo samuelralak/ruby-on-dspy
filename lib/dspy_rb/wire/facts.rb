@@ -35,6 +35,8 @@ module DSPyRb
 
     # DSPyRb::Call: one model call, as it completed or failed.
     class Call < Shape
+      # A UUID made as the call reaches DSPy's send point, unique across processes and restarts.
+      attribute :id, Types::Name
       attribute? :component, Types::Name
 
       # Byte for byte: what identifies the text a tuner sent; absent for a direct call, which no predictor makes.

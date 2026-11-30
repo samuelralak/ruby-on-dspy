@@ -14,7 +14,7 @@ require_relative "wire/departure"
 module DSPyRb
   # The wire between Ruby and Python, defined once; `rake wire` writes Python's copy.
   module Wire
-    PROTOCOL = 3
+    PROTOCOL = 4
     REQUESTS_FD = 3
     REPLIES_FD = 4
 

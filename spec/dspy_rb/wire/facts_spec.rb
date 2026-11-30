@@ -2,7 +2,7 @@
 
 RSpec.describe DSPyRb::Call do
   it "carries DSPy's own cost of the call and its details, each absent when DSPy gives none" do
-    made = { model: "m", messages: [], settings: {}, cache_hit: false, duration_ms: 1, outcome: "completed" }
+    made = { id: "c1", model: "m", messages: [], settings: {}, cache_hit: false, duration_ms: 1, outcome: "completed" }
     unknown = { kind: "unknown", reason: "no matching pricing entry" }
 
     priced = described_class.new(**made, instruction: "i", cost: 1.08e-05, cost_details: { kind: "estimate" })

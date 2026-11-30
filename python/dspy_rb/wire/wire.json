@@ -1,5 +1,5 @@
 {
-  "protocol": 3,
+  "protocol": 4,
   "package": "0.1.0",
   "requests_fd": 3,
   "replies_fd": 4,
@@ -132,6 +132,15 @@
       }
     },
     "Call": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
       "component": {
         "required": false,
         "value": {

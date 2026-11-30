@@ -166,6 +166,7 @@ def test_dump_leaves_absent_keys_out_and_keeps_nulls_inside_values() -> None:
 def made(*, response_model: str | None = None, duration_ms: int = 1) -> Call:
     """Make a model call's facts, with the response model and duration given."""
     return Call(
+        id="c1",
         instruction="x",
         model="m",
         response_model=response_model,

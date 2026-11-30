@@ -2,6 +2,7 @@
 
 import contextlib
 import threading
+import uuid
 from collections.abc import Callable
 from typing import Any, cast
 
@@ -157,6 +158,20 @@ def test_a_direct_call_that_fails_is_recorded_with_the_messages_it_sent(peer: Pe
         ("user", "What is the capital of France?"),
     ]
     assert replied(recorded) == (0, 0)
+
+
+def test_each_call_carries_an_id_of_its_own_a_random_uuid(peer: Peer) -> None:
+    recorded = recorder(peer, 11)
+    model = lm(Engine(raw="Paris."))
+
+    with serving(recorded):
+        model("What is the capital of France?")
+        model("What is the capital of France?")
+
+    ids = [peer.made().id, peer.made().id]
+
+    assert [uuid.UUID(each).version for each in ids] == [4, 4]
+    assert ids[0] != ids[1]
 
 
 def test_a_calls_facts_are_recorded_with_dspys_history_off(peer: Peer) -> None:

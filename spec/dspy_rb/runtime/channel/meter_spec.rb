@@ -19,13 +19,14 @@ RSpec.describe DSPyRb::Runtime::Channel::Meter do
 
   it "holds still from its close: a call, one it could not read or a nested spend that comes later is not counted" do
     meter = described_class.new
+    program = made("program")
 
-    meter.add(made("program"))
+    meter.add(program)
     meter.close
     meter.add(made("late"))
     meter.miss
     meter.nest(DSPyRb::Spend.new(calls: [made("judge")], unrecorded: 1))
 
-    expect(meter.spend(0, 0)).to eq(DSPyRb::Spend.new(calls: [made("program")]))
+    expect(meter.spend(0, 0)).to eq(DSPyRb::Spend.new(calls: [program]))
   end
 end

@@ -5,6 +5,7 @@ import os
 import re
 import threading
 import time
+import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -63,8 +64,9 @@ class _Record(TypedDict):
 
 @dataclass(frozen=True)
 class Sent:
-    """A model call as it went out: the Predict that made it, None for a direct call, and when."""
+    """A model call as it went out: its id, the Predict that made it, None for a direct call, and when."""
 
+    id: str
     leaf: dspy.Predict | None
     at: float
 
@@ -163,6 +165,7 @@ class Recorder:
         result = None if isinstance(outcome, BaseException) else outcome
 
         return Call(
+            id=start.id,
             component=self.exchange.component_of(start.leaf),
             instruction=None if start.leaf is None else instruction(start.leaf),
             model=lm.model,
@@ -212,7 +215,7 @@ def scrub(text: str) -> str:
 def _start() -> Sent | None:
     # Read inside DSPy's call, which a fault here would fail: the call is counted unrecorded instead.
     try:
-        return Sent(leaf=_leaf(), at=time.monotonic())
+        return Sent(id=str(uuid.uuid4()), leaf=_leaf(), at=time.monotonic())
     except Exception:
         LOGGER.exception("dspy-rb could not read a model call's start; the reply counts it unrecorded")
         return None

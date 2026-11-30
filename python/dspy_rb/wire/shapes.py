@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final, Literal
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
-PROTOCOL: Final = 3
+PROTOCOL: Final = 4
 PACKAGE: Final = "0.1.0"
 REQUESTS_FD: Final = 3
 REPLIES_FD: Final = 4
@@ -39,6 +39,7 @@ class Alive:
 class Call:
     """The wire's Call, as the struct DSPyRb::Wire::Call defines it."""
 
+    id: str
     component: str | None = None
     instruction: str | None = None
     model: str

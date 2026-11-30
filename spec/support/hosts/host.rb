@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "securerandom"
+
 module Support
   # A Python the spec plays over two pipes, which the gem greets and asks as it would a spawned one.
   class Host
@@ -46,6 +48,16 @@ module Support
       Support.written(answered).each { reply_pipe.last.puts(JSON.generate(_1)) }
     end
   end
+
+  # What a played Python's model call says beside its id, component and instruction.
+  MODEL_CALL = {
+    model: "task",
+    messages: [],
+    settings: {},
+    cache_hit: false,
+    duration_ms: 1,
+    outcome: "completed"
+  }.freeze
 
   # How Python answers a request whose callback Ruby answered as fatal.
   RUBY_ABORT = { ancestry: %w[RubyAbort BaseException], message: "m", retryable: false }.freeze
@@ -140,17 +152,11 @@ module Support
     predictor[:kind] == "chain_of_thought" ? { reasoning: "ok", **outputs } : outputs
   end
 
+  # Each id a new UUID, as Python makes one for each call.
   def model_call(request)
-    {
-      component: request[:component],
-      instruction: instruction_of(request),
-      model: "task",
-      messages: [],
-      settings: {},
-      cache_hit: false,
-      duration_ms: 1,
-      outcome: "completed"
-    }.compact
+    made = { id: SecureRandom.uuid, component: request[:component], instruction: instruction_of(request) }
+
+    { **made, **MODEL_CALL }.compact
   end
 
   # The text a call's predictor holds; none for a direct call, which no predictor makes.
