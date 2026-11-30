@@ -635,3 +635,30 @@ with no wire change.
   recursion ends early and a deep `JSON.parse` crashed Ruby 3.3 in one, and the async gem refuses to run its reactor
   in a fiber that is not blocking. `Fiber[]=` warns on no Ruby the gem supports, where `Fiber#storage=` warns on each.
   Budgets and tenants still come from closures, since a caller on a reused pool thread hands its stale storage on.
+
+### Integrations: host mode removed
+
+The second slice of `dspy-rb-integration-design-v1.1.md`, on the owner's approval of its decision 3. Host mode, a
+Python program that runs DSPy and attaches the gem to it, served one integration, Smith's tuner and its pilot, and both
+are gone. About 3,900 lines went. A gate on each model call, `before_call:`, comes next, for what a host's slots,
+stops and ledgers did.
+
+- **Attach mode is gone:** `DSPyRb.config.attach`, `DSPY_RB_ATTACH`, `Runtime::Attachment` and the welcome's host
+  settings. The gem only spawns its own Python, and `Channel` and `Traffic` lose `limit=`, which a host's welcome set.
+- **Python's host API is gone:** `serve()`, `Hosting`, `Channel.for_child()` and `child_args()`,
+  `current_component()` and the package's exports. `python -m dspy_rb` is the one entry.
+- **Host slots, frames, turns and tracer framing are gone** (`server/slots.py` and most of `server/calls.py`). Each
+  model call is counted where DSPy sends it, and the self-test proves both marks as the gem installs.
+- **Host stops are gone:** `DSPyRb::Stopped`, the wire's `Stop` and `Stopped`, and their branches in `Ending`,
+  `Callback`, `Step` and `Collector`. An error kept on a program, a listener's raise, is raised rather than thrown:
+  each later request of the program raises it before it is sent, and the outermost call raises it though `forward`
+  rescued it, as "Phase B: a listener's raise stops the request" rules.
+- **Host LMs are gone:** `DSPyRb::LM.host` and the wire's `HostLM` and `Host`. `PROTOCOL` stays 3: a spawned Python
+  never sent or read what went.
+- **A missing key's error always says where the key goes,** since no Python reads another process's environment now.
+- **The tests reach their stand-ins by stubs:** the specs' played Pythons by a per-example stub of
+  `Runtime::Startup.start`, and Python's tests their stand-in LMs by a stub of the server's LM builder, in place of
+  attach mode and `Hosting`. The version refusals and an interrupted greeting run on spawned Pythons.
+- **Kept for every user:** spend, `unrecorded` and `running`; the late-call follow and its hour; the alive line and
+  its 30 s window; the fork guard; `Exchange#keep`, `Collector#hold` and `Ending`'s kept-error rule; the writer's
+  stall bound; and `Traffic`'s admission.
