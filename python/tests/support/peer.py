@@ -5,7 +5,8 @@ import os
 import queue
 import threading
 from collections.abc import Callable
-from typing import TextIO
+from dataclasses import dataclass, field
+from typing import Self, TextIO
 
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange
@@ -30,23 +31,28 @@ type Heard = Reply | Progress | Callback
 type Start = Callable[[Server], threading.Thread]
 
 
+@dataclass
 class Peer:
     """Ruby's side of a channel: its lines out, Python's lines in on a thread of their own, each read back checked."""
 
-    def __init__(self) -> None:
+    channel: Channel
+    _writer: TextIO
+    progress: list[Progress] = field(init=False, default_factory=list[Progress])
+
+    # Python's alive lines, counted apart from the lines a test reads.
+    alive: int = field(init=False, default=0)
+    _lines: queue.Queue[str | None] = field(init=False, default_factory=queue.Queue[str | None])
+
+    @classmethod
+    def opened(cls) -> Self:
         """Open the two pipes and the server's channel on their other ends, and start reading Python's lines."""
         requests, writer = os.pipe()
         reader, replies = os.pipe()
+        peer = cls(Channel.opened(requests, replies), os.fdopen(writer, "w", encoding="utf-8"))
 
-        self.channel = Channel.opened(requests, replies)
-        self.progress: list[Progress] = []
+        threading.Thread(target=peer._read, args=(os.fdopen(reader, "r", encoding="utf-8"),), daemon=True).start()
 
-        # Python's alive lines, counted apart from the lines a test reads.
-        self.alive = 0
-        self._writer = os.fdopen(writer, "w", encoding="utf-8")
-        self._lines: queue.Queue[str | None] = queue.Queue()
-
-        threading.Thread(target=self._read, args=(os.fdopen(reader, "r", encoding="utf-8"),), daemon=True).start()
+        return peer
 
     def send(self, line: str) -> None:
         """Write one request line."""

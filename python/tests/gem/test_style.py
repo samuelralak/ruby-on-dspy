@@ -10,16 +10,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 CHECKED = sorted(path for folder in ("dspy_rb", "tests") for path in (ROOT / folder).rglob("*.py"))
 
-# The tests' fakes may write __init__, to stand in for what they fake; the stand-in provider and the references may not.
 SUPPORT = ROOT / "tests" / "support"
-BUILT = sorted(
-    [
-        *(ROOT / "dspy_rb").rglob("*.py"),
-        SUPPORT / "provider.py",
-        *(SUPPORT / "parity").rglob("*.py"),
-        *(SUPPORT / "conformance").rglob("*.py"),
-    ],
-)
+
+# Host code, left as it is until the host redesign replaces it.
+HOSTS = [SUPPORT / name for name in ("fresh.py", "guarding_host.py", "stopping_host.py", "unreadable_host.py")]
+BUILT = sorted([*(ROOT / "dspy_rb").rglob("*.py"), *(path for path in SUPPORT.rglob("*.py") if path not in HOSTS)])
 BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Match)
 BEFORE = "add an empty line before this block statement"
 AFTER = "add an empty line after this block statement"
@@ -128,8 +123,7 @@ def hand_written_inits(source: str, *, programs: bool = False) -> list[str]:
     return found
 
 
-# An exception takes its message as it is made. A DSPy program makes its predictors in __init__, as DSPy's docs
-# write it, which only the parity references and the tests may do, never the gem's own code.
+# An exception takes its message as it is made; a test's DSPy program makes its predictors there, as DSPy's docs do.
 def _exempt(node: ast.ClassDef, *, programs: bool) -> bool:
     names = [
         base.id if isinstance(base, ast.Name) else base.attr
@@ -183,4 +177,4 @@ def test_the_check_finds_each_hand_written_init(source: str, *, programs: bool, 
 
 @pytest.mark.parametrize("path", BUILT, ids=lambda path: str(path.relative_to(ROOT)))
 def test_no_class_writes_its_own_init(path: Path) -> None:
-    assert hand_written_inits(path.read_text(), programs=path.is_relative_to(SUPPORT / "parity")) == []
+    assert hand_written_inits(path.read_text(), programs=path.is_relative_to(SUPPORT)) == []

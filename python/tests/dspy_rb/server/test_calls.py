@@ -1078,7 +1078,7 @@ def test_two_servers_in_one_process_share_one_installation_and_each_records_its_
     peer: Peer,
     running: Start,
 ) -> None:
-    other = Peer()
+    other = Peer.opened()
     installing = [threading.Thread(target=calls.install) for _ in range(4)]
 
     for thread in installing:

@@ -37,7 +37,7 @@ def hugging_face(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
 @pytest.fixture
 def peer() -> Iterator[Peer]:
     """Give a stand-in Ruby peer, its request end closed at the end."""
-    peer = Peer()
+    peer = Peer.opened()
 
     yield peer
     peer.end()
