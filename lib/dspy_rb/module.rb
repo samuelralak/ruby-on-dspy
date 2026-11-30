@@ -41,6 +41,16 @@ module DSPyRb
       instance_variable_get(Parts::MARK) == true
     end
 
+    # DSPy's own JSON state, which DSPy writes to the file at `path`; never a pickle.
+    def save(path, save_program: false)
+      Execution::Program.new(Parts.new(self)).save(path, save_program:)
+    end
+
+    # The state DSPy saved at `path`, applied to this module in place, as DSPy's load does; gives back the module.
+    def load(path)
+      Execution::Program.new(Parts.new(self)).load(path)
+    end
+
     private
 
     # A copy with each predictor named here replaced by what the block makes of it and the value given for it.

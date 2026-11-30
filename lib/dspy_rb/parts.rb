@@ -43,6 +43,17 @@ module DSPyRb
       copy
     end
 
+    # The program itself, each predictor `replacements` holds rebound to its replacement, in every module on the way.
+    def rebind(replacements)
+      parts_of(program).each do |variable, part|
+        next Parts.new(part).rebind(replacements) if part.is_a?(Module)
+
+        program.instance_variable_set(variable, replacements.fetch(part, part))
+      end
+
+      program
+    end
+
     # A copy marked as an optimizer marks the program it gives: a Module by MARK, a predictor in its description.
     def marked(compiled)
       return program.dup.tap { _1.instance_variable_set(MARK, compiled) } if program.is_a?(Module)

@@ -131,6 +131,14 @@ module Support
       Nested.new
     end
 
+    # Nested given a demo for each predictor, and a text for its Predict, held at `first` and `again`.
+    def taught_program
+      demo = DSPyRb::Example[question: "What is 2+2?", answer: "4"]
+
+      nested_program.with_demos("first" => [demo], "inner.answer.predict" => [demo])
+                    .with_instructions("first" => "Answer in one word.")
+    end
+
     # A compiled Module at `inner`, a compiled ChainOfThought at `thought` and a compiled Predict at `plain`.
     def compiled_parts
       parts = [Inner.new, DSPyRb::ChainOfThought["question -> answer"], DSPyRb::Predict["question -> answer"]]

@@ -148,10 +148,107 @@ RSpec.describe DSPyRb::Module, "holding compiled parts" do
   end
 end
 
+RSpec.describe DSPyRb::Module, "saving DSPy's state", :one_python do
+  include Support::Programs
+
+  it "saves DSPy's own JSON state to the path named in full, though Python's working folder is another" do
+    DSPyRb.start
+
+    Dir.mktmpdir do |folder|
+      Dir.chdir(folder) { taught_program.save("program.json") }
+
+      saved = JSON.parse(File.read(File.join(folder, "program.json")))
+
+      expect(saved.keys).to eq(%w[first inner.answer.predict metadata])
+      expect(saved["first"].values_at("demos", "lm")).to eq([[{ "question" => "What is 2+2?", "answer" => "4" }], nil])
+    end
+  end
+end
+
+RSpec.describe DSPyRb::Module, "loading DSPy's state", :one_python do
+  include Support::Programs
+
+  it "loads in place and gives back itself, each path to a predictor rebound, a copy made before left as it was" do
+    program = nested_program
+    copy = program.with_demos("first" => [])
+
+    loaded = Dir.mktmpdir do |folder|
+      taught_program.save(File.join(folder, "program.json"))
+      program.load(File.join(folder, "program.json"))
+    end
+
+    expect(loaded).to equal(program)
+    expect(program.instance_variable_get(:@again)).to equal(program.instance_variable_get(:@first))
+    expect(program.demos).to eq(taught_program.demos)
+    expect(program.named_predictors.map { _2.given_instruction }).to eq(["Answer in one word.", nil])
+    expect(copy.demos.values).to eq([[], []])
+  end
+end
+
+RSpec.describe DSPyRb::Module, "loading state it cannot hold", :one_python do
+  include Support::Programs
+
+  it "raises StateError, spending nothing and changing nothing" do
+    program = nested_program
+
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "program.json")
+
+      taught_program.save(path)
+      File.write(path, File.read(path).sub('"Answer:"', '"Reply:"'))
+
+      expect { program.load(path) }.to raise_error(
+        DSPyRb::StateError,
+        "a Ruby program cannot hold the loaded first's signature.fields[1].prefix"
+      ) { expect(_1.spend.calls).to eq([]) }
+    end
+
+    expect(program.demos.values).to eq([[], []])
+  end
+end
+
+RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
+  include Support::Programs
+
+  it "is refused, by a .pkl path or save_program: true, as is a path that is no String, before Python starts" do
+    DSPyRb::Runtime::Registry.shutdown
+
+    program = nested_program
+    pickle = "DSPy's JSON state, never a pickle"
+
+    expect { program.save("program.pkl") }
+      .to raise_error(DSPyRb::Error, "#{program.class}#save takes #{pickle}: name a .json file")
+
+    expect { program.load("program.pkl") }
+      .to raise_error(DSPyRb::Error, "#{program.class}#load takes #{pickle}: name a .json file")
+
+    expect { program.save("program", save_program: true) }
+      .to raise_error(DSPyRb::Error, "#{program.class}#save saves #{pickle}: save_program: true is refused")
+
+    expect { program.load(Pathname("program.json")) }
+      .to raise_error(DSPyRb::Error, "#{program.class}#load takes a path as a String, not a Pathname")
+
+    expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
+  end
+end
+
 RSpec.describe DSPyRb::Module, "its public methods" do
   it "are DSPy's API alone, how it walks and marks its parts kept to the gem" do
     expect(described_class.public_instance_methods - Object.public_instance_methods)
-      .to match_array(%i[call forward named_predictors instructions with_instructions demos with_demos compiled?])
+      .to match_array(
+        %i[
+          call
+          forward
+          named_predictors
+          instructions
+          with_instructions
+          demos
+          with_demos
+          compiled?
+          save
+          load
+        ]
+      )
   end
 end
 

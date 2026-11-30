@@ -55,6 +55,16 @@ module DSPyRb
       predictor.compiled == true
     end
 
+    # DSPy's own JSON state, which DSPy writes to the file at `path`; never a pickle.
+    def save(path, save_program: false)
+      Execution::Program.new(Parts.new(self)).save(path, save_program:)
+    end
+
+    # A copy holding the state DSPy saved at `path`, as its other changes give one.
+    def load(path)
+      Execution::Program.new(Parts.new(self)).load(path)
+    end
+
     # The Examples DSPy shows the model before the inputs.
     def demos
       (predictor.demos || []).map { Values::Example.of(_1) }

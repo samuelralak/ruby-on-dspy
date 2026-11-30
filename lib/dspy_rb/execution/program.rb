@@ -2,12 +2,12 @@
 
 module DSPyRb
   module Execution
-    # A Ruby program as Python holds it for a compile: its parts described, and the state read back applied to a copy.
+    # A Ruby program as Python holds it for a compile, a save or a load: its parts described, and a state applied.
     class Program
       extend Dry::Initializer
 
       # The parts of a predictor of any kind, or of a Module, as DSPy sees them.
-      param :parts, Wire::Types.Interface(:program, :walk, :marked, :module?), reader: :private
+      param :parts, Wire::Types.Interface(:program, :walk, :marked, :module?, :rebind), reader: :private
 
       # What Python builds: a predictor's own description, else the program's parts by path and its compiled modules.
       def description
@@ -21,6 +21,25 @@ module DSPyRb
         copy = parts.marked(state.compiled)
 
         parts.module?(copy) ? module_copy(copy, state.predictors) : predictor_copy(copy, state.predictors.first)
+      end
+
+      # DSPy's save of its state to the JSON file at `path`; a pickle is never written.
+      def save(path, save_program:)
+        place = "#{program.class}#save"
+
+        raise Error, "#{place} saves DSPy's JSON state, never a pickle: save_program: true is refused" if save_program
+
+        Context.reply(Wire::SaveState, Wire::StateSaved, program: description, path: json_file(path, place))
+
+        nil
+      end
+
+      # DSPy's load of the JSON file at `path`: in place for a Module, as DSPy's load is, to a copy for a predictor.
+      def load(path)
+        path = json_file(path, "#{program.class}#load")
+        state = Context.reply(Wire::LoadState, Wire::StateLoaded, program: description, path:).state
+
+        parts.module?(program) ? parts.rebind(replacements(state.predictors)) : applied(state)
       end
 
       private
@@ -64,6 +83,19 @@ module DSPyRb
         marked.with_instructions(texts).with_demos(predictors.to_h { [_1.name, examples(_1)] })
       end
 
+      # Each predictor read back, by identity, to the copy holding its state.
+      def replacements(predictors)
+        named = program.named_predictors.to_h
+
+        replaced = predictors.to_h do |state|
+          predictor = named.fetch(state.name)
+
+          [predictor, predictor_copy(predictor, state)]
+        end
+
+        replaced.compare_by_identity
+      end
+
       def predictor_copy(marked, state)
         copy = marked.with_demos(examples(state))
 
@@ -72,6 +104,15 @@ module DSPyRb
 
       def examples(state)
         state.demos.map { Values::Example.of(_1) }
+      end
+
+      # The file at `path`, as the wire takes it; a pickle's refused, since the gem never reads or writes one.
+      def json_file(path, place)
+        raise Error, "#{place} takes a path as a String, not #{Error.class_of(path)}" unless path.is_a?(::String)
+
+        return path unless File.extname(path) == ".pkl"
+
+        raise Error, "#{place} takes DSPy's JSON state, never a pickle: name a .json file"
       end
     end
   end

@@ -187,8 +187,64 @@ end
 RSpec.describe DSPyRb::Predict, "its public methods" do
   it "are DSPy's API alone, how it is marked compiled kept to the gem" do
     expect(described_class.public_instance_methods - Object.public_instance_methods).to match_array(
-      %i[predictor call with_instructions with_demos demos given_instruction instruction component_name compiled?]
+      %i[
+        predictor
+        call
+        with_instructions
+        with_demos
+        demos
+        given_instruction
+        instruction
+        component_name
+        compiled?
+        save
+        load
+      ]
     )
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "loading DSPy's state", :one_python do
+  include Support::Programs
+
+  it "gives a copy of its own kind holding the state saved, its mark kept, and is left as it was" do
+    demo = DSPyRb::Example[question: "What is 2+2?", answer: "4"]
+    plain = DSPyRb::ChainOfThought["question -> answer"]
+
+    loaded = Dir.mktmpdir do |folder|
+      path = File.join(folder, "predictor.json")
+
+      DSPyRb::ChainOfThought["question -> answer", instructions: "Answer.", demos: [demo]].save(path)
+      [plain.load(path), compiled(plain).load(path)]
+    end
+
+    expect(loaded.map { [_1.class, _1.given_instruction, _1.demos, _1.compiled?] })
+      .to eq([[DSPyRb::ChainOfThought, "Answer.", [demo], false], [DSPyRb::ChainOfThought, "Answer.", [demo], true]])
+    expect([plain.given_instruction, plain.demos]).to eq([nil, []])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "saving and loading beside Python's DSPy", :one_python do
+  it "saves a file Python's DSPy loads and saves again byte for byte, and loads the file Python saved" do
+    saved = DSPyRb::ChainOfThought["question -> answer", instructions: "Answer.", demos: [DSPyRb::Example[q: "2+2?"]]]
+
+    Dir.mktmpdir do |folder|
+      ruby, python = %w[ruby python].map { File.join(folder, "#{_1}.json") }
+
+      saved.save(ruby)
+
+      read = Support.python_json(<<~PYTHON)
+        import dspy, json
+        program = dspy.ChainOfThought("question -> answer")
+        program.load(#{ruby.to_json})
+        program.save(#{python.to_json})
+        print(json.dumps([program.predict.signature.instructions, program.predict.demos]))
+      PYTHON
+
+      expect(read).to eq(["Answer.", [{ "q" => "2+2?" }]])
+      expect(File.read(python)).to eq(File.read(ruby))
+      expect(DSPyRb::ChainOfThought["question -> answer"].load(python).demos).to eq(saved.demos)
+    end
   end
 end
 
