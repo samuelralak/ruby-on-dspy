@@ -60,7 +60,7 @@ You don't need Python. `dspy-rb setup` installs Python 3.12 and DSPy into a fold
 
 ## Where the install lives
 
-The install lives in `~/.cache/dspy-rb`. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs:
+The install lives in `~/.cache/dspy-rb`. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder. Set it both when you run `setup` and when your app runs:
 
 ```bash
 export DSPY_RB_ENVIRONMENT=/opt/dspy-rb
@@ -78,7 +78,7 @@ Start a script, `first_call.rb`:
 <Configure />
 
 - `lm` is the model, as `provider/model`, with DSPy's LM options, such as `temperature`.
-- `env` holds API keys and other environment variables for DSPy. DSPy reads them once, as it starts, and keys never travel with a call.
+- `env` holds API keys and other environment variables for DSPy. DSPy reads them once, as it starts. Keys never travel with a call.
 
 ## Make a first call
 
@@ -96,7 +96,7 @@ It prints the model's answer, for example:
 
 <FirstCallOutput />
 
-The first call starts DSPy. `Predict` asks the model for the `answer` that the signature `"question -> answer"` declares, and DSPy reads it from the reply into the prediction you print.
+The first call starts DSPy. The signature `"question -> answer"` declares one output, `answer`. `Predict` asks the model for it, and `.answer` reads it from the prediction.
 
 ## Good to know
 
