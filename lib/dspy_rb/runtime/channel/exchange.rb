@@ -96,11 +96,10 @@ module DSPyRb
           end
         end
 
-        # The model calls still running at its reply, each given to `report` as it arrives, while Python writes: one
-        # that never ends, on an event loop stopped and kept or in a hung engine, is followed no longer than admission
-        # waits for a pool slot.
-        def trail
-          ends = now + Traffic::ADMISSION
+        # The model calls still running at its reply, each given to `report` as it arrives while Python writes, for at
+        # most `seconds`.
+        def trail(seconds)
+          ends = now + seconds
 
           late.times do
             item = take(ends)

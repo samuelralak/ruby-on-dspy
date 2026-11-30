@@ -7,6 +7,9 @@ module DSPyRb
       class Settler
         extend Dry::Initializer
 
+        # The longest a late call is followed past its reply: one in a hung engine never ends.
+        FOLLOW = 3_600
+
         param :traffic, Wire::Types.Instance(Traffic), reader: :private
         option :channel, Wire::Types.Instance(Channel), reader: :private
 
@@ -45,7 +48,7 @@ module DSPyRb
           Thread.current.report_on_exception = false
           exchange.wait { channel.lose(channel.silent(exchange)) } unless exchange.answered?
           traffic.release(exchange)
-          exchange.trail
+          exchange.trail(FOLLOW)
         ensure
           traffic.drop(exchange)
         end

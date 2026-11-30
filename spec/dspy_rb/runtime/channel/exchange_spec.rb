@@ -113,8 +113,8 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with a late call that never comes" do
   include Support::ChannelPeer
 
-  it "follows it no longer than admission waits, though Python writes on, so its request is let go" do
-    stub_const("DSPyRb::Runtime::Channel::Traffic::ADMISSION", 0.4)
+  it "follows it no longer than its bound, though Python writes on, so its request is let go" do
+    stub_const("DSPyRb::Runtime::Channel::Settler::FOLLOW", 0.4)
 
     subject = channel(window: 0.3)
     asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL) }
