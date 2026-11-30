@@ -141,3 +141,11 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback of a Python since
     expect(Support.calls_asked(completing)).to be_empty
   end
 end
+
+RSpec.describe DSPyRb::Execution::Context, "running a callback's Ruby code on the asker's fiber storage" do
+  it "passes a throw from the code on to a catch outside it, as the callback's refusal needs" do
+    serve = described_class.serving(->(_message) { throw(:unserved, :thrown) })
+
+    expect(catch(:unserved) { serve.call(nil, nil) }).to eq(:thrown)
+  end
+end

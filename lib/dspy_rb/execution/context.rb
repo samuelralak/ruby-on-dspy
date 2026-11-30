@@ -43,11 +43,19 @@ module DSPyRb
           exchange.reply
         end
 
-        # A callback's Ruby code runs as its request was asked: under that callback, outside any program's collector.
+        # A callback's code runs as asked: under its callback, outside any program, on a copy of the asker's storage.
         def serving(handler)
           asked = current
+          storage = Fiber.current.storage
 
-          ->(callback, message) { within(asked.new(callback:, collector: nil)) { returned(handler.call(message)) } }
+          lambda do |callback, message|
+            context = asked.new(callback:, collector: nil)
+
+            Fiber.new(storage:) { within(context) { returned(handler.call(message)) } }.resume
+          rescue UncaughtThrowError => e
+            # A throw cannot leave its fiber, so one for the callback's own catch is thrown again outside it.
+            throw(e.tag, e.value)
+          end
         end
 
         private
