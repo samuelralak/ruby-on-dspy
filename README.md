@@ -13,7 +13,7 @@ Unlike [DSPy.rb](https://github.com/vicentereig/dspy.rb), a Ruby reimplementatio
 ## Install
 
 ```ruby
-gem "dspy-rb"
+gem "dspy-rb", github: "samuelralak/ruby-on-dspy"   # not on RubyGems yet
 ```
 
 ```bash
