@@ -583,8 +583,9 @@ This changes Phase A's rule 2.11 (`dspy-rb-phase-a-design-v1.1.md`), on the owne
 - **A refusal names a class as Ruby prints it:** an anonymous subclass is `#<Class:0x...>`, not "an unnamed LM", and
   a refused `Literal` value is `values[1]`, not "its second value".
 - **`DSPyRb::Permanent` is gone:** nothing read it.
-- **Ruby's hiding and Python's scrub share one list of key words,** `Secrets::WORDS`, carried in the wire's
-  definition, so a message is now also cut at `credential`, `access key` and `private key`.
+- **Sign-in advice from providers survives in errors:** a message is cut only where a key may follow, so Google's
+  "Your default credentials were not found. To set up Application Default Credentials, see ..." and AWS's "Unable to
+  locate credentials" stay whole. Both word lists are declared once, in `Secrets`.
 - **A seeded `train_test_split` no longer swaps `random.seed` and `random.shuffle` process-wide;** the lock stays.
   The race it guarded is DSPy's own, as in Python.
 - **The docs inventory is gone** (its generator, `examples.json`, `index.yml`, `rake conformance:index`): no case or

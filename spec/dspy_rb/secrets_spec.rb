@@ -56,11 +56,11 @@ RSpec.describe DSPyRb::Secrets, "and what looks like a key" do
     expect(DSPyRb::Wire::Manifest::CONSTANTS["key_like"]).to eq(described_class::KEY_LIKE.source)
   end
 
-  it "hides a name holding a key's word, by the one list Python's scrub cuts a message at" do
+  it "hides a name holding a key's word, wider than the words Python's scrub cuts a message at" do
     names = %w[Authorization X-Goog-Api-Key access_key credentials session_token tokens max_tokens]
 
     expect(names.map { described_class::NAME.match?(_1) }).to eq(([true] * 5) + ([false] * 2))
-    expect(DSPyRb::Wire::Manifest::CONSTANTS["key_words"]).to eq(described_class::WORDS.source)
+    expect(DSPyRb::Wire::Manifest::CONSTANTS["cut_at"]).to eq(described_class::CUT_AT.source)
   end
 
   it "shows a struct's every key, an absent one as nil, a field named attributes among them" do

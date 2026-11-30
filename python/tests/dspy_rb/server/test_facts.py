@@ -13,7 +13,7 @@ from dspy.lm15 import RateLimitError
 from dspy_rb.server import build, facts
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire import lines
-from dspy_rb.wire.shapes import KEY_LIKE, KEY_WORDS, Call, Completed, Field, Predictor, Progress
+from dspy_rb.wire.shapes import CUT_AT, KEY_LIKE, Call, Completed, Field, Predictor, Progress
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, lm
 from tests.support.peer import Peer
@@ -66,9 +66,25 @@ def test_the_instruction_is_the_raw_text_the_leaf_holds(ruby: Ruby) -> None:
 
 
 def test_the_key_rules_are_rubys_own_carried_in_the_wire() -> None:
-    assert (facts.KEYS.pattern, facts.SECRET_START.pattern) == (KEY_LIKE, KEY_WORDS)
-    assert facts.scrub("no credentials for this-account") == "no [cut]"
+    assert (facts.KEYS.pattern, facts.SECRET_START.pattern) == (KEY_LIKE, CUT_AT)
     assert facts.scrub("bad key AIzaSyD0123456789abcdefghijklmnopqrstu here") == "bad key [redacted] here"
+
+
+ADVICE = [
+    "Your default credentials were not found. To set up Application Default Credentials, "
+    "see https://cloud.google.com/docs/authentication/external/set-up-adc for more information.",
+    "Unable to locate credentials",
+    "The AWS Access Key Id you provided does not exist in our records.",
+]
+
+
+def test_a_providers_sign_in_advice_survives_while_a_key_is_cut_or_hidden() -> None:
+    openai = "Incorrect API key provided: sk-proj-abcd. You can find your API key at https://platform.openai.com."
+
+    assert [facts.scrub(each) for each in ADVICE] == ADVICE
+    assert facts.scrub(openai) == "Incorrect [cut]"
+    assert facts.scrub("Invalid header Authorization: Bearer abc") == "Invalid header [cut]"
+    assert [facts.scrub(f"{each} sk-live-0123456789") for each in ADVICE] == [f"{each} [redacted]" for each in ADVICE]
 
 
 def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_follows_it(peer: Peer) -> None:

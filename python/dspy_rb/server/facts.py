@@ -23,24 +23,13 @@ from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import (
-    KEY_LIKE,
-    KEY_WORDS,
-    Call,
-    Failure,
-    JsonValue,
-    Message,
-    Progress,
-    Settings,
-    Stop,
-    Usage,
-)
+from dspy_rb.wire.shapes import CUT_AT, KEY_LIKE, Call, Failure, JsonValue, Message, Progress, Settings, Stop, Usage
 
 MESSAGE_LIMIT: Final = 500
 LOGGER: Final = logging.getLogger(__name__)
 
 # Records must never hold a key, and a provider's message may echo one: Ruby's rules, carried in the wire's definition.
-SECRET_START: Final = re.compile(KEY_WORDS)
+SECRET_START: Final = re.compile(CUT_AT)
 KEYS: Final = re.compile(KEY_LIKE)
 
 
