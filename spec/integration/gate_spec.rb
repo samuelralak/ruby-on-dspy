@@ -180,3 +180,28 @@ RSpec.describe "A gate that makes a model call", :python do
       .to eq(["DSPyRb::Error: a gate cannot make model calls", 0])
   end
 end
+
+RSpec.describe "A gate that gives no answer within the bound", :python do
+  include_context "with gates that record what they are asked"
+
+  before do
+    stub_const("DSPyRb::Runtime::Channel::Callback::BOUND", 0.3)
+    script({ fields: { answer: "Paris" } })
+  end
+
+  # Answers only after the bound has passed, and records that its code ran to the end.
+  let(:hung) do
+    lambda do |outgoing|
+      sleep 0.8
+      asked << [:returned, outgoing]
+    end
+  end
+
+  it "has the call refused unsent, the whole evaluate stopping with the gem's error, and its own code run on" do
+    evaluate = DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 1]
+
+    expect(refused { DSPyRb.context(before_call: hung) { evaluate.call(Support::Programs::Answering.new) } })
+      .to eq(["DSPyRb::Error: a gate gave no answer within 0.3 s; the call was not sent", 0])
+    expect { wait_until(2) { asked.any? } }.not_to raise_error
+  end
+end
