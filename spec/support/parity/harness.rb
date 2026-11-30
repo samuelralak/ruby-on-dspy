@@ -60,7 +60,7 @@ module Parity
         gate = (->(pending) { lock.synchronize { let_go << pending.id } } if kase.gated)
 
         DSPyRb.context(before_call: gate) do
-          kase.runs.map { |run| Support::Bounded.new { outcome(program, run) } }.map(&:value)
+          kase.runs.map { |run| Support::Bounded.new { outcome(program, run) } }.map { _1.value(kase.wait) }
         end
       end
 

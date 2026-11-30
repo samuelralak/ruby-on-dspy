@@ -18,6 +18,7 @@ module Parity
         reference: "data.csv",
         program: -> { Programs::FromCsv.new },
         runs: [Run.new(inputs: { path: TICKETS })],
+        loads_data: true,
         controls: [
           Control.new(name: "the fields taken otherwise", reference: "data.csv.fields", differs: "gave other outcomes")
         ]

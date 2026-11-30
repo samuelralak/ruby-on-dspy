@@ -7,6 +7,9 @@ module Support
   # Seconds a spec waits for any one thing before it fails, so a mistake fails the run and never hangs it.
   WAIT = 10
 
+  # Seconds for a first data load, which imports pandas and Hugging Face's datasets: seconds alone, more under load.
+  LOADING = 60
+
   # A thread whose value is waited for within a bound.
   class Bounded < Thread
     def value(seconds = WAIT)

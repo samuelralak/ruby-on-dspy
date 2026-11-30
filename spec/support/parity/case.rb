@@ -69,6 +69,14 @@ module Parity
     # Run in Ruby under a gate that lets each call go, so its requests prove a gate changes none of them.
     attribute :gated, Types::Bool.default(false)
 
+    # It loads data with DSPy's DataLoader, the first use of which imports pandas and Hugging Face's datasets.
+    attribute :loads_data, Types::Bool.default(false)
+
+    # How long each of its runs is waited for.
+    def wait
+      loads_data ? Support::LOADING : Support::WAIT
+    end
+
     def seen(value)
       tracebacks ? Traceback.shown(value) : value
     end
