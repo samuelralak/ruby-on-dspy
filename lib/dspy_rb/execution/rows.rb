@@ -8,22 +8,17 @@ module DSPyRb
       # the source `shape` holds of `call`'s arguments.
       def load(shape, fields, call)
         source = Wire::Departure.taken(shape, fields, call)
-        exchange = Context.ask(Wire::Load, source:)
 
-        raise exchange.error unless exchange.reply.is_a?(Wire::Loaded)
-
-        loaded(source, exchange.reply)
+        loaded(source, Context.reply(Wire::Load, Wire::Loaded, source:))
       end
 
       # The rows in the order Python gives their indices: one list, or a split's train and test.
       def permute(rows, draw, **)
         raise Error, "rows come as an Array, not #{Error.class_of(rows)}" unless rows.is_a?(::Array)
 
-        exchange = Context.ask(Wire::Permute, draw:, count: rows.size, **)
+        parts = Context.reply(Wire::Permute, Wire::Permuted, draw:, count: rows.size, **).parts
 
-        raise exchange.error unless exchange.reply.is_a?(Wire::Permuted)
-
-        exchange.reply.parts.map { |part| part.map { rows.fetch(_1) }.freeze }
+        parts.map { |part| part.map { rows.fetch(_1) }.freeze }
       end
 
       private

@@ -34,6 +34,15 @@ module DSPyRb
           (context.callback || Runtime::Registry.current).ask(shape, report:, serve: serve && serving(serve), **)
         end
 
+        # The reply of the kind asked for, to a request that spends nothing; any other end is raised.
+        def reply(shape, kind, **)
+          exchange = ask(shape, **)
+
+          raise exchange.error unless exchange.reply.is_a?(kind)
+
+          exchange.reply
+        end
+
         # A callback's Ruby code runs as its request was asked: under that callback, outside any program's collector.
         def serving(handler)
           asked = current

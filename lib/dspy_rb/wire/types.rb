@@ -22,7 +22,7 @@ module DSPyRb
       class << self
         # Each value as JSON carries it, by its name; a refusal names `place`, the call it was given to, if any.
         def values(hash, place = nil)
-          keyed(hash, place).to_h { |key, value| [key, json(value, place ? "#{place}'s #{key}" : key.to_s)] }
+          keyed(hash, place).to_h { |key, value| [key, json_value(value, place ? "#{place}'s #{key}" : key.to_s)] }
         end
 
         # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol; anything but a Hash
@@ -53,18 +53,14 @@ module DSPyRb
 
         # `value` as JSON carries it, a refusal naming where it departs from `path`, the place it was given at.
         def json_value(value, path = "value")
-          json(value, path)
-        end
-
-        private
-
-        def json(value, path)
           case value
-          when ::Array then value.each_with_index.map { |item, index| json(item, "#{path}[#{index}]") }
-          when ::Hash then value.to_h { |key, item| [key.to_s, json(item, "#{path}.#{key}")] }
+          when ::Array then value.each_with_index.map { |item, index| json_value(item, "#{path}[#{index}]") }
+          when ::Hash then value.to_h { |key, item| [key.to_s, json_value(item, "#{path}.#{key}")] }
           else scalar(value, path)
           end
         end
+
+        private
 
         def scalar(value, path)
           case value

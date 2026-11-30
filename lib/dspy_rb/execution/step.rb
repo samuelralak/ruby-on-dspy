@@ -35,20 +35,12 @@ module DSPyRb
 
       # DSPy's default instruction for a predictor, read back; it needs no LM.
       def described(predictor)
-        exchange = Context.ask(Wire::Describe, predictor:)
-
-        raise exchange.error unless exchange.reply.is_a?(Wire::Described)
-
-        exchange.reply.instruction
+        Context.reply(Wire::Describe, Wire::Described, predictor:).instruction
       end
 
       # DSPy's own view of a Ruby tool, read back; it needs no LM.
       def tool(description)
-        exchange = Context.ask(Wire::DescribeTool, tool: description)
-
-        raise exchange.error unless exchange.reply.is_a?(Wire::ToolDescribed)
-
-        exchange.reply
+        Context.reply(Wire::DescribeTool, Wire::ToolDescribed, tool: description)
       end
 
       # Gives the reply of the kind asked for to the block, with what the request spent; each model call reached the
