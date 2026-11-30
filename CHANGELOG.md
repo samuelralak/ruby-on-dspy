@@ -41,7 +41,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Most dataset loaders, and `Metric.math_metric`, need `setup --with data`. Without it they raise `DSPyRb::Refused`.
 - The install lives in `~/.cache/dspy-rb`. Set `DSPY_RB_ENVIRONMENT` to move it, both for `setup` and for your app.
 - Each installed copy of the gem gets its own environment, so two apps on different commits never break each other.
-- `setup` removes environments whose copy of the gem is gone, and says how much space it freed.
+- `setup` removes environments whose copy of the gem is gone, naming each and its size.
 - Configure with `DSPyRb.configure`: `lm`, `adapter`, `env`, `threads`, `grace` and `logging`.
 - `api_key:` is refused. For a key under a variable of your own naming, pass `api_key_env:` and put the variable in `config.env`.
 
@@ -53,6 +53,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - If DSPy's process is lost or freezes, the call raises `DSPyRb::Unavailable`, and the next call starts it again.
 - `cost` is DSPy's estimate in US dollars. `nil` means unknown, never free. `config.env` can point DSPy at another price list.
 - `LM#call` outputs carry no `spend`. Watch them with `on_call`, or make them inside a program.
+- `setup`'s cleanup assumes one machine uses the environment folder. Shared with another machine or container, it can remove the other's environments.
 
 ### Not supported yet
 

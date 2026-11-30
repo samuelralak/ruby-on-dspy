@@ -59,6 +59,27 @@ RSpec.describe DSPyRb::CLI, "setup and usage" do
   end
 end
 
+RSpec.describe DSPyRb::CLI, "setup, with an environment its cleanup cannot remove" do
+  include Support::Setups
+
+  it "names it after the success line and still exits 0" do
+    out = StringIO.new
+    stuck = File.dirname(planted("0.0.1/0123456789ab/venv", File.join(root, "dspy-rb-0123", "python")))
+
+    Support::StandInUv.place(managed_uv)
+    allow(FileUtils).to receive(:rm_r).and_call_original
+    allow(FileUtils).to receive(:rm_r).with(stuck).and_raise(Errno::EACCES, stuck)
+
+    expect(isolated { described_class.run(["setup"], out:, err: StringIO.new) }).to eq(0)
+    expect(out.string.lines.last(2)).to match(
+      [
+        a_string_starting_with("dspy-rb setup: the environment is at"),
+        "dspy-rb setup: kept #{stuck}: Permission denied - #{stuck}\n"
+      ]
+    )
+  end
+end
+
 RSpec.describe DSPyRb::CLI, "as the commands load" do
   include Support::Setups
 

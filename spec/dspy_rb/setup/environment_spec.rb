@@ -89,7 +89,7 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup, once its own environment is 
 
   it "removes those whose gem folder is gone, keeping its own though its gem folder is gone too" do
     out = StringIO.new
-    gone = File.join(root, "gone")
+    gone = File.join(root, "dspy-rb-0123", "python")
     stale = planted("0.0.1/0123456789ab/venv", gone)
 
     stub_const("#{described_class}::PROJECT", gone)
@@ -98,7 +98,12 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup, once its own environment is 
     isolated { described_class.setup(out:) }
 
     expect([File.exist?(stale), File.exist?(venv)]).to eq([false, true])
-    expect(out.string).to end_with("removed #{File.dirname(stale)}, whose gem folder #{gone} is gone, freeing 0 MB\n")
+    expect(out.string.lines.last(2)).to eq(
+      [
+        "dspy-rb setup: the environment is at #{venv}, serving dspy-rb from #{gone}\n",
+        "dspy-rb setup: removed #{File.dirname(stale)} (0 MB of files)\n"
+      ]
+    )
   end
 end
 
@@ -149,12 +154,16 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup with no uv" do
     expect(Support::StandInUv.calls(managed_uv).size).to eq(2)
   end
 
-  it "names the uv command that failed" do
+  it "names the uv command that failed, removing nothing" do
+    stale = planted("0.0.1/0123456789ab/venv", File.join(root, "dspy-rb-0123", "python"))
+
     Support::StandInUv.place(managed_uv)
     ENV["STAND_IN_UV_FAILS"] = "1"
 
     expect { isolated { described_class.setup(out:) } }
       .to raise_error(DSPyRb::SetupError, "`uv python install --no-bin 3.12` failed; its output above says why")
+
+    expect(File.exist?(stale)).to be(true)
   ensure
     ENV.delete("STAND_IN_UV_FAILS")
   end

@@ -5,32 +5,49 @@ require "find"
 
 module DSPyRb
   module Setup
-    # Environments whose gem folder is gone, which setup removes; the app never does.
+    # Environments whose gem copy is gone, which setup removes; the app never does.
     module Stale
+      # The one line setup writes: an absolute folder, with no NUL and no second line.
+      NAMED = %r{\A/[^\0\n]*\z}
+
       class << self
         def remove(root, built:, out:)
-          found(root, built).each do |folder, named|
-            megabytes = freed(folder) / 1_000_000
+          Dir.glob("*/*", base: root).each do |path|
+            folder = File.join(root, path)
 
-            FileUtils.rm_r(folder)
-            Dir.rmdir(File.dirname(folder)) if Dir.empty?(File.dirname(folder))
-            out.puts("dspy-rb setup: removed #{folder}, whose gem folder #{named} is gone, freeing #{megabytes} MB")
-          # Another setup removed it first.
-          rescue Errno::ENOENT
+            # The old layout keeps its venv right in the version folder.
+            venv = path.end_with?("/venv") ? folder : File.join(folder, "venv")
+
+            sweep(folder, venv, out) if venv != built && removable?(folder)
+          # Another setup removed it first, or is building beside it.
+          rescue Errno::ENOENT, Errno::ENOTEMPTY
             next
+          rescue StandardError => e
+            kept(out, folder, e.message)
           end
         end
 
         private
 
-        # The old layout keeps its venv right in the version folder.
-        def found(root, built)
-          Dir.glob(File.join(root, "*", "*")).filter_map do |folder|
-            venv = File.basename(folder) == "venv" ? folder : File.join(folder, "venv")
-            named = venv != built && removable?(folder) && gem_folder(venv)
+        def sweep(folder, venv, out)
+          named = served(venv)
 
-            [folder, named] if named && !File.exist?(named)
-          end
+          return unless named
+          return kept(out, folder, "its dspy_rb.pth names no absolute folder") unless named.match?(NAMED)
+          return unless gone?(named)
+
+          megabytes = megabytes(folder)
+
+          # Checked again, as a setup may have put the gem copy back meanwhile.
+          return unless served(venv) == named && gone?(named)
+
+          FileUtils.rm_r(folder)
+          out.puts("dspy-rb setup: removed #{folder} (#{megabytes} MB of files)")
+          Dir.rmdir(File.dirname(folder)) if Dir.empty?(File.dirname(folder))
+        end
+
+        def kept(out, folder, reason)
+          out.puts("dspy-rb setup: kept #{folder}: #{reason}")
         end
 
         # A version folder's own, so never the shared CPython or uv; a symlink may lead out of the root.
@@ -40,17 +57,24 @@ module DSPyRb
           Gem::Version.correct?(File.basename(parent)) && [folder, parent].none? { File.symlink?(_1) }
         end
 
-        # None, or empty, while a setup is still building the environment.
-        def gem_folder(venv)
-          pth = Dir.glob(File.join(venv, "lib", "python*", "site-packages", "dspy_rb.pth")).first
-          named = pth && File.read(pth).chomp
+        # None while a setup is still building the environment.
+        def served(venv)
+          pth = Dir.glob("lib/python*/site-packages/dspy_rb.pth", base: venv).first
 
-          named if named && File.absolute_path?(named)
+          File.binread(File.join(venv, pth)).chomp if pth
         end
 
-        # Only a file's last link frees space; on Linux uv hard-links its cache in (`uv help sync`).
-        def freed(folder)
-          Find.find(folder).map { File.lstat(_1) }.select { _1.file? && _1.nlink == 1 }.sum(&:size)
+        # Only "no such file" is gone, with the copy's parent there: an unmounted volume takes that too.
+        def gone?(named)
+          File.stat(named)
+          false
+        rescue Errno::ENOENT
+          File.directory?(File.dirname(named, 2))
+        end
+
+        # The files' total; uv links or clones them from its cache, so less may come free (`uv help sync`).
+        def megabytes(folder)
+          Find.find(folder).map { File.lstat(_1) }.select(&:file?).sum(&:size) / 1_000_000
         end
       end
     end
