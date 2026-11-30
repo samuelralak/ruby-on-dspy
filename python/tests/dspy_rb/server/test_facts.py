@@ -169,7 +169,7 @@ def test_a_tools_calls_and_results_are_recorded_by_name_args_and_text_each_on_a_
     result = {"type": "tool_result", "id": "call_0", "content": [{"type": "text", "text": "Sunny in Rome"}]}
     shown = '{"name": "lookup", "args": {"key": "Rome"}}'
 
-    # A tool's call and result as DSPy's history_messages writes them (dspy/_vendor/lm15/serde.py:199-211).
+    # A tool's call and result as DSPy's history_messages writes them (dspy/_vendor/lm15/serde.py:201-212).
     sent: list[dict[str, object]] = [
         {"role": "assistant", "content": [{"type": "text", "text": "Looking."}, called, called]},
         {"role": "tool", "content": [result, result]},

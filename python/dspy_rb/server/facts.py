@@ -60,10 +60,21 @@ class _Usage(TypedDict, total=False):
     completion_tokens_details: _Details | None
 
 
+class _Function(TypedDict):
+    name: str
+    arguments: str
+
+
+class _ToolCall(TypedDict):
+    id: str
+    type: str
+    function: _Function
+
+
 class _Output(TypedDict, total=False):
     text: str | None
     reasoning_content: str
-    tool_calls: list[dict[str, dict[str, str]]]
+    tool_calls: list[_ToolCall]
 
 
 class _Part(TypedDict, total=False):
@@ -298,7 +309,7 @@ def _text(content: str | list[_Part]) -> str:
     if isinstance(content, str):
         return _utf8(content)
 
-    # A tool's call or result has no text of its own (dspy/_vendor/lm15/serde.py:199-211), so each takes a line.
+    # A tool's call or result has no text of its own (dspy/_vendor/lm15/serde.py:201-212), so each takes a line.
     text = "".join(part.get("text", "") for part in content)
     tools = [_tool(part) for part in content if part.get("type") in {"tool_call", "tool_result"}]
 
@@ -309,7 +320,7 @@ def _tool(part: _Part) -> str:
     if part.get("type") == "tool_result":
         return _text(part.get("content", []))
 
-    # As DSPy's ToolCalls shows a call, by its name and args alone (dspy/adapters/types/tool.py:379-382).
+    # As DSPy's ToolCalls shows a call, by its name and args alone (dspy/adapters/types/tool.py:398-399).
     return json.dumps({"name": part.get("name"), "args": part.get("input", {})}, ensure_ascii=False)
 
 
