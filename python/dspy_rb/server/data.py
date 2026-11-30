@@ -1,10 +1,9 @@
 """DSPy's own data code, run as a Python user runs it: its datasets and DataLoader, and Python's random orders."""
 
-import contextlib
 import importlib.util
 import random
 import threading
-from collections.abc import Callable, Generator, Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Final, assert_never, cast
 
 import dspy
@@ -40,10 +39,6 @@ WITHOUT_GROUP: Final = "the data group is not installed: run `dspy-rb setup --wi
 # DSPy's DataLoader seeds and draws from Python's global random (datasets/dataloader.py:123-174), which the server's
 # threads share, so the gem's own draws on it run one at a time.
 GLOBAL: Final = threading.Lock()
-
-# What DSPy's seeded split calls of the global random (datasets/dataloader.py:161-165), which other threads draw from
-# too, as LiteLLM's retry backoff does (litellm/utils.py:8611).
-SPLIT_CALLS: Final = ("seed", "shuffle")
 
 
 def load(request: Load) -> Loaded:
@@ -169,38 +164,8 @@ def _split(request: Permute, indices: list[int]) -> list[list[int]]:
         "random_state": request.random_state,
     }
     given = {key: value for key, value in sizes.items() if value is not None}
-    seeded = _own_random() if request.random_state is not None else contextlib.nullcontext()
 
-    with GLOBAL, seeded:
+    with GLOBAL:
         split = DataLoader().train_test_split(cast("list[dspy.Example]", indices), **given)
 
     return [cast("list[int]", split["train"]), cast("list[int]", split["test"])]
-
-
-@contextlib.contextmanager
-def _own_random() -> Generator[None]:
-    # This thread's calls of the split's functions go to a copy of the global random, so another thread's draws cannot
-    # land between DSPy's seed and its shuffle; the global random is then left where DSPy's own calls leave it.
-    own = random.Random()  # noqa: S311 - Python's own order is the point, as a user's is.
-    caller = threading.get_ident()
-    shared: dict[str, Callable[..., object]] = {name: getattr(random, name) for name in SPLIT_CALLS}
-
-    own.setstate(random.getstate())
-
-    for name, function in shared.items():
-        setattr(random, name, _routed(caller, getattr(own, name), function))
-
-    try:
-        yield
-    finally:
-        for name, function in shared.items():
-            setattr(random, name, function)
-
-        random.setstate(own.getstate())
-
-
-def _routed(caller: int, own: Callable[..., object], shared: Callable[..., object]) -> Callable[..., object]:
-    def call(*args: object, **kwargs: object) -> object:
-        return (own if threading.get_ident() == caller else shared)(*args, **kwargs)
-
-    return call

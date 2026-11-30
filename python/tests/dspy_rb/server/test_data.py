@@ -3,12 +3,10 @@
 import dataclasses
 import importlib.util
 import random
-import sys
-import threading
 from collections.abc import Mapping, Sequence
 from importlib.machinery import ModuleSpec
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal
 
 import dspy
 import pytest
@@ -18,7 +16,6 @@ from dspy.datasets.gsm8k import GSM8K
 from dspy_rb.server import conversion, data
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import DataFile, DSPyDataset, Example, HubDataset, Load, Loaded, Permute, Split
-from tests.support.bounds import WAIT
 
 # Small and made up, as the Ruby specs' are.
 FIXTURES = Path(__file__).parents[4] / "spec" / "fixtures" / "data"
@@ -254,80 +251,6 @@ def test_a_split_given_no_size_takes_dspys_own_default() -> None:
         indices(split["train"]),
         indices(split["test"]),
     ]
-
-
-# LiteLLM's retry backoff draws from the global random as a call retries (litellm/utils.py:8611); a host's thread may
-# shuffle on it too, which only the split's own thread is routed away from.
-def test_a_seeded_draw_is_dspys_alone_while_other_threads_draw_from_the_global_random() -> None:
-    """Each seeded draw is DSPy's alone while another thread draws and shuffles; the global random is left as DSPy's."""
-    count = 10_000
-    functions = (random.seed, random.shuffle)
-    alone = DataLoader().train_test_split(cast("list[dspy.Example]", list(range(count))), random_state=0)
-    after = random.random()  # noqa: S311 - Python's own order is what is compared.
-    shuffled = list(range(count))
-
-    random.Random(5).shuffle(shuffled)  # noqa: S311 - Python's own order is what is compared.
-
-    seeded = [
-        Permute(id=1, draw="train_test_split", count=count, random_state=0),
-        Permute(id=1, draw="shuffle", count=count, seed=5),
-        Permute(id=1, draw="sample", count=count, seed=5, k=100),
-    ]
-    sampled = random.Random(5).sample(list(range(count)), 100)  # noqa: S311 - as above.
-    dspys = [[cast("list[int]", alone["train"]), cast("list[int]", alone["test"])], [shuffled], [sampled]]
-    stop = threading.Event()
-
-    def drawing() -> None:
-        rows = list(range(100))
-
-        while not stop.is_set():
-            random.random()  # noqa: S311 - a draw as LiteLLM's backoff makes one.
-            random.shuffle(rows)
-
-    # Switched often, so the drawing thread runs within each draw.
-    switching = sys.getswitchinterval()
-    thread = threading.Thread(target=drawing, daemon=True)
-
-    sys.setswitchinterval(1e-5)
-    thread.start()
-
-    try:
-        raced = [permuted(each) for each in seeded for _ in range(3)]
-    finally:
-        stop.set()
-        thread.join(WAIT)
-        sys.setswitchinterval(switching)
-
-    assert raced == [each for each in dspys for _ in range(3)]
-
-    permuted(seeded[0])
-
-    assert random.random() == after  # noqa: S311 - as above.
-    assert (random.seed, random.shuffle) == functions
-
-
-# DSPy refuses this size after it seeds and shuffles (datasets/dataloader.py:161-176).
-def test_a_seeded_split_dspy_refuses_puts_back_every_random_function_and_dspys_state() -> None:
-    """DSPy's error stands, and random's functions and state are as DSPy's own split leaves them."""
-    functions = _functions()
-    refused = Permute(id=1, draw="train_test_split", count=len(ROWS), train_size=2.5, random_state=3)
-
-    with pytest.raises(ValueError, match=r"^Invalid `train_size`"):
-        DataLoader().train_test_split(ROWS, train_size=2.5, random_state=3)
-
-    after = random.getstate()
-
-    random.seed(11)
-
-    with pytest.raises(ValueError, match=r"^Invalid `train_size`"):
-        permuted(refused)
-
-    assert random.getstate() == after
-    assert _functions() == functions
-
-
-def _functions() -> dict[str, object]:
-    return {name: value for name, value in vars(random).items() if callable(value)}
 
 
 def test_a_key_a_draw_does_not_take_is_refused() -> None:
