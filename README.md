@@ -67,6 +67,8 @@ For plain text fields, a string does: `"question -> answer"`.
 
 Field types: `String`, `Integer`, `Float`, `Types::Boolean`, and `Types::List`, `Types::Dict`, `Types::Optional` and `Types::Literal` of them.
 
+Some input names are DSPy's own call options and are refused: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct `max_iters` and `history`. An input named `prediction` takes text, but not a Hash, which DSPy would take as predicted-outputs settings.
+
 ## Predictors
 
 `Predict` asks the model for the outputs. `ChainOfThought` has it reason first, and adds a `reasoning` output.
@@ -292,13 +294,16 @@ Listeners can run on several threads at once. Each takes every call, outermost f
 A gate sees each model call before it is sent, and refuses it by raising. With a listener, it keeps a hard budget:
 
 ```ruby
-DSPyRb.context(before_call: ->(pending) { budget.reserve!(pending) }, # raises when the estimate won't fit
-               on_call: ->(call) { budget.settle(call.id, call.cost || budget.estimate(call.id)) }) do
+budget = JobBudget.new(limit: 0.50) # your own counter: reserve, settle, left
+
+DSPyRb.context(before_call: ->(pending) { budget.reserve(pending) }, # raises JobBudget::Exceeded when it won't fit
+               on_call: ->(call) { budget.settle(call) }) do
   Answer.new.call(question: "Who wrote Hamlet?")
 end
 ```
 
 - Reserve an estimate for each call the gate lets through, and settle it with the real cost in the listener. Calls run at once, so a gate that only checks what is left can let several through together and overshoot. A `nil` cost means unknown, never free: settle it at the estimate.
+- A call DSPy answers from its cache has `cache_hit` true and shows the cost of the call it repeats, though nothing was billed: settle it at zero. A repeat still passes the gate, which runs before the cache is read.
 
 - A gate answers at once, from what your app already holds. It never waits: to wait for budget, reserve it before the work, or refuse and retry later from your job queue.
 - A refusal stops the whole call, as a listener's raise does, and nothing more is sent: calls already sent still finish and reach your listeners. A gate that takes longer than 60 s refuses its call.
@@ -343,7 +348,7 @@ DSPyRb.context(lm:) do
 end
 ```
 
-- A list's answers are used in order, one per model call. Keyed by text, an answer goes to the call whose prompt holds its key, the first in the order given: `DSPyRb::DummyLM[{ "crashes" => { category: "bug", urgent: true } }]`. DSPy looks through the whole prompt, its own words included, so key by text only your input holds. Calls made on several threads take their answers by text.
+- A list's answers are used in order, one per model call. Keyed by text, an answer goes to the call whose last message holds its key, the first in the order given: `DSPyRb::DummyLM[{ "crashes" => { category: "bug", urgent: true } }]`. DSPy looks only at the last message, its own words in it included, so key by text your input there holds; an earlier message, such as a tool's result, isn't searched. Calls made on several threads take their answers by text.
 - An answer names the fields DSPy asks for. `ChainOfThought` reads its reasoning from `plan`, or from `reasoning` with `reasoning: :written`. Each `ReAct` turn is `next_thought` and `tool_calls`, the last calling `submit`.
 - Out of answers, DSPy answers `answer: "No more responses"`, and a predictor with other fields raises `DSPyRb::AdapterParseError`. A reply that fails to parse uses two answers.
 - `config.lm` and `DSPyRb.context(lm:)` take it as they take an `LM`. Its calls are in `spend`, with model `dummy`, no tokens and no cost.
