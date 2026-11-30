@@ -44,6 +44,8 @@ end
 | `grace` | Seconds that running calls get to finish at shutdown. Default 30. |
 | `logging` | `false` silences DSPy's logs, which are on by default. |
 
+A key under a variable of your own naming: `DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "TEAM_OPENAI_KEY"]`, with that variable in `env`.
+
 DSPy starts on the first call; `DSPyRb.start` starts it earlier, at boot for example.
 
 ## Signatures
@@ -240,7 +242,7 @@ Every prediction carries its `spend`, and so does every error from a request tha
 
 - `calls`: each model call, with its model, messages, usage, cost and duration. `cost` is DSPy's estimate in US dollars. `nil` means unknown, never free, and `cost_details` says why. A call served from DSPy's cache (`cache_hit`) shows the cost of the call it repeats, though nothing was billed.
 - `unrecorded`: calls sent but not recorded, which only a fault in the gem causes. Normally 0; otherwise the real spend may be higher than `calls` shows.
-- `running`: calls still running at the reply. They go on, are billed, and reach your listener if they end within an hour of the reply. One the gem fails to record never does.
+- `running`: calls still running at the reply. They go on, are billed, and reach your listener as they end, for up to an hour.
 
 Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`, beside your keys:
 
