@@ -58,7 +58,7 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 - **The same rules:** one concern per module, dataclasses for values and objects alike, full type hints. No class writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named class method (`tests/gem/test_style.py` checks it).
 - **ruff format, and ruff with every rule; mypy and pyright strict.** DSPy's missing types go in `python/typings/`, checked with stubtest.
 - **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: two docstring layout rules that contradict others ruff enforces (D203, D213); for the tests and their helpers, the bare-assert check, since pytest's `assert` is how a test checks (S101), and the subprocess check, since the tests start their own children (S603); for the tests alone, the missing-docstring check, since a test is named by its name (D1); but never for the code the Ruby specs run as DSPy (the references, the stand-in provider); in `typings/`, the library's own names and the `Any` DSPy returns.
-- **COM812 runs in a step of its own** before formatting, since `ruff format` warns while it is selected: `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
+- **The trailing-comma fix runs in a step of its own** (COM812), before formatting, since `ruff format` warns while it is selected: `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
 - **The wire's definition is generated** from the Ruby structs: change a struct, then run `bundle exec rake wire`; never edit the generated files.
 
 ## Both sides
