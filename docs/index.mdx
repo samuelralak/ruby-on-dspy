@@ -31,7 +31,13 @@ It prints the model's labels:
 
 `DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
 
-`TriageTicket` is a signature. A signature declares a task by its inputs and outputs. This one takes a ticket's subject and body, and gives back a category and an urgent flag. `instructions` tells the model the task, in a sentence. Written as a class, a signature can give each output a type. An output's type tells DSPy what to ask the model for and how to read its reply. So `category` comes back as one of the names in `CATEGORIES`, and `urgent` as `true` or `false`, or the call raises.
+`TriageTicket` is a signature. A signature declares a task by its inputs and outputs. Written as a class, it has three parts:
+
+- `instructions` tells the model the task, in a sentence.
+- `input` declares what goes in: here, a ticket's subject and body.
+- `output` declares what comes back: here, a category and an urgent flag.
+
+Each output has a type, which tells DSPy what to ask the model for and how to read its reply. So `category` comes back as one of the names in `CATEGORIES`, and `urgent` as `true` or `false`, or the call raises.
 
 `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
 
