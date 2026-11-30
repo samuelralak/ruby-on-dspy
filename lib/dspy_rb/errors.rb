@@ -30,8 +30,8 @@ module DSPyRb
   # Python refused a request; nothing ran.
   class Refused < RequestError; end
 
-  # A compile ran, and `spend` says what it cost, but gave state a Ruby program cannot hold; nothing was applied.
-  class CompileError < RequestError; end
+  # DSPy gave state a Ruby program cannot hold, so nothing was applied; `spend` says what a compile that ran cost.
+  class StateError < RequestError; end
 
   # The Python process was lost, or wrote nothing for a whole window.
   class Unavailable < RequestError; end

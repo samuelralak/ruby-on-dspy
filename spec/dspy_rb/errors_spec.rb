@@ -8,7 +8,7 @@ RSpec.describe DSPyRb::Error do
       DSPyRb::SetupError,
       DSPyRb::RequestError,
       DSPyRb::Refused,
-      DSPyRb::CompileError,
+      DSPyRb::StateError,
       DSPyRb::Unavailable,
       DSPyRb::Malformed,
       DSPyRb::Cancelled,
@@ -53,7 +53,7 @@ RSpec.describe DSPyRb::RequestError do
 
     errors = [
       DSPyRb::Refused.new("r", spend, 2),
-      DSPyRb::CompileError.new("c", spend, 2),
+      DSPyRb::StateError.new("s", spend, 2),
       DSPyRb::Unavailable.new("u", spend, 2),
       DSPyRb::Malformed.new("m", spend, 2),
       DSPyRb::Cancelled.new(spend, 2),

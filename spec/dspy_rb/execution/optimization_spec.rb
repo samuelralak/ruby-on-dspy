@@ -24,9 +24,9 @@ RSpec.describe DSPyRb::Execution::Optimization, "asking Python to compile" do
       .to eq(student: { ruby: "Answering", compiled: false, compiled_modules: [] }, lm: { model: "openai/task" })
   end
 
-  it "raises a CompileError for state no Ruby program can hold, saying what, with all the compile spent" do
+  it "raises a StateError for state no Ruby program can hold, saying what, with all the compile spent" do
     expect { compile(Support::Programs::Answering.new, []) }
-      .to raise_error(DSPyRb::CompileError, Support::CompilingHost::UNFIT) { expect(_1.spend.unrecorded).to eq(1) }
+      .to raise_error(DSPyRb::StateError, Support::CompilingHost::UNFIT) { expect(_1.spend.unrecorded).to eq(1) }
   end
 
   it "names the compile gated while a gate is in force, as every request that may call a model is" do
