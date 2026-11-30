@@ -106,11 +106,13 @@ module DSPyRb
         state.demos.map { Values::Example.of(_1) }
       end
 
-      # The file at `path`, as the wire takes it; a pickle's refused, since the gem never reads or writes one.
+      # The file at `path` in full, as the wire takes it; a pickle's refused, since the gem never reads or writes one.
       def json_file(path, place)
         raise Error, "#{place} takes a path as a String, not #{Error.class_of(path)}" unless path.is_a?(::String)
 
-        return path unless File.extname(path) == ".pkl"
+        file = Wire::Departure.taken(Wire::Types::Path, path, place)
+
+        return file unless File.extname(file) == ".pkl"
 
         raise Error, "#{place} takes DSPy's JSON state, never a pickle: name a .json file"
       end

@@ -163,6 +163,21 @@ RSpec.describe DSPyRb::Module, "saving DSPy's state", :one_python do
       expect(saved["first"].values_at("demos", "lm")).to eq([[{ "question" => "What is 2+2?", "answer" => "4" }], nil])
     end
   end
+
+  it "leaves .PKL to DSPy, which refuses it, and writes JSON through a .json link to a .pkl" do
+    Dir.mktmpdir do |folder|
+      pkl, link = %w[program.pkl program.json].map { File.join(folder, _1) }
+
+      expect { nested_program.save(File.join(folder, "program.PKL")) }
+        .to raise_error(DSPyRb::DSPyError, /`path` must end with `\.json` or `\.pkl`/)
+
+      File.symlink(pkl, link)
+      nested_program.save(link)
+
+      expect(JSON.parse(File.read(pkl))).to include("metadata")
+      expect(nested_program.load(link)).to be_a(Support::Programs::Nested)
+    end
+  end
 end
 
 RSpec.describe DSPyRb::Module, "loading DSPy's state", :one_python do
@@ -210,20 +225,28 @@ end
 RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
   include Support::Programs
 
-  it "is refused, by a .pkl path or save_program: true, as is a path that is no String, before Python starts" do
+  it "is refused before Python starts: a path naming a .pkl in full, save_program: true, or a path no String" do
     DSPyRb::Runtime::Registry.shutdown
 
     program = nested_program
     pickle = "DSPy's JSON state, never a pickle"
 
-    expect { program.save("program.pkl") }
-      .to raise_error(DSPyRb::Error, "#{program.class}#save takes #{pickle}: name a .json file")
+    Dir.mktmpdir do |folder|
+      Dir.chdir(folder) do
+        ["program.pkl", "program.pkl/.", "./program.pkl", "program.pkl/a/.."].each do |path|
+          expect { program.save(path) }
+            .to raise_error(DSPyRb::Error, "#{program.class}#save takes #{pickle}: name a .json file")
 
-    expect { program.load("program.pkl") }
-      .to raise_error(DSPyRb::Error, "#{program.class}#load takes #{pickle}: name a .json file")
+          expect { program.load(path) }
+            .to raise_error(DSPyRb::Error, "#{program.class}#load takes #{pickle}: name a .json file")
+        end
 
-    expect { program.save("program", save_program: true) }
-      .to raise_error(DSPyRb::Error, "#{program.class}#save saves #{pickle}: save_program: true is refused")
+        expect { program.save("program", save_program: true) }
+          .to raise_error(DSPyRb::Error, "#{program.class}#save saves #{pickle}: save_program: true is refused")
+      end
+
+      expect(Dir.children(folder)).to eq([])
+    end
 
     expect { program.load(Pathname("program.json")) }
       .to raise_error(DSPyRb::Error, "#{program.class}#load takes a path as a String, not a Pathname")
