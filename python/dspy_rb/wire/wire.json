@@ -1805,6 +1805,33 @@
         }
       }
     },
+    "Part": {
+      "path": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "predictor": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Predictor"
+        }
+      },
+      "same": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      }
+    },
     "PendingCall": {
       "id": {
         "required": true,
@@ -2279,6 +2306,28 @@
           "type": "string",
           "constraints": {
             "min_size": 1
+          }
+        }
+      },
+      "parts": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Part"
+          }
+        }
+      },
+      "compiled": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "constraints": {
+              "min_size": 1
+            }
           }
         }
       }

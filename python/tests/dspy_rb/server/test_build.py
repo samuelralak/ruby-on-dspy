@@ -1,6 +1,7 @@
 """Building DSPy's objects from descriptions: each kind's own keys, LMs, adapters and DummyLMs."""
 
 import dataclasses
+import logging
 from typing import Literal, get_args, get_type_hints
 
 import dspy
@@ -15,10 +16,12 @@ from dspy_rb.wire.shapes import (
     DummyLM,
     Field,
     NextCall,
+    Part,
     Predictor,
     Raised,
     Returned,
     RubyFailure,
+    RubyProgram,
 )
 from tests.support.asking import REQUEST, asked
 from tests.support.peer import Peer
@@ -32,9 +35,50 @@ FIELDS = [
 ]
 
 
+QA = [Field(name="question", role="input"), Field(name="answer", role="output")]
+
+
 def described(kind: Literal["predict", "chain_of_thought"]) -> Predictor:
     """Describe a predictor of `kind` over FIELDS."""
     return Predictor(kind=kind, fields=FIELDS)
+
+
+def part(
+    path: str,
+    kind: Literal["predict", "chain_of_thought", "react"] = "predict",
+    *,
+    compiled: bool = False,
+) -> Part:
+    """Describe a part at `path`: a predictor of `kind` over QA, marked compiled if said."""
+    return Part(path=path, predictor=Predictor(kind=kind, fields=QA, compiled=compiled or None))
+
+
+class _Inner(dspy.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.answer = dspy.ChainOfThought("question -> answer")
+
+
+class _Nested(dspy.Module):
+    """Ruby's Nested as a Python user writes it, with a ReAct beside it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.first = dspy.Predict("question -> answer")
+        self.inner = _Inner()
+        self.again = self.first
+        self.agent = dspy.ReAct("question -> answer", tools=[])
+
+
+NESTED = RubyProgram(
+    ruby="Nested",
+    parts=[
+        part("first"),
+        part("inner.answer", "chain_of_thought"),
+        Part(path="again", same="first"),
+        part("agent", "react"),
+    ],
+)
 
 
 def test_a_key_only_one_kind_takes_is_refused_on_any_other(ruby: Ruby) -> None:
@@ -115,3 +159,56 @@ def test_a_dummy_lms_ruby_error_is_dspys_unexpected_one_and_what_ends_a_request_
 
 def test_the_adapters_are_the_wires_own_kinds() -> None:
     assert set(build.ADAPTERS) == set(get_args(get_type_hints(Adapter)["kind"]))
+
+
+def test_a_ruby_programs_stand_in_holds_its_parts_as_a_python_program_of_the_same_shape(ruby: Ruby) -> None:
+    made = build.program(NESTED, ruby)
+    native = _Nested()
+
+    assert [name for name, _ in made.named_predictors()] == ["first", "inner.answer.predict", "agent.react"]
+    assert [name for name, _ in made.named_predictors()] == [name for name, _ in native.named_predictors()]
+    assert made.dump_state() == native.dump_state()
+    assert vars(made)["again"] is vars(made)["first"]
+
+
+def test_compiled_marks_keep_a_module_or_a_chain_of_thought_frozen_but_never_a_predict(ruby: Ruby) -> None:
+    parts = [
+        part("inner.answer", "chain_of_thought"),
+        part("thought", "chain_of_thought", compiled=True),
+        part("plain", compiled=True),
+    ]
+    made = build.program(RubyProgram(ruby="Holding", parts=parts, compiled=["inner", build.ROOT]), ruby)
+    unmarked = build.program(RubyProgram(ruby="Holding", parts=parts), ruby)
+
+    assert [name for name, _ in made.named_predictors()] == ["plain"]
+    assert [name for name, _ in unmarked.named_predictors()] == ["inner.answer.predict", "plain"]
+    assert [made._compiled, unmarked._compiled] == [True, False]  # noqa: SLF001 - DSPy's own mark.
+
+
+def test_a_part_hiding_what_dspys_module_holds_or_giving_both_forms_or_neither_is_refused(ruby: Ruby) -> None:
+    both = Part(path="answer", predictor=Predictor(kind="predict", fields=QA), same="first")
+    refusals = [
+        ([part("forward")], "a Ruby program's forward would hide DSPy's own forward: name the variable otherwise"),
+        ([part("inner.history")], "a Ruby program's inner.history would hide DSPy's own history: name the"),
+        ([part("first"), both], "the part at answer gives both a predictor and the path it shares, or neither"),
+        ([Part(path="answer")], "the part at answer gives both a predictor and the path it shares, or neither"),
+    ]
+
+    for parts, reason in refusals:
+        with pytest.raises(RefusedError, match=f"^{reason}"):
+            build.program(RubyProgram(ruby="Odd", parts=parts), ruby)
+
+
+def test_a_stand_ins_copy_logs_nothing_asks_the_same_ruby_and_keeps_a_shared_predictor_shared(
+    ruby: Ruby,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    made = build.program(NESTED, ruby)
+
+    with caplog.at_level(logging.WARNING):
+        copied = made.deepcopy()
+
+    assert caplog.records == []
+    assert vars(copied)["ruby"] is ruby
+    assert vars(copied)["again"] is vars(copied)["first"]
+    assert vars(copied)["first"] is not vars(made)["first"]

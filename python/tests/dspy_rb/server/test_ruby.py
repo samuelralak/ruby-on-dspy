@@ -1,5 +1,6 @@
 """Ruby's callbacks: Python's own ids, answers, exceptions, nested requests on the waiting thread, cancel, the end."""
 
+import copy
 import json
 import queue
 import threading
@@ -610,3 +611,7 @@ def test_an_answer_for_a_request_that_has_answered_is_cancelled_not_raised_into_
 
     assert [type(each) for each in outcomes] == [traffic.Halted]
     peer.channel.close()
+
+
+def test_a_deep_copy_of_the_ruby_side_is_itself(ruby: ruby_module.Ruby) -> None:
+    assert copy.deepcopy({"ruby": ruby})["ruby"] is ruby

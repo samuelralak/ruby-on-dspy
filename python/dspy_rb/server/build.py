@@ -1,5 +1,6 @@
 """Descriptions into DSPy's own objects: a fresh predictor and DummyLM for every call, and a table of built LMs."""
 
+import functools
 import hashlib
 import json
 import os
@@ -14,10 +15,13 @@ from dspy.utils import dummies
 from dspy_rb.server import conversion, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.lines import RefusedError, dump
-from dspy_rb.wire.shapes import LM, Adapter, DummyLM, Field, Predictor, Values
+from dspy_rb.wire.shapes import LM, Adapter, DummyLM, Field, Part, Predictor, RubyProgram, Values
 
 # A new lm15 LM opens a new connection for every call, so built LMs are kept.
 KEPT_LMS: Final = 64
+
+# DSPy's own name for a program itself, as a compiled module's path names it (primitives/base_module.py:47-48).
+ROOT: Final = "self"
 
 ADAPTERS: Final[dict[str, type[dspy.Adapter]]] = {
     "chat": dspy.ChatAdapter,
@@ -46,7 +50,19 @@ def predictor(description: Predictor, ruby: Ruby) -> Built:
     if description.demos is not None:
         built.leaf.demos = [conversion.example(each) for each in description.demos]
 
+    if description.compiled:
+        built.module._compiled = True  # noqa: SLF001 - DSPy's own mark, which its optimizers set and read.
+
     return built
+
+
+def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
+    """DSPy's own predictor for a description, or the stand-in that calls a Ruby program back, holding its parts."""
+    match description:
+        case Predictor():
+            return predictor(description, ruby).module
+        case RubyProgram():
+            return _holding(standins.program(description.ruby, ruby), description, ruby)
 
 
 def adapter(description: Adapter) -> dspy.Adapter:
@@ -89,6 +105,60 @@ class LMTable:
                 self._built.popitem(last=False)
 
             return lm
+
+
+# Each part at its path, under a module for each of Ruby's, so DSPy names them as Ruby does (base_module.py:24-68).
+def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby) -> dspy.Module:
+    modules = {"": made}
+
+    for part in description.parts or []:
+        within, _, name = part.path.rpartition(".")
+
+        _hold(_module(modules, within), name, _part(made, part, ruby), part.path)
+
+    for path in description.compiled or []:
+        marked = _module(modules, "" if path == ROOT else path)
+
+        marked._compiled = True  # noqa: SLF001 - DSPy's own mark, which keeps a sub-module frozen.
+
+    return made
+
+
+# The module at `path`, made under the module holding it the first time a path reaches it.
+def _module(modules: dict[str, dspy.Module], path: str) -> dspy.Module:
+    held = modules.get(path)
+
+    if held is None:
+        within, _, name = path.rpartition(".")
+        held = dspy.Module()
+
+        _hold(_module(modules, within), name, held, path)
+        modules[path] = held
+
+    return held
+
+
+def _part(made: dspy.Module, part: Part, ruby: Ruby) -> object:
+    match part:
+        case Part(predictor=Predictor() as described, same=None):
+            return predictor(described, ruby).module
+        case Part(predictor=None, same=str() as same):
+            # The one object, as DSPy holds a predictor at two paths, naming it at the first (base_module.py:37-39).
+            return functools.reduce(getattr, same.split("."), made)
+        case _:
+            reason = f"the part at {part.path} gives both a predictor and the path it shares, or neither"
+
+            raise RefusedError(reason)
+
+
+# Ruby keeps a variable apart from a method of its name; in Python, it would hide what DSPy's module holds.
+def _hold(module: dspy.Module, name: str, held: object, path: str) -> None:
+    if hasattr(module, name):
+        reason = f"a Ruby program's {path} would hide DSPy's own {name}: name the variable otherwise"
+
+        raise RefusedError(reason)
+
+    setattr(module, name, held)
 
 
 def _kind(description: Predictor, signature: type[dspy.Signature], ruby: Ruby) -> Built:

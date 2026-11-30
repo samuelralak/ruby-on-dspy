@@ -417,6 +417,15 @@ class NextCall:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Part:
+    """The wire's Part, as the struct DSPyRb::Wire::Part defines it."""
+
+    path: str
+    predictor: Predictor | None = None
+    same: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class PendingCall:
     """The wire's PendingCall, as the struct DSPyRb::Wire::PendingCall defines it."""
 
@@ -544,6 +553,8 @@ class RubyProgram:
     """The wire's RubyProgram, as the struct DSPyRb::Wire::RubyProgram defines it."""
 
     ruby: str
+    parts: list[Part] | None = None
+    compiled: list[str] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -730,6 +741,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Metric": Metric,
     "MetricCall": MetricCall,
     "NextCall": NextCall,
+    "Part": Part,
     "PendingCall": PendingCall,
     "Permute": Permute,
     "Permuted": Permuted,

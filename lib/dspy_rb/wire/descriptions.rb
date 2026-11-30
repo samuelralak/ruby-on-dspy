@@ -99,9 +99,20 @@ module DSPyRb
       attribute :ruby, Types::Name
     end
 
-    # A Ruby program DSPy calls back, by its class's name.
+    # A predictor of a Ruby program at the path of instance variables it is held at, else the earlier path holding it.
+    class Part < Shape
+      attribute :path, Types::Name
+      attribute? :predictor, Predictor
+      attribute? :same, Types::Name
+    end
+
+    # A Ruby program DSPy calls back, by its class's name; for a compile, its parts and its compiled modules' paths.
     class RubyProgram < Shape
       attribute :ruby, Types::Name
+      attribute? :parts, Types::Strict::Array.of(Part)
+
+      # The program itself as `self`, DSPy's own name for it (dspy/primitives/base_module.py:47-48).
+      attribute? :compiled, Types::Strict::Array.of(Types::Name)
     end
 
     # A model, DSPy's open option set, and the variable naming its key: DSPyRb::LM's description.

@@ -242,7 +242,7 @@ class Server:
         return Completed(id=request.id, outputs=conversion.outputs(prediction))
 
     def _evaluate(self, request: Evaluate, exchange: Exchange, recorder: facts.Recorder) -> Evaluated:
-        program = evaluation.program(request.program, self.ruby)
+        program = build.program(request.program, self.ruby)
         metric = evaluation.metric(request.metric, self.ruby)
 
         # Set before any call starts, so each judge's calls go apart from the program's.

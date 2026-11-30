@@ -9,7 +9,7 @@ from dspy.datasets import MATH
 from dspy.datasets.gsm8k import gsm8k_metric
 from dspy.evaluate import CompleteAndGrounded, SemanticF1, answer_exact_match, answer_passage_match
 
-from dspy_rb.server import build, conversion, data, standins
+from dspy_rb.server import conversion, data, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.traffic import Judges
 from dspy_rb.wire import lines
@@ -19,10 +19,8 @@ from dspy_rb.wire.shapes import (
     Measure,
     Measured,
     Metric,
-    Predictor,
     Result,
     RubyMetric,
-    RubyProgram,
 )
 
 # DSPy's metrics by Ruby's names; MATH's reads nothing of its dataset (datasets/math.py:27-33), so none is loaded.
@@ -38,15 +36,6 @@ MODULES: Final[dict[str, type[dspy.Module]]] = {
     "semantic_f1": SemanticF1,
     "complete_and_grounded": CompleteAndGrounded,
 }
-
-
-def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
-    """Give DSPy's own predictor for a description, or the stand-in that calls a Ruby program back."""
-    match description:
-        case RubyProgram(ruby=name):
-            return standins.program(name, ruby)
-        case Predictor():
-            return build.predictor(description, ruby).module
 
 
 def metric(description: Metric | RubyMetric, ruby: Ruby) -> Callable[..., object]:

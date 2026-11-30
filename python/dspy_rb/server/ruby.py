@@ -5,7 +5,7 @@ import queue
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, Self
 
 from dspy_rb.server import traffic
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
@@ -100,6 +100,13 @@ class Ruby:
             return self._wait(waiter)
         finally:
             self._leave(callback, waiter)
+
+    # Shared, as a function is: DSPy's optimizers deep-copy a program (primitives/base_module.py:111-155).
+    def __deepcopy__(self, memo: dict[int, object]) -> Self:
+        """Give itself, so every copy of a program asks the one Ruby side."""
+        del memo
+
+        return self
 
     def deliver(self, callback: int, message: Returned | Raised) -> bool:
         """Give Ruby's answer to the thread waiting on `callback`; whether one waits."""
