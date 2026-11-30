@@ -101,6 +101,9 @@ module DSPyRb
       def failed(error, collector)
         return collector.stop(error) if collector && error.is_a?(Stopped)
 
+        # Kept from within the request, as a nested listener's raise is, not its own end: it stops the program too.
+        collector&.hold(error) unless error.is_a?(RequestError)
+
         raise error
       end
     end
