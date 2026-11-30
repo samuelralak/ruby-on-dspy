@@ -27,7 +27,7 @@ module Docs
     def output(prints, source)
       refuse_braces(prints, source)
 
-      snippet(prints, source, "text")
+      snippet(prints, source, "text Output")
     end
 
     # An app's file, whole, titled by its path in the app; `source` is its copy the header names.
