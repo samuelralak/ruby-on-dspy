@@ -1,4 +1,4 @@
-"""The tests' fixtures: a stand-in Ruby peer, a server on its own thread ended within a bound, a host's set-up."""
+"""The tests' fixtures: a stand-in Ruby peer, a server on its own thread ended within a bound, its stand-in LMs."""
 
 import atexit
 import os
@@ -14,10 +14,13 @@ from collections.abc import Iterator
 import dspy
 import pytest
 
+from dspy_rb.server import build
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Traffic
+from dspy_rb.wire.shapes import LM
 from tests.support.bounds import WAIT
+from tests.support.engine import Lms
 from tests.support.peer import Peer, Start, shut, unserved
 
 atexit.register(shutil.rmtree, os.environ["DSPY_CACHEDIR"], ignore_errors=True)
@@ -75,3 +78,16 @@ def host_config() -> Iterator[None]:
     """Clear what a test configured as a host, after it."""
     yield
     dspy.configure(lm=None, adapter=None, callbacks=[])
+
+
+@pytest.fixture
+def lms(monkeypatch: pytest.MonkeyPatch) -> Lms:
+    """Have each server build the LMs a test gives, by the model a description names, in place of DSPy's own."""
+
+    def served(**lms: dspy.BaseLM) -> None:
+        def built(description: LM) -> dspy.BaseLM:
+            return lms[description.model]
+
+        monkeypatch.setattr(build, "_lm", built)
+
+    return served

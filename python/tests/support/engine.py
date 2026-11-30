@@ -7,7 +7,7 @@ import threading
 import time
 from collections.abc import Generator, Iterator
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, Protocol
 
 import dspy
 from dspy.lm15 import Message, Request, Response, TextPart, Usage, response_to_events
@@ -133,6 +133,13 @@ class AsyncPaced:
     async def complete(self, request: Request) -> Response:
         """Answer as the paced engine does, on the loop."""
         return await self.paced.acomplete(request)
+
+
+class Lms(Protocol):
+    """What the `lms` fixture gives: have each server build the LMs given, by the model a description names."""
+
+    def __call__(self, **lms: dspy.BaseLM) -> None:
+        """Serve each LM under its name."""
 
 
 def lm(engine: Engine, **options: object) -> dspy.LM:

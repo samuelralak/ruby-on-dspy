@@ -18,7 +18,6 @@ from dspy_rb.server.ruby import (
 )
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange
-from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import Cancelled as CancelledReply
 from dspy_rb.wire.shapes import (
     Completed,
@@ -33,7 +32,7 @@ from dspy_rb.wire.shapes import (
     Welcome,
 )
 from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import Engine, Meter, lm, text
+from tests.support.engine import Engine, Lms, Meter, lm, text
 from tests.support.peer import Peer, Start, shut
 from tests.support.programs import ASKS, asking, predictor
 
@@ -44,12 +43,12 @@ NESTED = 100
 
 
 def call(request_id: int, question: str = "Who wrote Hamlet?", **changes: JsonValue) -> dict[str, JsonValue]:
-    """Make a call on the host's LM, its predictor the program that asks Ruby unless `changes` say otherwise."""
+    """Make a call on the stand-in LM, its predictor the program that asks Ruby unless `changes` say otherwise."""
     return {
         "id": request_id,
         "kind": "call",
         "predictor": predictor(instructions=ASKS),
-        "lm": {"host": "standin"},
+        "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "inputs": {"question": question},
         **changes,
@@ -61,18 +60,16 @@ def nested(request_id: int, callback: int, **changes: JsonValue) -> dict[str, Js
     return call(request_id, "the inner question", predictor=predictor(), within=callback, **changes)
 
 
-def hosting(*engines: tuple[str, Engine]) -> Hosting:
-    """Host each engine's LM by its name."""
-    return Hosting(lms={name: lm(engine) for name, engine in engines}, deadline=WAIT, client_lms=True)
-
-
 def test_a_callback_carries_pythons_own_id_and_the_request_it_serves_and_takes_rubys_value(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine = Engine(answers={"answer": "Paris"})
-    server = Server(peer.channel, hosting=hosting(("standin", engine)))
+
+    lms(standin=lm(engine))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
@@ -90,11 +87,14 @@ def test_a_callback_carries_pythons_own_id_and_the_request_it_serves_and_takes_r
 
 def test_each_callback_is_answered_by_its_own_id_in_any_order(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine = Engine()
-    server = Server(peer.channel, threads=2, hosting=hosting(("standin", engine)))
+
+    lms(standin=lm(engine))
+    server = Server(peer.channel, threads=2)
 
     asking(monkeypatch, server)
     running(server)
@@ -117,27 +117,22 @@ def test_each_callback_is_answered_by_its_own_id_in_any_order(
     assert sorted("for 1" in text(each) for each in engine.requests) == [False, True]
 
 
-@pytest.mark.parametrize(
-    ("fatal", "ancestry"),
-    [
-        (False, ["RubyError", "Exception", "BaseException"]),
-        (True, ["RubyAbort", "BaseException"]),
-    ],
-)
+@pytest.mark.parametrize("ancestry", [["RubyError", "Exception", "BaseException"], ["RubyAbort", "BaseException"]])
 def test_a_ruby_exception_fails_the_request_as_dspy_would_or_escapes_it_when_fatal(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
-    *,
-    fatal: bool,
     ancestry: list[str],
 ) -> None:
-    server = Server(peer.channel, hosting=hosting(("standin", Engine())))
+    lms(standin=lm(Engine()))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
     peer.send_json(call(1))
     peer.reply()
+    fatal = ancestry[0] == "RubyAbort"
     error: dict[str, JsonValue] = {"ruby_class": "ArgumentError", "message": "no such city", "fatal": fatal}
 
     peer.send_json({"id": 1, "kind": "raised", "error": error})
@@ -150,11 +145,14 @@ def test_a_ruby_exception_fails_the_request_as_dspy_would_or_escapes_it_when_fat
 
 def test_a_nested_request_is_served_on_the_thread_waiting_for_its_callback_before_the_answer(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine = Engine(answers={"answer": "Shakespeare"})
-    server = Server(peer.channel, hosting=hosting(("standin", engine)))
+
+    lms(standin=lm(engine))
+    server = Server(peer.channel)
     program = asking(monkeypatch, server)
 
     running(server)
@@ -174,16 +172,19 @@ def test_a_nested_request_is_served_on_the_thread_waiting_for_its_callback_befor
 
 def test_a_nested_direct_call_is_served_on_the_thread_waiting_for_its_callback_too(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine = Engine(answers={"answer": "Paris"})
-    server = Server(peer.channel, hosting=hosting(("standin", engine)))
+
+    lms(standin=lm(engine))
+    server = Server(peer.channel)
     program = asking(monkeypatch, server)
     generate: dict[str, JsonValue] = {
         "id": 2,
         "kind": "generate",
-        "lm": {"host": "standin"},
+        "lm": {"model": "standin", "options": {}},
         "prompt": "the inner question",
         "options": {},
         "within": 1,
@@ -206,17 +207,20 @@ def test_a_nested_direct_call_is_served_on_the_thread_waiting_for_its_callback_t
 
 def test_a_ruby_exception_naming_a_nested_requests_own_is_raised_as_that_very_exception(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     failing = Engine(error=RateLimitError("slow down", provider="standin"))
-    server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("failing", failing)))
+
+    lms(standin=lm(Engine()), failing=lm(failing))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
     peer.send_json(call(1))
     peer.reply()
-    peer.send_json(nested(2, 1, lm={"host": "failing"}))
+    peer.send_json(nested(2, 1, lm={"model": "failing", "options": {}}))
 
     assert isinstance(peer.reply(), Failed)
 
@@ -234,8 +238,9 @@ def test_a_ruby_exception_naming_a_nested_requests_own_is_raised_as_that_very_ex
     assert reply.error.ancestry[0] == "LMRateLimitError"
 
 
-def test_a_nested_request_for_no_waiting_callback_is_refused(peer: Peer, running: Start) -> None:
-    running(Server(peer.channel, hosting=hosting(("standin", Engine()))))
+def test_a_nested_request_for_no_waiting_callback_is_refused(peer: Peer, lms: Lms, running: Start) -> None:
+    lms(standin=lm(Engine()))
+    running(Server(peer.channel))
 
     reply = peer.ask(nested(3, 9))
 
@@ -244,11 +249,14 @@ def test_a_nested_request_for_no_waiting_callback_is_refused(peer: Peer, running
 
 def test_a_cancel_wakes_the_waiting_thread_at_once_and_nothing_more_runs(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine = Engine()
-    server = Server(peer.channel, hosting=hosting(("standin", engine)))
+
+    lms(standin=lm(engine))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
@@ -263,18 +271,21 @@ def test_a_cancel_wakes_the_waiting_thread_at_once_and_nothing_more_runs(
 
 def test_a_cancel_during_a_nested_call_stops_its_next_model_call_at_the_gate(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     gate = threading.Event()
     slow = Engine(gate=gate, raw="no fields at all")
-    server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("slow", slow)))
+
+    lms(standin=lm(Engine()), slow=lm(slow))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
     peer.send_json(call(1))
     peer.reply()
-    peer.send_json(nested(2, 1, lm={"host": "slow"}))
+    peer.send_json(nested(2, 1, lm={"model": "slow", "options": {}}))
 
     wait_until(lambda: slow.requests)
 
@@ -311,9 +322,11 @@ def test_a_request_that_has_answered_writes_no_callback(peer: Peer) -> None:
 
 def test_the_end_of_input_wakes_the_waiting_thread_writes_nothing_and_serving_returns(
     peer: Peer,
+    lms: Lms,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = Server(peer.channel, hosting=hosting(("standin", Engine())))
+    lms(standin=lm(Engine()))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
 
@@ -343,10 +356,12 @@ def test_the_end_of_input_wakes_the_waiting_thread_writes_nothing_and_serving_re
 
 def test_an_answer_ruby_could_not_write_whole_ends_its_wait_as_fatal(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = Server(peer.channel, hosting=hosting(("standin", Engine())))
+    lms(standin=lm(Engine()))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
@@ -362,10 +377,12 @@ def test_an_answer_ruby_could_not_write_whole_ends_its_wait_as_fatal(
 
 def test_a_nested_request_arriving_as_its_wait_ends_is_refused_never_left_unanswered(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = Server(peer.channel, hosting=hosting(("standin", Engine())))
+    lms(standin=lm(Engine()))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
@@ -381,10 +398,12 @@ def test_a_nested_request_arriving_as_its_wait_ends_is_refused_never_left_unansw
 
 def test_callbacks_that_hold_every_pool_thread_still_finish_their_nested_requests(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = Server(peer.channel, threads=2, hosting=hosting(("standin", Engine())))
+    lms(standin=lm(Engine()))
+    server = Server(peer.channel, threads=2)
     asked_by: dict[int, int] = {}
     finished: list[int] = []
 
@@ -410,12 +429,17 @@ def test_callbacks_that_hold_every_pool_thread_still_finish_their_nested_request
     assert sorted(finished) == [1, 2, 3, 4]
 
 
-def test_a_cancel_read_before_its_call_starts_stops_it_before_any_model_call(peer: Peer, running: Start) -> None:
+def test_a_cancel_read_before_its_call_starts_stops_it_before_any_model_call(
+    peer: Peer,
+    lms: Lms,
+    running: Start,
+) -> None:
     gate = threading.Event()
     engine = Engine(gate=gate)
     plain = predictor()
 
-    running(Server(peer.channel, threads=1, hosting=hosting(("standin", engine))))
+    lms(standin=lm(engine))
+    running(Server(peer.channel, threads=1))
     peer.send_json(call(1, predictor=plain))
     wait_until(lambda: engine.requests)
     peer.send(json.dumps(call(2, predictor=plain)) + "\n" + json.dumps({"kind": "cancel", "of": 2}))
@@ -432,21 +456,26 @@ def test_a_cancel_read_before_its_call_starts_stops_it_before_any_model_call(pee
 
 def test_a_cancel_read_for_a_nested_request_waiting_its_turn_stops_it_before_any_model_call(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     gate = threading.Event()
     slow = Engine(gate=gate)
     plain = Engine()
-    server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("slow", slow), ("plain", plain)))
+
+    lms(standin=lm(Engine()), slow=lm(slow), plain=lm(plain))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     running(server)
     peer.send_json(call(1))
     peer.reply()
-    peer.send_json(nested(2, 1, lm={"host": "slow"}))
+    peer.send_json(nested(2, 1, lm={"model": "slow", "options": {}}))
     wait_until(lambda: slow.requests)
-    peer.send(json.dumps(nested(3, 1, lm={"host": "plain"})) + "\n" + json.dumps({"kind": "cancel", "of": 3}))
+    peer.send(
+        json.dumps(nested(3, 1, lm={"model": "plain", "options": {}})) + "\n" + json.dumps({"kind": "cancel", "of": 3}),
+    )
 
     assert isinstance(peer.ask(HELLO), Welcome)
 
@@ -458,6 +487,7 @@ def test_a_cancel_read_for_a_nested_request_waiting_its_turn_stops_it_before_any
 
 def test_a_nested_request_delivered_as_its_wait_ends_is_refused_never_lost(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -486,7 +516,8 @@ def test_a_nested_request_delivered_as_its_wait_ends_is_refused_never_lost(
 
         inbox: queue.SimpleQueue[Inbound] = field(default_factory=Slow)
 
-    server = Server(peer.channel, hosting=hosting(("standin", Engine())))
+    lms(standin=lm(Engine()))
+    server = Server(peer.channel)
 
     asking(monkeypatch, server)
     monkeypatch.setattr(ruby_module, "_Waiter", Waiter)
@@ -534,10 +565,12 @@ def test_a_request_cancelled_as_its_callback_is_asked_writes_none(peer: Peer) ->
 
 def test_a_nested_call_is_written_once_under_its_own_request_and_joins_the_outer_trace(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = Server(peer.channel, hosting=hosting(("standin", Engine(answers={"answer": "Shakespeare"}))))
+    lms(standin=lm(Engine(answers={"answer": "Shakespeare"})))
+    server = Server(peer.channel)
     program = asking(monkeypatch, server)
 
     running(server)
@@ -556,20 +589,23 @@ def test_a_nested_call_is_written_once_under_its_own_request_and_joins_the_outer
 @pytest.mark.usefixtures("host_config")
 def test_a_call_its_frame_refuses_leaves_no_host_callback_open(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     gate = threading.Event()
     slow = Engine(gate=gate, raw="no fields at all")
     meter = Meter()
-    server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("slow", slow)))
+
+    lms(standin=lm(Engine()), slow=lm(slow))
+    server = Server(peer.channel)
 
     dspy.configure(callbacks=[meter])
     asking(monkeypatch, server)
     running(server)
     peer.send_json(call(1))
     peer.reply()
-    peer.send_json(nested(2, 1, lm={"host": "slow"}))
+    peer.send_json(nested(2, 1, lm={"model": "slow", "options": {}}))
     wait_until(lambda: slow.requests)
     peer.send_json({"kind": "cancel", "of": 1})
 

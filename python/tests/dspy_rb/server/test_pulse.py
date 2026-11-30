@@ -17,7 +17,7 @@ from dspy_rb.server.traffic import Traffic
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue, Progress, Stopped
 from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import Engine, lm
+from tests.support.engine import Engine, Lms, lm
 from tests.support.peer import Peer, Start
 from tests.support.programs import predictor
 from tests.support.recording import recorder, replied, serving
@@ -106,19 +106,19 @@ def test_it_writes_nothing_once_stopped_though_a_request_is_open(peer: Peer) -> 
     assert settled(peer) == quiet
 
 
-def test_a_server_beats_while_a_call_waits_on_its_model_then_replies(peer: Peer, running: Start) -> None:
+def test_a_server_beats_while_a_call_waits_on_its_model_then_replies(peer: Peer, lms: Lms, running: Start) -> None:
     gate = threading.Event()
-    hosting = Hosting(lms={"standin": lm(Engine(answers={"answer": "Paris"}, gate=gate))}, deadline=WAIT)
     call: dict[str, JsonValue] = {
         "id": 3,
         "kind": "call",
         "predictor": predictor(),
-        "lm": {"host": "standin"},
+        "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "inputs": {"question": "Capital of France?"},
     }
 
-    running(Server(peer.channel, hosting=hosting))
+    lms(standin=lm(Engine(answers={"answer": "Paris"}, gate=gate)))
+    running(Server(peer.channel))
     peer.send_json(call)
     wait_until(lambda: peer.alive >= BEATS)
     gate.set()

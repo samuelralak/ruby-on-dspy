@@ -37,7 +37,7 @@ from dspy_rb.wire.shapes import (
     Welcome,
 )
 from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import Engine, lm, text
+from tests.support.engine import Engine, Lms, lm, text
 from tests.support.peer import Peer, Start
 from tests.support.programs import predictor
 
@@ -79,6 +79,10 @@ class Booming(Engine):
         return super().complete(request)
 
 
+# The host's own LM, by its name.
+HOSTED: Final[dict[str, JsonValue]] = {"host": "standin"}
+
+
 def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
     """Host `engine`'s LM as "standin", with Stop as its stop."""
     return Hosting(lms={"standin": lm(engine)}, stops=(Stop,), client_lms=client_lms, deadline=WAIT)
@@ -90,13 +94,13 @@ def test_a_host_runs_only_its_own_lms_unless_it_says_otherwise() -> None:
 
 
 def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
-    """Make a call request on the host's LM with the chat adapter."""
+    """Make a call request on the stand-in LM with the chat adapter."""
     return {
         "id": request_id,
         "kind": "call",
         "predictor": predictor(),
         "component": "answer",
-        "lm": {"host": "standin"},
+        "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "inputs": {"question": "Who wrote Hamlet?"},
         **changes,
@@ -104,11 +108,11 @@ def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
 
 
 def generate(request_id: int, **options: JsonValue) -> dict[str, JsonValue]:
-    """Make a direct call of the host's LM, with DSPy's options for it."""
+    """Make a direct call of the stand-in LM, with DSPy's options for it."""
     return {
         "id": request_id,
         "kind": "generate",
-        "lm": {"host": "standin"},
+        "lm": {"model": "standin", "options": {}},
         "prompt": "What is the capital of France?",
         "options": options,
     }
@@ -136,11 +140,12 @@ def test_hello_in_attach_mode_names_the_hosts_lms_and_threads(peer: Peer, runnin
     assert (reply.host.lms, reply.host.threads) == (["standin"], THREADS)
 
 
-def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, running: Start) -> None:
+def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, lms: Lms, running: Start) -> None:
     gate = threading.Event()
     engine = Engine(gate=gate)
 
-    running(Server(peer.channel, threads=1, hosting=hosted(engine)))
+    lms(standin=lm(engine))
+    running(Server(peer.channel, threads=1))
     peer.send_json(call(1))
 
     wait_until(lambda: engine.requests)
@@ -158,12 +163,14 @@ def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, runnin
 
 def test_a_permute_is_answered_while_every_pool_thread_is_busy_and_a_load_runs_on_the_pool(
     peer: Peer,
+    lms: Lms,
     running: Start,
 ) -> None:
     gate = threading.Event()
     engine = Engine(gate=gate)
 
-    running(Server(peer.channel, threads=1, hosting=hosted(engine)))
+    lms(standin=lm(engine))
+    running(Server(peer.channel, threads=1))
     peer.send_json(call(1))
 
     wait_until(lambda: engine.requests)
@@ -185,8 +192,9 @@ def test_a_permute_is_answered_while_every_pool_thread_is_busy_and_a_load_runs_o
     assert [(split.name, len(split.examples or [])) for split in loaded.splits or []][:2] == [("train", 2), ("dev", 55)]
 
 
-def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}, cost=0.0025))))
+def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, lms: Lms, running: Start) -> None:
+    lms(standin=lm(Engine(answers={"answer": "Shakespeare"}, cost=0.0025)))
+    running(Server(peer.channel))
 
     reply = peer.ask(call(3))
 
@@ -210,8 +218,9 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
     }
 
 
-def test_a_call_dspy_cannot_price_carries_dspys_reason_and_no_cost(peer: Peer, running: Start) -> None:
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))))
+def test_a_call_dspy_cannot_price_carries_dspys_reason_and_no_cost(peer: Peer, lms: Lms, running: Start) -> None:
+    lms(standin=lm(Engine(answers={"answer": "Shakespeare"})))
+    running(Server(peer.channel))
 
     assert isinstance(peer.ask(call(4)), Completed)
 
@@ -282,16 +291,17 @@ def test_a_dummy_lms_list_asks_ruby_for_its_requests_next_answer(peer: Peer, run
     assert reply.outputs == {"answer": "Shakespeare"}
 
 
-def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running: Start) -> None:
+def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, lms: Lms, running: Start) -> None:
     engine = Engine(answers={"answer": "Shakespeare"})
     cached = dspy.LM("standin/model", engine=engine, cache=True, num_retries=0, temperature=1.0, max_tokens=1000)
-    hosting = Hosting(lms={"standin": cached}, stops=(Stop,), client_lms=True, deadline=WAIT)
+
+    lms(standin=cached)
 
     # Memory only, so the test writes nothing to DSPy's disk cache.
     dspy.configure_cache(enable_disk_cache=False, enable_memory_cache=True)
 
     try:
-        running(Server(peer.channel, hosting=hosting))
+        running(Server(peer.channel))
         replies = [peer.ask(call(1)), peer.ask(call(2))]
     finally:
         dspy.configure_cache()
@@ -302,10 +312,11 @@ def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running:
     assert len(engine.requests) == 1
 
 
-def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Peer, running: Start) -> None:
+def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Peer, lms: Lms, running: Start) -> None:
     error = RateLimitError("slow down, Authorization: Bearer sk-live-0123456789abcdef", provider="standin")
 
-    running(Server(peer.channel, hosting=hosted(Engine(error=error))))
+    lms(standin=lm(Engine(error=error)))
+    running(Server(peer.channel))
 
     reply = peer.ask(call(4))
 
@@ -324,7 +335,7 @@ def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, runni
     """A declared stop comes back as stopped, never failed, with the calls made before it."""
     running(Server(peer.channel, hosting=hosted(Engine(error=Stop("the cap is reached", 75)))))
 
-    reply = peer.ask(call(5))
+    reply = peer.ask(call(5, lm=HOSTED))
 
     assert isinstance(reply, Stopped)
     assert reply.stop.python_class == "Stop"
@@ -335,7 +346,7 @@ def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, runni
 @pytest.mark.parametrize(
     ("hosting", "changes", "reason"),
     [
-        (None, {}, "no host LM named standin"),
+        (None, {"lm": {"host": "standin"}}, "no host LM named standin"),
         (hosted(Engine(), client_lms=False), {"lm": {"model": "openai/m", "options": {}}}, "only its own LMs"),
         (hosted(Engine(), client_lms=False), {"lm": {"answers": []}}, "only its own LMs"),
         (None, {"lm": {"model": "openai/m", "options": {"api_key": "a secret"}}}, "lm.options: holds api_key"),
@@ -404,7 +415,7 @@ def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, runnin
     dspy.configure(callbacks=[HostCallback()])
     running(Server(peer.channel, hosting=hosted(Engine())))
 
-    reply = peer.ask(call(13))
+    reply = peer.ask(call(13, lm=HOSTED))
 
     assert isinstance(reply, Completed)
     assert seen == [("answer", True, None)]
@@ -415,7 +426,7 @@ def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Sta
     """A call naming no adapter runs under the host's configured one, not DSPy's implicit XML adapter."""
     dspy.configure(adapter=dspy.ChatAdapter())
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
-    request = call(14)
+    request = call(14, lm=HOSTED)
 
     del request["adapter"]
 
@@ -425,8 +436,9 @@ def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Sta
     assert reply.outputs == {"answer": "Paris"}
 
 
-def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, running: Start) -> None:
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "nan"}))))
+def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, lms: Lms, running: Start) -> None:
+    lms(standin=lm(Engine(answers={"answer": "nan"})))
+    running(Server(peer.channel))
 
     reply = peer.ask(call(15, predictor=predictor(answer_type="float")))
 
@@ -437,6 +449,7 @@ def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, runnin
 
 def test_a_model_call_ruby_would_refuse_is_counted_and_never_written(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -445,7 +458,8 @@ def test_a_model_call_ruby_would_refuse_is_counted_and_never_written(
         return Usage(**{**counts, "prompt_tokens": -1})
 
     monkeypatch.setattr(facts, "Usage", broken)
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
+    lms(standin=lm(Engine(answers={"answer": "Paris"})))
+    running(Server(peer.channel))
 
     reply = peer.ask(call(19))
 
@@ -456,6 +470,7 @@ def test_a_model_call_ruby_would_refuse_is_counted_and_never_written(
 
 def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -464,7 +479,8 @@ def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
         return cast("dict[str, JsonValue]", ["not a mapping"])
 
     monkeypatch.setattr(conversion, "outputs", broken)
-    running(Server(peer.channel, hosting=hosted(Engine())))
+    lms(standin=lm(Engine()))
+    running(Server(peer.channel))
 
     reply = peer.ask(call(22))
 
@@ -476,6 +492,7 @@ def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
 @pytest.mark.parametrize("internal", ["_leaf", "_settings"])
 def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
     internal: str,
@@ -486,7 +503,8 @@ def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
         raise KeyError(message)
 
     monkeypatch.setattr(facts, internal, moved)
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
+    lms(standin=lm(Engine(answers={"answer": "Paris"})))
+    running(Server(peer.channel))
 
     reply = peer.ask(call(21))
 
@@ -496,6 +514,7 @@ def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
 
 def test_a_direct_call_whose_facts_cannot_be_read_counts_its_call_unrecorded(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -505,7 +524,8 @@ def test_a_direct_call_whose_facts_cannot_be_read_counts_its_call_unrecorded(
         raise KeyError(message)
 
     monkeypatch.setattr(facts, "_leaf", moved)
-    running(Server(peer.channel, hosting=hosted(Engine(raw="Paris."))))
+    lms(standin=lm(Engine(raw="Paris.")))
+    running(Server(peer.channel))
 
     reply = peer.ask(generate(23))
 
@@ -551,7 +571,7 @@ def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None
     serving = threading.Thread(target=serve, args=(peer.channel, hosted(engine)), daemon=True)
 
     serving.start()
-    peer.send_json(call(16))
+    peer.send_json(call(16, lm=HOSTED))
 
     wait_until(lambda: engine.requests)
 
@@ -570,7 +590,7 @@ def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_onc
     with ThreadPoolExecutor(1) as host:
         hosting = host.submit(serve, peer.channel, hosted(Engine(error=Escape("not a stop"))))
 
-        peer.send_json(call(17))
+        peer.send_json(call(17, lm=HOSTED))
 
         try:
             escaped = hosting.exception(timeout=5)
@@ -591,12 +611,12 @@ def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_write
         serving = host.submit(serve, peer.channel, hosted(engine), threads=2)
 
         try:
-            peer.send_json(call(1, inputs={"question": "slow"}))
+            peer.send_json(call(1, lm=HOSTED, inputs={"question": "slow"}))
 
             wait_until(lambda: engine.asked)
 
-            peer.send_json(call(2, inputs={"question": "boom"}))
-            peer.send_json(call(3, inputs={"question": "queued"}))
+            peer.send_json(call(2, lm=HOSTED, inputs={"question": "boom"}))
+            peer.send_json(call(3, lm=HOSTED, inputs={"question": "queued"}))
 
             with pytest.raises(TimeoutError):
                 serving.exception(timeout=0.5)
@@ -616,6 +636,7 @@ def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_write
 @pytest.mark.usefixtures("host_config")
 def test_a_request_is_marked_answered_before_its_reply_is_written(
     peer: Peer,
+    lms: Lms,
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -639,7 +660,8 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
 
     dspy.configure(callbacks=[Grab()])
     monkeypatch.setattr(peer.channel, "write", writing)
-    running(Server(peer.channel, hosting=hosted(Engine())))
+    lms(standin=lm(Engine()))
+    running(Server(peer.channel))
 
     assert isinstance(peer.ask(call(23)), Completed)
     assert finished_at_reply == [True]
@@ -667,8 +689,8 @@ def test_a_host_start_hook_raising_its_stop_leaks_no_slot(peer: Peer, running: S
     dspy.configure(callbacks=[Stopping()])
     running(Server(peer.channel, threads=1, hosting=hosted(Engine(answers={"answer": "Paris"}))))
 
-    assert isinstance(peer.ask(call(24)), Stopped)
-    assert isinstance(peer.ask(call(25)), Completed)
+    assert isinstance(peer.ask(call(24, lm=HOSTED)), Stopped)
+    assert isinstance(peer.ask(call(25, lm=HOSTED)), Completed)
 
 
 @pytest.mark.usefixtures("host_config")
@@ -695,11 +717,11 @@ def test_a_stop_an_lms_own_callback_raises_keeps_no_slot(peer: Peer, running: St
 
     running(Server(peer.channel, threads=1, hosting=hosting))
 
-    stopped_reply = peer.ask(call(32))
+    stopped_reply = peer.ask(call(32, lm=HOSTED))
 
     assert isinstance(stopped_reply, Stopped)
     assert (stopped_reply.unrecorded, stopped_reply.running) == (0, 0)
-    assert isinstance(peer.ask(call(33)), Completed)
+    assert isinstance(peer.ask(call(33, lm=HOSTED)), Completed)
 
 
 @pytest.mark.usefixtures("host_config")
@@ -723,7 +745,7 @@ def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(pee
     slots = server.slots
 
     running(server)
-    peer.send_json(call(27))
+    peer.send_json(call(27, lm=HOSTED))
     wait_until(lambda: engine.requests)
 
     assert slots is not None
@@ -758,7 +780,7 @@ def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_r
     dspy.configure(callbacks=[host])
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
 
-    assert isinstance(peer.ask(call(28)), Completed)
+    assert isinstance(peer.ask(call(28, lm=HOSTED)), Completed)
     assert seen == [(True, True)]
 
 
@@ -790,8 +812,8 @@ def test_a_hosts_change_to_the_callbacks_in_force_outlives_its_request(peer: Pee
     dspy.configure(callbacks=[Swapping()])
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
 
-    assert isinstance(peer.ask(call(34)), Completed)
-    assert isinstance(peer.ask(call(35)), Completed)
+    assert isinstance(peer.ask(call(34, lm=HOSTED)), Completed)
+    assert isinstance(peer.ask(call(35, lm=HOSTED)), Completed)
     assert (starts, dspy.settings.callbacks) == (["swapping", "added"], [added])
 
 

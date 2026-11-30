@@ -33,7 +33,7 @@ from dspy_rb.wire.shapes import (
     Welcome,
 )
 from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import Engine, lm
+from tests.support.engine import Engine, Lms, lm
 from tests.support.peer import Peer, Start
 from tests.support.programs import predictor
 
@@ -47,14 +47,14 @@ DEVSET: list[JsonValue] = [
 
 
 def evaluate(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
-    """Make an evaluate of a predictor over DEVSET, scored by Ruby's metric `exact`, on the host's LM, on 2 threads."""
+    """Make an evaluate of a predictor over DEVSET, scored by Ruby's metric `exact`, on 2 threads."""
     return {
         "id": request_id,
         "kind": "evaluate",
         "program": predictor(),
         "devset": DEVSET,
         "metric": {"ruby": "exact"},
-        "lm": {"host": "standin"},
+        "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "options": {"num_threads": 2},
         "overrides": {},
@@ -68,11 +68,12 @@ def hosting(engine: Engine) -> Hosting:
 
 
 @pytest.fixture
-def served(peer: Peer, running: Start) -> Engine:
-    """Serve on a host whose model answers "Paris"."""
+def served(peer: Peer, lms: Lms, running: Start) -> Engine:
+    """Serve a stand-in model that answers "Paris"."""
     engine = Engine(answers={"answer": "Paris"})
 
-    running(Server(peer.channel, hosting=hosting(engine)))
+    lms(standin=lm(engine))
+    running(Server(peer.channel))
 
     return engine
 
@@ -90,7 +91,7 @@ def test_a_request_made_within_the_metric_is_served_on_its_waiting_worker_and_re
         "id": 5,
         "kind": "call",
         "predictor": predictor(),
-        "lm": {"host": "standin"},
+        "lm": {"model": "standin", "options": {}},
         "inputs": {"question": "Is Paris right?"},
         "within": callback.id,
     }
@@ -105,6 +106,7 @@ def test_a_request_made_within_the_metric_is_served_on_its_waiting_worker_and_re
 
 def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_callbacks(
     peer: Peer,
+    lms: Lms,
     running: Start,
 ) -> None:
     seen: list[object] = []
@@ -117,7 +119,8 @@ def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_call
     dspy.configure(callbacks=[Probe()])
 
     try:
-        running(Server(peer.channel, hosting=hosting(Engine())))
+        lms(standin=lm(Engine()))
+        running(Server(peer.channel))
         peer.send_json(evaluate(6, overrides={"num_threads": 1, "callback_metadata": {"run": "nightly"}}))
 
         for _ in DEVSET:
@@ -250,7 +253,7 @@ def test_a_cancel_while_a_call_waits_for_a_slot_sends_no_model_call(peer: Peer, 
 
     # One slot for the evaluate's two workers: the first call holds it, the second waits for it.
     running(Server(peer.channel, threads=1, hosting=hosting(engine)))
-    peer.send_json(evaluate(1))
+    peer.send_json(evaluate(1, lm={"host": "standin"}))
     wait_until(lambda: engine.requests)
     time.sleep(0.2)
     peer.send_json({"kind": "cancel", "of": 1})
