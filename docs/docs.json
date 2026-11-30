@@ -17,10 +17,7 @@
   },
   "styling": {
     "codeblocks": {
-      "theme": {
-        "light": "one-light",
-        "dark": "one-dark-pro"
-      }
+      "theme": "one-dark-pro"
     }
   },
   "navbar": {
@@ -70,7 +67,7 @@
         ]
       },
       {
-        "group": "Getting started",
+        "group": "Tutorial",
         "pages": [
           "helpdesk/new-rails-app",
           "helpdesk/triage",
@@ -90,6 +87,13 @@
     }
   },
   "fonts": {
-    "family": "Inter"
+    "heading": {
+      "family": "Lexend",
+      "weight": 400
+    },
+    "body": {
+      "family": "Inter",
+      "weight": 400
+    }
   }
 }
