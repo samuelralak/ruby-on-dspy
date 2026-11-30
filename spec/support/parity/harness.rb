@@ -47,10 +47,21 @@ module Parity
         Support.script(*kase.script)
         Support.configure(lm: lm(kase), adapter: kase.adapter)
 
-        program = kase.program.call
-        results = kase.runs.map { |run| Support::Bounded.new { outcome(program, run) } }.map(&:value)
+        gated = []
+        results = runs(kase, gated)
 
-        { outcomes: results.map(&:first), calls: results.map(&:last), requests: requests(kase, kase.runs) }
+        { outcomes: results.map(&:first), calls: results.map(&:last), gated:, requests: requests(kase, kase.runs) }
+      end
+
+      # Each run on a thread of its own, as an app's threads call at once; a gated case's under a gate keeping ids.
+      def runs(kase, let_go)
+        program = kase.program.call
+        lock = Mutex.new
+        gate = (->(outgoing) { lock.synchronize { let_go << outgoing.id } } if kase.gated)
+
+        DSPyRb.context(before_call: gate) do
+          kase.runs.map { |run| Support::Bounded.new { outcome(program, run) } }.map(&:value)
+        end
       end
 
       def outcome(program, run)

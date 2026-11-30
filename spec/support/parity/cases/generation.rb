@@ -26,6 +26,7 @@ module Parity
       ),
       Case.new(
         name: "a direct LM call of two candidates",
+        gated: true,
         reference: "generation.candidates",
         program: -> { Programs::Generating.new(options: { n: 2 }) },
         runs: PROMPTED,

@@ -56,7 +56,8 @@ module Parity
           script: turns(FIVE_CALLS, native:),
           options:,
           adapter:,
-          controls: adapter&.kind == "json" && options.empty? ? TOOL_CONTROLS : []
+          controls: adapter&.kind == "json" && options.empty? ? TOOL_CONTROLS : [],
+          gated: adapter&.kind == "json" && options.empty?
         }.compact
       )
     end.freeze

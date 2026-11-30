@@ -20,6 +20,7 @@ module Parity
     EVALUATE = [
       evaluated(
         name: "a ChainOfThought evaluated with a Ruby metric, made with 8 workers and called with 4",
+        gated: true,
         reference: "evaluate.overridden",
         program: -> { Programs.overridden },
         script: CAPITAL,
@@ -30,6 +31,7 @@ module Parity
       ),
       evaluated(
         name: "SemanticF1 as the metric, its judge's bodies DSPy's own",
+        gated: true,
         reference: "evaluate.semantic_f1",
         program: lambda do
           evaluate = DSPyRb::Evaluate[devset: Programs::RESPONSES, metric: DSPyRb::Metric.semantic_f1]
@@ -88,12 +90,14 @@ module Parity
       ),
       evaluated(
         name: "a ReAct over a Ruby tool evaluated with a Ruby metric",
+        gated: true,
         reference: "evaluate.react",
         program: evaluating(-> { Programs.react(Programs::GetWeather) }),
         script: [turn([{ name: "submit", args: { answer: "Paris" } }], match: "Sunny in Paris"), turn(WEATHER_CALL)]
       ),
       evaluated(
         name: "a Ruby Module evaluated, called back on each example",
+        gated: true,
         reference: "evaluate.module",
         program: evaluating(-> { Programs::TwoStep.new }),
         script: [

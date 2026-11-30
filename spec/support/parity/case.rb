@@ -66,6 +66,9 @@ module Parity
     # Its bodies and outcomes show a tool's traceback, compared by its frames' functions and its last line alone.
     attribute :tracebacks, Types::Bool.default(false)
 
+    # Run in Ruby under a gate that lets each call go, so its requests prove a gate changes none of them.
+    attribute :gated, Types::Bool.default(false)
+
     def seen(value)
       tracebacks ? Traceback.shown(value) : value
     end

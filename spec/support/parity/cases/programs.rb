@@ -43,6 +43,7 @@ module Parity
       ),
       Case.new(
         name: "sixteen calls on eight threads, each with its own text",
+        gated: true,
         reference: "threads",
         program: -> { Programs::Single.new },
         runs: 16.times.map do |n|

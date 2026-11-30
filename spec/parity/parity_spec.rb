@@ -19,6 +19,7 @@ RSpec.describe "Parity with DSPy written by hand" do
         expect(ruby[:requests]).to eq(python[:requests])
         expect(ruby[:outcomes]).to eq(python[:outcomes])
         expect(Parity::Verdict.misreported(kase, ruby)).to eq([])
+        expect(ruby[:gated]).to match_array(kase.gated ? ruby[:calls].flatten.map(&:id) : [])
 
         golden = Comparison::Golden.for(kase, ruby[:requests], Parity::Harness::GOLDEN)
 

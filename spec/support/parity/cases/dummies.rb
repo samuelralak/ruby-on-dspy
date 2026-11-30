@@ -72,6 +72,7 @@ module Parity
       ),
       evaluated(
         name: "a DummyLM's answers by text, evaluated on 4 threads",
+        gated: true,
         reference: "evaluate.dummy",
         program: lambda do
           exact = ->(example, prediction) { example[:answer] == prediction.answer }
