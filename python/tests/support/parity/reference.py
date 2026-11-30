@@ -318,6 +318,45 @@ class _Evaluated(dspy.Module):
         return dspy.Prediction(score=result.score, rows=rows, calls=len(lm.history), **extras)
 
 
+# Labeled rows for demos: a question, its query, the passages that came back, and the answer.
+LABELED: Final = [
+    dspy.Example(question=question, query=query, passages=passages, answer=answer).with_inputs("question")
+    for question, query, passages, answer in [
+        ("What pulls the sea?", "tides", ["The Moon's pull raises the sea."], "The Moon"),
+        ("How often does the sea rise?", "tides", ["Most coasts see two tides a day."], "Twice a day"),
+        ("What lights the day?", "sun", ["The Sun lights the day."], "The Sun"),
+        ("What is the sky made of?", "air", [], "Unknown"),
+    ]
+]
+
+
+@dataclass(eq=False)
+class _Compiled(dspy.Module):
+    """DSPy's compile of a program on LABELED, then a call of what it gave, as the Ruby case gives them."""
+
+    program: dspy.Module
+    optimizer: dspy.LabeledFewShot
+    compiling: dict[str, object] = field(default_factory=dict[str, object])
+
+    def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
+        """Name the program's predictors as the program itself names them."""
+        return self.program.named_predictors()
+
+    def forward(self, **inputs: object) -> dspy.Prediction:
+        """Compile the program, then call what it gave, with each predictor's demos and the program's mark."""
+        compiled = self.optimizer.compile(self.program, trainset=LABELED, **self.compiling)
+        demos = {
+            name: [dict(demo.items(include_dspy=True)) for demo in leaf.demos]
+            for name, leaf in compiled.named_predictors()
+        }
+
+        return dspy.Prediction(
+            **dict(compiled(**inputs).items()),
+            demos=demos,
+            compiled=compiled._compiled,  # noqa: SLF001 - DSPy's own mark, as the Ruby case reads it.
+        )
+
+
 @dataclass(eq=False)
 class _Generating(dspy.Module):
     """DSPy's lm(prompt, **options) of the LM in force, called directly: its outputs, and each call's cost."""
@@ -786,6 +825,9 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "data.drawn.seed": lambda _: _Drawn(seed=1),
     "data.csv": lambda _: _FromCsv(),
     "data.csv.fields": lambda _: _FromCsv(fields=["ticket", "category"]),
+    "optimizers.labeled_few_shot": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=2)),
+    "optimizers.labeled_few_shot.first": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=2), {"sample": False}),
+    "optimizers.labeled_few_shot.none": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=0)),
 }
 
 

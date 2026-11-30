@@ -145,6 +145,16 @@ module Parity
       DSPyRb::Example[question: "Capital number #{n}?", response: n.even? ? "Paris" : "Rome"].with_inputs(:question)
     end.freeze
 
+    # Labeled rows for demos: a question, its query, the passages that came back, and the answer.
+    LABELED = [
+      ["What pulls the sea?", "tides", ["The Moon's pull raises the sea."], "The Moon"],
+      ["How often does the sea rise?", "tides", ["Most coasts see two tides a day."], "Twice a day"],
+      ["What lights the day?", "sun", ["The Sun lights the day."], "The Sun"],
+      ["What is the sky made of?", "air", [], "Unknown"]
+    ].map do |question, query, passages, answer|
+      DSPyRb::Example[question:, query:, passages:, answer:].with_inputs(:question)
+    end.freeze
+
     # A judge a Ruby metric calls.
     JUDGE = DSPyRb::Predict["question, answer -> verdict"]
 
@@ -373,6 +383,21 @@ module Parity
         outline = @lm.call("Outline an answer to: #{question}").first
 
         @answer.call(question: "#{question} #{outline}")
+      end
+    end
+
+    # DSPy's compile of a program on LABELED, then a call of what it gave: its outputs, demos by predictor, and mark.
+    class Compiled
+      extend Dry::Initializer
+
+      param :program
+      param :optimizer, reader: :private
+
+      def call(**inputs)
+        compiled = optimizer.compile(program, trainset: LABELED)
+        demos = compiled.demos.transform_values { |held| held.map(&:to_h) }
+
+        DSPyRb::Prediction[**compiled.call(**inputs).to_h, demos:, compiled: compiled.compiled?]
       end
     end
 
