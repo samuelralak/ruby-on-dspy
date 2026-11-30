@@ -6,13 +6,15 @@ description: "DSPy's API in Ruby, run by the real DSPy"
 import Triage from "/snippets/examples/introduction/triage.mdx";
 import TriageOutput from "/snippets/examples/introduction/triage.output.mdx";
 
-Ruby on DSPy (`dspy-rb`) gives you [DSPy](https://dspy.ai)'s API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them.
+[DSPy](https://dspy.ai) is a Python framework for building features on language models. You declare what a task takes in and gives back, and DSPy writes the prompt, calls the model and reads the reply back as typed values.
+
+dspy-rb lets you use DSPy from Ruby. The gem runs DSPy itself, in a Python process it installs and manages, so you only write Ruby.
 
 After reading this guide, you will know:
 
+- what DSPy does for you;
 - what a small dspy-rb program looks like;
-- why it runs the real DSPy, not a copy of it;
-- how a call reaches DSPy and comes back.
+- why dspy-rb runs DSPy itself.
 
 ## A first look
 
@@ -22,25 +24,17 @@ It prints the model's answer, for example:
 
 <TriageOutput />
 
-- `TriageTicket` declares the task. A ticket goes in, and a category and an urgent flag come out.
-- `Predict` asks the model for those outputs.
-- `result.category` is one of the three categories, as a `String`.
-- `result.urgent` is `true` or `false`.
+- `ClassifyTicket` is a signature: it declares a task by its inputs and outputs. A ticket goes in, and a category and an urgent flag come out.
+- Each output has a type. DSPy asks the model for that type and checks the reply, so `category` is always one of the three, and `urgent` is `true` or `false`.
+- `Predict` makes a predictor from the signature. Its `call` asks the model and returns a prediction, with a reader for each output.
 
-## Why the real DSPy
+There's no prompt in the program. DSPy writes it from the signature.
 
-Your program runs on DSPy itself, not on a copy of it. You get DSPy's exact prompts, behaviour and results, and you stay in Ruby. The gem's tests run each program twice, through dspy-rb and through DSPy in Python. The requests to the model must match byte for byte.
+## Why DSPy itself
 
-[DSPy.rb](https://github.com/vicentereig/dspy.rb) is a different project. It rewrites DSPy in Ruby.
+DSPy itself runs your program, so it sends the same prompts as DSPy in Python, and [DSPy's own docs](https://dspy.ai) apply.
 
-## How it works
-
-You write only Ruby. Behind it:
-
-- `dspy-rb setup` installs Python 3.12 and DSPy into a folder of their own. Your system Python is never used.
-- The first call starts one Python process. Each call goes to it over a pipe, and DSPy runs it. The outputs come back with every model call DSPy made.
-- Tools and metrics you write in Ruby are called back in Ruby.
-- Many threads can call at once. The process stops when Ruby exits, and each forked worker starts its own.
+Not to be confused with [DSPy.rb](https://github.com/vicentereig/dspy.rb), a separate project that rewrites DSPy in Ruby. This gem is `dspy-rb`, and its module is `DSPyRb`.
 
 ## Next
 

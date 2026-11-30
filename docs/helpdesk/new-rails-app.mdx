@@ -5,7 +5,7 @@ description: "Create Helpdesk, add dspy-rb and make a first prediction in the co
 
 import Initializer from "/snippets/examples/helpdesk/chapter-1/config/initializers/dspy_rb.rb.mdx";
 
-Helpdesk is a Rails app for a support team. Over these chapters, DSPy learns to sort its tickets and pull out their details. In this chapter you create the app, add dspy-rb and make a first prediction.
+Helpdesk is a Rails app for a support team. Over these chapters, it uses a language model, through DSPy, to sort its tickets and pull out their details. In this chapter you create the app, add dspy-rb and make a first prediction.
 
 The tutorial assumes you know Ruby and Rails. If Rails is new to you, start with Rails' own [Getting Started](https://guides.rubyonrails.org/getting_started.html) guide.
 
@@ -13,7 +13,7 @@ After reading this guide, you will know:
 
 - how to add dspy-rb to a Rails app and install DSPy;
 - how to give DSPy your model and your key;
-- how to make a first prediction in the Rails console.
+- what a signature and a predictor are, and how to make a first prediction.
 
 ## Before you start
 
@@ -31,8 +31,6 @@ cd helpdesk
 bin/rails generate scaffold Ticket subject:string body:text
 bin/rails db:migrate
 ```
-
-Each ticket has a subject and a body, and the scaffold gives tickets their pages at http://localhost:3000/tickets.
 
 ## 2. Add dspy-rb
 
@@ -55,24 +53,7 @@ bundle exec dspy-rb setup
 bundle exec dspy-rb doctor
 ```
 
-`setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, apart from any Python you have. The first run downloads them, which takes a minute or so. `doctor` checks the install without calling a model, and every line it prints should start with `ok`.
-
-From chapter 2 on, the tests need DSPy too. Add the install to `bin/setup`, after its `bundle install` line:
-
-```ruby bin/setup
-  puts "== Installing dependencies =="
-  system("bundle check") || system!("bundle install")
-  system! "bundle exec dspy-rb setup"
-```
-
-Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
-
-```yaml .github/workflows/ci.yml
-      - name: Install DSPy
-        run: bundle exec dspy-rb setup
-
-      - name: Run tests
-```
+`setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, apart from any Python you have. The first run takes a minute or so. `doctor` checks the install without calling a model, and every line it prints should start with `ok`.
 
 ## 4. Your OpenAI key
 
@@ -90,9 +71,8 @@ Create `config/initializers/dspy_rb.rb`:
 
 <Initializer />
 
-- `config.lm` is the model every call uses, unless a call is given another.
-- `config.env` is the environment DSPy's Python process starts with. The key goes there, and it never travels with a call.
-- Without a key, the app still boots and its tests still run. Only a model call needs the key.
+- `DSPyRb::LM["openai/gpt-4.1-mini"]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
+- DSPy's process starts with your app's environment, so it finds a key in `OPENAI_API_KEY`. `config.env` adds variables to that environment, here the key from your credentials.
 
 ## 6. A first prediction
 
@@ -105,10 +85,12 @@ helpdesk(dev)> DSPyRb::Predict["ticket -> summary"].call(ticket:).summary
 => "Customer reports being charged twice for order 4521 and requests a refund for one of the charges."
 ```
 
-`"ticket -> summary"` is a signature in its short form: a `ticket` goes in, and a `summary` comes out. `Predict` asks the model for the summary. Your model's wording will differ.
+- A signature declares a task by its inputs and outputs. `"ticket -> summary"` is the short form: a `ticket` goes in, and a `summary` comes out. DSPy writes the prompt from those names.
+- `DSPyRb::Predict[...]` makes a predictor from the signature. Its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output, here `.summary`.
 
-- The first call takes a few seconds while DSPy starts. Later calls only wait for the model.
-- DSPy caches answers on disk, so the same call again returns at once.
+Your model's wording will differ. The first call takes a few seconds while DSPy starts.
+
+DSPy caches answers in `~/.dspy_cache`, so the same call returns the same answer at once, even without a key. `DSPyRb::LM["openai/gpt-4.1-mini", cache: false]` turns the cache off.
 
 ## 7. Check your work
 
@@ -124,13 +106,13 @@ Both should pass, with no offenses and the scaffold's 7 tests.
 <Warning>
 `DSPyRb::SetupError` means DSPy isn't installed where the app looks for it. Run `bundle exec dspy-rb setup`.
 
-This error means no key reached DSPy:
+This error means DSPy found no key:
 
 ```text
 LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env)
 ```
 
-Add the key as in step 4, then start a new console, since DSPy reads the key once, when it starts. `[cut]` marks where the message was cut, so it never shows a key.
+Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts. `[cut]` is where the gem cut the message short, as it does wherever a key might show.
 
 `DSPyRb::LMAuthError` means OpenAI refused the key. Check it.
 </Warning>
@@ -146,11 +128,12 @@ git add --all
 git diff --cached chapter-1 --stat
 ```
 
-These files always differ, since every app makes its own:
+Leave out `--stat` to see each change. Expect these to differ, since every app makes its own:
 
 - `config/credentials.yml.enc`
 - the migrations' timestamps
 - the `version:` line in `db/schema.rb`
+- the `branches:` line in `.github/workflows/ci.yml`, if git's default branch isn't `main`
 
 Another Ruby or Rails version, or a newer `Gemfile.lock`, also shows in the diff.
 

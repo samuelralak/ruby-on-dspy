@@ -11,28 +11,27 @@ After reading this guide, you will know:
 
 - what dspy-rb needs;
 - how to add the gem and install DSPy;
-- where the install lives, and how to move it;
-- how to configure a model and its key;
-- how to make a first call.
+- where the install lives;
+- how to configure a model and make a first call.
 
 ## Requirements
 
 - Ruby 3.2 or later
 - macOS or Linux, on arm64 or x86_64
 
-You don't need Python. `dspy-rb setup` installs Python 3.12 and DSPy into a folder of their own, and your system Python is never used.
+You don't need Python: `dspy-rb setup` installs its own.
 
 ## Install the gem and DSPy
 
 <Steps>
   <Step title="Add the gem">
-    Add it to your Gemfile. dspy-rb isn't on RubyGems yet, so Bundler installs it from GitHub:
+    dspy-rb isn't on RubyGems yet, so Bundler installs it from GitHub. Add it to your Gemfile:
 
     ```ruby Gemfile
     gem "dspy-rb", github: "samuelralak/ruby-on-dspy"
     ```
 
-    Then install it:
+    To pin a version, add `ref:` with a commit, as the tutorial does. Then install it:
 
     ```bash
     bundle install
@@ -43,24 +42,20 @@ You don't need Python. `dspy-rb setup` installs Python 3.12 and DSPy into a fold
     bundle exec dspy-rb setup
     ```
 
-    This installs Python 3.12 and DSPy 3.5.0, every package pinned. For DSPy's datasets, add the data group:
-
-    ```bash
-    bundle exec dspy-rb setup --with data
-    ```
+    This installs Python 3.12 and DSPy 3.5.0, apart from any Python you have. The first run downloads them, which takes a minute or so.
   </Step>
   <Step title="Check the install">
     ```bash
     bundle exec dspy-rb doctor
     ```
 
-    `doctor` checks the install and starts DSPy once, without calling a model. It prints a line for each check, starting with `ok` or `FAIL`, and exits with status 1 if any check fails.
+    `doctor` checks the install and starts DSPy once, without calling a model. Every line it prints should start with `ok`.
   </Step>
 </Steps>
 
 ## Where the install lives
 
-The install lives in `~/.cache/dspy-rb`. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder. Set it both when you run `setup` and when your app runs:
+The install lives in `~/.cache/dspy-rb`. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs:
 
 ```bash
 export DSPY_RB_ENVIRONMENT=/opt/dspy-rb
@@ -68,17 +63,18 @@ bundle exec dspy-rb setup
 ```
 
 <Note>
-  Docker is optional: dspy-rb never needs it. If you do ship your app in a Docker image, run `bundle exec dspy-rb setup` while building the image, so the image carries DSPy.
+  Docker is optional: dspy-rb never needs it. To ship DSPy in a Docker image, set `DSPY_RB_ENVIRONMENT` to a folder the final image keeps, and run `bundle exec dspy-rb setup` while building. With Rails' Dockerfile, put `ENV DSPY_RB_ENVIRONMENT=/rails/vendor/dspy-rb` in the base stage and run setup after `bundle install` in the build stage, since the final stage copies `/rails`.
 </Note>
 
-## Configure a model and its key
+## Configure a model
 
 Start a script, `first_call.rb`:
 
 <Configure />
 
-- `lm` is the model, as `provider/model`, with DSPy's LM options, such as `temperature`.
-- `env` holds API keys and other environment variables for DSPy. DSPy reads them once, as it starts. Keys never travel with a call.
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it, such as `temperature`. `config.lm` makes it the model every call uses.
+
+DSPy's process starts with your app's environment, so it finds your key in `OPENAI_API_KEY`. To pass a key from somewhere else, such as Rails credentials, set it in `config.env`, as the [tutorial](/helpdesk/new-rails-app) does.
 
 ## Make a first call
 
@@ -96,14 +92,15 @@ It prints the model's answer, for example:
 
 <FirstCallOutput />
 
-The first call starts DSPy. The signature `"question -> answer"` declares one output, `answer`. `Predict` asks the model for it, and `.answer` reads it from the prediction.
+- A signature declares a task by its inputs and outputs. `"question -> answer"` is the short form: a `question` goes in, and an `answer` comes out.
+- `Predict` makes a predictor from the signature. Its `call` asks the model and returns a prediction, and `.answer` reads its output.
 
 ## Good to know
 
 <Note>
-  - DSPy starts on the first call. `DSPyRb.start` starts it earlier, at boot for example.
-  - DSPy's process uses about 250 MB of memory. It stops when Ruby exits, and each forked worker starts its own.
-  - When the install is missing or doesn't match the gem, a call raises `DSPyRb::SetupError`. Run `bundle exec dspy-rb setup` again, after you update the gem for example.
+  - DSPy starts on the first call, which takes a few seconds. `DSPyRb.start` starts it earlier. Each forked process, such as a Puma worker, starts its own, so call it after the fork.
+  - DSPy's process uses about 250 MB of memory, and stops when Ruby exits.
+  - After you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
 </Note>
 
 ## Next
