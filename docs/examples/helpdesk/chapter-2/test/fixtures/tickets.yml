@@ -1,9 +1,0 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
-
-one:
-  subject: "Refund for order #1234"
-  body: I was charged twice for my coffee grinder.
-
-two:
-  subject: Where is my parcel?
-  body: My order 3310 was due on Monday and has not arrived.

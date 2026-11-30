@@ -8,7 +8,7 @@ import Ticket from "/snippets/examples/helpdesk/chapter-3/app/models/ticket.rb.m
 import TicketPartial from "/snippets/examples/helpdesk/chapter-3/app/views/tickets/_ticket.html.erb.mdx";
 import TicketAnswers from "/snippets/examples/helpdesk/chapter-3/test/fixtures/files/ticket_answers.yml.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-3/test/models/ticket_test.rb.mdx";
-import TicketsControllerTest from "/snippets/examples/helpdesk/chapter-3/test/controllers/tickets_controller_test.rb.mdx";
+import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-3/test/integration/ticket_submission_test.rb.mdx";
 
 The model now also lists the order numbers and products each new ticket mentions, and the ticket's page shows them.
 
@@ -21,13 +21,12 @@ After reading this guide, you will know:
 
 ## 1. A signature for the details
 
-Create `app/signatures/extract_details.rb`:
+Finding details is a task of its own, so it gets its own signature, which you can test and improve apart from triage. Create `app/signatures/extract_details.rb`:
 
 <ExtractDetails />
 
-- `DSPyRb::Types::List[String]` asks for a list of strings, which may be empty.
-- The instructions and the `order_numbers` description both say "every" and "in the subject and the body". Without those words, a model can miss an order number that is only in the subject.
-- The `desc:` on `products` asks for each product as the customer wrote it.
+- `DSPyRb::Types::List[String]` asks for an array of strings, which may be empty.
+- Both the instructions and the `order_numbers` description say "every" and name the subject and the body. Without those words, a model can miss an order number that is only in the subject.
 
 ## 2. Try it in the console
 
@@ -61,10 +60,6 @@ Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-- `details` works like `triage`, with the second predictor, `DETAILS`.
-- `process` now runs `triage`, then `details`, then one `save!` for both.
-- Keep a single `after_create_commit`. Once one such callback saves the ticket, Rails skips the ones after it, because the ticket no longer counts as just created.
-
 ## 5. Show the lists
 
 Replace `app/views/tickets/_ticket.html.erb` with:
@@ -83,15 +78,13 @@ Each new ticket now makes two model calls, triage first, so the scripted model n
 
 <TicketAnswers />
 
-Replace `test/models/ticket_test.rb` with:
+Each test file gains a test for the details. Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-Replace `test/controllers/tickets_controller_test.rb` with:
+Replace `test/integration/ticket_submission_test.rb` with:
 
-<TicketsControllerTest />
-
-"should create ticket" now also checks the order numbers and products on the page.
+<TicketSubmissionTest />
 
 ## 8. Check your work
 
@@ -100,21 +93,19 @@ bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 8 tests.
+Both should pass, with no offenses and 4 tests.
 
 ## If something goes wrong
 
 <Warning>
-If a test fails with `DSPyRb::AdapterParseError`, `ticket_answers.yml` is missing an answer, or has them in the wrong order. Triage's answer comes first.
+If creating a ticket fails with `DSPyRb::LMNotConfiguredError`, no key reached DSPy, as in [chapter 2](/helpdesk/triage#if-something-goes-wrong).
+
+`DSPyRb::AdapterParseError` means DSPy couldn't read a reply as the signature's outputs. In the tests, it means `ticket_answers.yml` is missing an answer, or has them in the wrong order. Triage's answer comes first.
 </Warning>
-
-## Where this leaves you
-
-Helpdesk now triages each new ticket and finds the order numbers and products it mentions. This is the latest chapter.
 
 ## Comparing with the tag
 
-The [`chapter-3` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-3) holds the app at the end of this chapter:
+The [`chapter-3` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-3) holds the app at the end of this chapter, the latest so far:
 
 ```bash
 git fetch tutorial --tags
