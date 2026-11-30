@@ -1,56 +1,10 @@
 ---
 title: "Introduction"
-description: "DSPy's API in Ruby, run by the real DSPy"
-mode: "custom"
+description: "What DSPy is, how Ruby on DSPy runs it, and a first program"
 ---
 
 import Triage from "/snippets/examples/introduction/triage.mdx";
 import TriageOutput from "/snippets/examples/introduction/triage.output.mdx";
-
-<div className="home-hero not-prose">
-  <div className="home-hero-inner">
-    <div className="home-hero-text">
-      <p className="home-hero-title">Run DSPy from Ruby.</p>
-      <p className="home-hero-tagline">Build features on language models in plain Ruby. DSPy writes the prompts, and you never touch Python.</p>
-      <div className="home-hero-buttons">
-        <a className="home-button home-button-primary" href="/installation">Get started</a>
-        <a className="home-button home-button-secondary" href="https://github.com/samuelralak/ruby-on-dspy">View on GitHub</a>
-      </div>
-    </div>
-    <div className="home-hero-code">
-      <div className="home-code-window">
-        <span className="home-code-lights" aria-hidden="true" />
-        <div className="home-code-tabs">
-          <span className="home-code-tab">triage.rb</span>
-        </div>
-        <Triage />
-      </div>
-    </div>
-  </div>
-</div>
-
-<div className="home-docs">
-  <div className="home-docs-header">
-    <p className="home-docs-eyebrow">Start here</p>
-    <h1 className="home-docs-title">Introduction</h1>
-  </div>
-
-  <Columns cols={2}>
-    <Card title="Installation" icon="download" href="/installation">
-      Add the gem, install DSPy and make a first call.
-    </Card>
-    <Card title="A new Rails app" icon="app-window" href="/helpdesk/new-rails-app">
-      Create Helpdesk, add dspy-rb and make a first prediction in the console.
-    </Card>
-    <Card title="Triage" icon="tags" href="/helpdesk/triage">
-      Label each new ticket with a category and an urgent flag, and show them on its page.
-    </Card>
-    <Card title="Extraction" icon="list-tree" href="/helpdesk/extraction">
-      Pull the order numbers and products out of each ticket, as lists.
-    </Card>
-  </Columns>
-
-  <div className="home-docs-prose prose prose-gray dark:prose-invert">
 
 After reading this guide, you will know:
 
@@ -89,5 +43,8 @@ There's no prompt in the program. DSPy writes it from the signature.
 
 Every model call runs in DSPy itself, so the prompts are the ones DSPy sends from Python, and [DSPy's docs](https://dspy.ai) explain the ideas behind them.
 
-  </div>
-</div>
+## Next
+
+<Card title="Installation" icon="download" href="/installation">
+  Add the gem, install DSPy and make a first call.
+</Card>
