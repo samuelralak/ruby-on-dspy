@@ -56,8 +56,8 @@ module DSPyRb
 
           return unless name
 
-          settings = " for a call's LM settings, which you give the LM as you make it; a way to change them for one " \
-                     "call is coming"
+          settings = " for a call's LM settings; for one call, give them to a copy of the LM: " \
+                     "DSPyRb.context(lm: DSPyRb.lm.copy(temperature: 1.0)) { ... }"
 
           raise Error, "#{place} takes no input named #{name}: DSPy reserves that name#{settings if name == "config"}"
         end

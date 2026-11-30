@@ -48,11 +48,11 @@ RSpec.describe DSPyRb::Values::Types, "refusing an input DSPy reserves" do
       .not_to raise_error
   end
 
-  it "says where an LM's settings go in place of config, naming no API of DSPy's" do
+  it "says where an LM's settings for one call go in place of config: a copy of the LM in force" do
     expect { described_class.refuse_reserved({ config: {} }, "Ask#call") }.to raise_error(
       DSPyRb::Error,
-      "Ask#call takes no input named config: DSPy reserves that name for a call's LM settings, which you give the LM " \
-      "as you make it; a way to change them for one call is coming"
+      "Ask#call takes no input named config: DSPy reserves that name for a call's LM settings; for one call, give " \
+      "them to a copy of the LM: DSPyRb.context(lm: DSPyRb.lm.copy(temperature: 1.0)) { ... }"
     )
   end
 end
