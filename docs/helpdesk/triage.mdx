@@ -53,7 +53,7 @@ helpdesk(dev)> DSPyRb::Predict[TriageTicket].call(subject:, body:).to_h
 
 ## 3. Columns for the results
 
-Give tickets a column for each output, with the same name:
+Give tickets a column for each output, with the same name, so a prediction's `to_h` can be assigned to a ticket as it is:
 
 ```bash
 bin/rails generate migration AddTriageToTickets category:string urgent:boolean
@@ -103,13 +103,13 @@ Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
 
 ## 8. Keep tests off the real model
 
-Each test hands its stand-in model to the code it tests with `DSPyRb.context`. `DSPyRb.context(lm: ...)` runs its block with that model in place of `config.lm`. Outside that block, a test should have no model at all, so that none can reach OpenAI, even with your key set.
+`DSPyRb.context(lm: ...)` runs its block with that model in place of `config.lm`, and each test hands its stand-in model to the code it tests this way. Outside that block, a test should have no model at all, so that none can reach OpenAI, even with your key set.
 
-Add two lines after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
+Add a comment and a line after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
 
 <TestHelper />
 
-A model call outside `DSPyRb.context` now raises `DSPyRb::Error` at once, and sends nothing.
+A model call outside `DSPyRb.context` now raises `DSPyRb::Error` ("no LM") at once, and sends nothing.
 
 ## 9. Test a new ticket
 
@@ -117,21 +117,19 @@ A model call outside `DSPyRb.context` now raises `DSPyRb::Error` at once, and se
 
 <TicketAnswers />
 
-Each entry is one call's outputs, by name. A new ticket makes one model call, so there's one entry.
-
 Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-## 10. Test what an agent sees
+## 10. Test what a support agent sees
 
-The scaffold's create test would now call the model, and the other six test only the scaffold's own code. Delete the file:
+The scaffold's create test now makes a model call outside `DSPyRb.context`, and the other six test only the scaffold's own code. Delete the file:
 
 ```bash
 rm test/controllers/tickets_controller_test.rb
 ```
 
-In its place, test what an agent sees after logging a ticket. Create `test/integration/ticket_submission_test.rb`:
+In its place, test what a support agent sees after logging a ticket. Create `test/integration/ticket_submission_test.rb`:
 
 <TicketSubmissionTest />
 
@@ -148,8 +146,6 @@ Both should pass, with no offenses and 2 tests.
 
 <Warning>
 If creating a ticket shows `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then restart the server. The ticket is still saved, since triage runs after the commit; it just has no category.
-
-If a test fails with `DSPyRb::Error: no LM`, its model call ran outside `DSPyRb.context`.
 </Warning>
 
 ## Comparing with the tag

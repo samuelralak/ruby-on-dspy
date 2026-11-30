@@ -69,7 +69,7 @@ List the order numbers and products on the ticket's page, when it has any. Repla
 
 ## 6. See it in the browser
 
-Create a ticket with the subject "Return for order 7788" and the body "I would like to return the espresso cups, and the milk jug from order 7790."
+Start the server, and create a ticket with the subject "Return for order 7788" and the body "I would like to return the espresso cups, and the milk jug from order 7790."
 
 The ticket's page shows "Order numbers: 7788 and 7790", one from the subject and one from the body, and "Products: espresso cups and milk jug".
 
@@ -99,6 +99,8 @@ Both should pass, with no offenses and 4 tests.
 ## If something goes wrong
 
 <Warning>
+If creating a ticket shows `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then restart the server.
+
 If a test fails with `DSPyRb::AdapterParseError`, a call got an answer that doesn't fit its signature: `ticket_answers.yml` is missing an answer, or has them in the wrong order. Triage's answer comes first.
 </Warning>
 

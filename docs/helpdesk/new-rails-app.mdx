@@ -61,7 +61,7 @@ bundle install
 
 ## 3. Install DSPy
 
-The gem is in place, but DSPy isn't yet. Let the gem install it, then check the install:
+Let the gem install DSPy, then check the install:
 
 ```bash
 bundle exec dspy-rb setup
@@ -80,17 +80,15 @@ Now tell DSPy which model to call, and give it your key. DSPy's Python process i
 openai_api_key: sk-...
 ```
 
-Then create `config/initializers/dspy_rb.rb`:
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses. Create `config/initializers/dspy_rb.rb`:
 
 <Initializer />
-
-`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
 
 ## 5. A first prediction
 
 With a model in place, try a first task: summing up a ticket in a sentence.
 
-A signature declares a task by its inputs and outputs. The short form is a string, `"ticket -> summary"`: a ticket goes in, and a summary comes out. `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
+A signature declares a task by its inputs and outputs. The short form is a string: `"ticket -> summary"` takes a ticket and gives back a summary. `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
 
 Open the console and give it a ticket:
 

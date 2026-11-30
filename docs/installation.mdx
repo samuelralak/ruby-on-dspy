@@ -84,9 +84,12 @@ bundle exec ruby first_call.rb
 
 ## Running in your app
 
-In an app, start DSPy at boot so no request waits for it. Otherwise DSPy starts on the first call, which takes a few seconds. `DSPyRb.start` starts it at once.
+DSPy starts on the first call, which takes a few seconds, and stops when Ruby exits. To have it ready before the first request, call `DSPyRb.start` in `config/puma.rb`, not in an initializer, so consoles and rake tasks don't start it too:
 
-Each forked process, such as a Puma worker, starts its own DSPy, about 250 MB each. With Puma workers, call `DSPyRb.start` in `before_worker_boot` in `config/puma.rb` (`on_worker_boot` before Puma 7), so each worker starts its DSPy as it boots. DSPy stops when Ruby exits.
+- With Rails' default Puma, which runs no workers, call it in `after_booted`.
+- With Puma workers, call it in `before_worker_boot`. Each worker starts its own DSPy, about 250 MB each.
+
+Before Puma 7, these hooks were `on_booted` and `on_worker_boot`.
 
 ## Docker
 
