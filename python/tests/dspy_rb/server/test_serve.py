@@ -2,6 +2,7 @@
 
 import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Final, cast
 
 import dspy
@@ -31,9 +32,9 @@ from dspy_rb.wire.shapes import (
     Usage,
     Welcome,
 )
-from tests.support.bounds import wait_until
+from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, Lms, lm
-from tests.support.peer import Peer, Start
+from tests.support.peer import Peer, Start, shut
 from tests.support.programs import predictor
 
 
@@ -464,3 +465,43 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
 
     assert isinstance(peer.ask(call(23)), Completed)
     assert finished_at_reply == [True]
+
+
+class Escape(BaseException):
+    """A BaseException no request catches, so it ends the server, as a KeyboardInterrupt would."""
+
+
+def test_a_base_exception_ends_the_run_and_a_call_still_queued_never_starts(peer: Peer, lms: Lms) -> None:
+    slow_gate, fatal_gate = threading.Event(), threading.Event()
+    slow, fatal, queued = Engine(gate=slow_gate), Engine(error=Escape("fatal"), gate=fatal_gate), Engine()
+    server = Server(peer.channel, threads=2)
+    reading = ThreadPoolExecutor(1)
+
+    lms(slow=lm(slow), fatal=lm(fatal), queued=lm(queued))
+    run = reading.submit(server.run)
+
+    try:
+        peer.send_json(call(1, lm={"model": "slow", "options": {}}))
+        peer.send_json(call(2, lm={"model": "fatal", "options": {}}))
+        wait_until(lambda: slow.requests and fatal.requests)
+        peer.send_json(call(3, lm={"model": "queued", "options": {}}))
+
+        # Answered as its line is read, so the call sent before it waits on the pool by then.
+        assert isinstance(peer.ask({"id": 4, "kind": "describe", "predictor": predictor()}), Described)
+
+        fatal_gate.set()
+
+        assert isinstance(run.exception(WAIT), Escape)
+
+        slow_gate.set()
+
+        assert isinstance(peer.reply(), Completed)
+    finally:
+        fatal_gate.set()
+        slow_gate.set()
+        peer.end()
+        reading.shutdown()
+        shut(server)
+        peer.channel.close()
+
+    assert queued.requests == []
