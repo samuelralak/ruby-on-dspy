@@ -36,8 +36,8 @@ module DSPyRb
 
       # DSPy's load of the JSON file at `path`: in place for a Module, as DSPy's load is, to a copy for a predictor.
       def load(path)
-        path = json_file(path, "#{program.class}#load")
-        state = Context.reply(Wire::LoadState, Wire::StateLoaded, program: description, path:).state
+        file = json_file(path, "#{program.class}#load")
+        state = Context.reply(Wire::LoadState, Wire::StateLoaded, program: description, path: file).state
 
         parts.module?(program) ? parts.rebind(replacements(state.predictors)) : applied(state)
       end

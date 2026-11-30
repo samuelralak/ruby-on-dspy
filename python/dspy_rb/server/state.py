@@ -1,6 +1,6 @@
 """A program's state: DSPy's own save and load, and what a compile or a load gave, checked that Ruby holds it all."""
 
-from typing import cast
+from typing import Literal, cast
 
 import dspy
 
@@ -17,6 +17,8 @@ from dspy_rb.wire.shapes import (
     StateLoaded,
     StateSaved,
 )
+
+type Source = Literal["compiled", "loaded"]
 
 
 class UnfitError(Exception):
@@ -39,7 +41,7 @@ def loaded(request: LoadState, ruby: Ruby) -> StateLoaded:
     return StateLoaded(id=request.id, state=read(program, request.program, ruby, "loaded"))
 
 
-def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, source: str) -> ProgramState:
+def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, source: Source) -> ProgramState:
     """Read each predictor DSPy's optimizers see in a compiled or loaded `result`, refusing state Ruby cannot hold."""
     rebuilt = build.program(description, ruby)
     leaves = dict(rebuilt.named_predictors())
@@ -71,7 +73,7 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None) -> Pred
 
 
 # Each state as it crosses, so a value the wire reshapes, as a set or a tuple, is no difference.
-def _check(rebuilt: dspy.Module, result: dspy.Module, source: str) -> None:
+def _check(rebuilt: dspy.Module, result: dspy.Module, source: Source) -> None:
     holds = cast("dict[str, JsonValue]", conversion.value(rebuilt.dump_state(), "state"))
     gave = cast("dict[str, JsonValue]", conversion.value(result.dump_state(), "state"))
 

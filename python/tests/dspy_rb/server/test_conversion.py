@@ -77,6 +77,12 @@ def test_a_dspy_example_crosses_with_every_field_in_order_and_its_input_keys_sor
     assert conversion.wire_example(dspy.Example(answer="4")) == Example(record={"answer": "4"})
 
 
+def test_a_demo_dspy_loads_from_a_file_is_a_dict_and_crosses_with_no_input_keys() -> None:
+    demo: dict[str, object] = {"question": "?", "tags": {"b", "a"}}
+
+    assert conversion.wire_example(demo) == Example(record={"question": "?", "tags": ["a", "b"]})
+
+
 def test_a_score_crosses_as_a_value_or_a_predictions_fields() -> None:
     assert conversion.score(1) == Score(value=1)
     assert conversion.score(dspy.Prediction(score=0.5, feedback="half")) == Score(
