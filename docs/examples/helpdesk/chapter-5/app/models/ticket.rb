@@ -6,16 +6,8 @@ class Ticket < ApplicationRecord
 
   private
     def process
-      self
-        .then { |ticket| desk(ticket) }
-        .then(&:save!)
-    end
+      result = DESK.call(subject:, body:)
 
-    def desk(ticket)
-      result = DESK.call(subject: ticket.subject, body: ticket.body)
-
-      ticket.tap do |t|
-        t.assign_attributes(result.to_h)
-      end
+      update!(**result.to_h)
     end
 end

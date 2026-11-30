@@ -32,7 +32,7 @@ chapter-4:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-5:
-  commit: 7a5e5fe574619399ad5419a68267512f8a6837a8
+  commit: d03658eb3ca7c2005fcd0d2211ab2accc8762615
   paths:
   - app/programs/ticket_desk.rb
   - app/models/ticket.rb
@@ -41,7 +41,7 @@ chapter-5:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-6:
-  commit: a721d7bc46c4cfd693dfa3a5850d27b611d1e8a9
+  commit: 7afcda5309f937a4e3b0a1c849b59de6d9dbda88
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb
