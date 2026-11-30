@@ -13,6 +13,8 @@ end
 class TriageTicket < DSPyRb::Signature
   CATEGORIES = %w[billing shipping returns account bug other].freeze
 
+  instructions "Triage a customer's support ticket for the support team."
+
   input :subject, String
   input :body, String
 

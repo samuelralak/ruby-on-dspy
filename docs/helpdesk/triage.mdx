@@ -13,7 +13,7 @@ import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-2/test/int
 
 After reading this guide, you will know:
 
-- how a signature class adds instructions and descriptions;
+- how a description tells the model what an output means;
 - how to run a predictor when a ticket is created, and save what it returns;
 - how to test model calls without calling a model.
 
@@ -21,13 +21,13 @@ A support team's first questions about a new ticket are what it's about and whet
 
 ## 1. A signature for triage
 
-Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that. The category has to come from a fixed list the app can rely on, urgent has to be a real `true` or `false`, and the model needs to know what the team counts as urgent. For that, you write the signature as a class, like the [Introduction](/)'s, and add instructions and a description.
+Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that. The category has to come from a fixed list the app can rely on, urgent has to be a real `true` or `false`, and the model needs to know what the team counts as urgent. For that, you write the signature as a class, like the [Introduction](/)'s, and give urgent a description.
 
 Create `app/signatures/triage_ticket.rb`:
 
 <TriageTicket />
 
-`instructions` tells the model the task, in a sentence. `desc:` gives an output a description, which tells the model what it means. That's where the team's idea of urgent goes.
+`desc:` gives an output a description, which tells the model what it means. That's where the team's idea of urgent goes.
 
 The subject goes in beside the body, since a subject often says what the body leaves out.
 
