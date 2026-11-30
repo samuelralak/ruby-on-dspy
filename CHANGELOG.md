@@ -16,6 +16,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Shuffle and sample exactly as DSPy does with `DSPyRb::PythonRandom`.
 - Hold rows of data as `DSPyRb::Example`, and give predictors demos.
 - Read and replace each predictor's instructions and demos by name.
+- Compile a program with DSPy's `DSPyRb::LabeledFewShot`, which gives each predictor demos from your trainset: `DSPyRb::LabeledFewShot[k: 4].compile(program, trainset:)`. It returns a copy and leaves your program as it was.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
 - Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
 - Run your own code around tools, metrics, a program's `forward`, gates and listeners called off your thread with `DSPyRb.context(around:)`, to carry request state such as a tenant.
@@ -72,6 +73,6 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 
 ### Not supported yet
 
-- DSPy's optimizers. You can tune a program yourself by reading and replacing its instructions and demos.
+- DSPy's optimizers other than `LabeledFewShot`. You can tune a program yourself by reading and replacing its instructions and demos.
 - Field types other than `String`, `Integer`, `Float`, `Types::Boolean`, and lists, dicts, optionals and literals of them.
 - Counting calls to an embedding model in `spend`.
