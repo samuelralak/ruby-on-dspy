@@ -129,3 +129,16 @@ RSpec.describe Docs::Run, "after a run" do
     ENV["OPENAI_API_KEY"] = key
   end
 end
+
+RSpec.describe Docs::Run, "choosing what to run" do
+  it "runs every Ruby example but the Helpdesk app's copies, which the app's own tests prove" do
+    Dir.mktmpdir("dspy-rb-examples-") do |folder|
+      %w[a.rb b/c.rb helpdesk/chapter-1/app/models/ticket.rb helpdesk/tags.yml].each do |path|
+        FileUtils.mkdir_p(File.join(folder, File.dirname(path)))
+        File.write(File.join(folder, path), "")
+      end
+
+      expect(described_class.examples(folder)).to eq(%w[a.rb b/c.rb])
+    end
+  end
+end

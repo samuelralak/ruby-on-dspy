@@ -5,6 +5,9 @@ module Docs
   module Parts
     MARKER = /\A# part: (?<name>[\w-]+)\n?\z/
 
+    # The fence each type of an app's file takes.
+    LANGUAGES = { ".rb" => "ruby", ".erb" => "erb", ".yml" => "yaml" }.freeze
+
     module_function
 
     # Each part's name, nil for a file of no markers, and its snippet's MDX; `source` is the file the header names.
@@ -25,6 +28,13 @@ module Docs
       refuse_braces(prints, source)
 
       snippet(prints, source, "text")
+    end
+
+    # An app's file, whole, titled by its path in the app; `source` is its copy the header names.
+    def whole(text, source, path)
+      refuse_braces(text, source)
+
+      snippet(text, source, "#{LANGUAGES.fetch(File.extname(path))} #{path}")
     end
 
     def refuse_braces(text, source)
@@ -52,7 +62,7 @@ module Docs
       "#{blocks.map { _1.join.sub(/\A(?:[ \t]*\n)+/, "").rstrip }.reject(&:empty?).join("\n\n")}\n"
     end
 
-    # A fence of more backticks than any run of them in the text.
+    # A fence of more backticks than any run of them in the text, opened by its language and any title.
     def snippet(text, source, language)
       fence = "`" * [3, *text.scan(/`+/).map { _1.size + 1 }].max
 

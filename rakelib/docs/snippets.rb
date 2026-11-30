@@ -12,6 +12,9 @@ module Docs
     FIXTURES = "spec/fixtures/docs/examples"
     WRITTEN = "docs/snippets/examples"
 
+    # The Helpdesk app's files as the copy task leaves them, one folder a tag, shown whole and never run here.
+    HELPDESK = "#{EXAMPLES}/helpdesk".freeze
+
     # A page's import of a written snippet: the name it takes, and the snippet's path from the site's root.
     IMPORT = %r{^import\s+(\w+)\s+from\s+["'](/snippets/examples/[^"']+)["']}
 
@@ -20,9 +23,14 @@ module Docs
 
     module_function
 
-    # Each snippet's path and MDX: a/b.rb gives a/b.mdx or b.<part>.mdx, and b.output.mdx for what it prints.
+    # Every snippet's path and MDX: the examples', then the Helpdesk copies'.
     def files
-      Dir.glob("#{EXAMPLES}/**/*.rb", base: ROOT).each_with_object({}) do |example, files|
+      examples.merge(copies)
+    end
+
+    # Each snippet's path and MDX: a/b.rb gives a/b.mdx or b.<part>.mdx, and b.output.mdx for what it prints.
+    def examples
+      run.each_with_object({}) do |example, files|
         base = example.sub(EXAMPLES, WRITTEN).delete_suffix(".rb")
         parts = Parts.of(File.read(File.join(ROOT, example)), example)
         printed = output(example)
@@ -30,6 +38,20 @@ module Docs
         parts.each { |name, mdx| files["#{[base, name].compact.join(".")}.mdx"] = mdx }
 
         files["#{base}.output.mdx"] = printed if printed
+      end
+    end
+
+    # The examples dspy-rb runs: every Ruby file under docs/examples/ but the Helpdesk app's.
+    def run
+      Dir.glob("#{EXAMPLES}/**/*.rb", base: ROOT).reject { _1.start_with?("#{HELPDESK}/") }
+    end
+
+    # Each Helpdesk copy's snippet, titled by its app path: chapter-1/app/a.rb gives chapter-1/app/a.rb.mdx.
+    def copies
+      Dir.glob("#{HELPDESK}/*/**/*", base: ROOT).select { File.file?(File.join(ROOT, _1)) }.to_h do |copy|
+        path = copy.delete_prefix("#{HELPDESK}/").split("/", 2).last
+
+        ["#{copy.sub(EXAMPLES, WRITTEN)}.mdx", Parts.whole(File.read(File.join(ROOT, copy)), copy, path)]
       end
     end
 

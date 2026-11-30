@@ -17,6 +17,13 @@ module Docs
     # The prompts the example's model calls send, which a text-keyed answer is found in; listeners may run at once.
     option :prompts, default: proc { Thread::Queue.new }, reader: :private
 
+    EXAMPLES = File.join(Support::ROOT, "docs", "examples")
+
+    # The examples under `folder` to run, by their paths in it: not the Helpdesk app's copies, its own tests' to prove.
+    def self.examples(folder = EXAMPLES)
+      Dir.glob("**/*.rb", base: folder).reject { _1.start_with?("helpdesk/") }
+    end
+
     # What the example prints, once it has used every answer; the gem's settings and the keys are put back after it.
     def printed
       output = isolated { keyed { listened { captured { load(file, true) } } } }
