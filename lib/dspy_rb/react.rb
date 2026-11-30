@@ -8,7 +8,7 @@ module DSPyRb
 
     # The signature's instructions go into ReAct's own text as its task; no max_iters leaves DSPy's 20.
     def self.[](signature, tools:, max_iters: nil)
-      signature = Signature.for(signature, name)
+      signature = taken_signature(signature)
       described = {
         kind: "react",
         fields: signature.fields,
@@ -31,12 +31,20 @@ module DSPyRb
       raise Error, "a ReAct's tools are DSPyRb::Tool instances: item #{stray} is #{Error.class_of(tools[stray])}"
     end
 
+    # The signature given, refused naming the builder for an input DSPy's ReAct takes as its own option.
+    def self.taken_signature(given)
+      signature = Signature.for(given, name)
+
+      Values::Types.refuse_reserved(signature.fields.filter_map { _1.name if _1.role == "input" }, name, "react")
+      signature
+    end
+
     # Tools given to `new` of `made`, any but an Array refused by the place alone.
     def self.taken_tools(given, made)
       Values::Types.frozen(Wire::Departure.taken(Wire::Types::Strict::Array, given, "#{made.name}.new"))
     end
 
-    private_class_method :usable, :taken_tools
+    private_class_method :usable, :taken_signature, :taken_tools
 
     def call(**inputs)
       Execution::Step.new(self).call(predictor, inputs, serve: Execution::Toolbox.new(tools))

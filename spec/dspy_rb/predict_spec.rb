@@ -296,3 +296,35 @@ RSpec.describe DSPyRb::Predict, "given demos, on a host" do
     )
   end
 end
+
+RSpec.describe DSPyRb::Predict, "given an input DSPy reserves", :one_python do
+  it "refuses each name DSPy takes as its own call option, on Predict and ChainOfThought, sending nothing" do
+    script({ fields: { reasoning: "It is.", answer: "Paris" } })
+
+    names = %w[config demos lm signature new_signature prediction]
+
+    [described_class, DSPyRb::ChainOfThought].product(names) do |kind, name|
+      expect { kind["question -> answer"].call(question: "?", name.to_sym => {}) }
+        .to raise_error(DSPyRb::Error, /\A#{kind.name}#call takes no input named #{name}: DSPy reserves that name/)
+    end
+
+    expect(recorded).to eq([])
+  end
+
+  it "says where an LM's settings go in place of config, naming no API of DSPy's" do
+    expect { described_class["question -> answer"].call(question: "?", config: { api_base: "http://127.0.0.1:9" }) }
+      .to raise_error(
+        DSPyRb::Error,
+        "DSPyRb::Predict#call takes no input named config: DSPy reserves that name for a call's LM settings, " \
+        "which you give the LM as you make it; a way to change them for one call is coming"
+      )
+  end
+
+  it "sends an input named as only ReAct reserves, as DSPy's own History input is named" do
+    script({ fields: { answer: "Paris" } })
+
+    described_class["question, history, max_iters -> answer"].call(question: "?", history: "Earlier.", max_iters: "2")
+
+    expect(JSON.parse(recorded.last["body"])["messages"].last["content"]).to include("Earlier.")
+  end
+end

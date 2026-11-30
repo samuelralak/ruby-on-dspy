@@ -17,7 +17,7 @@ module DSPyRb
 
         serve = ->(message) { served(program, message) }
         scored = predictor || Wire::RubyProgram.new(ruby: name(program))
-        fields = { program: scored, devset: devset.map(&:wire), metric: sent_metric, options:, overrides: }
+        fields = { program: scored, devset: sent_devset(predictor), metric: sent_metric, options:, overrides: }
 
         Step.new(predictor && program).ask(Wire::Evaluate, Wire::Evaluated, serve:, **fields) do |reply, spend|
           Values::EvaluationResult.new(score: reply.score, results: results(reply.results), spend:)
@@ -40,6 +40,14 @@ module DSPyRb
         return if value.is_a?(value_class)
 
         raise Error, "a metric takes a DSPyRb::#{value_class.name.split("::").last}, not #{Error.class_of(value)}"
+      end
+
+      # Each example as sent; DSPy's Evaluate calls a predictor on its inputs (dspy/evaluate/evaluate.py:174).
+      def sent_devset(predictor)
+        devset.map do |example|
+          Values::Types.refuse_reserved(example.input_keys.to_a, "an evaluate's example", predictor.kind) if predictor
+          example.wire
+        end
       end
 
       def sent_metric

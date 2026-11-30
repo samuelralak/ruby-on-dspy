@@ -322,3 +322,23 @@ RSpec.describe DSPyRb::Evaluate, "run by DSPy with no LM configured", :one_pytho
     expect([result.score, result.spend.calls]).to eq([0.0, []])
   end
 end
+
+RSpec.describe DSPyRb::Evaluate, "given examples with an input DSPy reserves", :one_python do
+  let(:exact) { ->(example, prediction) { example[:answer] == prediction.answer } }
+
+  it "refuses each, by the kind of predictor it scores, sending nothing" do
+    script({ fields: { answer: "Paris" } })
+
+    predict = %w[config demos lm signature new_signature prediction].map { [DSPyRb::Predict["question -> answer"], _1] }
+    react = %w[max_iters history].map { [DSPyRb::ReAct["question -> answer", tools: []], _1] }
+
+    (predict + react).each do |program, name|
+      devset = [DSPyRb::Example[question: "?", answer: "Paris", name.to_sym => 5].with_inputs(:question, name)]
+
+      expect { described_class[devset:, metric: exact].call(program) }
+        .to raise_error(DSPyRb::Error, /\Aan evaluate's example takes no input named #{name}: DSPy reserves that name/)
+    end
+
+    expect(recorded).to eq([])
+  end
+end

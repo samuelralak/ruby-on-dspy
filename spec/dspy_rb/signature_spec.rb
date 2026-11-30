@@ -151,3 +151,19 @@ RSpec.describe DSPyRb::Signature, "naming outputs" do
     expect { Class.new(described_class) { input :values } }.not_to raise_error
   end
 end
+
+RSpec.describe DSPyRb::Signature, "naming an input DSPy reserves" do
+  it "refuses each name DSPy takes from a call as its own option, in either form, and takes it as an output" do
+    stub_const("TriageTicket", Class.new(described_class))
+
+    %w[config demos lm signature new_signature prediction].each do |name|
+      expect { TriageTicket.input name }
+        .to raise_error(DSPyRb::Error, /\ATriageTicket\.input takes no input named #{name}: DSPy reserves that name/)
+
+      expect { described_class.for("#{name} -> answer", "DSPyRb::Predict") }
+        .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict takes no input named #{name}: DSPy reserves/)
+    end
+
+    expect(described_class.for("question -> config", "DSPyRb::Predict").fields.map(&:name)).to eq(%w[question config])
+  end
+end

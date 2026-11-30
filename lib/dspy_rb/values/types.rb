@@ -10,6 +10,12 @@ module DSPyRb
       # One of DSPy's metrics or its description, a Ruby one (anything that takes `call`), or none.
       Metric = Wire::Types::Any.constructor { |given| Types.metric(given) }
 
+      # The inputs DSPy takes from a call as its own options or settings (dspy/predict/predict.py:153-160, 186-195).
+      RESERVED = %w[config demos lm signature new_signature prediction].freeze
+
+      # ReAct's two more (dspy/predict/react.py:140-141); a Predict's history is an input like any other.
+      REACT_RESERVED = [*RESERVED, "max_iters", "history"].freeze
+
       class << self
         # Raised by name and kind alone, never quoting what was given.
         def examples(items)
@@ -40,6 +46,18 @@ module DSPyRb
 
             raise Error, "#{noun} named #{name} would be hidden by #{reader}: #{remedy}"
           end
+        end
+
+        # The first of `names` a predictor of `kind` takes as DSPy's own option, refused at `place` before it is sent.
+        def refuse_reserved(names, place, kind = nil)
+          name = names.map(&:to_s).find { (kind == "react" ? REACT_RESERVED : RESERVED).include?(_1) }
+
+          return unless name
+
+          settings = " for a call's LM settings, which you give the LM as you make it; a way to change them for one " \
+                     "call is coming"
+
+          raise Error, "#{place} takes no input named #{name}: DSPy reserves that name#{settings if name == "config"}"
         end
 
         # Hashes, arrays and strings copied and frozen through; any other object kept by reference, as it was given.

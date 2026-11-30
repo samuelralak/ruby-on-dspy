@@ -123,3 +123,21 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
       .to raise_error(DSPyRb::DSPyError, /ValueError: `submit` is reserved/)
   end
 end
+
+RSpec.describe DSPyRb::ReAct, "given an input DSPy reserves", :one_python do
+  it "refuses its own two beside DSPy's call options, in its signature or its call, sending nothing" do
+    script({ fields: { next_thought: "Done.", tool_calls: { tool_calls: [{ name: "submit", args: {} }] } } })
+
+    %w[max_iters history].each do |name|
+      expect { described_class["#{name} -> answer", tools: []] }
+        .to raise_error(DSPyRb::Error, "DSPyRb::ReAct takes no input named #{name}: DSPy reserves that name")
+    end
+
+    %w[config demos lm signature new_signature prediction max_iters history].each do |name|
+      expect { described_class["question -> answer", tools: []].call(question: "?", name.to_sym => 5) }
+        .to raise_error(DSPyRb::Error, /\ADSPyRb::ReAct#call takes no input named #{name}: DSPy reserves that name/)
+    end
+
+    expect(recorded).to eq([])
+  end
+end
