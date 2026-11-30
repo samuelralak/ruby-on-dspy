@@ -43,7 +43,9 @@ You don't need Python. The gem installs its own.
     bundle exec dspy-rb setup
     ```
 
-    `dspy-rb setup` installs Python 3.12 and DSPy 3.5.0, without touching any Python you have. The first run downloads them, which takes about a minute. The install lives in `~/.cache/dspy-rb`, one environment for each installed copy of the gem. `DSPY_RB_ENVIRONMENT` moves it to another folder.
+    `dspy-rb setup` installs Python 3.12 and DSPy 3.5.0, without touching any Python you have. The first run downloads them, which takes about a minute.
+
+    The install lives in `~/.cache/dspy-rb`, one environment for each installed copy of the gem. `DSPY_RB_ENVIRONMENT` moves it to another folder.
 
     After you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
   </Step>

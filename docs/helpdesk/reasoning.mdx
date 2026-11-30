@@ -19,7 +19,11 @@ When a ticket is marked urgent, a support agent wants to know why before acting 
 
 ## 1. Try it in the console
 
-Until now, triage has used `Predict`, which asks the model for the outputs alone. To see why it answered as it did, you need a predictor that asks for its reasoning too. `DSPyRb::ChainOfThought[signature]` makes a predictor that has the model reason before it answers, and adds a `reasoning` output to the prediction. What it holds depends on the model: DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks `gpt-4.1-mini` for a short plan, in a field named `plan`, and returns it as `reasoning`. A model that reasons on its own, such as `gpt-5-mini`, may return none. `reasoning: :written` asks every model to write out its reasoning instead.
+Until now, triage has used `Predict`, which asks the model for the outputs alone. To see why it answered as it did, you need a predictor that asks for its reasoning too.
+
+`DSPyRb::ChainOfThought[signature]` makes a predictor that has the model reason before it answers, and adds a `reasoning` output to the prediction.
+
+What it holds depends on the model: DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks `gpt-4.1-mini` for a short plan, in a field named `plan`, and returns it as `reasoning`. A model that reasons on its own, such as `gpt-5-mini`, may return none. `reasoning: :written` asks every model to write out its reasoning instead.
 
 Try it on chapter 2's sample ticket, with `TriageTicket` as it is:
 
@@ -111,4 +115,6 @@ Expect the same files to differ as in chapter 1.
 
 ## Next
 
-That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API. [DSPy's docs](https://dspy.ai) go deeper into signatures, predictors and reasoning. Their code is Python: `dspy.Predict` and `dspy.ChainOfThought` there are `DSPyRb::Predict` and `DSPyRb::ChainOfThought` here, and `reasoning: :written` is `rationale_field_type=str`.
+That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API.
+
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors and reasoning. Their code is Python: `dspy.Predict` and `dspy.ChainOfThought` there are `DSPyRb::Predict` and `DSPyRb::ChainOfThought` here, and `reasoning: :written` is `rationale_field_type=str`.

@@ -21,7 +21,9 @@ A support team's first questions about a new ticket are what it's about and whet
 
 ## 1. A signature for triage
 
-Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that. The category has to come from a fixed list the app can rely on, urgent has to be a real `true` or `false`, and the model needs to know what the team counts as urgent. For that, you write the signature as a class, like the [Introduction](/)'s, and give urgent a description.
+Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that. The category has to come from a fixed list the app can rely on, urgent has to be a real `true` or `false`, and the model needs to know what the team counts as urgent.
+
+For that, you write the signature as a class, like the [Introduction](/)'s, and give urgent a description.
 
 Create `app/signatures/triage_ticket.rb`:
 
