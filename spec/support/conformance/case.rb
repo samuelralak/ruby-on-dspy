@@ -27,7 +27,7 @@ module Conformance
   class Case < Dry::Struct
     schema schema.strict
 
-    # Its id in the docs inventory, which names its blocks in spec/fixtures/conformance/docs/.
+    # Its docs block's id, as spec/fixtures/conformance/docs/ names each block.
     attribute :example, Types::String
 
     # Its page's translation: one method for each docs block, block10 for #10, and one for each outcome.

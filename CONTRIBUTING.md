@@ -29,8 +29,7 @@ diff is the release note.
 
 `spec/conformance/` runs DSPy's own docs examples the same way, its helpers in `spec/support/conformance/` and
 `python/tests/support/conformance/`: each docs block's code as DSPy wrote it, beside a Ruby translation of its page,
-compared request by request and outcome by outcome. `spec/fixtures/conformance/index.yml` gives every docs example's
-status. `bundle exec rake conformance:live` runs the cases that call a model on real providers, with keys from the
+compared request by request and outcome by outcome. `bundle exec rake conformance:live` runs the cases that call a model on real providers, with keys from the
 environment, under a $1 cap; it costs money, so it is never part of `bundle exec rake`.
 
 ## Bumping DSPy
@@ -38,10 +37,8 @@ environment, under a $1 cap; it costs money, so it is never part of `bundle exec
 1. Pin the new version in `python/pyproject.toml` and `DSPyRb::DSPY_VERSION`, and relock.
 2. Run `bundle exec rake parity:golden`, read the diff, then `bundle exec rake`.
 3. Check each DSPy internal listed at the top of `python/dspy_rb/server/facts.py` against DSPy's upgrade guide.
-4. Rerun the docs inventory on DSPy's checkout at the new tag, as
-   `python/tests/support/conformance/inventory/__main__.py` says
-   (`uv run python -m tests.support.conformance.inventory --tag X CHECKOUT NOTEBOOK...`, from `python/`), then
-   `bundle exec rake conformance:index`, so the docs' code and the conformance index match the new docs.
+4. Copy each block in `spec/fixtures/conformance/docs/` from DSPy's docs at the new tag, from the `source` it names,
+   into a file named for the new version.
 5. Run `bundle exec rake conformance:live` once, under its cap.
 
 ## Commits

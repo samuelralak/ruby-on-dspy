@@ -20,7 +20,7 @@ module Conformance
         end
       end
 
-      # #2: every field the hero adds, as the docs inventory lists them.
+      # #2: every field the hero adds.
       class ExtractEvent < DSPyRb::Signature
         instructions "Extract event details from an email."
 

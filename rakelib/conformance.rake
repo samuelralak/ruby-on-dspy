@@ -27,12 +27,3 @@ rescue Conformance::Missing => e
   # Its message says what to set or fetch; any other error keeps its trace.
   abort e.message
 end
-
-desc "Write spec/fixtures/conformance/index.yml from the docs inventory's examples.json, after a DSPy bump reruns it"
-
-task "conformance:index" do
-  conformance
-  require_relative "../spec/support/conformance/index"
-
-  Conformance::Index.write
-end
