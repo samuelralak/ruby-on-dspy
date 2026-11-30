@@ -17,6 +17,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Hold rows of data as `DSPyRb::Example`, and give predictors demos.
 - Read and replace each predictor's instructions and demos by name.
 - Compile a program with DSPy's `DSPyRb::LabeledFewShot`, which gives each predictor demos from your trainset: `DSPyRb::LabeledFewShot[k: 4].compile(program, trainset:)`. It returns a copy and leaves your program as it was.
+- Save a program's instructions and demos to DSPy's own JSON file with `program.save("program.json")`, and load them back with `load`. A Module loads in place and returns itself, as in DSPy; a predictor's `load` returns a copy. Python's DSPy reads the files the gem writes, and the gem reads DSPy's.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
 - Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
 - Run your own code around tools, metrics, a program's `forward`, gates and listeners called off your thread with `DSPyRb.context(around:)`, to carry request state such as a tenant.
@@ -69,7 +70,8 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - `setup`'s cleanup assumes one machine uses the environment folder. Shared with another machine or container, it can remove the other's environments.
 - A gate should answer at once, from what your app already holds. It runs on one of DSPy's threads, so other calls wait while it does. To wait for budget, reserve it before the work, or refuse and retry from your job queue.
 - A listener that counts billed calls skips those with outcome `"unsent"`.
-- A compile whose result your program can't hold raises `DSPyRb::StateError`, with what the compile spent. Nothing is applied.
+- A compile or a load whose state your program can't hold, such as a model of its own for one predictor, raises `DSPyRb::StateError`. Nothing is applied. A compile's error says what it spent.
+- Saving and loading never use a pickle: a `.pkl` path or `save_program: true` raises `DSPyRb::Error`.
 - An around hook must run the block it's given exactly once; one that doesn't, or runs it again, fails that code with a `DSPyRb::Error`. A hook can't hide a gate's refusal or a listener's raise: the call is still refused or stopped, whatever the hook rescues. Around tools, metrics and `forward`, a hook is plain Ruby, so it may rescue an error and return a fallback.
 
 ### Not supported yet
