@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
+require "forwardable"
+
 module DSPyRb
   module Runtime
     class Channel
       # One request and every line Python writes for it, its window, and what answers Python's callbacks for it.
       class Exchange
         extend Dry::Initializer
+        extend Forwardable
 
         param :request, Wire::Types.Instance(Wire::Shape)
 
@@ -36,9 +39,11 @@ module DSPyRb
         option :loss, default: proc {}, reader: :private
         option :kept, default: proc {}, reader: :private
 
-        def id
-          request.id
-        end
+        def_delegator :request, :id
+        def_delegator :queue, :push, :deliver
+
+        # Python wrote a line, so its window starts again.
+        def_delegator :watchdog, :touch
 
         # Its whole line reached the pipe: a cancel now has a request to stop.
         def written!
@@ -66,15 +71,6 @@ module DSPyRb
         # Its last line, a reply or the Fault a broken one read as.
         def reply
           lock.synchronize { answer }
-        end
-
-        def deliver(item)
-          queue.push(item)
-        end
-
-        # Python wrote a line, so its window starts again.
-        def touch
-          watchdog.touch
         end
 
         # The first fatal exception one of its callbacks raised, for its caller to raise after the reply.
