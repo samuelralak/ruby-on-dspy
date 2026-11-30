@@ -59,11 +59,11 @@ Now let the program do each new ticket's work. Replace `app/models/ticket.rb` wi
 
 `DESK` replaces chapter 4's two predictors.
 
-Nothing changes on the ticket's page, and chapter 4's tests still pass without a change.
+Nothing changes on the ticket's page, and chapter 4's tests still pass.
 
-## 4. Test the desk on its own
+## 4. Test the program on its own
 
-The desk became a program so that a ticket's whole job runs without saving a ticket. Its own test checks exactly that.
+The program exists so that a ticket's whole job runs without saving a ticket. Its own test checks exactly that.
 
 Three test files now need the same scripted model, so it becomes a helper they all share. In `test/test_helper.rb`, add `scripted_model` under Rails' comment for helpers, so the file reads:
 
