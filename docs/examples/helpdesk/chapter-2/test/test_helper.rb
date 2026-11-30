@@ -3,7 +3,9 @@ require_relative "../config/environment"
 require "rails/test_help"
 
 # No real model in tests: each model call runs on a DSPyRb::DummyLM given by DSPyRb.context.
-DSPyRb.configure { |config| config.lm = nil }
+DSPyRb.configure do |config|
+  config.lm = nil
+end
 
 module ActiveSupport
   class TestCase
