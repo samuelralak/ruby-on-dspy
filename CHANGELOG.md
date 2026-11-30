@@ -521,3 +521,33 @@ on the owner's approval of `dspy-rb-call-ends-design.md` with its critique's cha
   bump step reads, not `calls.py`'s, which lists only what its own self-test runs.
 - **A callback a DummyLM's request cannot serve is refused as an LM's is** (the slice review's S1): fatal, as "takes
   no callbacks", through `Callback`'s own refusal.
+
+### Phase B: a listener's raise stops the request
+
+This changes Phase A's rule 2.11 (`dspy-rb-phase-a-design-v1.1.md`), on the owner's decision 1 in
+`dspy-rb-phase-b-design-v1.1.md`, after its critique's M1. It ships before Phase B, and needs none of it.
+
+- **A listener's raise ends the outermost request, wherever the call was made, and that request raises the
+  listener's own error.** Phase A's rule read: "A listener that raises interrupts its caller's wait, which cancels the
+  request." That cancelled only the request the raising thread waited for. For a call made within a callback (a
+  Module's `forward` under an evaluate, a metric's judge, a tool's own predictor) that was the nested request, so the
+  raise reached the callback as an ordinary error: DSPy scored the row or showed the model the tool's error and went
+  on, and every later call was sent and billed. An evaluate of a Module sent 20 calls of 20, and a ReAct whose tool's
+  predictor raised ran to `max_iters`. A listener installed inside a `forward` or a tool now stops the outermost call
+  too.
+- **How:** `Channel#ask` wraps the listeners of a request made within a callback. At a raise it keeps the error on the
+  outermost request (`Exchange#root`, up its parents) and writes that request's cancel, the first time only, before the
+  raise unwinds the Ruby code; Ruby writes its lines in order, so Python reads the cancel before the callback's answer.
+  Python's cancel path, unchanged, halts every later call in the chain, a `forward` that rescues the error included,
+  and the kept error outranks the `cancelled` reply. No wire change. The error carries no spend, as a listener's raise
+  on a direct request carries none.
+- **A late call's raise ends nothing.** Once no one waits for a request, a listener's raise for its call has nothing
+  left to stop: it is left behind, and every later call still reaches each listener, as the README promises. Before,
+  it ended the follow, so a call in flight at the raise could reach no listener.
+- **A Ruby `Timeout` around one call keeps its meaning:** it is no listener's raise, so it cancels that call alone.
+  One that lands while a listener runs is taken as the listener's raise.
+- **The conformance ledger raises `Ledger::Over` off the run's thread**, where it counted the call and returned, so
+  an evaluate of a Module ran on past its cap (20 requests under a cap of 6.5 calls' price, the run's catch giving
+  `nil`). `Over` now ends the whole request. `Ledger#capped` is the one place for the stop: the reason a throw or
+  `Over` carried, else the ledger's own when nothing carried it out. `Live#spending` runs through it, and the ledger's
+  options stay as they were.
