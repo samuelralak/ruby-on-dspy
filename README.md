@@ -245,11 +245,10 @@ Every prediction carries its `spend`, and so does every error from a request tha
 - `unrecorded`: calls sent but not recorded, which only a fault in the gem causes. Normally 0; otherwise the real spend may be higher than `calls` shows.
 - `running`: calls still running at the reply. They go on, are billed, and reach your listener as they end, for up to an hour.
 
-Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`, beside your keys:
+Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`:
 
 ```ruby
 c.env = {
-  "OPENAI_API_KEY" => ENV.fetch("OPENAI_API_KEY"),
   "LITELLM_LOCAL_MODEL_COST_MAP" => "False",
   "LITELLM_MODEL_COST_MAP_URL" => "file:///path/to/prices.json"
 }
@@ -267,7 +266,7 @@ DSPyRb.context(on_call: ->(call) { puts call.usage }) do
 end
 ```
 
-Listeners can run on several threads at once. Each takes every call, outermost first. One that raises stops the whole call it was made under at once, an evaluate included; once every listener has taken that call, it raises the first error.
+Listeners can run on several threads at once. Each takes every call, outermost first. One that raises stops the whole call it was made under at once, an evaluate included; once every listener has taken that call, that call raises the first error.
 
 ## Errors
 
@@ -278,7 +277,7 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 | `SetupError` | The install is missing or doesn't match the gem. Run `dspy-rb setup`. |
 | `DSPyError` | DSPy or the provider raised. Subclasses keep DSPy's names (`LMRateLimitError`, `LMAuthError`, `ContextWindowExceededError`, ...); `retryable` says whether a retry may help. |
 | `Refused` | DSPy refused the request; nothing ran. |
-| `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request); one the gem started is started again on the next call. Also raised when no thread comes free within an hour. |
+| `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request); it is started again on the next call. Also raised when no thread comes free within an hour. |
 | `Cancelled` | A request made from a tool or metric after the request around it had stopped. |
 
 ## Testing
