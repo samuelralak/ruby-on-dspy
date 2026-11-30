@@ -56,6 +56,26 @@ RSpec.describe "The caller's fiber storage in a metric", :python do
   end
 end
 
+RSpec.describe "The caller's fiber storage, when it has stored nothing", :python do
+  include_context "with a key in the caller's fiber storage"
+
+  # Ruby 3.3 and later give such a fiber nil storage, not an empty hash.
+  it "still lets a metric run under an evaluate" do
+    script({ fields: { answer: "Paris" } })
+
+    metric = lambda do |_example, _prediction|
+      read << :ran
+      true
+    end
+
+    evaluate = DSPyRb::Evaluate[devset:, metric:, num_threads: 1]
+
+    Fiber.new(storage: nil) { evaluate.call(DSPyRb::Predict["question -> answer"]) }.resume
+
+    expect(read).to eq(%i[ran ran])
+  end
+end
+
 RSpec.describe "The caller's fiber storage in a ReAct's tool", :python do
   include_context "with a key in the caller's fiber storage"
 
