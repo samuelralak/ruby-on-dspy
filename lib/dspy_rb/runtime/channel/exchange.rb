@@ -79,9 +79,9 @@ module DSPyRb
         end
 
         # Keeps the first error that ends it from within, a callback's fatal one or a nested request's listener's, for
-        # its caller to raise after the reply: whether it kept this one.
+        # its caller to raise after the reply: whether it kept this one. Once it has stopped there is nothing to end.
         def keep(error)
-          lock.synchronize { kept.nil?.tap { |first| @kept = error if first } }
+          lock.synchronize { (kept.nil? && !cancelled && answer.nil?).tap { |keeping| @kept = error if keeping } }
         end
 
         # Its last line, giving each model call to `report` as it arrives; a silent window is the block's to answer.

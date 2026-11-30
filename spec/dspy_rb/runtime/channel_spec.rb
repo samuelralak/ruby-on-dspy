@@ -213,6 +213,36 @@ RSpec.describe DSPyRb::Runtime::Channel, "given a listener that raises in a requ
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel, "given a nested request's late raise once the outermost has answered" do
+  include Support::ChannelPeer
+
+  it "keeps nothing there, so the outermost's own error stands, and writes no cancel for it" do
+    raised = Queue.new
+
+    report = lambda do |_|
+      raised << :raised
+      raise "over budget"
+    end
+
+    asking, outer = reporting_within(channel, report)
+
+    reply(tool(1, outer))
+    reply(id: requested["id"], kind: "completed", outputs: {}, running: 1)
+
+    nested = requested.fetch("value")
+    error = { ancestry: %w[LMAuthError Exception], message: "no", retryable: false }
+
+    reply(id: outer, kind: "failed", error:)
+    answered = asking.value
+
+    reply(progress(nested))
+    raised.pop(timeout: 2)
+
+    expect(answered.error).to be_a(DSPyRb::LMAuthError)
+    expect(requests.first.wait_readable(0.3)).to be_nil
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel, "given an interrupt as a nested request's listener's raise is kept" do
   include Support::ChannelPeer
 

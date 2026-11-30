@@ -222,13 +222,25 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "made within callbacks" do
 end
 
 RSpec.describe DSPyRb::Runtime::Channel::Exchange, "keeping an error" do
+  let(:exchange) do
+    described_class.new(DSPyRb::Wire::Describe.new(id: 1, predictor: Support::ChannelPeer::PREDICTOR), window: 5)
+  end
+
   it "keeps only the first, saying whether it kept each, and raises that one" do
-    request = DSPyRb::Wire::Describe.new(id: 1, predictor: Support::ChannelPeer::PREDICTOR)
-    exchange = described_class.new(request, window: 5)
     first = RuntimeError.new("first")
 
     expect([exchange.keep(first), exchange.keep(RuntimeError.new("second"))]).to eq([true, false])
     expect(exchange.error).to equal(first)
+  end
+
+  it "keeps none once it has answered, so its reply's error stands" do
+    error = { ancestry: %w[LMAuthError Exception], message: "no", retryable: false }
+
+    exchange.deliver(DSPyRb::Wire::Failed.new(id: 1, error:))
+
+    exchange.wait { raise "no reply" }
+
+    expect([exchange.keep(RuntimeError.new("late")), exchange.error]).to match([false, be_a(DSPyRb::LMAuthError)])
   end
 end
 
