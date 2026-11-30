@@ -91,11 +91,7 @@ RSpec.describe DSPyRb, ".lm" do
       described_class.context(lm: inner) { described_class.lm }
     end
 
-    configured = described_class.lm
-
-    described_class.config.lm = nil
-
-    expect([within, configured, described_class.lm]).to eq([inner, Support::Host::TASK, nil])
+    expect([within, described_class.lm, without_lm { described_class.lm }]).to eq([inner, Support::Host::TASK, nil])
   end
 
   it "is the asker's in a tool DSPy calls back, on the gem's own thread" do

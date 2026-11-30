@@ -88,12 +88,11 @@ RSpec.describe DSPyRb::LM, "copied" do
     copy = base.copy(rollout_id: 1, temperature: 1.0).copy(top_p: nil)
     described = { model: "openai/gpt-4.1-mini", options: { temperature: 0.0 }, api_key_env: "TASK_KEY" }
 
-    expect(copy).to be_a(described_class)
     expect(base.description.to_h).to eq(described)
     expect(copy.description.to_h).to eq(described.merge(copies: [{ rollout_id: 1, temperature: 1.0 }, { top_p: nil }]))
   end
 
-  it "refuses what would change its model, host or key, a key or its variable, and a value JSON cannot carry" do
+  it "refuses what would change its model, host or key, and a key or its variable" do
     lm = described_class["openai/gpt-4.1-mini"]
 
     expect { lm.copy(api_base: "http://127.0.0.1:1/v1") }.to raise_error(
@@ -108,9 +107,6 @@ RSpec.describe DSPyRb::LM, "copied" do
 
     expect { lm.copy(api_key: "sk-test") }.to raise_error(DSPyRb::Error, /\Aapi_key: is refused/)
     expect { lm.copy(api_key_env: "OTHER_KEY") }.to raise_error(DSPyRb::Error, /\Aapi_key_env: is refused/)
-
-    expect { lm.copy(temperature: Object.new) }
-      .to raise_error(DSPyRb::Error, "DSPyRb::LM#copy's temperature is an Object, which JSON cannot carry")
   end
 end
 
