@@ -564,3 +564,16 @@ This changes Phase A's rule 2.11 (`dspy-rb-phase-a-design-v1.1.md`), on the owne
   `Over` carried, else the ledger's own when nothing carried it out. `Live#spending` runs through it, and a
   translation's block lets `Over` through, so it ends the live run where a block's other errors are shown and the next
   block runs. The ledger's options stay as they were.
+
+### The docs site, and two fixes it found
+
+- **The docs' examples run in the specs:** `bundle exec rake docs:snippets` writes each file under `docs/examples/`
+  into the snippet its page imports, with its saved output, and `spec/docs/examples_spec.rb` runs each on
+  `DSPyRb::DummyLM`'s scripted answers, failing when it raises, prints something else or leaves an answer unused.
+- **`gem "dspy-rb"` loads the gem under `Bundler.require`,** as a Rails app's Gemfile does: `lib/dspy-rb.rb`
+  requires `dspy_rb`. It is the one file left out of `Naming/FileName` (the owner).
+- **A missing key's error says where the key goes:** Python's `scrub` cuts DSPy's account of a missing key before
+  the key's name, so `LMNotConfiguredError` adds `(set OPENAI_API_KEY in DSPyRb.config.env)`. It names the variable
+  only for `openai/`, `anthropic/` and `gemini/`, as DSPy's vendored lm15 names them
+  (`dspy/_vendor/lm15/access.py:76, 132, 164, 186`), and adds nothing on a host, whose Python never reads
+  `config.env`.
