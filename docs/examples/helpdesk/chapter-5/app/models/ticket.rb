@@ -16,18 +16,6 @@ class Ticket < ApplicationRecord
 
       ticket.tap do |t|
         t.assign_attributes(result.to_h)
-        t.assign_attributes(spent(result.spend))
       end
-    end
-
-    def spent(spend)
-      billed = spend.calls.reject(&:cache_hit)
-      costs = billed.map(&:cost)
-
-      {
-        model_calls: spend.calls.size,
-        tokens: billed.sum { |call| call.usage.prompt_tokens + call.usage.completion_tokens },
-        cost: (costs.sum unless costs.include?(nil))
-      }
     end
 end
