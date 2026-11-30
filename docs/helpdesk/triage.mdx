@@ -31,8 +31,6 @@ Create `app/signatures/triage_ticket.rb`:
 
 `desc:` gives an output a description, which tells the model what it means. That's where the team's idea of urgent goes.
 
-The subject goes in beside the body, since a subject often says what the body leaves out.
-
 `Literal[*CATEGORIES]` allows only the six categories, and `Boolean` reads the reply as `true` or `false`. A reply that doesn't fit raises `DSPyRb::AdapterParseError`.
 
 `app/signatures` is a new folder, so restart any running server or console for Rails to load it.
