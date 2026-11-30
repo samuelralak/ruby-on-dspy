@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from pathlib import Path
 from typing import IO
 
@@ -161,15 +161,17 @@ def test_importing_dspy_rb_leaves_litellm_unloaded_for_main_to_set_its_variables
 def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, object] = {}
 
+    @dataclass
     class Server:
         """A server that notes what it was given."""
 
-        def __init__(self, _channel: object, *, threads: int) -> None:
-            """Note the threads."""
-            seen["threads"] = threads
+        channel: object
+        _: KW_ONLY
+        threads: int
 
         def run(self) -> None:
-            """Note LiteLLM's variables as the server starts."""
+            """Note the threads, and LiteLLM's variables as the server starts."""
+            seen["threads"] = self.threads
             seen["env"] = {name: os.environ.get(name) for name in entry.LITELLM_OFFLINE}
 
     def exit_now(code: int) -> None:
@@ -207,12 +209,13 @@ def test_main_applies_dspys_logging_as_ruby_passes_it(
     flag: str,
     logged: bool,
 ) -> None:
+    @dataclass
     class Server:
         """A server that logs as DSPy's Evaluate does."""
 
-        def __init__(self, _channel: object, *, threads: int) -> None:
-            """Take what main gives."""
-            del threads
+        channel: object
+        _: KW_ONLY
+        threads: int
 
         def run(self) -> None:
             """Log DSPy's line."""
