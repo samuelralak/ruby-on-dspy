@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&display=swap");
 
 /*
  * The ruby header band, the site's one bold element.
@@ -67,9 +67,10 @@ html.dark #navbar-transition {
   }
 }
 
-/* Code in JetBrains Mono; docs.json's fonts setting has no code font. */
+/* Code in Ubuntu Mono, its lowercase sized to Inter's; docs.json's fonts setting has no code font. */
 pre,
 code,
 kbd {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "Ubuntu Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size-adjust: 0.53;
 }
