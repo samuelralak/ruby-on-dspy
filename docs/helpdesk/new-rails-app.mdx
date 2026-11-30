@@ -12,7 +12,7 @@ After reading this guide, you will know:
 - what a signature, a predictor and a prediction are;
 - how to make a first prediction in the console.
 
-In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, and says why it triaged the ticket as it did. The app talks to the model through DSPy.
+In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, and explains its triage. The app talks to the model through DSPy.
 
 [DSPy](https://dspy.ai) is a Python library for programming language models: you declare what a task takes in and gives back, and DSPy writes the prompt, calls the model and reads the reply back as typed values. dspy-rb runs DSPy from Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
 
@@ -50,7 +50,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "2634960"
+gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "bf441ce"
 ```
 
 Then install it:
@@ -120,10 +120,10 @@ Both should pass, with no offenses and the scaffold's 7 tests.
 If a call fails with this error, no key reached DSPy:
 
 ```text
-LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env)
+LMNotConfiguredError: [openai/gpt-4.1-mini] no API key (set OPENAI_API_KEY in your environment or in DSPyRb.config.env)
 ```
 
-`[cut]` is where the gem hid part of DSPy's message, which could hold a key. Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts.
+Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts.
 
 `DSPyRb::LMAuthError` means OpenAI refused the key. Check it.
 </Warning>
