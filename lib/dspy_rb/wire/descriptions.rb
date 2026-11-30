@@ -126,14 +126,24 @@ module DSPyRb
       NAMED = "api_key_env: is refused here: name the key's variable as the LM is made, in " \
               "DSPyRb::LM[model, api_key_env:]"
 
+      # A copy keeps its key, which a copy of another model would send to that model's provider.
+      KEPT = "model: is refused in a copy, which keeps its LM's model and key: make another with DSPyRb::LM[model]"
+
       # Refused here, never repeating the key; the constraint carries the same rule into wire.json for Python.
       Options = Types::Values.constructor { |options| options.key?(:api_key) ? raise(Error, REFUSED) : options }
                              .constructor { |options| options.key?(:api_key_env) ? raise(Error, NAMED) : options }
                              .constrained(excludes: :api_key)
 
+      # One copy's options, refused as an LM's are, and its model besides.
+      Copy = Types::Values.constructor { |options| options.key?(:model) ? raise(Error, KEPT) : Options[options] }
+                          .constrained(excludes: :api_key)
+
       attribute :model, Types::Name
       attribute :options, Options
       attribute? :api_key_env, Types::Name
+
+      # The copies made from it in order, each made in Python by DSPy's own lm.copy(**options).
+      attribute? :copies, Types::Strict::Array.of(Copy)
     end
 
     # DSPy's chat, JSON or XML adapter with its options.
@@ -160,6 +170,7 @@ module DSPyRb
       attribute? :follow_examples, Types::Strict::Bool
       attribute? :reasoning, Types::Strict::Bool
       attribute? :adapter, Adapter
+      attribute? :copies, Types::Strict::Array.of(LM::Copy)
     end
   end
 end

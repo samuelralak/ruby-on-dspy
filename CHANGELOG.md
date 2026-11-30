@@ -20,6 +20,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Save a program's instructions and demos to DSPy's own JSON file with `program.save("program.json")`, and load them back with `load`. A Module loads in place and returns itself, as in DSPy; a predictor's `load` returns a copy. Python's DSPy reads the files the gem writes, and the gem reads DSPy's.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
 - Read the LM in force with `DSPyRb.lm`, as DSPy's `dspy.settings.lm`: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`.
+- Ask for another answer with a copy of the LM in force, as DSPy's own retries do: `DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0)) { ... }`. It works for a predictor, a `ReAct` and your own `Module`.
 - Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
 - Run your own code around tools, metrics, a program's `forward`, gates and listeners called off your thread with `DSPyRb.context(around:)`, to carry request state such as a tenant.
 - Test with `DSPyRb::DummyLM`, DSPy's own test model: scripted answers, no key, no network, no cost.
@@ -72,6 +73,8 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - `setup`'s cleanup assumes one machine uses the environment folder. Shared with another machine or container, it can remove the other's environments.
 - A gate should answer at once, from what your app already holds. It runs on one of DSPy's threads, so other calls wait while it does. To wait for budget, reserve it before the work, or refuse and retry from your job queue.
 - A listener that counts billed calls skips those with outcome `"unsent"`.
+- The same `rollout_id` again is answered from DSPy's cache, with `cache_hit` true and nothing billed, once the first call has finished and on the same machine. A new `rollout_id` is a new, billed call, even at temperature 0. Two identical calls at once are both sent and billed, so guard a double click in your app.
+- A copy keeps its LM's model and key: `copy` refuses `model:` and `api_key_env:`. A `DummyLM`'s copy goes on with its script.
 - A compile or a load whose state your program can't hold, such as a model of its own for one predictor, raises `DSPyRb::StateError`. Nothing is applied. A compile's error says what it spent.
 - Saving and loading use DSPy's JSON file only, never a pickle: a path not ending in `.json`, or `save_program: true`, raises `DSPyRb::Error`.
 - A Module loads in place, so a load that would change a frozen part of it raises `DSPyRb::Error` and changes nothing.

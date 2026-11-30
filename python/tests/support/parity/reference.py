@@ -625,6 +625,21 @@ class _Agent(dspy.Module):
         return self.agent(question=question)
 
 
+class _Rollout(dspy.Module):
+    """The program it holds, called under a copy of the LM in force, as DSPy's own retries copy it."""
+
+    def __init__(self, program: dspy.Module) -> None:
+        super().__init__()
+        self.program = program
+
+    def forward(self, **inputs: object) -> dspy.Prediction:
+        """Call the program under the LM in force, copied with a rollout and a temperature."""
+        lm = cast("dspy.BaseLM", dspy.settings.lm)
+
+        with dspy.context(lm=lm.copy(rollout_id=1, temperature=1.0)):
+            return self.program(**inputs)
+
+
 def _react(tools: list[Callable[..., object]], max_iters: int = 3) -> dspy.ReAct:
     return dspy.ReAct("question -> answer", tools=tools, max_iters=max_iters)
 
@@ -857,6 +872,10 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "react.forced": lambda texts: _gepa(_react([get_weather], max_iters=1), texts),
     "react.module": lambda texts: _gepa(_Agent(), texts),
     "react.nested": lambda texts: _gepa(_react([ask_expert]), texts),
+    "rollout.predict": lambda _: _Rollout(dspy.Predict("question -> answer")),
+    "rollout.chain_of_thought": lambda _: _Rollout(dspy.ChainOfThought("question -> answer")),
+    "rollout.react": lambda _: _Rollout(_react([get_weather])),
+    "rollout.program": lambda _: _Rollout(_TwoStep()),
     "generation.prompt": lambda _: _Generating(),
     "generation.options": lambda _: _Generating({"temperature": 0.5, "max_tokens": 50, "stop": ["\n\n"]}),
     "generation.options.dropped": lambda _: _Generating({"max_tokens": 50, "stop": ["\n\n"]}),

@@ -88,6 +88,12 @@ def test_the_lm_table_keys_an_lm_by_every_option_not_its_model_alone() -> None:
     assert [lms.get(cool).kwargs["temperature"], lms.get(warm).kwargs["temperature"]] == [0.1, 0.9]
 
 
+def test_copies_are_made_by_dspys_own_copy_in_the_order_ruby_made_them() -> None:
+    built = build.lm(LM(model="openai/m", options={}, copies=[{"top_p": 0.9, "rollout_id": 1}, {"top_p": None}]))
+
+    assert ("top_p" in built.kwargs, built.kwargs["rollout_id"]) == (False, 1)
+
+
 def test_a_variable_api_key_env_names_that_is_not_set_is_refused() -> None:
     with pytest.raises(RefusedError, match="NOT_SET_ANYWHERE"):
         build.LMTable().get(LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE"))

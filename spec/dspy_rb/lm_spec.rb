@@ -82,6 +82,49 @@ RSpec.describe DSPyRb::LM, "given a key" do
   end
 end
 
+RSpec.describe DSPyRb::LM, "copied" do
+  it "describes its base and each copy's options in order, for DSPy's own copy, the base left as it was" do
+    base = described_class["openai/gpt-4.1-mini", temperature: 0.0, api_key_env: "TASK_KEY"]
+    copy = base.copy(rollout_id: 1, temperature: 1.0).copy(top_p: nil)
+    described = { model: "openai/gpt-4.1-mini", options: { temperature: 0.0 }, api_key_env: "TASK_KEY" }
+
+    expect(copy).to be_a(described_class)
+    expect(base.description.to_h).to eq(described)
+    expect(copy.description.to_h).to eq(described.merge(copies: [{ rollout_id: 1, temperature: 1.0 }, { top_p: nil }]))
+  end
+
+  it "refuses another model, a key or its variable, and a value JSON cannot carry, naming the call" do
+    lm = described_class["openai/gpt-4.1-mini"]
+
+    expect { lm.copy(model: "anthropic/claude-haiku-4-5") }.to raise_error(DSPyRb::Error, /\Amodel: is refused/)
+    expect { lm.copy(api_key: "sk-test") }.to raise_error(DSPyRb::Error, /\Aapi_key: is refused/)
+    expect { lm.copy(api_key_env: "OTHER_KEY") }.to raise_error(DSPyRb::Error, /\Aapi_key_env: is refused/)
+
+    expect { lm.copy(temperature: Object.new) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LM#copy's temperature is an Object, which JSON cannot carry")
+  end
+end
+
+RSpec.describe DSPyRb::LM, "copied, by DSPy's cache", :one_python do
+  it "answers a repeat of a rollout from the cache, sending nothing, and a new rollout with a new call" do
+    base = described_class["openai/gpt-4.1-mini", **Support.openai.description.options.except(:cache)]
+    question = "Capital of #{SecureRandom.uuid}?"
+    calls = []
+
+    Support.script({ fields: { answer: "Paris" } })
+
+    DSPyRb.context(lm: base, on_call: ->(call) { calls << call }) do
+      [1, 1, 2].each do |attempt|
+        DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: attempt, temperature: 1.0)) do
+          DSPyRb::Predict["question -> answer"].call(question:)
+        end
+      end
+    end
+
+    expect([calls.map(&:cache_hit), Support.recorded.size]).to eq([[false, true, false], 2])
+  end
+end
+
 RSpec.describe DSPyRb::LM, "called directly" do
   include Support::Programs
   include Support::PlayedHosts

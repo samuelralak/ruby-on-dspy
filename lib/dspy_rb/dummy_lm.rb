@@ -52,6 +52,13 @@ module DSPyRb
       Execution::Step.new.generate(self, prompt, options, place: "#{self.class}#call")
     end
 
+    # DSPy's lm.copy(**options), as DSPyRb::LM#copy, going on with this one's script: the two share its unused answers.
+    def copy(**options)
+      options = Wire::Json.values(options, "#{self.class}#copy")
+
+      self.class.new(description.new(copies: [*description.copies, options]), unused:)
+    end
+
     # Each answer's index once, whatever thread or process asks; nil once none is left.
     def next_index
       unused.pop(timeout: 0)

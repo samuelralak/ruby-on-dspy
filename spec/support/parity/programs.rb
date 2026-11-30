@@ -285,6 +285,18 @@ module Parity
       output :answer
     end
 
+    # The program it holds, at `program`, called under a copy of the LM in force, as a retry for another answer is.
+    class Rollout < DSPyRb::Module
+      def initialize(program)
+        super()
+        @program = program
+      end
+
+      def forward(**inputs)
+        DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)) { @program.call(**inputs) }
+      end
+    end
+
     # A ReAct at `agent`.
     class Agent < DSPyRb::Module
       def initialize

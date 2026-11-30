@@ -889,6 +889,18 @@
           "type": "shape",
           "name": "Adapter"
         }
+      },
+      "copies": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "values",
+            "constraints": {
+              "excludes": "api_key"
+            }
+          }
+        }
       }
     },
     "Evaluate": {
@@ -1585,6 +1597,18 @@
           "type": "string",
           "constraints": {
             "min_size": 1
+          }
+        }
+      },
+      "copies": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "values",
+            "constraints": {
+              "excludes": "api_key"
+            }
           }
         }
       }

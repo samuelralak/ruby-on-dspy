@@ -28,5 +28,12 @@ module DSPyRb
     def call(prompt, **options)
       Execution::Step.new.generate(self, prompt, options, place: "#{self.class}#call")
     end
+
+    # DSPy's lm.copy(**options), made in Python from this LM by DSPy's own copy, its model and key kept.
+    def copy(**options)
+      options = Wire::Json.values(options, "#{self.class}#copy")
+
+      self.class.new(description.new(copies: [*description.copies, options]))
+    end
   end
 end

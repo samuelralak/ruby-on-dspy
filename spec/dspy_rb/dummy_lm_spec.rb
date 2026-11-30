@@ -214,6 +214,23 @@ RSpec.describe DSPyRb::DummyLM, "in order, by DSPy", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::DummyLM, "copied, by DSPy", :one_python do
+  let(:triage) { DSPyRb::Predict["ticket -> category"] }
+
+  it "goes on with its script under a copy, which DSPy makes with the copy's options" do
+    lm = described_class[[{ category: "bug" }, { category: "billing" }]]
+    calls = []
+
+    categories = DSPyRb.context(lm:, on_call: ->(call) { calls << call }) do
+      copy = DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)
+
+      [triage.call(ticket: "?"), DSPyRb.context(lm: copy) { triage.call(ticket: "?") }].map(&:category)
+    end
+
+    expect([categories, calls.map { _1.settings.temperature }]).to eq([%w[bug billing], [0.0, 1.0]])
+  end
+end
+
 RSpec.describe DSPyRb::DummyLM, "by text, by DSPy", :one_python do
   let(:triage) { DSPyRb::Predict["ticket -> category"] }
 

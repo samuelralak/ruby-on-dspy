@@ -27,6 +27,7 @@ class BaseLM:
     kwargs: dict[str, object]
     history: list[dict[str, object]]
     callbacks: list[BaseCallback]
+    def copy(self, **kwargs: object) -> Self: ...
     # A prompt string's outputs, as a direct call makes them, its options passed whole for DSPy to check, its own cache
     # and rollout_id among them; a Request is DSPy's own adapters' to give.
     def __call__(

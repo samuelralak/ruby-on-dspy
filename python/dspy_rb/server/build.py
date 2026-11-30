@@ -77,11 +77,13 @@ def dummy_lm(description: DummyLM, ruby: Ruby) -> dummies.DummyLM:
     flags = {"follow_examples": description.follow_examples, "reasoning": description.reasoning}
     given = {name: flag for name, flag in flags.items() if flag is not None}
 
-    return dummies.DummyLM(
+    built = dummies.DummyLM(
         _answers(description.answers, ruby),
         adapter=None if description.adapter is None else adapter(description.adapter),
         **given,
     )
+
+    return _copied(built, description.copies)
 
 
 def lm(description: LM) -> dspy.LM:
@@ -98,7 +100,7 @@ def lm(description: LM) -> dspy.LM:
 
         options["api_key"] = key
 
-    return dspy.LM(description.model, **options)
+    return _copied(dspy.LM(description.model, **options), description.copies)
 
 
 @dataclass
@@ -124,6 +126,14 @@ class LMTable:
                 self._built.popitem(last=False)
 
             return kept
+
+
+# Each copy Ruby made, in order, by DSPy's own copy: a build with the options merged differs (base_lm.py:317-370).
+def _copied[Model: dspy.BaseLM](built: Model, copies: list[Values] | None) -> Model:
+    for options in copies or []:
+        built = built.copy(**options)
+
+    return built
 
 
 # Each part at its path, under a module for each of Ruby's, so DSPy names them as Ruby does (base_module.py:24-68).

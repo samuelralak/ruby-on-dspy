@@ -189,6 +189,7 @@ class DummyLM:
     follow_examples: bool | None = None
     reasoning: bool | None = None
     adapter: Adapter | None = None
+    copies: list[Values] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -347,6 +348,7 @@ class LM:
     model: str
     options: Values
     api_key_env: str | None = None
+    copies: list[Values] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
