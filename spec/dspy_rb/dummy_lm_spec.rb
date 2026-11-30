@@ -301,21 +301,18 @@ RSpec.describe DSPyRb::DummyLM, "across a restart and a fork, by DSPy", :one_pyt
 end
 
 RSpec.describe DSPyRb::DummyLM, "called directly, by DSPy", :one_python do
-  # None configured: DSPy formats a direct call's answer by the adapter in force (dspy/adapters/utils.py:24-29), which
-  # a direct call's request does not carry.
-  around do |example|
-    saved = DSPyRb.config.adapter
-
-    DSPyRb.config.adapter = nil
-    example.run
-  ensure
-    DSPyRb.config.adapter = saved
+  # DSPy's own direct call of the DummyLM `answers` make, under `adapter`.
+  def said(answers, adapter, **options)
+    DSPyRb.context(adapter:) { described_class[answers, **options].call("Capital of France?") }
   end
 
-  it "gives its answer as the implicit adapter formats it, and with reasoning DSPy's dict" do
-    expect(described_class[[{ answer: "Paris" }]].call("Capital of France?")).to eq(["<answer>\nParis\n</answer>"])
-    expect(described_class[[{ answer: "Paris" }], reasoning: true].call("Capital of France?"))
-      .to eq([{ "text" => "<answer>\nParis\n</answer>", "reasoning_content" => "Some reasoning" }])
+  it "formats its answer by the adapter in force, as DSPy's lm(prompt) does, and with reasoning gives DSPy's dict" do
+    paris = [{ answer: "Paris" }]
+
+    expect(said(paris, DSPyRb::Adapter.chat)).to eq(["[[ ## answer ## ]]\nParis"])
+    expect(said(paris, DSPyRb::Adapter.json)).to eq(["{\n  \"answer\": \"Paris\"\n}"])
+    expect(said(paris, DSPyRb::Adapter.chat, reasoning: true))
+      .to eq([{ "text" => "[[ ## answer ## ]]\nParis", "reasoning_content" => "Some reasoning" }])
   end
 end
 

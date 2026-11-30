@@ -12,7 +12,8 @@ module Parity
     BY_QUESTION = Programs::CAPITALS.to_h { [_1[:question], { answer: _1[:answer] }] }.freeze
 
     # DSPy's own DummyLM on both sides, compared by outcomes, since neither sends a request: a list in one run, as each
-    # side's list starts with its LM, answers by text, a demo replayed, reasoning and its own adapter, and an evaluate.
+    # side's list starts with its LM, answers by text, a demo replayed, reasoning and its own adapter, a direct call
+    # under the adapter in force, and an evaluate.
     DUMMIES = [
       Case.new(
         name: "a DummyLM's list, used in order across a program's calls",
@@ -59,6 +60,17 @@ module Parity
           Control.new(name: "reasoning dropped", options: { adapter: DSPyRb::Adapter.json }, differs: OTHER),
           Control.new(name: "its adapter dropped", options: { reasoning: true }, differs: OTHER)
         ]
+      ),
+      Case.new(
+        name: "a DummyLM's direct call, its answer formatted by the JSON adapter in force",
+        reference: "generation.prompt",
+        program: -> { Programs::Generating.new },
+        runs: PROMPTED,
+        answers: [{ answer: "Paris" }],
+        options: {},
+        adapter: DSPyRb::Adapter.json,
+        direct: true,
+        controls: [Control.new(name: "the adapter dropped", adapter: nil, differs: OTHER)]
       ),
       evaluated(
         name: "a DummyLM's answers by text, evaluated on 4 threads",

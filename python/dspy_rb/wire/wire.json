@@ -1157,6 +1157,13 @@
           ]
         }
       },
+      "adapter": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Adapter"
+        }
+      },
       "prompt": {
         "required": true,
         "value": {

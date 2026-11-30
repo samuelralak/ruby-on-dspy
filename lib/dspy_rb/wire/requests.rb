@@ -90,11 +90,14 @@ module DSPyRb
       attribute? :within, Types::Id
     end
 
-    # A direct call of an LM, as DSPy's lm(prompt, **options): no predictor and no adapter, its options passed whole.
+    # A direct call of an LM, as DSPy's lm(prompt, **options): no predictor, its options passed whole.
     class Generate < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("generate")
       attribute :lm, LM | HostLM | DummyLM
+
+      # The adapter in force, as DSPy's call runs under it: only a DummyLM reads it, to format its answer.
+      attribute? :adapter, Adapter
       attribute :prompt, Types::Text
 
       # As an LM's own, cache and rollout_id among them, no key ever.

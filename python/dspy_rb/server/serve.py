@@ -336,8 +336,8 @@ class Server:
             context["max_history_size"] = max(self.threads, workers)
 
         # Left out when absent: passing None would override a host's configured adapter with DSPy's implicit one. A
-        # direct call takes none.
-        if not isinstance(request, Generate) and request.adapter is not None:
+        # direct call runs under it too, as DSPy's lm(prompt) does; only a DummyLM reads it (adapters/utils.py:24-29).
+        if request.adapter is not None:
             context["adapter"] = build.adapter(request.adapter)
 
         return context

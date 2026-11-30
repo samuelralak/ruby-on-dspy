@@ -262,6 +262,7 @@ class Generate:
     id: int
     kind: Literal["generate"] = "generate"
     lm: LM | HostLM | DummyLM
+    adapter: Adapter | None = None
     prompt: str
     options: Values
     within: int | None = None

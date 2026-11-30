@@ -310,6 +310,16 @@ def test_a_dummy_lm_is_built_once_for_each_request_a_direct_calls_too(
     assert len({id(each) for each in built}) == len(built) == len(replies)
 
 
+def test_a_direct_call_runs_under_the_adapter_it_names_which_a_dummy_lm_formats_by(peer: Peer, running: Start) -> None:
+    """A direct call's adapter is put in force, as DSPy's lm(prompt) runs under settings.adapter: a DummyLM reads it."""
+    running(Server(peer.channel))
+
+    reply = peer.ask({**generate(6), "lm": KEYED, "adapter": {"kind": "json", "options": {}}})
+
+    assert isinstance(reply, Generated)
+    assert reply.outputs == ['{\n  "answer": "Paris"\n}']
+
+
 def test_a_dummy_lms_call_is_dspys_own_unpriced_and_free_of_tokens(peer: Peer, running: Start) -> None:
     """A DummyLM call is recorded as DSPy makes it: model dummy, its settings DSPy's, no tokens, and no price."""
     running(Server(peer.channel))

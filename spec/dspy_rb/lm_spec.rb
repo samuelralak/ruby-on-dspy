@@ -102,12 +102,12 @@ RSpec.describe DSPyRb::LM, "called directly" do
 
     expect(outputs).to eq(["ok", { "text" => "ok" }])
     expect(outputs).to be_frozen
-    expect(asked("generate").map { _1.except(:id) }).to eq(
+    expect(asked("generate").map { _1.except(:id, :adapter) }).to eq(
       [{ kind: "generate", lm: { host: "other" }, prompt: "Hi", options: { n: 2, cache: false, rollout_id: 1 } }]
     )
   end
 
-  it "takes no adapter or component, though a context and a program give them" do
+  it "carries the adapter in force, as DSPy's call runs under it, but no component, though a program gives one" do
     lm = described_class.host(:task)
 
     direct = program do
@@ -116,7 +116,8 @@ RSpec.describe DSPyRb::LM, "called directly" do
 
     DSPyRb.context(adapter: DSPyRb::Adapter.json) { direct.call(question: "Hi") }
 
-    expect(asked("generate").map(&:keys)).to eq([%i[id kind lm prompt options]])
+    expect(asked("generate").map { [_1.keys, _1[:adapter]] })
+      .to eq([[%i[id kind lm adapter prompt options], { kind: "json", options: {} }]])
   end
 end
 
@@ -206,6 +207,28 @@ RSpec.describe DSPyRb::LM, "called directly, by DSPy", :one_python do
   it "raises DSPy's own error for a call DSPy refuses, as in Python" do
     expect { Support.openai.call("Hi", messages: []) }
       .to raise_error(DSPyRb::DSPyError, /\ATypeError: lm\(messages=\[\.\.\.\]\) was removed in DSPy 3\.5/)
+  end
+end
+
+RSpec.describe DSPyRb::LM, "called directly under an adapter, by DSPy", :one_python do
+  around do |example|
+    saved = DSPyRb.config.adapter
+
+    example.run
+  ensure
+    DSPyRb.config.adapter = saved
+  end
+
+  it "sends the same request under an adapter as under none, since DSPy's lm(prompt) formats nothing by it" do
+    sent = [DSPyRb::Adapter.json, nil].map do |adapter|
+      DSPyRb.config.adapter = adapter
+      Support.script({ text: "Paris." })
+      Support.openai.call("Capital of France?")
+      Support.recorded
+    end
+
+    expect(sent.map(&:size)).to eq([1, 1])
+    expect(sent.first).to eq(sent.last)
   end
 end
 

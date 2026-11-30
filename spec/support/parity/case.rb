@@ -20,7 +20,9 @@ module Parity
     attribute :name, Types::String
     attribute :differs, Types::String.default("sent other bodies")
     attribute? :reference, Types::String
-    attribute? :adapter, Types.Instance(DSPyRb::Wire::Adapter)
+
+    # nil drops the case's adapter, leaving DSPy's implicit one.
+    attribute? :adapter, Types.Instance(DSPyRb::Wire::Adapter).optional
     attribute? :options, Types::Hash
     attribute? :api_key_env, Types::String.optional
     attribute? :answers, Types::Array | Types::Hash

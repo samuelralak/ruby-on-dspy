@@ -97,7 +97,7 @@ module Parity
       end
 
       def adapter(kase, control)
-        control&.adapter || kase.adapter
+        control&.attributes&.key?(:adapter) ? control.adapter : kase.adapter
       end
 
       # One line for reference.py: the reference to build, and the same LM, adapter and runs Ruby's side had.

@@ -21,9 +21,9 @@ module DSPyRb
         end
       end
 
-      # A direct call of `model`, an LM or a DummyLM, its outputs DSPy's list. It names no predictor and takes no
-      # adapter; its model call reaches the context's listeners and the spend of the program collecting it. Its prompt
-      # and options are refused before any Python starts, naming `place`, the call they were given to.
+      # A direct call of `model`, an LM or a DummyLM, its outputs DSPy's list. It names no predictor, and runs under the
+      # adapter in force; its model call reaches the context's listeners and the spend of the program collecting it. Its
+      # prompt and options are refused before any Python starts, naming `place`, the call they were given to.
       def generate(model, prompt, options, place:)
         raise Error, "#{place} takes a prompt of text, not #{Error.class_of(prompt)}" unless prompt.is_a?(::String)
 
