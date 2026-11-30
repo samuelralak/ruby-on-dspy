@@ -7,17 +7,27 @@ class Ticket < ApplicationRecord
   private
     def process
       result = DESK.call(subject:, body:)
+      billed = result.spend.calls.reject(&:cache_hit)
 
-      update!(**result.to_h, **totals(result.spend))
+      update!(
+        reasoning: result.reasoning,
+        category: result.category,
+        urgent: result.urgent,
+        order_numbers: result.order_numbers,
+        products: result.products,
+        model_calls: billed.size,
+        tokens: total_tokens(billed),
+        cost: total_cost(billed)
+      )
     end
 
-    def totals(spend)
-      billed = spend.calls.reject(&:cache_hit)
+    def total_tokens(calls)
+      calls.sum do |call|
+        call.usage.prompt_tokens + call.usage.completion_tokens
+      end
+    end
 
-      {
-        model_calls: billed.size,
-        tokens: billed.sum { |call| call.usage.prompt_tokens + call.usage.completion_tokens },
-        cost: (billed.sum(&:cost) if billed.all?(&:cost))
-      }
+    def total_cost(calls)
+      calls.sum(&:cost) if calls.all?(&:cost)
     end
 end

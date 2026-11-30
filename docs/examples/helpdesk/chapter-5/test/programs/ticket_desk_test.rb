@@ -11,15 +11,10 @@ class TicketDeskTest < ActiveSupport::TestCase
       end
     end
 
-    assert_equal(
-      {
-        reasoning: "A double charge takes the customer's money, so it needs a reply today.",
-        category: "billing",
-        urgent: true,
-        order_numbers: [ "1234" ],
-        products: [ "coffee grinder" ]
-      },
-      result.to_h
-    )
+    assert_match "needs a reply today", result.reasoning
+    assert_equal "billing", result.category
+    assert result.urgent
+    assert_equal [ "1234" ], result.order_numbers
+    assert_equal [ "coffee grinder" ], result.products
   end
 end

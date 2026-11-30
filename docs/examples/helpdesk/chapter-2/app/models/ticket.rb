@@ -15,7 +15,7 @@ class Ticket < ApplicationRecord
       result = TRIAGE.call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|
-        t.assign_attributes(result.to_h)
+        t.assign_attributes(category: result.category, urgent: result.urgent)
       end
     end
 end

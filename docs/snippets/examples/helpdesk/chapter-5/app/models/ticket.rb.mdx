@@ -11,7 +11,13 @@ class Ticket < ApplicationRecord
     def process
       result = DESK.call(subject:, body:)
 
-      update!(**result.to_h)
+      update!(
+        reasoning: result.reasoning,
+        category: result.category,
+        urgent: result.urgent,
+        order_numbers: result.order_numbers,
+        products: result.products
+      )
     end
 end
 ```

@@ -7,9 +7,15 @@ class TicketDesk < DSPyRb::Module
   end
 
   def forward(subject:, body:)
+    triage = @triage.call(subject:, body:)
+    details = @details.call(subject:, body:)
+
     DSPyRb::Prediction[
-      **@triage.call(subject:, body:).to_h,
-      **@details.call(subject:, body:).to_h
+      reasoning: triage.reasoning,
+      category: triage.category,
+      urgent: triage.urgent,
+      order_numbers: details.order_numbers,
+      products: details.products
     ]
   end
 end

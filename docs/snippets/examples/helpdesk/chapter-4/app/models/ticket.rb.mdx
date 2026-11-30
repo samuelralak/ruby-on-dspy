@@ -21,7 +21,11 @@ class Ticket < ApplicationRecord
       result = TRIAGE.call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|
-        t.assign_attributes(result.to_h)
+        t.assign_attributes(
+          reasoning: result.reasoning,
+          category: result.category,
+          urgent: result.urgent
+        )
       end
     end
 
@@ -29,7 +33,7 @@ class Ticket < ApplicationRecord
       result = DETAILS.call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|
-        t.assign_attributes(result.to_h)
+        t.assign_attributes(order_numbers: result.order_numbers, products: result.products)
       end
     end
 end
