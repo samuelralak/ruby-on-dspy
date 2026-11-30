@@ -1,14 +1,14 @@
 require "test_helper"
 
 class TicketTest < ActiveSupport::TestCase
-  test "a new ticket is sorted by category and urgency" do
+  test "a new ticket gets a category and an urgent flag" do
     ticket = create_ticket
 
     assert_equal "billing", ticket.category
     assert ticket.urgent?
   end
 
-  test "a new ticket lists the order numbers and products it mentions" do
+  test "a new ticket gets the order numbers and products it mentions" do
     ticket = create_ticket
 
     assert_equal [ "1234" ], ticket.order_numbers
