@@ -149,3 +149,26 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback whose Ruby code t
     expect(catch(:unserved) { serve.call(nil, nil) }).to eq(:thrown)
   end
 end
+
+RSpec.describe DSPyRb::Execution::Context, "serving a callback on a thread with fiber storage of its own" do
+  it "lends the code the asker's keys, then puts back the thread's own, whatever the code set" do
+    seen = []
+
+    handler = lambda do |_message|
+      seen << Fiber[:app_user]
+      Fiber[:own] = "changed"
+      Fiber[:scratch] = "left"
+    end
+
+    serve = Fiber.new(storage: { app_user: "u1" }) { described_class.serving(handler) }.resume
+
+    after = Thread.new do
+      Fiber[:own] = "kept"
+      serve.call(nil, nil)
+
+      %i[app_user own scratch].map { Fiber[_1] }
+    end.value
+
+    expect([seen, after]).to eq([["u1"], [nil, "kept", nil]])
+  end
+end
