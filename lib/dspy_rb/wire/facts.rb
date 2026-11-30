@@ -49,13 +49,10 @@ module DSPyRb
       attribute :outcome, Types::Strict::String.enum("completed", "failed")
       attribute? :error, Failure
 
-      # DSPy's own figure in US dollars, as its history entry holds it (dspy/clients/execution.py:562); absent when
-      # DSPy knows no price.
+      # DSPy's figure in US dollars, as its history holds it (dspy/clients/execution.py:562); absent with no price.
       attribute? :cost, Types::Number
 
-      # Where that figure comes from, or why there is none, as the entry holds it (dspy/clients/execution.py:565-566,
-      # dspy/clients/costs.py): reported, estimated from a price list, or unknown with a reason; absent when DSPy gives
-      # none.
+      # Where that figure comes from, or why there is none, as DSPy's history holds it (clients/execution.py:565-566).
       attribute? :cost_details, Types::Values
     end
   end

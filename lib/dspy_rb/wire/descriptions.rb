@@ -42,8 +42,7 @@ module DSPyRb
       attribute? :task, Types::Text
     end
 
-    # One of DSPy's own metrics as Python builds it, DSPyRb::Metric's description: its name and the options DSPy takes
-    # for it.
+    # One of DSPy's own metrics by its name and DSPy's options for it: DSPyRb::Metric's description.
     class Metric < Shape
       attribute :name,
                 Types::Strict::String.enum(
@@ -59,8 +58,7 @@ module DSPyRb
       attribute? :decompositional, Types::Strict::Bool
     end
 
-    # One of DSPy's own datasets (dspy/datasets/), by its class's name in snake case, with the options its class takes:
-    # DSPy's Dataset's (dataset.py:12-20), HotPotQA's and Colors' own, and MATH's subset; nil leaves DSPy's default.
+    # One of DSPy's own datasets (dspy/datasets/) by its class's name in snake case, with the options its class takes.
     class DSPyDataset < Shape
       attribute :name, Types::Strict::String.enum("hot_pot_qa", "gsm8k", "math", "colors")
       attribute? :train_seed, Types::Strict::Integer
@@ -76,8 +74,7 @@ module DSPyRb
       attribute? :subset, Types::Name
     end
 
-    # A dataset DSPy's DataLoader loads through Hugging Face's load_dataset (dspy/datasets/dataloader.py:16-61), with
-    # load_dataset's own arguments and options, and the fields and input keys DSPy gives each Example.
+    # A dataset DSPy's DataLoader loads through Hugging Face's load_dataset (dspy/datasets/dataloader.py:16-61).
     class HubDataset < Shape
       attribute :dataset_name, Types::Name
       attribute :arguments, Types::Strict::Array.of(Types::JsonValue)
@@ -109,8 +106,7 @@ module DSPyRb
       attribute :host, Types::Name
     end
 
-    # An LM as Python builds it, DSPyRb::LM's description: a model, DSPy's open option set, and the variable naming its
-    # key.
+    # A model, DSPy's open option set, and the variable naming its key: DSPyRb::LM's description.
     class LM < Shape
       # No key travels in a request: Python reads it from its own environment.
       REFUSED = "api_key: is refused: set the key in DSPyRb.config.env, under the provider's own variable or the " \
@@ -143,8 +139,7 @@ module DSPyRb
       end
     end
 
-    # DSPy's own test model (dspy/utils/dummies.py:16), DSPyRb::DummyLM's description: its answers, in order or by a
-    # text the prompt holds, and DSPy's options for it. Ruby keeps which answers are used, so it holds no identity.
+    # DSPy's own test model's answers and options (dspy/utils/dummies.py:16): DSPyRb::DummyLM's description.
     class DummyLM < Shape
       attribute :answers, Types::Strict::Array.of(Types::Values) | Types::Strict::Hash.map(Types::Text, Types::Values)
       attribute? :follow_examples, Types::Strict::Bool

@@ -61,8 +61,7 @@ module DSPyRb
           raise
         end
 
-        # What the Ruby code returned as it crosses: a Prediction as its outputs, which DSPy reads as its own, any other
-        # value as itself.
+        # A Prediction crosses as its outputs, which DSPy reads as its own; any other value as itself.
         def returned(value)
           value.is_a?(Values::Prediction) ? { prediction: value.to_h } : { value: }
         end

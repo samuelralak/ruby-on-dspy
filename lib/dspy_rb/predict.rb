@@ -5,8 +5,7 @@ module DSPyRb
   class Predict
     extend Dry::Initializer
 
-    # What Python builds it from: its kind, its fields, its demos, and the text given here, else in the signature; a
-    # refusal names the kind being made.
+    # What Python builds it from: its kind, fields, demos, and the text given here, else in the signature.
     param :predictor, proc { |given, program| described(given, program.class) }
 
     def self.[](signature, instructions: nil, demos: nil)
@@ -73,7 +72,6 @@ module DSPyRb
 
     private
 
-    # A copy of it, built from `predictor`.
     def rebuilt(predictor)
       self.class.new(predictor)
     end

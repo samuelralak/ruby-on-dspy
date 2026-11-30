@@ -3,8 +3,7 @@
 module DSPyRb
   # Every error dspy-rb raises.
   class Error < StandardError
-    # A value's class as a message names it, with its article ("an Integer", "a Hash"), never the value itself; nil,
-    # true and false, each its class's one value, by name.
+    # A value's class with its article ("an Integer"), never the value; nil, true and false by name.
     def self.class_of(value)
       return value.inspect if value.nil? || value.equal?(true) || value.equal?(false)
 
@@ -21,7 +20,6 @@ module DSPyRb
   class RequestError < Error
     attr_reader :spend, :request
 
-    # Exception takes its message as it is made.
     def initialize(message, spend, request = nil)
       @spend = spend
       @request = request
@@ -60,7 +58,6 @@ module DSPyRb
 
   # A request Python answered as cancelled: the request whose callback it served was cancelled or had answered.
   class Cancelled < RequestError
-    # Exception takes its message as it is made.
     def initialize(spend, request = nil)
       super("cancelled: the request it was made within had stopped", spend, request)
     end
@@ -70,7 +67,6 @@ module DSPyRb
   class DSPyError < RequestError
     attr_reader :failure
 
-    # Exception takes its message as it is made.
     def initialize(failure, spend, request = nil)
       @failure = failure
       super(account, spend, request)
@@ -129,8 +125,7 @@ module DSPyRb
   class LMConfigurationError < LMError; end
   class LMUnsupportedFeatureError < LMError; end
 
-  # Python cuts DSPy's account of a missing key before the key's name (python/dspy_rb/server/facts.py, scrub), so the
-  # gem says where the key goes.
+  # Python's scrub cuts DSPy's account of a missing key before the key's name, so the gem says where the key goes.
   class LMNotConfiguredError < LMConfigurationError
     # The variables DSPy 3.5.0 reads a key from, by the model's prefix: dspy/clients/engines/lm15_engine.py:62-74 and
     # dspy/_vendor/lm15/router.py:1255-1258 route it; dspy/_vendor/lm15/access.py:76, 132, 164 and 186 name them.

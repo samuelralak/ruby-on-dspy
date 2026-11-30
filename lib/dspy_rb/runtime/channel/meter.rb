@@ -31,7 +31,6 @@ module DSPyRb
           lock.synchronize { calls.freeze }
         end
 
-        # Its own calls, then the nested requests', the counts summed with the ones Python gave for it.
         def spend(unrecorded, running)
           lock.synchronize { Values::Spend.new(calls: calls.dup, unrecorded: unrecorded + missed, running:) + nested }
         end

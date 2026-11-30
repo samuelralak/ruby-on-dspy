@@ -42,13 +42,11 @@ module DSPyRb
         raise Error, "a metric takes a DSPyRb::#{value_class.name.split("::").last}, not #{Error.class_of(value)}"
       end
 
-      # The metric as the request names it: one of DSPy's own by its description, or a Ruby one by its name.
       def sent_metric
         metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
       end
 
-      # The name Python gives its counterpart of a Ruby callable: a method's, `<lambda>` for a Proc, else its class's
-      # own, which DSPy names a metric's column by (dspy/evaluate/evaluate.py:190).
+      # Python's name for a Ruby callable, which DSPy names a metric's column by (dspy/evaluate/evaluate.py:190).
       def name(callable)
         case callable
         when ::Method then callable.name.to_s
@@ -57,8 +55,7 @@ module DSPyRb
         end
       end
 
-      # A callback's Ruby code: the program on an example's inputs, or the metric on an example and the program's
-      # outputs, Evaluate passing no trace (dspy/evaluate/evaluate.py:174-175).
+      # The program on an example's inputs, or the metric with no trace, as Evaluate calls them (evaluate.py:174-175).
       def served(program, message)
         # Only a ReAct's tools are called back for the evaluate's own request.
         return Toolbox.new(program.tools).call(message) if message.is_a?(Wire::ToolCall)

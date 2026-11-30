@@ -36,7 +36,47 @@ environment, under a $1 cap; it costs money, so it is never part of `bundle exec
 
 1. Pin the new version in `python/pyproject.toml` and `DSPyRb::DSPY_VERSION`, and relock.
 2. Run `bundle exec rake parity:golden`, read the diff, then `bundle exec rake`.
-3. Check each DSPy internal listed at the top of `python/dspy_rb/server/facts.py` against DSPy's upgrade guide.
+3. Check each DSPy 3.5.0 and LiteLLM 1.111.0 internal the Python side reads against DSPy's upgrade guide (stubtest
+   covers `python/typings/`):
+   - caller_modules' innermost Predict (primitives/module.py:92-101), the same as a call is sent as when it starts,
+     none for a direct call
+   - a sent call's PreparedCall and the CallResult it gives (clients/execution.py:40-48,
+     clients/call_result.py:90-122), the values DSPy writes its own history entry from (clients/execution.py:549-573),
+     a cached result's usage empty and its cost the call's it repeats (:118-122), and the costs' details
+     (clients/costs.py)
+   - request.config and history_messages (_vendor/lm15/types.py:2000-2040, clients/lm15_boundary.py:160-170)
+   - toDict, Reasoning, Example's base, items and input keys, and a Predict's demos, read in conversion.py and
+     build.py (primitives/example.py:91-126, 198-210, 252, 330-358, adapters/types/reasoning.py:10-17,
+     predict/predict.py:156)
+   - Tool's reading of a function (adapters/types/tool.py:148-190), and its parsing of the model's arguments before
+     the call (:192-223, 284-286), read in standins.py
+   - ReAct's one Predict at `react`, its writing of the signature's text into its own, its tools table, its History,
+     its termination reasons and the error text it shows the model (predict/react.py:52-137, 176, 245-251), read in
+     build.py
+   - DummyLM's answers: a list kept as `self.answers`, an iterator each call takes `next(answers, {"answer": "No more
+     responses"})` of, and a dict's first key the last message holds (utils/dummies.py:69-89,
+     clients/engines/dummy_engine.py:25-38), read in build.py and standins.py; and what its scripted answers meet,
+     which the specs run: ChainOfThought's `plan` fallback (predict/chain_of_thought.py:46-53), ReAct's next_thought
+     and tool_calls (predict/react.py:121-122), the implicit XMLAdapter (adapters/utils.py:24-29) and ChatAdapter's
+     JSON fallback (adapters/chat_adapter.py:86-94)
+   - the adapters' native tool calls (adapters/base.py:113-158, 178-240; json_adapter.py:47; utils.py:29) and the
+     Responses choice (clients/backend_selection.py:76), which the tests' stand-in provider answers
+   - Evaluate's options, its call's overrides, its results and its metric's name (evaluate/evaluate.py:71-229), and
+     ParallelExecutor's num_threads default (utils/parallelizer.py:50), read in evaluation.py and standins.py
+   - the built-in metrics' options and their modules' judges (evaluate/metrics.py:285, 320,
+     evaluate/auto_evaluation.py:42-123, datasets/gsm8k.py:79), and MATH's metric reading nothing of its dataset
+     (datasets/math.py:27-33), read in evaluation.py
+   - the datasets' options and splits, the DataLoader's loaders and the tuples they take, and its draws on Python's
+     global random (datasets/dataset.py:12-77, dataloader.py:16-200, hotpotqa.py, gsm8k.py, math.py, colors.py), read
+     in data.py
+   - raw and cleandoc instructions (signatures/signature.py:196, 223-225, 277-305, 359, 507; gepa_utils.py:219-221)
+   - make_signature and Predict's signature (signatures/signature.py:41-52, predict/predict.py:63)
+   - ChainOfThought's rationale_field_type and leaf (predict/chain_of_thought.py:37-55)
+   - history settings and num_threads (dsp/utils/settings.py:15-39)
+   - the history's bounds, trimmed by an unlocked check and pop (clients/base_lm.py:12-31), read in serve.py and
+     __main__.py
+   - named_predictors (primitives/base_module.py:24-64), mirrored in Ruby's DSPyRb::Module
+   - the exception tree and is_retryable_lm_error (utils/exceptions.py:9-302), mirrored in lib/dspy_rb/errors.rb
 4. Copy each block in `spec/fixtures/conformance/docs/` from DSPy's docs at the new tag, from the `source` it names,
    into a file named for the new version.
 5. Run `bundle exec rake conformance:live` once, under its cap.

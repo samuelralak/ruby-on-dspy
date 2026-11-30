@@ -10,9 +10,8 @@ module DSPyRb
       param :program, Wire::Types.Interface(:component_name).optional, default: proc {}, reader: :private
       option :context, default: proc { Context.current }, reader: :private
 
-      # A predictor's call, its outputs a Prediction; `serve` answers its callbacks, a ReAct's tools. Only this needs an
-      # LM: an evaluate or a metric with none runs as DSPy runs it, on a host's configured LM, else failing where a
-      # model is called.
+      # Only a predictor's call needs an LM: an evaluate or a metric with none runs as DSPy runs it, on a host's own LM,
+      # else failing where a model is called.
       def call(predictor, inputs, serve: nil)
         raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless in_force
 
@@ -21,9 +20,8 @@ module DSPyRb
         end
       end
 
-      # A direct call of `model`, an LM or a DummyLM, its outputs DSPy's list. It names no predictor, and runs under the
-      # adapter in force; its model call reaches the context's listeners and the spend of the program collecting it. Its
-      # prompt and options are refused before any Python starts, naming `place`, the call they were given to.
+      # A direct call of `model` under the adapter in force; its prompt and options are refused before Python starts,
+      # naming `place`.
       def generate(model, prompt, options, place:)
         raise Error, "#{place} takes a prompt of text, not #{Error.class_of(prompt)}" unless prompt.is_a?(::String)
 
@@ -43,9 +41,8 @@ module DSPyRb
         Context.reply(Wire::DescribeTool, Wire::ToolDescribed, tool: description)
       end
 
-      # Gives the reply of the kind asked for to the block, with what the request spent; each model call reached the
-      # context's listeners as it completed. Another reply's error is raised, or a stop thrown to the outermost program.
-      # The request names `model`, the one in force unless given.
+      # The block takes a reply of the kind asked for, and what the request spent; another reply's error is raised, or a
+      # stop thrown to the outermost program.
       def ask(shape, answer, serve: nil, model: in_force, **fields)
         collector = context.collector
 
@@ -73,13 +70,11 @@ module DSPyRb
         settings.slice(*shape.attribute_names).merge(fields).compact
       end
 
-      # The model in force, an LM or a DummyLM, which a request names by its description.
       def in_force
         context.lm || DSPyRb.config.lm
       end
 
-      # A DummyLM gives the index of its own next answer, told by its description, since no class of the API is named
-      # here; any other callback is `serve`'s, the caller's, and with none Callback refuses it as it refuses any.
+      # A DummyLM, told by its description, answers its own next callback; any other is `serve`'s.
       def served(model, serve)
         return serve unless model&.description.is_a?(Wire::DummyLM)
 

@@ -26,8 +26,7 @@ module DSPyRb
       Execution::Rows.new.permute(rows, "shuffle", seed:).first
     end
 
-    # random.Random(seed).sample(rows, k) for `count` as k, from a fresh Random(seed); a count the rows cannot give is
-    # Python's own to refuse.
+    # A fresh random.Random(seed).sample(rows, count); a count the rows cannot give is Python's own to refuse.
     def sample(rows, count)
       unless count.is_a?(::Integer)
         raise Error, "PythonRandom#sample takes an Integer count, not #{Error.class_of(count)}"

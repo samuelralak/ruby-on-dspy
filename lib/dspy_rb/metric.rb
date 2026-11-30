@@ -8,32 +8,32 @@ module DSPyRb
     # What Python builds it from: the metric's name and DSPy's options for it; a refusal names the class being made.
     param :description, proc { |given, metric| described(given, metric.class) }
 
-    # DSPy's own, by its name and options (dspy/evaluate/metrics.py:285); nil leaves DSPy's default.
+    # dspy/evaluate/metrics.py:285; nil leaves DSPy's default, as for each option below.
     def self.answer_exact_match(frac: nil)
       built("answer_exact_match", frac:)
     end
 
-    # DSPy's own, by its name (dspy/evaluate/metrics.py:320).
+    # dspy/evaluate/metrics.py:320
     def self.answer_passage_match
       built("answer_passage_match")
     end
 
-    # DSPy's SemanticF1, by its options (dspy/evaluate/auto_evaluation.py:50); nil leaves DSPy's default.
+    # DSPy's SemanticF1 (dspy/evaluate/auto_evaluation.py:50).
     def self.semantic_f1(threshold: nil, decompositional: nil)
       built("semantic_f1", threshold:, decompositional:)
     end
 
-    # DSPy's CompleteAndGrounded, by its options (dspy/evaluate/auto_evaluation.py:109); nil leaves DSPy's default.
+    # DSPy's CompleteAndGrounded (dspy/evaluate/auto_evaluation.py:109).
     def self.complete_and_grounded(threshold: nil)
       built("complete_and_grounded", threshold:)
     end
 
-    # DSPy's own, by its name (dspy/datasets/gsm8k.py:79).
+    # dspy/datasets/gsm8k.py:79
     def self.gsm8k_metric
       built("gsm8k_metric")
     end
 
-    # MATH's own metric (dspy/datasets/math.py:27-33).
+    # dspy/datasets/math.py:27-33
     def self.math_metric
       built("math_metric")
     end

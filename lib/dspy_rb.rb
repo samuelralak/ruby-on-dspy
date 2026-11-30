@@ -137,8 +137,7 @@ module DSPyRb
 
     private
 
-    # Each refused before the context is built: a listener before it joins the outer ones, so the refusal names it as
-    # it was given, and an LM by its class, as config.lm is.
+    # Refused before the context is built, so a refusal names what was given, an LM by its class as config.lm does.
     def refuse_context(lm, on_call)
       raise Error, "DSPyRb.context cannot take on_call as given" if on_call && !on_call.respond_to?(:call)
       raise Error, "DSPyRb.context cannot take lm as given" unless lm.nil? || LMS.valid?(lm)

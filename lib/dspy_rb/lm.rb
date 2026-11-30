@@ -5,8 +5,7 @@ module DSPyRb
   class LM
     extend Dry::Initializer
 
-    # What Python builds it from: a model with DSPy's open option set, or a host's own LM by its name; a refusal names
-    # the class being made.
+    # What Python builds it from: a model and DSPy's options, or a host's own LM by its name.
     param :description, proc { |given, lm| described(given, lm.class) }
 
     # DSPy's options whole, the variable naming its key apart.
@@ -32,8 +31,7 @@ module DSPyRb
 
     private_class_method :described
 
-    # DSPy's lm(prompt, **options): its list of outputs, a candidate's each, as text or as a Hash where DSPy gives a
-    # dict. The options pass whole, cache: and rollout_id: among them.
+    # DSPy's lm(prompt, **options): a candidate's each output, text or a Hash for DSPy's dict; options pass whole.
     def call(prompt, **options)
       Execution::Step.new.generate(self, prompt, options, place: "#{self.class}#call")
     end

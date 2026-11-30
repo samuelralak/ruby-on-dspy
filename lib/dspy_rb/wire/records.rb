@@ -14,8 +14,7 @@ module DSPyRb
       attribute? :prediction, Types::Values
     end
 
-    # One example's result, as DSPy's EvaluationResult.results holds it: the program's outputs, empty when its row
-    # failed, and the metric's score.
+    # One example's outputs, empty when its row failed, and its score, as DSPy's EvaluationResult.results holds them.
     class Result < Shape
       attribute :prediction, Types::Values
       attribute :score, Score

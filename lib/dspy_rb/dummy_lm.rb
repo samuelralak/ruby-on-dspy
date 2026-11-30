@@ -11,8 +11,7 @@ module DSPyRb
     # The indexes of a list's answers no call has used, kept here, since Python builds a DummyLM for each request.
     option :unused, default: proc { Thread::Queue.new(indexes) }, reader: :private
 
-    # DSPy's four parameters (dspy/utils/dummies.py:69-75): answers in order, or each by a text the prompt holds; nil
-    # leaves DSPy's default.
+    # DSPy's four parameters (dspy/utils/dummies.py:69-75); nil leaves DSPy's default.
     def self.[](answers, follow_examples: nil, reasoning: nil, adapter: nil)
       given = { answers: checked(answers, to_s), follow_examples:, reasoning:, adapter: }
 
@@ -53,8 +52,7 @@ module DSPyRb
       Execution::Step.new.generate(self, prompt, options, place: "#{self.class}#call")
     end
 
-    # The index of the next answer of its list, or nil once none is left: each given once, whatever thread or process
-    # asks.
+    # Each answer's index once, whatever thread or process asks; nil once none is left.
     def next_index
       unused.pop(timeout: 0)
     end

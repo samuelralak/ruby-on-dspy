@@ -21,9 +21,7 @@ module DSPyRb
       # uv's installation docs, GitHub Releases.
       RELEASES = "https://github.com/astral-sh/uv/releases/download"
 
-      # Each archive's SHA-256, pinned with the gem, so a release asset replaced since is refused. Read from each
-      # archive as fetched on 2026-11-27, which matched its published .sha256, and the macOS arm64 one matched a uv
-      # installed from that release in 2025.
+      # Each archive's SHA-256, pinned with the gem so a replaced release asset is refused; each matched its .sha256.
       CHECKSUMS = {
         "aarch64-apple-darwin" => "dc098ff224d78ed418e121fd374f655949d2c7031a70f6f6604eaf016a130433",
         "x86_64-apple-darwin" => "58b1d4a25aa8ff99147c2550b33dcf730207fe7e0f9a0d5d36a1bbf36b845aca",

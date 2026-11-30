@@ -317,9 +317,8 @@ class Server:
         if exchange.parent is None:
             context["trace"] = []
 
-        # A kept LM lives as long as the server, so its history is bounded: to the calls running at once, no fewer,
-        # since DSPy trims it by an unlocked check and pop (dspy/clients/base_lm.py:28-30): the server's threads, or an
-        # evaluate's workers sharing one predictor. A host's own LMs are the host's.
+        # A kept LM's history holds the calls running at once, no fewer, as DSPy trims it unlocked (base_lm.py:28-30):
+        # the server's threads, or an evaluate's workers sharing a predictor; a host's own LMs are the host's.
         if isinstance(request.lm, LM):
             workers = evaluation.threads(request) if isinstance(request, Evaluate) else 0
 

@@ -21,7 +21,6 @@ module DSPyRb
         end
       end
 
-      # A predictor call's spend, summed into this program's and into every program it runs within.
       def add(spend)
         lock.synchronize { @spent += spend }
 
@@ -48,8 +47,7 @@ module DSPyRb
         stop(stopped) if stopped
       end
 
-      # Kept as its stop, as a listener's raise is, which unwinds on its own: every later request is refused, and the
-      # outermost call raises it though its forward rescued it.
+      # Kept as its stop: every later request is refused, and the outermost call raises it though forward rescued it.
       def hold(error)
         root.keep(error)
       end

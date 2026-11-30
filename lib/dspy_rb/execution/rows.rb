@@ -4,8 +4,7 @@ module DSPyRb
   module Execution
     # The rows DSPy's own data code loads, and the orders Python's random gives, asked from the context in force.
     class Rows
-      # A dataset's splits as a Dataset, a Hugging Face dataset's by name, or the one list of Examples DSPy gave, from
-      # the source `shape` holds of `call`'s arguments.
+      # A dataset's splits as a Dataset, a Hub dataset's by name, or the one list of Examples DSPy gave.
       def load(shape, fields, call)
         source = Wire::Departure.taken(shape, fields, call)
 

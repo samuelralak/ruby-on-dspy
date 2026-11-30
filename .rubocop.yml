@@ -15,7 +15,7 @@ AllCops:
     - "tmp/**/*"
     - "vendor/**/*"
 
-# The one file named for the gem, which Bundler.require loads by that name (the owner's exception, 2026-11-30).
+# The one file named for the gem, which Bundler.require loads by that name: the owner's exception.
 Naming/FileName:
   Exclude:
     - "lib/dspy-rb.rb"

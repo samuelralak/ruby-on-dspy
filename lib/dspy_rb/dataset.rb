@@ -13,7 +13,6 @@ module DSPyRb
         loaded("gsm8k")
       end
 
-      # DSPy's MATH, of one subset of the benchmark.
       def math(subset:)
         loaded("math", { subset: })
       end

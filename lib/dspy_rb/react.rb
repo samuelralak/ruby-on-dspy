@@ -3,8 +3,7 @@
 module DSPyRb
   # DSPy's ReAct over Ruby tools, ending by submit: DSPyRb::ReAct[signature, tools: [Search.new], max_iters: 4].
   class ReAct < Predict
-    # The Ruby tools DSPy calls back, by their names: its own frozen copy, as Python holds those it was described with;
-    # any but an Array refused by the place alone, and none by the builder, where dry-initializer's own is a KeyError.
+    # Its own frozen copy of the tools, as Python holds those it was described with; none is refused naming the builder.
     option :tools, proc { |given, react| taken_tools(given, react.class) }, default: proc { needs_tools }
 
     # The signature's instructions go into ReAct's own text as its task; no max_iters leaves DSPy's 20.

@@ -113,8 +113,7 @@ module DSPyRb
       attribute? :within, Types::Id
     end
 
-    # An order of a count of rows by indices: random.Random(seed)'s shuffle or sample, or with no seed DSPy's
-    # DataLoader's sample or train_test_split on Python's global random (dspy/datasets/dataloader.py:123-200).
+    # Python's order of a count of rows' indices, by random.Random(seed) or DSPy's DataLoader (dataloader.py:123-200).
     class Permute < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("permute")
