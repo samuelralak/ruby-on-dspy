@@ -17,6 +17,8 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Hold rows of data as `DSPyRb::Example`, and give predictors demos.
 - Read and replace each predictor's instructions and demos by name.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
+- Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(outgoing) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
+- Run your own code around tools, metrics, a program's `forward` and gates with `DSPyRb.context(around:)`, to carry request state such as a tenant.
 - Test with `DSPyRb::DummyLM`, DSPy's own test model: scripted answers, no key, no network, no cost.
 
 ### What it promises
@@ -26,6 +28,11 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A program's `spend` adds up every model call made inside it.
 - `on_call` listeners see each model call as it finishes. Every listener takes every call, outermost first.
 - A listener that raises stops the whole call it was made under at once, an evaluate included. The first error is raised once every listener has taken that call.
+- Each model call has an `id`, unique across processes, the same in its gate and in its listeners.
+- A gate can refuse a call before it's sent. Nothing is sent, the whole call stops, and it raises the gate's own error. Gates are asked outermost first, and one that refuses ends the asking.
+- Every call a gate saw reaches your listeners once: as the call, or with outcome `"unsent"` when it was never sent, at no cost and in no `spend`. Only a lost DSPy process, a call that couldn't be recorded, or a gate that never returns leaves one unreported.
+- A gate that gives no answer within 60 s has its call refused with a `DSPyRb::Error`. Its own code is never cut short.
+- A gate can't make model calls, and with no gate set nothing is asked.
 - Keys come from the app's environment, such as `OPENAI_API_KEY`, or from `config.env` for keys kept elsewhere, such as encrypted credentials.
 - Keys never travel with a call. `config.env` prints variable names only, and `inspect` and error messages hide key-like text.
 - Error messages are plain. Every error the gem raises is a `DSPyRb::Error`, and a wrong argument is named, never its value: `DSPyRb::Evaluate takes no num_thread`.
@@ -54,6 +61,9 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - `cost` is DSPy's estimate in US dollars. `nil` means unknown, never free. `config.env` can point DSPy at another price list.
 - `LM#call` outputs carry no `spend`. Watch them with `on_call`, or make them inside a program.
 - `setup`'s cleanup assumes one machine uses the environment folder. Shared with another machine or container, it can remove the other's environments.
+- A gate should answer at once, from what your app already holds. It runs on one of DSPy's threads, so other calls wait while it does. To wait for budget, reserve it before the work, or refuse and retry from your job queue.
+- A listener that counts billed calls skips those with outcome `"unsent"`.
+- An around hook must run the block it's given; one that doesn't fails that code with a `DSPyRb::Error`.
 
 ### Not supported yet
 
