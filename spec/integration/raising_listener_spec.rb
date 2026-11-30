@@ -142,6 +142,36 @@ RSpec.describe "An on_call listener that raises at a call a Timeout left running
   end
 end
 
+RSpec.describe "An on_call listener that raises at a call a Timeout left running in a Module called directly",
+               :python do
+  include_context "with a listener that raises"
+
+  let(:rules) { [{ match: "slow", fields: { answer: "late" }, delay: 0.6 }, { fields: { answer: "Paris" } }] }
+
+  it "refuses the forward's next call, made once the late call came, and raises its error" do
+    script(*rules)
+
+    # Python started, so the Timeout below finds the slow call sent.
+    DSPyRb::Predict["question -> answer"].call(question: "warm")
+    script(*rules)
+
+    timing = program do
+      def forward(question:)
+        Timeout.timeout(0.2) { @answer.call(question:) }
+      rescue Timeout::Error
+        sleep 0.8
+
+        @answer.call(question: "fast")
+      end
+    end
+
+    late = ->(call) { raise "over budget" if call.messages.to_s.include?("slow") }
+
+    expect(stopped { DSPyRb.context(on_call: late) { timing.call(question: "slow") } })
+      .to eq(["RuntimeError: over budget", 1])
+  end
+end
+
 RSpec.describe "An on_call listener that raises with calls in flight", :python do
   include_context "with a listener that raises"
 
