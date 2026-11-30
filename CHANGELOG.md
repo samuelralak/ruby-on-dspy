@@ -602,24 +602,36 @@ This changes Phase A's rule 2.11 (`dspy-rb-phase-a-design-v1.1.md`), on the owne
 The first slice of `dspy-rb-integration-design-v1.1.md`, on the owner's approval of its decisions 1 and 2. Ruby only,
 with no wire change.
 
-- **Every listener in force takes every call, outer first, whatever another raises; then the first error raised is
-  raised,** and stops the whole call it was made under, as "Phase B: a listener's raise stops the request" rules.
-  Before, a listener's raise hid that call from every listener stacked inside it, on the caller's thread, for a
-  request made within a callback and for a late call alike, since all three go through `Context.listened`. So a
-  budget under a tracer missed a call that was sent, and billed, at each of the tracer's raises, and the error raised
-  carried no spend to settle it from.
+- **Every listener in force takes every call, outer first, whatever another raises.** The first error raised stops
+  the whole call it was made under, as "Phase B: a listener's raise stops the request" rules, and is raised once
+  every listener has taken the call. Before, a listener's raise hid that call from every listener stacked inside it,
+  on the caller's thread, for a request made within a callback and for a late call alike, since all three go through
+  `Context.listened`. So a budget under a tracer missed a call that was sent, and billed, at each of the tracer's
+  raises, and the error raised carried no spend to settle it from.
+- **The stop comes at the raise, not after the other listeners.** The first error is held by its program, and kept
+  on the request the outermost caller waits on, whose cancel is written, before the next listener runs. So a slow
+  listener inside the raiser, such as a tracer exporting over the network, sends no call past the stop: an evaluate
+  of 24 rows on 4 threads still stops at 4 requests. That request is cancelled at once whether it was made within a
+  callback or by the caller itself, as an evaluate of a Predict is; `Channel` gives each call's report a block that
+  does it.
 - **The first error, not one wrapping them:** when two listeners raise at one call, the outer's is raised and the
   inner's dropped, so an app's `rescue` of its own error class still matches.
 - **An interrupt still stops at once.** `Timeout.timeout(s)` in its default form, or a kill, is no `StandardError`,
-  so no listener after it takes the call. Only a `StandardError` waits for the rest.
+  so no listener after it takes the call. Only a `StandardError` waits for the rest. When an outer listener raised
+  first, its stop holds: the call raises the interrupt, and its program, and the request it was made within, stop
+  with the listener's error.
 - **Two claims of "Phase B: a listener's raise stops the request" are corrected; its rule holds.** "Every later call
   still reaches each listener" held for the later calls, but not for the raising call itself, which no listener
   inside the raiser took. "A listener's raise is kept on its outermost program call" now keeps the first error of
   the stack.
 - **Ruby code DSPy calls back sees the caller's fiber storage.** A tool, a Module's `forward`, a metric, and the
-  listener of a request made within one, each run on a copy of the storage of the fiber that made the request, as
-  `Thread.new` would have given them. Before, each saw `nil` for every `Fiber[]` key: it ran on a thread the reader
-  starts, whose fiber holds none. A callback's writes stay in its copy. A late call's listener saw it already, its
-  thread started from the caller's. `Fiber.new(storage:)` warns on no Ruby the gem supports, where `Fiber#storage=`
-  warns on each; a throw still passes the new fiber, as a DummyLM's refusal of a callback it cannot serve needs.
+  listener of a request made within one, each run with the keys of the storage of the fiber that made the request,
+  as `Thread.new` would have given them. Before, each saw `nil` for every `Fiber[]` key: it ran on a thread the
+  reader starts, whose fiber holds none. A late call's listener saw them already, its thread started from the
+  caller's.
+- **Each still runs on a plain thread of its own,** the keys set on it by `Fiber[]=` while it runs, and the thread's
+  own values put back after, whatever the callback set, so even a reused thread hands no caller's values to the
+  next. A new fiber would not do: its stack holds about an eighth of a thread's frames (1,354 against 10,903), so
+  recursion ends early and a deep `JSON.parse` crashed Ruby 3.3 in one, and the async gem refuses to run its reactor
+  in a fiber that is not blocking. `Fiber[]=` warns on no Ruby the gem supports, where `Fiber#storage=` warns on each.
   Budgets and tenants still come from closures, since a caller on a reused pool thread hands its stale storage on.
