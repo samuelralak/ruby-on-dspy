@@ -223,7 +223,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "bounding a gate's answer" do
   include_context "with Python asking a request's gates"
 
   it "refuses a call whose gates give no answer within the bound, as a refusal does, and lets their code run on" do
-    stub_const("DSPyRb::Runtime::Channel::Callback::BOUND", 0.2)
+    stub_const("DSPyRb::Runtime::Channel::Gate::BOUND", 0.2)
 
     subject = channel
     ran = Queue.new

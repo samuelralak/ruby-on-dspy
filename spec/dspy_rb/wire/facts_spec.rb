@@ -13,3 +13,23 @@ RSpec.describe DSPyRb::Call do
       .to eq([1.08e-05, { kind: "estimate" }, nil, unknown, nil])
   end
 end
+
+RSpec.describe DSPyRb::Outgoing do
+  it "makes the call it would have been once it is never sent: unsent, free, with no usage, the rest its own" do
+    messages = [{ role: "user", text: "Capital of France?" }]
+    settings = { max_tokens: 9 }
+    outgoing = described_class.new(id: "c1", component: "answer", model: "m", messages:, settings:, n: 2)
+
+    expect(outgoing.unsent.to_h).to eq(
+      id: "c1",
+      component: "answer",
+      model: "m",
+      messages:,
+      settings:,
+      cache_hit: false,
+      duration_ms: 0,
+      outcome: "unsent",
+      cost: 0.0
+    )
+  end
+end

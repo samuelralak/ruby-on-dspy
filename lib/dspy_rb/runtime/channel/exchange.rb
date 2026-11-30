@@ -30,6 +30,9 @@ module DSPyRb
         # What it spent, as Ruby learns it.
         option :meter, default: proc { Meter.new }
 
+        # Gives its model calls to `report`, and those its gates let go that never went.
+        option :reporter, default: proc { Reporter.new(report, root) }
+
         option :watchdog, default: proc { Watchdog.new(window) }, reader: :private
         option :queue, default: proc { Thread::Queue.new }, reader: :private
         option :lock, default: proc { Mutex.new }, reader: :private
@@ -102,7 +105,8 @@ module DSPyRb
           late.times do
             item = take(ends)
 
-            break unless item.is_a?(Wire::Progress)
+            # One never heard is counted as one unread: which call it was cannot be told.
+            break add(nil) unless item.is_a?(Wire::Progress)
 
             add(item.call)
           end
@@ -145,10 +149,8 @@ module DSPyRb
 
         # A model call that ended; one Python or Ruby could not record has no call, and is counted until the end.
         def add(call)
-          return meter.miss unless call
-
-          meter.add(call)
-          report&.call(call, root)
+          call ? meter.add(call) : meter.miss
+          reporter.arrived(call)
         rescue StandardError
           # A listener's raise once no one waits for the request has nothing left to stop, so the follow goes on.
           raise unless stopped?

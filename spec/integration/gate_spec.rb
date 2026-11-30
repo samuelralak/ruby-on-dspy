@@ -185,7 +185,7 @@ RSpec.describe "A gate that gives no answer within the bound", :python do
   include_context "with gates that record what they are asked"
 
   before do
-    stub_const("DSPyRb::Runtime::Channel::Callback::BOUND", 0.3)
+    stub_const("DSPyRb::Runtime::Channel::Gate::BOUND", 0.3)
     script({ fields: { answer: "Paris" } })
   end
 
@@ -203,5 +203,144 @@ RSpec.describe "A gate that gives no answer within the bound", :python do
     expect(refused { DSPyRb.context(before_call: hung) { evaluate.call(Support::Programs::Answering.new) } })
       .to eq(["DSPyRb::Error: a gate gave no answer within 0.3 s; the call was not sent", 0])
     expect { wait_until(2) { asked.any? } }.not_to raise_error
+  end
+end
+
+RSpec.shared_context "with a listener that records every call" do
+  include_context "with gates that record what they are asked"
+
+  let(:calls) { Queue.new }
+
+  let(:listening) { ->(call) { calls << call } }
+
+  before { script({ fields: { answer: "Paris" } }) }
+
+  # The calls the listener took, once `count` have come.
+  def taken(count)
+    wait_until(3) { calls.size >= count }
+
+    Array.new(calls.size) { calls.pop }
+  end
+end
+
+RSpec.describe "A call a gate refuses, as its listeners take it", :python do
+  include_context "with a listener that records every call"
+
+  it "comes once as unsent, after its gates return, by the id an outer gate that let it go was given" do
+    outcome = refused do
+      DSPyRb.context(on_call: listening, before_call: letting(:outer)) do
+        DSPyRb.context(before_call: refusing(:inner)) { predict.call(question: "Capital of France?") }
+      end
+    end
+
+    held = asked.first.last
+    unsent, = taken(1)
+
+    expect([outcome, [unsent.id, unsent.outcome, unsent.cost, unsent.usage, unsent.messages]])
+      .to eq([["IOError: over budget", 0], [held.id, "unsent", 0.0, nil, held.messages]])
+  end
+
+  it "leaves the gate's error the one a Module raises, though a listener raises at the unsent call" do
+    rescuing = program do
+      def forward(question:)
+        @answer.call(question:)
+      rescue StandardError
+        DSPyRb::Prediction[answer: "rescued"]
+      end
+    end
+
+    tracer = ->(call) { raise ArgumentError, "tracer down" if call.outcome == "unsent" }
+
+    expect(refused { DSPyRb.context(on_call: tracer, before_call: refusing) { rescuing.call(question: "?") } })
+      .to eq(["IOError: over budget", 0])
+  end
+end
+
+RSpec.describe "A call a Timeout overtakes after its gates let it go, as its listeners take it", :python do
+  include_context "with a listener that records every call"
+
+  it "comes as unsent once a gate the caller's Timeout left running returns" do
+    # Python started, so the Timeout below lands while the gate runs.
+    predict.call(question: "warm")
+    script({ fields: { answer: "Paris" } })
+
+    slow = lambda do |outgoing|
+      sleep 0.5
+      asked << [:slow, outgoing]
+    end
+
+    calling = -> { DSPyRb.context(on_call: listening, before_call: slow) { predict.call(question: "?") } }
+
+    expect { Timeout.timeout(0.2) { calling.call } }.to raise_error(Timeout::Error)
+
+    expect(taken(1).map { [_1.id, _1.outcome] }).to eq([[asked.first.last.id, "unsent"]])
+    expect(recorded.size).to eq(0)
+  end
+end
+
+RSpec.describe "A call a sibling's refusal overtakes after its gates let it go, as its listeners take it", :python do
+  include_context "with a listener that records every call"
+
+  it "comes as unsent when the refusal stops the evaluate both rows were in" do
+    started = Queue.new
+
+    # q2's gate lets its call go only once q1's refusal is reported, its cancel already written.
+    sibling = lambda do |outgoing|
+      if outgoing.messages.last.text.include?("q2")
+        started << :asked
+        next wait_until(2) { calls.size == 1 }
+      end
+
+      started.pop(timeout: 2)
+      raise IOError, "over budget"
+    end
+
+    evaluate = DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 2]
+
+    expect(refused { DSPyRb.context(on_call: listening, before_call: sibling) { evaluate.call(predict) } })
+      .to eq(["IOError: over budget", 0])
+    expect(taken(2).map(&:outcome)).to eq(%w[unsent unsent])
+  end
+end
+
+RSpec.describe "A call whose gates answer past the bound, as its listeners take it", :python do
+  include_context "with a listener that records every call"
+
+  it "comes as unsent only once the gates return, so any hold they took then is released" do
+    stub_const("DSPyRb::Runtime::Channel::Gate::BOUND", 0.3)
+
+    events = Queue.new
+
+    holding = lambda do |outgoing|
+      sleep 0.6
+      events << [:held, outgoing.id]
+    end
+
+    releasing = ->(call) { events << [:released, call.id] if call.outcome == "unsent" }
+
+    expect(refused { DSPyRb.context(on_call: releasing, before_call: holding) { predict.call(question: "?") } })
+      .to eq(["DSPyRb::Error: a gate gave no answer within 0.3 s; the call was not sent", 0])
+    expect { wait_until(3) { events.size == 2 } }.not_to raise_error
+
+    held, released = Array.new(2) { events.pop }
+
+    expect([held.first, released.first, held.last]).to eq([:held, :released, released.last])
+  end
+end
+
+RSpec.describe "Calls their gates let go, as their listeners take them", :python do
+  include_context "with a listener that records every call"
+
+  let(:devset) { %w[q1 q2 q3 q4].map { DSPyRb::Example[question: _1, answer: "Paris"].with_inputs(:question) } }
+
+  it "each come once, as sent, by the id their gates were given, under an evaluate on two threads" do
+    DSPyRb.context(on_call: listening, before_call: letting) do
+      DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 2].call(predict)
+    end
+
+    reported = taken(4)
+
+    expect(reported.map(&:id)).to match_array(asked.map { _2.id })
+    expect(reported.map(&:outcome).uniq).to eq(["completed"])
   end
 end

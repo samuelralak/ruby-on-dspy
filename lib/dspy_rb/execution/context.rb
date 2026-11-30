@@ -75,7 +75,7 @@ module DSPyRb
 
           return handler unless gates
 
-          gate = serving(asking(gates), gating: true)
+          gate = serving(asking(gates, current.collector), gating: true)
 
           lambda do |callback, message|
             next gate.call(callback, message) if message.is_a?(Wire::GateCall)
@@ -85,11 +85,15 @@ module DSPyRb
         end
 
         # Each gate in turn, outermost first; the first to raise refuses the call, and those inside it are not asked.
-        def asking(gates)
+        def asking(gates, collector)
           lambda do |message|
             gates.each { _1.call(message.outgoing) }
 
             nil
+          rescue StandardError => e
+            # Held at once, as a listener's raise is, so a later raise at the call's unsent report is not the first.
+            collector&.hold(e)
+            raise
           end
         end
 

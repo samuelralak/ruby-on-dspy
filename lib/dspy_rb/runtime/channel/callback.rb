@@ -15,9 +15,6 @@ module DSPyRb
         # Thrown by a request's serve for a callback it takes not, refused as a request's that takes none is.
         UNSERVED = :dspy_rb_unserved
 
-        # Only a guard against a gate that hangs, since a gate answers at once from what the app already holds.
-        BOUND = 60
-
         param :id, Wire::Types::Id
         option :channel, Wire::Types.Instance(Channel), reader: :private
 
@@ -68,22 +65,8 @@ module DSPyRb
           answer || refused("request #{request} takes no callbacks")
         end
 
-        # Let go, or refused: a gate's raise, or no answer within BOUND, stops the outermost request at once.
         def gated(exchange)
-          asking = Thread.new(exchange) { asked(_1) }
-
-          raise Error, "a gate gave no answer within #{BOUND} s; the call was not sent" unless asking.join(BOUND)
-
-          asking.value
-        rescue StandardError => e
-          channel.stop(exchange.root, e)
-          raise
-        end
-
-        # On a thread of its own, so a gate's code is never cut short.
-        def asked(exchange)
-          Thread.current.report_on_exception = false
-          served(exchange)
+          Gate.new(exchange, message.outgoing, channel:).ask { served(exchange) }
         end
 
         def refused(reason)

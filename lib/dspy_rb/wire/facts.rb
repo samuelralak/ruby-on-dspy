@@ -44,9 +44,14 @@ module DSPyRb
 
       # The candidates DSPy asks for, each a request of its own (clients/execution.py:65-71).
       attribute :n, Types::Count
+
+      # The call it would have been, for its listeners once it is known never to go: unsent, at no cost.
+      def unsent
+        Call.new(**attributes.except(:n), cache_hit: false, duration_ms: 0, outcome: "unsent", cost: 0.0)
+      end
     end
 
-    # DSPyRb::Call: one model call, as it completed or failed.
+    # DSPyRb::Call: one model call, as it completed or failed, or one its gates saw that was never sent.
     class Call < Shape
       # A UUID made as the call reaches DSPy's send point, unique across processes and restarts.
       attribute :id, Types::Name
@@ -61,7 +66,7 @@ module DSPyRb
       attribute :settings, Settings
       attribute :cache_hit, Types::Strict::Bool
       attribute :duration_ms, Types::Count
-      attribute :outcome, Types::Strict::String.enum("completed", "failed")
+      attribute :outcome, Types::Strict::String.enum("completed", "failed", "unsent")
       attribute? :error, Failure
 
       # DSPy's figure in US dollars, as its history holds it (dspy/clients/execution.py:562); absent with no price.

@@ -56,3 +56,97 @@ RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request its caller
     expect([traffic[7], slot_free?, drained(0.3)]).to eq([nil, true, ""])
   end
 end
+
+RSpec.shared_context "with calls its gates let go" do
+  include Support::Settling
+
+  let(:seen) { Queue.new }
+
+  let(:exchange) { admitted(report: ->(call, _root) { seen << [call.id, call.outcome] }) }
+
+  def outgoing(id)
+    DSPyRb::Outgoing.new(id:, model: "m", messages: [], settings: {}, n: 1)
+  end
+
+  def arrived(id, **call)
+    exchange.deliver(DSPyRb::Wire::Progress.new(id: 7, call: Support.model_call({}).merge(id:, **call)))
+  end
+
+  def taken
+    Array.new(seen.size) { seen.pop }
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request whose gates let calls go" do
+  include_context "with calls its gates let go"
+
+  it "reports each that never arrived unsent once its reply ends it, and one let go after that at once" do
+    %w[sent left].each { exchange.reporter.admit(outgoing(_1)) }
+
+    arrived("sent")
+    completed(exchange)
+    settler.settle(exchange)
+    exchange.reporter.admit(outgoing("after"))
+
+    expect(taken).to eq([%w[sent completed], %w[left unsent], %w[after unsent]])
+    expect(exchange.spend.calls.map(&:id)).to eq(["sent"])
+  end
+
+  it "reports one with calls still running at its reply only once the last of them has arrived" do
+    %w[late left].each { exchange.reporter.admit(outgoing(_1)) }
+
+    completed(exchange, running: 1)
+    settler.settle(exchange)
+
+    expect(taken).to be_empty
+
+    arrived("late")
+
+    expect { wait_until(2) { traffic[7].nil? } }.not_to raise_error
+    expect(taken).to eq([%w[late completed], %w[left unsent]])
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request its caller left, whose gates let a call go" do
+  include_context "with calls its gates let go"
+
+  it "reports it unsent once Python's reply comes" do
+    exchange.reporter.admit(outgoing("left"))
+    settler.settle(exchange)
+    exchange.deliver(DSPyRb::Wire::Cancelled.new(id: 7))
+
+    expect { wait_until(2) { traffic[7].nil? } }.not_to raise_error
+    expect(taken).to eq([%w[left unsent]])
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request whose calls cannot all be told apart" do
+  include_context "with calls its gates let go"
+
+  before { exchange.reporter.admit(outgoing("left")) }
+
+  it "reports none unsent when its reply counts a call unrecorded" do
+    completed(exchange, unrecorded: 1)
+    settler.settle(exchange)
+
+    expect(taken).to be_empty
+  end
+
+  it "reports none unsent when a call arrived unread" do
+    exchange.deliver(DSPyRb::Wire::Progress.new(id: 7))
+    completed(exchange)
+    settler.settle(exchange)
+
+    expect(taken).to be_empty
+  end
+
+  it "reports none unsent when a call still running at its reply never arrives within the follow" do
+    stub_const("DSPyRb::Runtime::Channel::Settler::FOLLOW", 0.2)
+
+    completed(exchange, running: 1)
+    settler.settle(exchange)
+
+    expect { wait_until(2) { traffic[7].nil? } }.not_to raise_error
+    expect(taken).to be_empty
+  end
+end

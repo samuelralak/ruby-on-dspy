@@ -49,7 +49,7 @@ class Call:
     settings: Settings
     cache_hit: bool
     duration_ms: int
-    outcome: Literal["completed", "failed"]
+    outcome: Literal["completed", "failed", "unsent"]
     error: Failure | None = None
     cost: float | None = None
     cost_details: Values | None = None

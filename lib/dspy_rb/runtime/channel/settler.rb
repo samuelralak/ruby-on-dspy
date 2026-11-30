@@ -15,19 +15,24 @@ module DSPyRb
 
         # Its reply frees its slot; a request left without one is cancelled, its slot held until the reply.
         def settle(exchange)
-          Thread.handle_interrupt(Object => :never) do
-            if exchange.answered?
-              traffic.release(exchange)
-              exchange.late? ? follow(exchange) : traffic.drop(exchange)
-            elsif exchange.written? && !channel.lost?
-              cancel(exchange)
-            else
-              traffic.drop(exchange)
-            end
-          end
+          Thread.handle_interrupt(Object => :never) { settled(exchange) }
+
+          # Outside the mask, as its listeners take any other call: a request with late calls reports at their end.
+          exchange.reporter.close(exchange.reply) if exchange.answered? && !exchange.late?
         end
 
         private
+
+        def settled(exchange)
+          if exchange.answered?
+            traffic.release(exchange)
+            exchange.late? ? follow(exchange) : traffic.drop(exchange)
+          elsif exchange.written? && !channel.lost?
+            cancel(exchange)
+          else
+            traffic.drop(exchange)
+          end
+        end
 
         # Written under settle's mask, so a second interrupt cannot drop it and leave Python spending for the request.
         def cancel(exchange)
@@ -49,6 +54,7 @@ module DSPyRb
           exchange.wait { channel.lose(channel.silent(exchange)) } unless exchange.answered?
           traffic.release(exchange)
           exchange.trail(FOLLOW)
+          exchange.reporter.close(exchange.reply)
         ensure
           traffic.drop(exchange)
         end
