@@ -135,6 +135,18 @@ RSpec.describe DSPyRb::Module, "holding compiled parts" do
       .to raise_error(DSPyRb::Error, "Support::Programs::Holding has no predictor named thought.predict")
   end
 
+  it "takes no mark from a program's own @compiled, so a program holding it still names its predictors" do
+    own = program do
+      def initialize
+        super
+        @compiled = true
+      end
+    end
+
+    expect([own.compiled?, Support::Programs::Holding.new(own, own, own).named_predictors.map(&:first)])
+      .to eq([false, %w[inner.answer]])
+  end
+
   it "still names each of their model calls in its spend" do
     calls = compiled_parts.call(question: "?").spend.calls
 

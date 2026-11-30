@@ -38,7 +38,7 @@ module DSPyRb
 
     # Whether DSPy marks it compiled, as an optimizer marks the program it gives.
     def compiled?
-      @compiled == true
+      @__dspy_rb_compiled == true
     end
 
     protected
@@ -69,9 +69,9 @@ module DSPyRb
 
     private
 
-    # A copy marked as an optimizer marks the program it gives.
+    # A copy marked as an optimizer marks the program it gives, under a name of the gem's, apart from a user's own.
     def with_compiled(compiled)
-      dup.tap { _1.instance_variable_set(:@compiled, compiled) }
+      dup.tap { _1.instance_variable_set(:@__dspy_rb_compiled, compiled) }
     end
 
     # A copy with each predictor named here replaced by what the block makes of it and the value given for it.
