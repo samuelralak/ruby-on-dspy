@@ -143,3 +143,89 @@ RSpec.describe DSPyRb::DSPyError, "and DSPy's tree" do
       .to eq(JSON.parse(python))
   end
 end
+
+RSpec.shared_context "with LMNotConfiguredErrors as Python sends them" do
+  def raised(message)
+    ancestry = %w[LMNotConfiguredError LMConfigurationError LMError DSPyError Exception]
+
+    DSPyRb::DSPyError.for(DSPyRb::Wire::Failure.new(ancestry:, message:, retryable: false), DSPyRb::Spend.new)
+  end
+end
+
+RSpec.describe DSPyRb::LMNotConfiguredError, "for a missing key" do
+  include_context "with LMNotConfiguredErrors as Python sends them"
+
+  it "follows DSPy's account with the variable DSPy reads the model's key from, by its provider" do
+    variables = {
+      "openai/gpt-4.1-mini" => "OPENAI_API_KEY",
+      "anthropic/claude-sonnet-4-5" => "ANTHROPIC_API_KEY",
+      "gemini/gemini-2.5-flash" => "GEMINI_API_KEY or GOOGLE_API_KEY"
+    }
+
+    variables.each do |model, variable|
+      expect(raised("[#{model}] no [cut]").message)
+        .to eq("LMNotConfiguredError: [#{model}] no [cut] (set #{variable} in DSPyRb.config.env)")
+    end
+  end
+
+  it "names DSPyRb.config.env alone where the provider's variable is not certain, keeping DSPy's account as it was" do
+    error = raised("[groq/llama-3.1-8b-instant] no [cut]")
+
+    expect(error.message)
+      .to eq("LMNotConfiguredError: [groq/llama-3.1-8b-instant] no [cut] (set the provider's key in DSPyRb.config.env)")
+    expect(error.failure.message).to eq("[groq/llama-3.1-8b-instant] no [cut]")
+  end
+end
+
+RSpec.describe DSPyRb::LMNotConfiguredError, "for a missing key on a host" do
+  include_context "with LMNotConfiguredErrors as Python sends them"
+
+  it "adds nothing, since the host's own environment holds its keys" do
+    saved = DSPyRb.config.attach
+
+    DSPyRb.config.attach = "7,8"
+
+    expect(raised("[openai/gpt-4.1-mini] no [cut]").message)
+      .to eq("LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut]")
+  ensure
+    DSPyRb.config.attach = saved
+  end
+end
+
+RSpec.describe DSPyRb::LMNotConfiguredError, "for anything but a missing key" do
+  include_context "with LMNotConfiguredErrors as Python sends them"
+
+  # A missing LM on a host (dspy/primitives/facade.py:632), a door's unknown setting (dspy/_vendor/lm15/access.py:710)
+  # and a client keyword in a request (dspy/_vendor/lm15/router.py:1343), each as Python cuts it.
+  it "adds nothing to DSPy's account" do
+    accounts = [
+      "No LM is configured on the host. Use dspy.configure(lm=...).",
+      "[openai/gpt-4.1-mini] openai: unknown setting(s) 'region'; this door takes no settings",
+      "[openai/gpt-4.1-mini] '[cut]"
+    ]
+
+    expect(accounts.map { raised(_1).message }).to eq(accounts.map { "LMNotConfiguredError: #{_1}" })
+  end
+end
+
+RSpec.describe DSPyRb::LMNotConfiguredError, "from a call DSPy finds no key for" do
+  around do |example|
+    shell = ENV.delete("OPENAI_API_KEY")
+
+    # A key under a name DSPy does not read, which the error must never show.
+    Support.fresh_python(lm: Support.openai, env: { "OPENAI_KEY" => Support::Refusals::KEY }, &example)
+  ensure
+    ENV["OPENAI_API_KEY"] = shell
+  end
+
+  it "keeps DSPy's account cut before the key, adds where the key goes, and shows no key-like value" do
+    message = "LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env)"
+
+    expect { DSPyRb::Predict["question -> answer"].call(question: "Hi") }
+      .to raise_error(described_class) do |error|
+        expect(Support::Refusals.printed(error)).to all(exclude(Support::Refusals::KEY))
+        expect(error.message).not_to match(DSPyRb::Secrets::KEY_LIKE)
+        expect(error.message).to eq(message)
+      end
+  end
+end
