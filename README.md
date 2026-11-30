@@ -238,6 +238,15 @@ program.with_instructions("answer.predict" => "Answer in one word.")   # a copy 
 
 Copies share every instance variable that isn't a predictor (a cache, a log), so keep per-trial state out of them.
 
+DSPy's optimizers compile a program for you. `LabeledFewShot` gives each predictor `k` labelled examples as demos:
+
+```ruby
+compiled = DSPyRb::LabeledFewShot[k: 4].compile(Answer.new, trainset:)
+compiled.demos   # => { "answer.predict" => [...] }
+```
+
+`compile` returns a copy; your program is unchanged. `sample: false` takes the first `k` instead of a random `k`.
+
 ## Usage and cost
 
 Every prediction carries its `spend`, and so does every error from a request that made model calls, except your listener's own:
