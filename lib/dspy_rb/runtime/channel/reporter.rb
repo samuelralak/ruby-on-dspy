@@ -25,10 +25,10 @@ module DSPyRb
         end
 
         # Kept until it arrives, else reported at once, since a request that has ended sends nothing more.
-        def admit(outgoing)
-          held = lock.synchronize { kept[outgoing.id] = outgoing unless closed }
+        def admit(pending)
+          held = lock.synchronize { kept[pending.id] = pending unless closed }
 
-          unsent(outgoing) unless held
+          unsent(pending) unless held
         end
 
         # Its request has ended: each call kept never went, once every call sent was heard and none went unrecorded.
@@ -44,8 +44,8 @@ module DSPyRb
           left.each { unsent(_1) }
         end
 
-        def unsent(outgoing)
-          report&.call(outgoing.unsent, root)
+        def unsent(pending)
+          report&.call(pending.unsent, root)
         rescue StandardError
           # Kept as a listener's raise at any call is; a call never sent was stopped already, or its request ended.
           nil

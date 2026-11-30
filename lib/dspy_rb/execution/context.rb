@@ -103,7 +103,7 @@ module DSPyRb
         # Each gate in turn, outermost first; the first to raise refuses the call, and those inside it are not asked.
         def asking(gates, collector)
           lambda do |message|
-            gates.each { _1.call(message.outgoing) }
+            gates.each { _1.call(message.pending) }
 
             nil
           rescue StandardError => e

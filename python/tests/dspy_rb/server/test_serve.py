@@ -165,17 +165,17 @@ def test_a_gated_call_asks_ruby_before_its_model_call_goes_and_an_ungated_one_ne
     gate = peer.ask(call(5, gated=True))
 
     assert isinstance(gate, GateCall)
-    assert (gate.request, gate.outgoing.component, gate.outgoing.model, gate.outgoing.n) == (
+    assert (gate.request, gate.pending.component, gate.pending.model, gate.pending.n) == (
         5,
         "answer",
         "standin/model",
         1,
     )
-    assert [message.role for message in gate.outgoing.messages] == ["system", "user"]
-    assert (gate.outgoing.settings.temperature, len(engine.requests)) == (1.0, 0)
+    assert [message.role for message in gate.pending.messages] == ["system", "user"]
+    assert (gate.pending.settings.temperature, len(engine.requests)) == (1.0, 0)
 
     assert isinstance(peer.ask({"id": gate.id, "kind": "returned"}), Completed)
-    assert [made.id for made in peer.calls(5)] == [gate.outgoing.id]
+    assert [made.id for made in peer.calls(5)] == [gate.pending.id]
 
     # Answered with no callback first.
     assert isinstance(peer.ask(call(6)), Completed)

@@ -13,15 +13,15 @@ RSpec.shared_context "with gates that record what they are asked" do
   def letting(name = :gate)
     lock = Mutex.new
 
-    ->(outgoing) { lock.synchronize { asked << [name, outgoing] } }
+    ->(pending) { lock.synchronize { asked << [name, pending] } }
   end
 
   # Records each call it is asked as `name`, and refuses each whose count, from 1, `refuses` picks.
   def refusing(name = :gate, refuses = ->(_) { true })
     lock = Mutex.new
 
-    lambda do |outgoing|
-      count = lock.synchronize { asked.push([name, outgoing]).size }
+    lambda do |pending|
+      count = lock.synchronize { asked.push([name, pending]).size }
 
       raise IOError, "over budget" if refuses.call(count)
     end
@@ -54,12 +54,12 @@ RSpec.describe "A gate in force", :python do
       Support::Programs::Answering.new.call(question: "Capital of France?")
     end
 
-    outgoing = asked.map(&:last)
+    pending = asked.map(&:last)
     sent = calls.first.messages.reject { _1.role == "assistant" }
 
-    expect(outgoing.map { [_1.id, _1.component, _1.model, _1.n] })
+    expect(pending.map { [_1.id, _1.component, _1.model, _1.n] })
       .to eq([[calls.first.id, "answer", "openai/gpt-4.1-mini", 1]])
-    expect([outgoing.first.messages, outgoing.first.settings]).to eq([sent, calls.first.settings])
+    expect([pending.first.messages, pending.first.settings]).to eq([sent, calls.first.settings])
     expect(recorded.size).to eq(1)
   end
 
@@ -174,7 +174,7 @@ RSpec.describe "A gate that makes a model call", :python do
   before { script({ fields: { answer: "Paris" } }) }
 
   it "is refused that call, and its error refuses the call it was asked of" do
-    asking = ->(_outgoing) { predict.call(question: "inner") }
+    asking = ->(_pending) { predict.call(question: "inner") }
 
     expect(refused { DSPyRb.context(before_call: asking) { predict.call(question: "?") } })
       .to eq(["DSPyRb::Error: a gate cannot make model calls", 0])
@@ -191,9 +191,9 @@ RSpec.describe "A gate that gives no answer within the bound", :python do
 
   # Answers only after the bound has passed, and records that its code ran to the end.
   let(:hung) do
-    lambda do |outgoing|
+    lambda do |pending|
       sleep 0.8
-      asked << [:returned, outgoing]
+      asked << [:returned, pending]
     end
   end
 
@@ -264,9 +264,9 @@ RSpec.describe "A call a Timeout overtakes after its gates let it go, as its lis
     predict.call(question: "warm")
     script({ fields: { answer: "Paris" } })
 
-    slow = lambda do |outgoing|
+    slow = lambda do |pending|
       sleep 0.5
-      asked << [:slow, outgoing]
+      asked << [:slow, pending]
     end
 
     calling = -> { DSPyRb.context(on_call: listening, before_call: slow) { predict.call(question: "?") } }
@@ -285,8 +285,8 @@ RSpec.describe "A call a sibling's refusal overtakes after its gates let it go, 
     started = Queue.new
 
     # q2's gate lets its call go only once q1's refusal is reported, its cancel already written.
-    sibling = lambda do |outgoing|
-      if outgoing.messages.last.text.include?("q2")
+    sibling = lambda do |pending|
+      if pending.messages.last.text.include?("q2")
         started << :asked
         next wait_until(2) { calls.size == 1 }
       end
@@ -311,9 +311,9 @@ RSpec.describe "A call whose gates answer past the bound, as its listeners take 
 
     events = Queue.new
 
-    holding = lambda do |outgoing|
+    holding = lambda do |pending|
       sleep 0.6
-      events << [:held, outgoing.id]
+      events << [:held, pending.id]
     end
 
     releasing = ->(call) { events << [:released, call.id] if call.outcome == "unsent" }

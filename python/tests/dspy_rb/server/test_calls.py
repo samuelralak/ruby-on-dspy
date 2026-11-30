@@ -15,7 +15,7 @@ import pytest
 from dspy.lm15 import RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.wire.shapes import JsonValue, Outgoing
+from dspy_rb.wire.shapes import JsonValue, PendingCall
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import AsyncEngine, AsyncPaced, Engine, Paced
 from tests.support.peer import Peer
@@ -139,31 +139,31 @@ def test_calls_through_to_thread_asyncify_and_streamify_are_each_recorded_once(
 def test_a_gated_requests_call_asks_its_gate_before_it_counts_or_goes(peer: Peer) -> None:
     engine = Engine(raw="Paris.")
     recorded = recorder(peer, 1)
-    asked: list[tuple[Outgoing, int, int]] = []
+    asked: list[tuple[PendingCall, int, int]] = []
 
-    def gate(outgoing: Outgoing) -> None:
-        asked.append((outgoing, recorded.running(), len(engine.requests)))
+    def gate(pending: PendingCall) -> None:
+        asked.append((pending, recorded.running(), len(engine.requests)))
 
     recorded.gate = gate
 
     with serving(recorded):
         named("standin/model", engine)("What is the capital of France?", n=2)
 
-    [(outgoing, running, sent)] = asked
+    [(pending, running, sent)] = asked
     made = peer.made()
 
     assert (running, sent, len(engine.requests)) == (0, 0, 2)
-    assert (outgoing.id, outgoing.component, outgoing.model, outgoing.n) == (made.id, None, "standin/model", 2)
-    assert outgoing.messages == made.messages[:1]
-    assert outgoing.settings == made.settings
+    assert (pending.id, pending.component, pending.model, pending.n) == (made.id, None, "standin/model", 2)
+    assert pending.messages == made.messages[:1]
+    assert pending.settings == made.settings
 
 
 def test_a_call_its_gate_refuses_is_never_counted_nor_sent(peer: Peer) -> None:
     engine = Engine(raw="Paris.")
     recorded = recorder(peer, 1)
 
-    def gate(outgoing: Outgoing) -> None:
-        del outgoing
+    def gate(pending: PendingCall) -> None:
+        del pending
         message = "over budget"
 
         raise PermissionError(message)
@@ -182,7 +182,7 @@ def test_a_call_its_gate_refuses_is_never_counted_nor_sent(peer: Peer) -> None:
 def test_an_async_call_of_a_gated_request_is_refused_unsent(peer: Peer, loop: asyncio.AbstractEventLoop) -> None:
     engine = Engine(raw="Paris.")
     recorded = recorder(peer, 1)
-    asked: list[Outgoing] = []
+    asked: list[PendingCall] = []
     model = named("standin/model", engine)
 
     recorded.gate = asked.append

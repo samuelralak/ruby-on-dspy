@@ -265,7 +265,7 @@ class GateCall:
     id: int
     kind: Literal["gate"] = "gate"
     request: int
-    outgoing: Outgoing
+    pending: PendingCall
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -417,8 +417,8 @@ class NextCall:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class Outgoing:
-    """The wire's Outgoing, as the struct DSPyRb::Wire::Outgoing defines it."""
+class PendingCall:
+    """The wire's PendingCall, as the struct DSPyRb::Wire::PendingCall defines it."""
 
     id: str
     component: str | None = None
@@ -729,7 +729,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Metric": Metric,
     "MetricCall": MetricCall,
     "NextCall": NextCall,
-    "Outgoing": Outgoing,
+    "PendingCall": PendingCall,
     "Permute": Permute,
     "Permuted": Permuted,
     "Predictor": Predictor,

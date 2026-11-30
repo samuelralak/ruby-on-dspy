@@ -3,7 +3,7 @@
 RSpec.describe DSPyRb::Runtime::Channel::Reporter do
   let(:root) { DSPyRb::Runtime::Channel::Exchange.new(DSPyRb::Wire::Hello.new(id: 1, protocol: 4), window: 5) }
 
-  let(:outgoing) { DSPyRb::Outgoing.new(id: "c1", model: "m", messages: [], settings: {}, n: 1) }
+  let(:pending) { DSPyRb::PendingCall.new(id: "c1", model: "m", messages: [], settings: {}, n: 1) }
 
   it "gives each call that arrives to the report, with the outermost request" do
     seen = []
@@ -17,6 +17,6 @@ RSpec.describe DSPyRb::Runtime::Channel::Reporter do
   it "keeps a listener's raise at a call never sent from going further" do
     reporter = described_class.new(->(*) { raise IOError, "tracer down" }, root)
 
-    expect { reporter.unsent(outgoing) }.not_to raise_error
+    expect { reporter.unsent(pending) }.not_to raise_error
   end
 end

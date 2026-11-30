@@ -66,7 +66,7 @@ module DSPyRb
         end
 
         def gated(exchange)
-          Gate.new(exchange, message.outgoing, channel:).ask { served(exchange) }
+          Gate.new(exchange, message.pending, channel:).ask { served(exchange) }
         end
 
         def refused(reason)

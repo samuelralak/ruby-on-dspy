@@ -11,7 +11,7 @@ module DSPyRb
         BOUND = 60
 
         param :exchange, Wire::Types.Instance(Exchange), reader: :private
-        param :outgoing, Wire::Types.Instance(Wire::Outgoing), reader: :private
+        param :pending, Wire::Types.Instance(Wire::PendingCall), reader: :private
         option :channel, Wire::Types.Instance(Channel), reader: :private
         option :lock, default: proc { Mutex.new }, reader: :private
         option :answered, default: proc { false }, reader: :private
@@ -25,7 +25,7 @@ module DSPyRb
 
           raise Error, "a gate gave no answer within #{BOUND} s; the call was not sent" unless in_time?(asking)
 
-          asking.value.tap { exchange.reporter.admit(outgoing) if _1.is_a?(Wire::Returned) }
+          asking.value.tap { exchange.reporter.admit(pending) if _1.is_a?(Wire::Returned) }
         rescue StandardError => e
           refuse(e)
         end
@@ -41,7 +41,7 @@ module DSPyRb
             late
           end
 
-          exchange.reporter.unsent(outgoing) if reported
+          exchange.reporter.unsent(pending) if reported
         end
 
         # Whether the gates answered within the bound, or just as it passed.
@@ -56,7 +56,7 @@ module DSPyRb
         # Stops the outermost request at once, as a listener's raise does, and reports the call unless still asking.
         def refuse(error)
           channel.stop(exchange.root, error)
-          exchange.reporter.unsent(outgoing) unless late
+          exchange.reporter.unsent(pending) unless late
           raise error
         end
       end

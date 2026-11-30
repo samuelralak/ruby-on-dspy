@@ -33,8 +33,8 @@ module DSPyRb
       attribute :retryable, Types::Strict::Bool
     end
 
-    # DSPyRb::Outgoing: one model call as its gates see it, before it is sent.
-    class Outgoing < Shape
+    # DSPyRb::PendingCall: one model call as its gates see it, before it is sent.
+    class PendingCall < Shape
       # The id its Call carries once it is sent.
       attribute :id, Types::Name
       attribute? :component, Types::Name

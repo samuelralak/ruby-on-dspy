@@ -15,7 +15,7 @@ from dspy_rb.wire.shapes import (
     GateCall,
     MetricCall,
     NextCall,
-    Outgoing,
+    PendingCall,
     ProgramCall,
     Returned,
     Tool,
@@ -25,7 +25,7 @@ from dspy_rb.wire.shapes import (
 )
 
 type Metric = Callable[[dspy.Example, dspy.Prediction], object]
-type Gate = Callable[[Outgoing], None]
+type Gate = Callable[[PendingCall], None]
 
 
 def metric(name: str, ruby: Ruby) -> Metric:
@@ -52,9 +52,9 @@ def metric(name: str, ruby: Ruby) -> Metric:
 def gate(ruby: Ruby) -> Gate:
     """Give the gate that asks Ruby's gates of each call before it goes, raising what refuses it."""
 
-    def standin(outgoing: Outgoing) -> None:
+    def standin(pending: PendingCall) -> None:
         def asked(callback: int, request: int) -> GateCall:
-            return GateCall(id=callback, request=request, outgoing=outgoing)
+            return GateCall(id=callback, request=request, pending=pending)
 
         returned(ruby.ask(asked))
 

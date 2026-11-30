@@ -179,7 +179,7 @@ RSpec.shared_context "with Python asking a request's gates" do
 
   # Python asking a gated request's gates of a model call.
   def gate(id, request)
-    { id:, kind: "gate", request:, outgoing: { id: "c#{id}", model: "m", messages: [], settings: {}, n: 1 } }
+    { id:, kind: "gate", request:, pending: { id: "c#{id}", model: "m", messages: [], settings: {}, n: 1 } }
   end
 end
 

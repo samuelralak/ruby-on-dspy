@@ -30,7 +30,7 @@ from dspy_rb.wire.shapes import (
     Failure,
     JsonValue,
     Message,
-    Outgoing,
+    PendingCall,
     Progress,
     Settings,
     Usage,
@@ -93,7 +93,7 @@ class Recorder:
     pulse: Pulse | None = None
 
     # Ruby's gates, for a request whose context has them: asked of each call before it goes, raising what refuses it.
-    gate: Callable[[Outgoing], None] | None = None
+    gate: Callable[[PendingCall], None] | None = None
 
     # The process it was made in, whose calls alone it records.
     pid: int = field(init=False, default_factory=os.getpid)
@@ -125,7 +125,7 @@ class Recorder:
 
         # Before the call counts as running: one its gates refuse never goes out.
         if self.gate is not None:
-            self.gate(self._outgoing(made, lm, call))
+            self.gate(self._pending(made, lm, call))
 
         start = _start(made)
 
@@ -161,8 +161,8 @@ class Recorder:
             else:
                 self._unrecorded += 1
 
-    def _outgoing(self, made: str, lm: dspy.BaseLM, call: PreparedCall) -> Outgoing:
-        return Outgoing(
+    def _pending(self, made: str, lm: dspy.BaseLM, call: PreparedCall) -> PendingCall:
+        return PendingCall(
             id=made,
             component=self.exchange.component_of(_leaf()),
             model=lm.model,

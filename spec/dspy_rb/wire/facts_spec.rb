@@ -14,13 +14,13 @@ RSpec.describe DSPyRb::Call do
   end
 end
 
-RSpec.describe DSPyRb::Outgoing do
+RSpec.describe DSPyRb::PendingCall do
   it "makes the call it would have been once it is never sent: unsent, free, with no usage, the rest its own" do
     messages = [{ role: "user", text: "Capital of France?" }]
     settings = { max_tokens: 9 }
-    outgoing = described_class.new(id: "c1", component: "answer", model: "m", messages:, settings:, n: 2)
+    pending = described_class.new(id: "c1", component: "answer", model: "m", messages:, settings:, n: 2)
 
-    expect(outgoing.unsent.to_h).to eq(
+    expect(pending.unsent.to_h).to eq(
       id: "c1",
       component: "answer",
       model: "m",

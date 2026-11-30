@@ -57,7 +57,7 @@ module Parity
       def runs(kase, let_go)
         program = kase.program.call
         lock = Mutex.new
-        gate = (->(outgoing) { lock.synchronize { let_go << outgoing.id } } if kase.gated)
+        gate = (->(pending) { lock.synchronize { let_go << pending.id } } if kase.gated)
 
         DSPyRb.context(before_call: gate) do
           kase.runs.map { |run| Support::Bounded.new { outcome(program, run) } }.map(&:value)

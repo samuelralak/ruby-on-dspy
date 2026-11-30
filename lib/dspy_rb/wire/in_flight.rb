@@ -40,7 +40,7 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("gate")
       attribute :request, Types::Id
-      attribute :outgoing, Outgoing
+      attribute :pending, PendingCall
     end
 
     # One model call of a request, written as DSPy ends it; it may follow the request's reply.

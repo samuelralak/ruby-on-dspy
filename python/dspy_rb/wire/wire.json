@@ -1183,11 +1183,11 @@
           }
         }
       },
-      "outgoing": {
+      "pending": {
         "required": true,
         "value": {
           "type": "shape",
-          "name": "Outgoing"
+          "name": "PendingCall"
         }
       }
     },
@@ -1805,7 +1805,7 @@
         }
       }
     },
-    "Outgoing": {
+    "PendingCall": {
       "id": {
         "required": true,
         "value": {

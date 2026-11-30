@@ -101,7 +101,7 @@ module DSPyRb
   setting :before_call, constructor: taking[:before_call, Wire::Types.Interface(:call).optional]
 
   Adapter = Wire::Adapter
-  Outgoing = Wire::Outgoing
+  PendingCall = Wire::PendingCall
   Call = Wire::Call
   Prediction = Values::Prediction
   Example = Values::Example

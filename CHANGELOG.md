@@ -17,7 +17,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Hold rows of data as `DSPyRb::Example`, and give predictors demos.
 - Read and replace each predictor's instructions and demos by name.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
-- Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(outgoing) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
+- Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
 - Run your own code around tools, metrics, a program's `forward` and gates with `DSPyRb.context(around:)`, to carry request state such as a tenant.
 - Test with `DSPyRb::DummyLM`, DSPy's own test model: scripted answers, no key, no network, no cost.
 

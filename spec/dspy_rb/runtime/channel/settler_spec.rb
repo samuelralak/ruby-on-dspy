@@ -64,8 +64,8 @@ RSpec.shared_context "with calls its gates let go" do
 
   let(:exchange) { admitted(report: ->(call, _root) { seen << [call.id, call.outcome] }) }
 
-  def outgoing(id)
-    DSPyRb::Outgoing.new(id:, model: "m", messages: [], settings: {}, n: 1)
+  def pending(id)
+    DSPyRb::PendingCall.new(id:, model: "m", messages: [], settings: {}, n: 1)
   end
 
   def arrived(id, **call)
@@ -81,19 +81,19 @@ RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request whose gate
   include_context "with calls its gates let go"
 
   it "reports each that never arrived unsent once its reply ends it, and one let go after that at once" do
-    %w[sent left].each { exchange.reporter.admit(outgoing(_1)) }
+    %w[sent left].each { exchange.reporter.admit(pending(_1)) }
 
     arrived("sent")
     completed(exchange)
     settler.settle(exchange)
-    exchange.reporter.admit(outgoing("after"))
+    exchange.reporter.admit(pending("after"))
 
     expect(taken).to eq([%w[sent completed], %w[left unsent], %w[after unsent]])
     expect(exchange.spend.calls.map(&:id)).to eq(["sent"])
   end
 
   it "reports one with calls still running at its reply only once the last of them has arrived" do
-    %w[late left].each { exchange.reporter.admit(outgoing(_1)) }
+    %w[late left].each { exchange.reporter.admit(pending(_1)) }
 
     completed(exchange, running: 1)
     settler.settle(exchange)
@@ -111,7 +111,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request its caller
   include_context "with calls its gates let go"
 
   it "reports it unsent once Python's reply comes" do
-    exchange.reporter.admit(outgoing("left"))
+    exchange.reporter.admit(pending("left"))
     settler.settle(exchange)
     exchange.deliver(DSPyRb::Wire::Cancelled.new(id: 7))
 
@@ -123,7 +123,7 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request whose calls cannot all be told apart" do
   include_context "with calls its gates let go"
 
-  before { exchange.reporter.admit(outgoing("left")) }
+  before { exchange.reporter.admit(pending("left")) }
 
   it "reports none unsent when its reply counts a call unrecorded" do
     completed(exchange, unrecorded: 1)
