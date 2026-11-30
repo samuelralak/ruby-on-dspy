@@ -48,6 +48,8 @@ You don't need Python. The gem installs its own.
     `dspy-rb setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, without touching any Python you have. The first run downloads them, which takes about a minute.
 
     Each copy of the gem you install, a release or a commit from GitHub, gets an environment of its own there, so after you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
+
+    `setup` also removes the environments of gem copies that are gone. If the folder that held a copy is gone too, as with a removed Ruby or app, it keeps that environment and says so: delete it yourself once that Ruby or app is gone for good.
   </Step>
   <Step title="Check the install">
     ```bash
@@ -110,6 +112,8 @@ RUN bundle exec dspy-rb setup
 ```
 
 Set in the base stage, `DSPY_RB_ENVIRONMENT` points both `setup` and your app at the same folder. The final stage copies `/rails`, so the image carries DSPy.
+
+`setup` assumes one machine uses the install folder. If another machine or container shares it, `setup` can remove the environments that one built.
 
 ## Next
 
