@@ -5,15 +5,17 @@ RSpec.describe "An attached host and a Timeout landing mid-write" do
 
   # A host that stops reading while it answers a call asking "hold", until the spec lets it go on.
   let(:host) do
-    Support::Host.new do |request|
-      held.pop(timeout: 5) if request.dig(:inputs, :question) == "hold"
+    Support::Host.new(
+      lambda do |request|
+        held.pop(timeout: 5) if request.dig(:inputs, :question) == "hold"
 
-      case request[:kind]
-      when "hello" then Support.welcome(request[:id], host: { lms: ["task"], threads: 2 })
-      when "cancel" then nil
-      else Support.answer(request)
+        case request[:kind]
+        when "hello" then Support.welcome(request[:id], host: { lms: ["task"], threads: 2 })
+        when "cancel" then nil
+        else Support.answer(request)
+        end
       end
-    end
+    )
   end
 
   around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }

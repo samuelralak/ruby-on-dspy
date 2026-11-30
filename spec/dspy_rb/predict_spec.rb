@@ -162,14 +162,16 @@ RSpec.describe DSPyRb::Predict, "given model calls Python could not record" do
   let(:predictor) { described_class["question -> answer"] }
 
   let(:host) do
-    Support::Host.new do |request|
-      reply = Support::PlayedHosts.reply(request)
+    Support::Host.new(
+      lambda do |request|
+        reply = Support::PlayedHosts.reply(request)
 
-      request[:kind] == "call" ? reply.merge(unrecorded: 2) : reply
-    end
+        request[:kind] == "call" ? reply.merge(unrecorded: 2) : reply
+      end
+    )
   end
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   it "counts them on its prediction, and on a failure or a stop" do
     expect(predictor.call(question: "?").spend.unrecorded).to eq(2)

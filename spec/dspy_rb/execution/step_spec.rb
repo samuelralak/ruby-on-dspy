@@ -35,16 +35,18 @@ RSpec.describe DSPyRb::Execution::Step, "given a reply it cannot read" do
 
   # A host whose call asking "broken" makes one model call, then answers with a reply that breaks the wire.
   let(:host) do
-    Support::Host.new do |request|
-      next Support::PlayedHosts.reply(request) unless request.dig(:inputs, :question) == "broken"
+    Support::Host.new(
+      lambda do |request|
+        next Support::PlayedHosts.reply(request) unless request.dig(:inputs, :question) == "broken"
 
-      id = request[:id]
+        id = request[:id]
 
-      [{ id:, kind: "progress", call: Support.model_call(request) }, { id:, kind: "completed", outputs: 1 }]
-    end
+        [{ id:, kind: "progress", call: Support.model_call(request) }, { id:, kind: "completed", outputs: 1 }]
+      end
+    )
   end
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   it "raises Malformed with the calls that arrived, and adds them to the program's spend" do
     rescuing = program do

@@ -92,17 +92,18 @@ RSpec.describe DSPyRb::LM, "called directly" do
   end
 
   it "asks for DSPy's lm(prompt, **options) of its own description, its options whole, and gives DSPy's list" do
-    outputs = described_class.host(:other).call("Hi", n: 2, cache: false, rollout_id: 1)
+    other = described_class["openai/other"]
+    outputs = other.call("Hi", n: 2, cache: false, rollout_id: 1)
 
     expect(outputs).to eq(["ok", { "text" => "ok" }])
     expect(outputs).to be_frozen
     expect(asked("generate").map { _1.except(:id, :adapter) }).to eq(
-      [{ kind: "generate", lm: { host: "other" }, prompt: "Hi", options: { n: 2, cache: false, rollout_id: 1 } }]
+      [{ kind: "generate", lm: other.description.to_h, prompt: "Hi", options: { n: 2, cache: false, rollout_id: 1 } }]
     )
   end
 
   it "carries the adapter in force, as DSPy's call runs under it, but no component, though a program gives one" do
-    lm = described_class.host(:task)
+    lm = Support::Host::TASK
 
     direct = program do
       define_method(:forward) { |question:| DSPyRb::Prediction[answer: lm.call(question).first] }
@@ -122,7 +123,7 @@ RSpec.describe DSPyRb::LM, "called directly within a program" do
   around { |example| on_completing_host(example) }
 
   it "reaches the listeners in force and the spend of the program it is called in, with no component" do
-    lm = described_class.host(:task)
+    lm = Support::Host::TASK
 
     both = program do
       define_method(:forward) do |question:|
@@ -143,15 +144,15 @@ end
 RSpec.describe DSPyRb::LM, "called directly within a tool" do
   let(:host) { Support.calling_back_host }
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
-  # The calling-back host's tool, which calls the host's LM directly.
+  # The calling-back host's tool, which calls an LM directly.
   let(:asking) do
     Class.new(Support::Programs::Lookup) do
       tool_name "lookup"
 
       def call(key:)
-        DSPyRb::LM.host(:task).call("Weather in #{key}?").first
+        Support::Host::TASK.call("Weather in #{key}?").first
       end
     end
   end

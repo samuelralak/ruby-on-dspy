@@ -12,16 +12,17 @@ RSpec.describe DSPyRb, ".context" do
   end
 
   it "sends a context's LM and adapter inside it and in the threads started there, the configured ones after" do
-    described_class.context(lm: DSPyRb::LM.host(:other), adapter: DSPyRb::Adapter.json) do
+    described_class.context(lm: DSPyRb::LM["openai/other"], adapter: DSPyRb::Adapter.json) do
       predictor.call(question: "?")
       Thread.new { predictor.call(question: "?") }.join(Support::WAIT)
     end
 
     predictor.call(question: "?")
 
-    other = [{ host: "other" }, { kind: "json", options: {} }]
+    other = [{ model: "openai/other", options: {} }, { kind: "json", options: {} }]
+    task = [{ model: "openai/task", options: {} }, { kind: "chat", options: {} }]
 
-    expect(asked).to eq([other, other, [{ host: "task" }, { kind: "chat", options: {} }]])
+    expect(asked).to eq([other, other, task])
   end
 
   it "reaches every listener in force with each model call, the outer ones too" do
@@ -48,7 +49,7 @@ RSpec.describe DSPyRb, ".capture" do
     jobs = Queue.new
     worker = Thread.new { while (job = jobs.pop(timeout: Support::WAIT)) do job.call end }
 
-    described_class.context(lm: DSPyRb::LM.host(:other)) do
+    described_class.context(lm: DSPyRb::LM["openai/other"]) do
       jobs << described_class.capture { predictor.call(question: "?") }
       jobs << -> { predictor.call(question: "?") }
     end
@@ -56,7 +57,7 @@ RSpec.describe DSPyRb, ".capture" do
     jobs << nil
     worker.join(Support::WAIT)
 
-    expect(Support.calls_asked(completing).map { _1[:lm] }).to eq([{ host: "other" }, { host: "task" }])
+    expect(Support.calls_asked(completing).map { _1[:lm][:model] }).to eq(%w[openai/other openai/task])
   end
 end
 

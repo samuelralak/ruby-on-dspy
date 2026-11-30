@@ -136,7 +136,7 @@ RSpec.describe DSPyRb::DummyLM, "on a host that asks it for each answer" do
 
   let(:predictor) { DSPyRb::Predict["question -> answer"] }
 
-  around { |example| fresh_python(attach: host.attach, lm: described_class[[{ answer: "a" }, {}]], &example) }
+  around { |example| played(host, example, lm: described_class[[{ answer: "a" }, {}]]) }
 
   it "answers each next callback with the next answer's index, which its call goes by" do
     expect(2.times.map { predictor.call(question: "?").answer }).to eq(%w[0 1])
@@ -153,7 +153,7 @@ RSpec.describe DSPyRb::DummyLM, "on a host that asks it for each answer" do
   end
 
   it "leaves an LM refusing a next callback, as a request that takes none" do
-    expect { DSPyRb.context(lm: DSPyRb::LM.host(:task)) { predictor.call(question: "?") } }
+    expect { DSPyRb.context(lm: Support::Host::TASK) { predictor.call(question: "?") } }
       .to raise_error(DSPyRb::DSPyError)
 
     refused = host.requests.size.times.map { host.requests.pop }.find { _1[:kind] == "raised" }
@@ -165,10 +165,10 @@ end
 RSpec.describe DSPyRb::DummyLM, "on a host that asks a tool of a request that takes none" do
   let(:host) { Support.calling_back_host }
 
-  around { |example| fresh_python(attach: host.attach, lm: described_class[[{ answer: "a" }]], &example) }
+  around { |example| played(host, example, lm: described_class[[{ answer: "a" }]]) }
 
   it "refuses the callback as under an LM: fatally, as one of a request that takes no callbacks" do
-    [DSPyRb.config.lm, DSPyRb::LM.host(:task)].each do |lm|
+    [DSPyRb.config.lm, Support::Host::TASK].each do |lm|
       expect { DSPyRb.context(lm:) { DSPyRb::Predict["question -> answer"].call(question: "?") } }
         .to raise_error(DSPyRb::DSPyError)
     end

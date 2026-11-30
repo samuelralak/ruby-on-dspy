@@ -74,7 +74,7 @@ RSpec.describe DSPyRb::ReAct, "copied" do
 end
 
 RSpec.describe DSPyRb::ReAct, "on a host" do
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   let(:host) { Support.calling_back_host }
 

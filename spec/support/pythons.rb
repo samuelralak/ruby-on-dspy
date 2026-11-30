@@ -14,6 +14,15 @@ module Support
     stop_python(saved)
   end
 
+  # Runs `example` on `host`'s played Python, stubbed in a mock scope of its own: an around hook has none.
+  def played(host, example, lm: Host::TASK)
+    RSpec::Mocks.with_temporary_scope do
+      allow(DSPyRb::Runtime::Startup).to receive(:start) { host.python }
+
+      fresh_python(lm:, &example)
+    end
+  end
+
   # The specs' settings for a Python of its own, which the next call starts; gives back the settings they replace.
   def start_python(**settings)
     DSPyRb::Runtime::Registry.shutdown

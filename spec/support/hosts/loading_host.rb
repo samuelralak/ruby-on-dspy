@@ -7,7 +7,7 @@ module Support
     FAILURE = { ancestry: %w[AttributeError Exception], message: "no _test", retryable: false }.freeze
 
     def loading_host
-      @loading_host ||= Host.new { |request| loaded(request) }
+      @loading_host ||= Host.new(->(request) { loaded(request) })
     end
 
     # The sources of the loads it was asked for.

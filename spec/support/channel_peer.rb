@@ -13,7 +13,7 @@ module Support
 
     CALL = {
       predictor: PREDICTOR,
-      lm: { host: "task" },
+      lm: { model: "openai/task", options: {} },
       inputs: { q: "?" }
     }.freeze
 

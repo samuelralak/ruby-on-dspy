@@ -11,7 +11,7 @@ end
 RSpec.describe DSPyRb::Dataset, "loaded on a host" do
   include Support::LoadingHost
 
-  around { |example| fresh_python(attach: loading_host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(loading_host, example) }
 
   it "asks for DSPy's dataset by its class's name, with the options DSPy takes, and reads every split it gave" do
     dataset = described_class.hot_pot_qa(train_seed: 1, train_size: 5, eval_seed: 2023, dev_size: 50, test_size: 0)
@@ -44,7 +44,7 @@ end
 RSpec.describe DSPyRb::Dataset, "given an option DSPy's dataset takes not" do
   include Support::LoadingHost
 
-  around { |example| fresh_python(attach: loading_host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(loading_host, example) }
 
   it "refuses it, or one not of its type, naming the call, and asks for no load" do
     expect { described_class.colors(train_sise: 5) }.to raise_error(DSPyRb::Error, "Dataset.colors takes no train_sise")

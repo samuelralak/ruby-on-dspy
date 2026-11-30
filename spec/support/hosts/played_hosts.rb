@@ -29,11 +29,11 @@ module Support
 
     # The stopping host, played in Ruby, answering by `reply`.
     def stopping_host
-      @stopping_host ||= Host.new { |request| PlayedHosts.reply(request) }
+      @stopping_host ||= Host.new(->(request) { PlayedHosts.reply(request) })
     end
 
     def on_stopping_host(example)
-      fresh_python(attach: stopping_host.attach, lm: DSPyRb::LM.host(:task), &example)
+      played(stopping_host, example)
     end
 
     def calls_to_host
@@ -46,7 +46,7 @@ module Support
     end
 
     def on_completing_host(example)
-      fresh_python(attach: completing.attach, lm: DSPyRb::LM.host(:task), &example)
+      played(completing, example)
     end
   end
 end

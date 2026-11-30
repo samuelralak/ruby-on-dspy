@@ -1,12 +1,16 @@
 # frozen_string_literal: true
 
 RSpec.describe DSPyRb::Runtime::Startup, "interrupted while it greets Python" do
-  it "ends what it started, though a Timeout raises no StandardError inside its block" do
-    host = Support::Host.new { nil }
+  it "ends the Python it spawned, though a Timeout raises no StandardError inside its block" do
+    spawned = []
 
-    fresh_python(attach: host.attach) do
+    allow(DSPyRb::Runtime::Child).to receive(:spawn).and_wrap_original do |spawn, *ends, **settings|
+      spawn.call(*ends, **settings).tap { spawned << _1 }
+    end
+
+    fresh_python do
       expect { Timeout.timeout(0.3) { DSPyRb::Runtime::Registry.current } }.to raise_error(Timeout::Error)
-      expect(host.ended?).to be(true)
+      expect(Support.running?(spawned.first.pid)).to be(false)
     end
   end
 end

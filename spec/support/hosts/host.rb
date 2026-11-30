@@ -1,40 +1,65 @@
 # frozen_string_literal: true
 
 module Support
-  # A host that runs Python, played by the spec.
+  # A Python the spec plays over two pipes, which the gem greets and asks as it would a spawned one.
   class Host
-    attr_reader :requests, :attach
+    extend Dry::Initializer
 
-    def initialize(&answer)
-      @requests = Queue.new
-      @request_reader, request_writer = IO.pipe
-      reply_reader, @reply_writer = IO.pipe
+    # The LM the specs name on a played Python, which never builds it.
+    TASK = DSPyRb::LM["openai/task"]
 
-      [request_writer, reply_reader].each { _1.autoclose = false }
+    param :answer, reader: :private
+    option :requests, default: proc { Queue.new }
 
-      @attach = "#{reply_reader.fileno},#{request_writer.fileno}"
-      @thread = Support.quietly { serve(answer) }
+    # Ruby writes requests to the last end of the first pipe, and reads replies from the first end of the second.
+    option :request_pipe, default: proc { IO.pipe(Encoding::UTF_8) }, reader: :private
+    option :reply_pipe, default: proc { IO.pipe(Encoding::UTF_8) }, reader: :private
+
+    option :thread, default: proc { Support.quietly { serve } }, reader: :private
+
+    # The Python the gem starts in place of a spawned one, greeted over the pipes.
+    def python
+      channel = DSPyRb::Runtime::Channel.new(
+        replies: reply_pipe.first,
+        requests: request_pipe.last,
+        limit: DSPyRb.config.threads
+      )
+
+      DSPyRb::Runtime::Python.new(channel, channel.ask(DSPyRb::Wire::Hello, protocol: DSPyRb::Wire::PROTOCOL).reply)
+    end
+
+    # Ruby's two ends by number, as an attachment takes them, which then owns them.
+    def attach
+      [reply_pipe.first, request_pipe.last].each { _1.autoclose = false }
+
+      "#{reply_pipe.first.fileno},#{request_pipe.last.fileno}"
     end
 
     def stop
-      @reply_writer.close
+      reply_pipe.last.close
     end
 
     # Whether Ruby ended the host's input within the seconds given.
     def ended?(seconds = 2)
-      !@thread.join(seconds).nil?
+      !thread.join(seconds).nil?
     end
 
     private
 
-    def serve(answer)
-      while (line = @request_reader.gets)
+    # Until Ruby's requests end, as a spawned Python's do; its replies end with them.
+    def serve
+      while (line = request_pipe.first.gets)
         request = JSON.parse(line, symbolize_names: true)
 
-        @requests << request
-
-        Support.written(answer.call(request)).each { @reply_writer.puts(JSON.generate(_1)) }
+        requests << request
+        reply(answer.call(request))
       end
+    ensure
+      reply_pipe.last.close
+    end
+
+    def reply(answered)
+      Support.written(answered).each { reply_pipe.last.puts(JSON.generate(_1)) }
     end
   end
 
@@ -55,13 +80,13 @@ module Support
 
   # A host that answers every request, each output field "ok", and records what it was asked.
   def completing_host
-    Host.new { |request| Support.answer(request) }
+    Host.new(->(request) { Support.answer(request) })
   end
 
   # A host whose call asks Ruby's `lookup` first, by callback 100 more than its id, and answers with what Ruby said; a
   # call made within a callback it answers at once.
   def calling_back_host
-    Host.new { |request| Support.calling_back(request) }
+    Host.new(->(request) { Support.calling_back(request) })
   end
 
   def calling_back(request)
@@ -84,7 +109,7 @@ module Support
   def next_asking_host
     asked = {}
 
-    Host.new { |request| Support.asking_next(request, asked) }
+    Host.new(->(request) { Support.asking_next(request, asked) })
   end
 
   def asking_next(request, asked)

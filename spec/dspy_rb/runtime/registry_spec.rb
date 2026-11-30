@@ -3,7 +3,7 @@
 RSpec.describe DSPyRb::Runtime::Registry, "attached to a host that runs Python" do
   let(:predictor) { DSPyRb::Predict["question -> answer"] }
 
-  let(:host) { Support::Host.new { |request| request[:kind] == "hello" ? Support.welcome(request[:id]) : nil } }
+  let(:host) { Support::Host.new(->(request) { request[:kind] == "hello" ? Support.welcome(request[:id]) : nil }) }
 
   around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
 
@@ -22,19 +22,21 @@ RSpec.describe DSPyRb::Runtime::Registry, "attached to a host that runs Python" 
 end
 
 RSpec.describe DSPyRb::Runtime::Registry, "refusing" do
-  it "refuses a host whose versions are not this gem's, naming setup" do
-    host = Support::Host.new { |request| Support.welcome(request[:id], dspy: "3.4.0") }
+  it "refuses a Python whose versions are not this gem's, naming setup" do
+    stub_const("DSPyRb::DSPY_VERSION", "3.4.0")
 
-    fresh_python(attach: host.attach) do
-      expect { described_class.current }.to raise_error(DSPyRb::SetupError, /DSPy 3.4.0 .* run `dspy-rb setup`/)
+    fresh_python do
+      expect { described_class.current }
+        .to raise_error(DSPyRb::SetupError, /DSPy 3\.5\.0 on .*, but .*DSPy 3\.4\.0 .*run `dspy-rb setup`/)
     end
   end
 
   it "refuses a Python of another minor, naming setup" do
-    host = Support::Host.new { |request| Support.welcome(request[:id], python: "3.11.9") }
+    stub_const("DSPyRb::PYTHON_VERSION", "3.11")
 
-    fresh_python(attach: host.attach) do
-      expect { described_class.current }.to raise_error(DSPyRb::SetupError, /on Python 3\.11, but .*`dspy-rb setup`/)
+    fresh_python do
+      expect { described_class.current }
+        .to raise_error(DSPyRb::SetupError, /on Python 3\.12, but .* on Python 3\.11: run `dspy-rb setup`/)
     end
   end
 

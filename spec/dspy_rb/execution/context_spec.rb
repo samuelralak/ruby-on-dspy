@@ -3,10 +3,10 @@
 RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
   let(:host) { Support.calling_back_host }
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task).description, inputs: { q: "?" } }
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
@@ -16,11 +16,11 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
     program = described_class.current.new(collector: DSPyRb::Execution::Collector.new({}))
     serve = ->(_) { "Paris".tap { seen << described_class.current } }
 
-    exchange = described_class.within(program) { DSPyRb.context(lm: DSPyRb::LM.host(:special)) { asked(serve) } }
+    exchange = described_class.within(program) { DSPyRb.context(lm: DSPyRb::LM["openai/special"]) { asked(serve) } }
 
     expect(exchange.reply.outputs).to eq(answer: "Paris")
-    expect([seen.first.lm.description, seen.first.callback.class, seen.first.collector])
-      .to eq([DSPyRb::Wire::HostLM.new(host: "special"), DSPyRb::Runtime::Channel::Callback, nil])
+    expect([seen.first.lm.description.model, seen.first.callback.class, seen.first.collector])
+      .to eq(["openai/special", DSPyRb::Runtime::Channel::Callback, nil])
   end
 
   it "sends a predictor called in the Ruby code on its callback's channel, naming the callback" do
@@ -34,10 +34,10 @@ end
 RSpec.describe DSPyRb::Execution::Context, "answering a callback" do
   let(:host) { Support.calling_back_host }
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task).description, inputs: { q: "?" } }
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
@@ -56,10 +56,10 @@ end
 RSpec.describe DSPyRb::Execution::Context, "serving a callback that describes" do
   let(:host) { Support.calling_back_host }
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task).description, inputs: { q: "?" } }
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
@@ -78,10 +78,10 @@ end
 RSpec.describe DSPyRb::Execution::Context, "forked while serving a callback" do
   let(:host) { Support.calling_back_host }
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: DSPyRb::LM.host(:task).description, inputs: { q: "?" } }
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end

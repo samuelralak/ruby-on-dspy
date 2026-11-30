@@ -3,7 +3,7 @@
 RSpec.describe DSPyRb::ChainOfThought do
   let(:host) { Support.completing_host }
 
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+  around { |example| played(host, example) }
 
   it "asks DSPy for its ChainOfThought, with written reasoning only when asked" do
     described_class["question -> answer"].call(question: "?")

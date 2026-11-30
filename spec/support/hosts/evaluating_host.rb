@@ -21,7 +21,7 @@ module Support
           ]
         end
 
-        group.around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
+        group.around { |example| played(host, example) }
       end
 
       # A host whose evaluate makes one model call, then asks Ruby's metric about every example at once, each
@@ -29,7 +29,7 @@ module Support
       def host
         answers = {}
 
-        Host.new { |request| evaluating(request, answers) }
+        Host.new(->(request) { evaluating(request, answers) })
       end
 
       private
