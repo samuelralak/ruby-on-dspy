@@ -10,8 +10,8 @@ import TriageOutput from "/snippets/examples/introduction/triage.output.mdx";
 <div className="home-hero not-prose">
   <div className="home-hero-inner">
     <div className="home-hero-text">
-      <p className="home-hero-title">DSPy's API in Ruby.</p>
-      <p className="home-hero-tagline">Run by the real DSPy. Guides for building a product with it, step by step.</p>
+      <p className="home-hero-title">Run DSPy from Ruby.</p>
+      <p className="home-hero-tagline">Build features on language models in plain Ruby. DSPy writes the prompts, and you never touch Python.</p>
       <div className="home-hero-buttons">
         <a className="home-button home-button-primary" href="/installation">Get started</a>
         <a className="home-button home-button-secondary" href="https://github.com/samuelralak/ruby-on-dspy">View on GitHub</a>
@@ -54,43 +54,40 @@ import TriageOutput from "/snippets/examples/introduction/triage.output.mdx";
 
 After reading this guide, you will know:
 
-- what DSPy and dspy-rb are;
+- what DSPy and Ruby on DSPy are;
+- what a signature, a predictor and a prediction are;
 - what a small dspy-rb program looks like;
-- why dspy-rb runs DSPy itself.
+- why Ruby on DSPy runs DSPy itself.
 
-## DSPy and dspy-rb
+## DSPy and Ruby on DSPy
 
 [DSPy](https://dspy.ai) is a Python library for programming language models: you declare what a task takes in and gives back, and DSPy writes the prompt, calls the model and reads the reply back as typed values.
 
-dspy-rb runs DSPy from Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
+Ruby on DSPy runs DSPy from Ruby. Its gem is `dspy-rb`, and its module is `DSPyRb`. It's not [DSPy.rb](https://github.com/vicentereig/dspy.rb), a separate project that rewrites DSPy in Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
 
 ## A first look
 
-Say your app receives support tickets, and you want a model to label each one with a category and whether it's urgent. With dspy-rb, this is the whole program:
+Say your app receives support tickets, and you want a model to label each one with a category and whether it's urgent. You give DSPy that task as a signature.
 
-<Triage />
-
-Run it, and it prints the model's labels:
-
-<TriageOutput />
-
-The program starts by choosing a model. `DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
-
-The task itself is `ClassifyTicket`, a signature. A signature declares a task by its inputs and outputs. Here a ticket goes in, and a category and an urgent flag come out. Written as a class, a signature can give each output a type. An output's type tells DSPy what to ask the model for and how to read its reply. So `category` always comes back as one of the three names, and `urgent` as `true` or `false`.
+A signature declares a task by its inputs and outputs. `TriageTicket`, below, takes a ticket's subject and body, and gives back a category and an urgent flag. Written as a class, a signature can give each output a type. An output's type tells DSPy what to ask the model for and how to read its reply. So `category` comes back as one of the names in `CATEGORIES`, and `urgent` as `true` or `false`, or the call raises.
 
 `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
 
-Nowhere in the program is there a prompt. DSPy writes it from the signature.
+The model is set once, in `DSPyRb.configure`. `DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
+
+Here's the whole program:
+
+<Triage />
+
+It prints the model's labels:
+
+<TriageOutput />
+
+There's no prompt in the program. DSPy writes it from the signature.
 
 ## Why DSPy itself
 
-dspy-rb runs every model call in DSPy, unlike projects that rewrite DSPy in Ruby, such as [DSPy.rb](https://github.com/vicentereig/dspy.rb). So the prompts your Ruby code sends are the ones DSPy sends in Python, and [DSPy's own docs](https://dspy.ai) apply. This gem is `dspy-rb`, and its module is `DSPyRb`.
-
-## Next
-
-<Card title="Installation" icon="download" href="/installation">
-  Add the gem, install DSPy and make a first call.
-</Card>
+Every model call runs in DSPy itself, so the prompts are the ones DSPy sends from Python, and [DSPy's docs](https://dspy.ai) explain the ideas behind them.
 
   </div>
 </div>

@@ -10,15 +10,21 @@ DSPyRb.configure do |config|
 end
 
 # Labels a support ticket with a category and an urgent flag.
-class ClassifyTicket < DSPyRb::Signature
-  input :ticket, String
+class TriageTicket < DSPyRb::Signature
+  CATEGORIES = %w[billing shipping returns account bug other].freeze
 
-  output :category, DSPyRb::Types::Literal["billing", "bug", "other"]
+  input :subject, String
+  input :body, String
+
+  output :category, DSPyRb::Types::Literal[*CATEGORIES]
   output :urgent, DSPyRb::Types::Boolean
 end
 
-classify = DSPyRb::Predict[ClassifyTicket]
-result = classify.call(ticket: "The export button crashes the app.")
+triage = DSPyRb::Predict[TriageTicket]
+result = triage.call(
+  subject: "Export is broken",
+  body: "The export button crashes the app."
+)
 
 puts result.category
 puts result.urgent
