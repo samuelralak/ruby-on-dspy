@@ -43,18 +43,13 @@ module DSPyRb
           exchange.reply
         end
 
-        # A callback's code runs as asked: under its callback, outside any program, on a copy of the asker's storage.
+        # A callback's Ruby code runs as asked: under its callback, outside any program, with the asker's fiber storage.
         def serving(handler)
           asked = current
-          storage = Fiber.current.storage
+          storage = stored
 
           lambda do |callback, message|
-            context = asked.new(callback:, collector: nil)
-
-            Fiber.new(storage:) { within(context) { returned(handler.call(message)) } }.resume
-          rescue UncaughtThrowError => e
-            # A throw cannot leave its fiber, so one for the callback's own catch is thrown again outside it.
-            throw(e.tag, e.value)
+            carried(storage) { within(asked.new(callback:, collector: nil)) { returned(handler.call(message)) } }
           end
         end
 
@@ -76,6 +71,24 @@ module DSPyRb
           end
 
           raise first if first
+        end
+
+        # The asker's fiber storage on this thread while the block runs, and the thread's own after, whatever it set.
+        def carried(storage)
+          own = stored
+
+          begin
+            storage.each { |key, value| Fiber[key] = value }
+
+            yield
+          ensure
+            (stored.keys | own.keys).each { Fiber[_1] = own[_1] }
+          end
+        end
+
+        # A copy of this fiber's storage: Ruby 3.3 and later give nil for a fiber that has stored nothing.
+        def stored
+          Fiber.current.storage.to_h
         end
 
         # A Prediction crosses as its outputs, which DSPy reads as its own; any other value as itself.

@@ -142,7 +142,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback of a Python since
   end
 end
 
-RSpec.describe DSPyRb::Execution::Context, "running a callback's Ruby code on the asker's fiber storage" do
+RSpec.describe DSPyRb::Execution::Context, "serving a callback whose Ruby code throws" do
   it "passes a throw from the code on to a catch outside it, as the callback's refusal needs" do
     serve = described_class.serving(->(_message) { throw(:unserved, :thrown) })
 

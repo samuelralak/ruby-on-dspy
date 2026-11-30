@@ -124,3 +124,26 @@ RSpec.describe "The caller's fiber storage in the listener of a call a Timeout l
     expect(read).to eq(%w[u1 u2])
   end
 end
+
+RSpec.describe "The caller's fiber storage after a callback", :python do
+  include_context "with a key in the caller's fiber storage"
+
+  it "reaches no later caller's callback, and neither does a key the callback set" do
+    script({ fields: { answer: "Paris" } })
+
+    metric = lambda do |_example, _prediction|
+      read << [Fiber[:app_user], Fiber[:scratch]]
+      Fiber[:scratch] = "left"
+      true
+    end
+
+    evaluate = DSPyRb::Evaluate[devset:, metric:, num_threads: 1]
+    predict = DSPyRb::Predict["question -> answer"]
+
+    as_user("u1") { evaluate.call(predict) }
+
+    Fiber.new(storage: {}) { evaluate.call(predict) }.resume
+
+    expect(read).to eq([["u1", nil], ["u1", nil], [nil, nil], [nil, nil]])
+  end
+end
