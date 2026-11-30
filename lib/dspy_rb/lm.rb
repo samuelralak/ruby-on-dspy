@@ -39,14 +39,7 @@ module DSPyRb
     # DSPy's lm(prompt, **options): its list of outputs, a candidate's each, as text or as a Hash where DSPy gives a
     # dict. The options pass whole, cache: and rollout_id: among them.
     def call(prompt, **options)
-      place = "#{self.class.name || UNNAMED}#call"
-
-      raise Error, "#{place} takes a prompt of text, not #{Error.class_of(prompt)}" unless prompt.is_a?(::String)
-
-      prompt = Wire::Types.json_value(prompt, "#{place}'s prompt")
-      options = Wire::Departure.taken(Wire::LM::Options, Wire::Types.values(options, place), place)
-
-      Execution::Step.new.generate(description, prompt, options)
+      Execution::Step.new.generate(self, prompt, options, place: "#{self.class.name || UNNAMED}#call")
     end
   end
 end

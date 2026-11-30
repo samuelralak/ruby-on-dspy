@@ -25,9 +25,14 @@ module DSPyRb
           keyed(hash, place).to_h { |key, value| [key, json(value, place ? "#{place}'s #{key}" : key.to_s)] }
         end
 
-        # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol.
+        # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol; anything but a Hash
+        # refused by its class, naming `place` if any.
         def keyed(hash, place = nil)
-          raise Error, "values come as a Hash, not #{Error.class_of(hash)}" unless hash.is_a?(::Hash)
+          unless hash.is_a?(::Hash)
+            refusal = place ? "#{place} takes values as" : "values come as"
+
+            raise Error, "#{refusal} a Hash, not #{Error.class_of(hash)}"
+          end
 
           hash.transform_keys do |key|
             next key.to_sym if key.is_a?(::String) || key.is_a?(::Symbol)

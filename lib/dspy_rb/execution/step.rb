@@ -14,17 +14,23 @@ module DSPyRb
       # LM: an evaluate or a metric with none runs as DSPy runs it, on a host's configured LM, else failing where a
       # model is called.
       def call(predictor, inputs, serve: nil)
-        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless lm
+        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless in_force
 
         ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:) do |reply, spend|
           Values::Prediction.of(reply.outputs, spend)
         end
       end
 
-      # A direct call of the LM `lm` describes, its outputs DSPy's list. It names no predictor and takes no adapter; its
-      # model call reaches the context's listeners and the spend of the program collecting it.
-      def generate(lm, prompt, options)
-        ask(Wire::Generate, Wire::Generated, lm:, prompt:, options:) { |reply, _| Values::Types.frozen(reply.outputs) }
+      # A direct call of `model`, an LM or a DummyLM, its outputs DSPy's list. It names no predictor and takes no
+      # adapter; its model call reaches the context's listeners and the spend of the program collecting it. Its prompt
+      # and options are refused before any Python starts, naming `place`, the call they were given to.
+      def generate(model, prompt, options, place:)
+        raise Error, "#{place} takes a prompt of text, not #{Error.class_of(prompt)}" unless prompt.is_a?(::String)
+
+        prompt = Wire::Types.json_value(prompt, "#{place}'s prompt")
+        options = Wire::Departure.taken(Wire::LM::Options, Wire::Types.values(options, place), place)
+
+        ask(Wire::Generate, Wire::Generated, model:, prompt:, options:) { |reply, _| Values::Types.frozen(reply.outputs) }
       end
 
       # DSPy's default instruction for a predictor, read back; it needs no LM.
@@ -47,11 +53,12 @@ module DSPyRb
 
       # Gives the reply of the kind asked for to the block, with what the request spent; each model call reached the
       # context's listeners as it completed. Another reply's error is raised, or a stop thrown to the outermost program.
-      def ask(shape, answer, serve: nil, **fields)
+      # The request names `model`, the one in force unless given.
+      def ask(shape, answer, serve: nil, model: in_force, **fields)
         collector = context.collector
 
         collector&.stop_if_stopped
-        exchange = Context.ask(shape, serve:, **request(shape, fields))
+        exchange = Context.ask(shape, serve: served(model, serve), **request(shape, model, fields))
         spend = exchange.spend
 
         collector&.add(spend)
@@ -64,19 +71,31 @@ module DSPyRb
       private
 
       # The settings in force that `shape` takes, under the fields given.
-      def request(shape, fields)
+      def request(shape, model, fields)
         settings = {
           component: program && context.collector&.name(program),
-          lm:,
+          lm: model&.description,
           adapter: context.adapter || DSPyRb.config.adapter
         }
 
         settings.slice(*shape.attribute_names).merge(fields).compact
       end
 
-      # The description of the LM in force, which a request names.
-      def lm
-        (context.lm || DSPyRb.config.lm)&.description
+      # The model in force, an LM or a DummyLM, which a request names by its description.
+      def in_force
+        context.lm || DSPyRb.config.lm
+      end
+
+      # A DummyLM gives the index of its own next answer, told by its description, since no class of the API is named
+      # here; any other callback is `serve`'s, the caller's, and with none Callback refuses it as it refuses any.
+      def served(model, serve)
+        return serve unless model&.description.is_a?(Wire::DummyLM)
+
+        lambda do |message|
+          return model.next_index if message.is_a?(Wire::NextCall)
+
+          serve ? serve.call(message) : throw(Runtime::Channel::Callback::UNSERVED)
+        end
       end
 
       def failed(error, collector)

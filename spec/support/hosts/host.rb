@@ -79,6 +79,42 @@ module Support
     { id: request + 100, kind: "tool", request:, tool: "lookup", args: {} }
   end
 
+  # A host whose call or direct call asks Ruby for its DummyLM's next answer, by callback 100 more than its id, a
+  # ReAct's then Ruby's `lookup`, by 200 more, and replies with what Ruby gave; for fewer than 100 requests.
+  def next_asking_host
+    asked = {}
+
+    Host.new { |request| Support.asking_next(request, asked) }
+  end
+
+  def asking_next(request, asked)
+    id = request[:id] % 100
+
+    case request[:kind]
+    when "call", "generate" then (asked[id] = { request:, given: [] }) && { id: id + 100, kind: "next", request: id }
+    when "returned" then given_next(asked.fetch(id), request[:value])
+    when "raised" then { id:, kind: "failed", error: RUBY_ABORT }
+    else answer(request)
+    end
+  end
+
+  # A ReAct's tool callback after its next, else the reply, with what Ruby gave so far.
+  def given_next(asked, value)
+    request = asked[:request]
+    id = request[:id]
+    given = asked[:given] << value
+    calls = [model_call(request)]
+
+    return { id: id + 200, kind: "tool", request: id, tool: "lookup", args: {} } if given.one? && react?(request)
+    return { id:, kind: "generated", outputs: [given.join(", ")], calls: } if request[:kind] == "generate"
+
+    { id:, kind: "completed", outputs: { answer: given.join(", ") }, calls: }
+  end
+
+  def react?(request)
+    request.dig(:predictor, :kind) == "react"
+  end
+
   def answer(request)
     id = request[:id]
 

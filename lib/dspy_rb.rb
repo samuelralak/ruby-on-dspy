@@ -51,6 +51,7 @@ require_relative "dspy_rb/execution/evaluation"
 require_relative "dspy_rb/execution/toolbox"
 require_relative "dspy_rb/execution/rows"
 require_relative "dspy_rb/lm"
+require_relative "dspy_rb/dummy_lm"
 require_relative "dspy_rb/predict"
 require_relative "dspy_rb/chain_of_thought"
 require_relative "dspy_rb/tool"
@@ -69,7 +70,11 @@ module DSPyRb
   # Each setting's value as its type takes it, one it refuses raised naming the setting, never quoting the value.
   taking = ->(name, type) { ->(value) { Wire::Departure.taken(type, value, "DSPyRb.config.#{name}") } }
 
-  setting :lm, constructor: taking[:lm, Wire::Types.Instance(LM).optional]
+  # The models a setting takes, told by class, since a context below the API knows one by its description alone.
+  LMS = Wire::Types.Instance(LM) | Wire::Types.Instance(DummyLM)
+  private_constant :LMS
+
+  setting :lm, constructor: taking[:lm, LMS.optional]
   setting :adapter, constructor: taking[:adapter, Wire::Adapter.optional]
 
   # Read from DSPY_RB_ENVIRONMENT, so `dspy-rb setup` and the app agree.
@@ -133,10 +138,10 @@ module DSPyRb
     private
 
     # Each refused before the context is built: a listener before it joins the outer ones, so the refusal names it as
-    # it was given, and an LM by its class, as config.lm is, since a context below the API knows one by its description.
+    # it was given, and an LM by its class, as config.lm is.
     def refuse_context(lm, on_call)
       raise Error, "DSPyRb.context cannot take on_call as given" if on_call && !on_call.respond_to?(:call)
-      raise Error, "DSPyRb.context cannot take lm as given" unless lm.nil? || lm.is_a?(LM)
+      raise Error, "DSPyRb.context cannot take lm as given" unless lm.nil? || LMS.valid?(lm)
     end
   end
 end

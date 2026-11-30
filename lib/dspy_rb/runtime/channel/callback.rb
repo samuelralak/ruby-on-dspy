@@ -12,6 +12,9 @@ module DSPyRb
         # What ends its request, as only KeyboardInterrupt and SystemExit escape DSPy's handlers in Python.
         FATAL = [Stopped, SignalException, SystemExit, NoMemoryError].freeze
 
+        # Thrown by a request's serve for a callback it takes not, refused as a request's that takes none is.
+        UNSERVED = :dspy_rb_unserved
+
         param :id, Wire::Types::Id
         option :channel, Wire::Types.Instance(Channel), reader: :private
 
@@ -52,9 +55,10 @@ module DSPyRb
         def run(exchange)
           return refused(refusal) if refusal
           return refused("no request #{request} waits for this callback") if exchange.nil? || exchange.stopped?
-          return refused("request #{request} takes no callbacks") unless exchange.serve
 
-          Wire::Returned.new(id:, **exchange.serve.call(self, message))
+          served = exchange.serve && catch(UNSERVED) { Wire::Returned.new(id:, **exchange.serve.call(self, message)) }
+
+          served || refused("request #{request} takes no callbacks")
         end
 
         def refused(reason)
