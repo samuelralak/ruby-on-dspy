@@ -15,11 +15,11 @@ After reading this guide, you will know:
 - why `reasoning: :written` gets you written reasoning from any model;
 - how to script reasoning in a test.
 
-When a ticket is marked urgent, an agent wants to know why before acting on it. In this chapter, the model reasons before it triages each new ticket, and the ticket's page shows that reasoning under "Why:".
+When a ticket is marked urgent, a support agent wants to know why before acting on it. In this chapter, the model reasons before it triages each new ticket, and the ticket's page shows that reasoning under "Why:".
 
 ## 1. Try it in the console
 
-Until now, triage has used `Predict`, which asks the model for the outputs alone. To see why it answered as it did, you need a predictor that asks for its reasoning too. `DSPyRb::ChainOfThought[signature]` makes a predictor that has the model reason before it answers, and adds a `reasoning` output to the prediction. What that output holds is DSPy's choice, by model: its [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks `gpt-4.1-mini` for a short plan, and a model that reasons on its own, such as `gpt-5-mini`, may give none. `reasoning: :written` asks every model to write out its reasoning instead.
+Until now, triage has used `Predict`, which asks the model for the outputs alone. To see why it answered as it did, you need a predictor that asks for its reasoning too. `DSPyRb::ChainOfThought[signature]` makes a predictor that has the model reason before it answers, and adds a `reasoning` output to the prediction. What it holds depends on the model: DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks `gpt-4.1-mini` for a short plan, in a field named `plan`, and returns it as `reasoning`. A model that reasons on its own, such as `gpt-5-mini`, may return none. `reasoning: :written` asks every model to write out its reasoning instead.
 
 Try it on chapter 2's sample ticket, with `TriageTicket` as it is:
 
@@ -33,7 +33,7 @@ helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket, reasoning: :written].call(su
 => {reasoning: "The customer is reporting an issue with being charged twice for a product, which is a payment-related problem. This falls under the billing category. There is no indication that the issue requires immediate attention today, so it is not urgent.", category: "billing", urgent: false}
 ```
 
-Reasoning first can change the answers: this time the model judged the ticket not urgent, where chapter 2's `Predict` judged it urgent, and its reasoning shows why. That's what the reasoning is for: an agent sees what the model weighed, and can tell when its idea of urgent isn't the team's.
+Reasoning first can change the answers: this time the model judged the ticket not urgent, where chapter 2's `Predict` judged it urgent, and its reasoning shows why. That's what the reasoning is for: a support agent sees what the model weighed, and can tell when its idea of urgent isn't the team's.
 
 ## 2. A column for the reasoning
 
@@ -50,7 +50,7 @@ Now use it for every new ticket. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-`TRIAGE` becomes a `ChainOfThought`, and `triage` saves the new `reasoning` output to its column, as it does the others. Triage's reply is now longer, so creating a ticket takes a little longer.
+Only `TRIAGE` changes: the new column has the output's name, so `triage` saves `reasoning` as it is. Triage's reply is now longer, so creating a ticket takes a little longer.
 
 ## 4. Show the reasoning
 
@@ -94,9 +94,7 @@ Both should pass, with no offenses and 6 tests.
 ## If something goes wrong
 
 <Warning>
-If creating a ticket shows `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then restart the server.
-
-If a test fails with `DSPyRb::AdapterParseError`, check that the first answer in `ticket_answers.yml` has a `reasoning`, and that `TRIAGE` has `reasoning: :written`. Without the option, DSPy asks for a `plan`, not a `reasoning`.
+If a test fails with `DSPyRb::AdapterParseError`, check that the first answer in `ticket_answers.yml` has a `reasoning`, and that `TRIAGE` has `reasoning: :written`. Without the option, DSPy asks for a `plan` field, so a scripted `reasoning` doesn't fit.
 </Warning>
 
 ## Comparing with the tag
@@ -113,4 +111,4 @@ Expect the same files to differ as in chapter 1.
 
 ## Next
 
-That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API. [DSPy's docs](https://dspy.ai) go deeper into signatures, predictors and reasoning. Their code is Python: `dspy.Predict` and `dspy.ChainOfThought` there are `DSPyRb::Predict` and `DSPyRb::ChainOfThought` here.
+That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API. [DSPy's docs](https://dspy.ai) go deeper into signatures, predictors and reasoning. Their code is Python: `dspy.Predict` and `dspy.ChainOfThought` there are `DSPyRb::Predict` and `DSPyRb::ChainOfThought` here, and `reasoning: :written` is `rationale_field_type=str`.

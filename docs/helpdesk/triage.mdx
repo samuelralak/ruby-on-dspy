@@ -13,7 +13,7 @@ import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-2/test/int
 
 After reading this guide, you will know:
 
-- how a signature class adds instructions, types and descriptions;
+- how a signature class adds instructions and descriptions;
 - how to run a predictor when a ticket is created, and save what it returns;
 - how to test model calls without calling a model.
 
@@ -21,17 +21,17 @@ A support team's first questions about a new ticket are what it's about and whet
 
 ## 1. A signature for triage
 
-Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that. The category has to come from a fixed list the app can rely on, urgent has to be a real `true` or `false`, and the model needs to know what the team counts as urgent. For that, you write the signature as a class. The class form adds instructions, types and descriptions.
+Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that. The category has to come from a fixed list the app can rely on, urgent has to be a real `true` or `false`, and the model needs to know what the team counts as urgent. For that, you write the signature as a class, like the [Introduction](/)'s, and add instructions and a description.
 
 Create `app/signatures/triage_ticket.rb`:
 
 <TriageTicket />
 
-`instructions` tells the model the task, in a sentence. `desc:` tells the model what an output means. That's where the team's idea of urgent goes.
+`instructions` tells the model the task, in a sentence. `desc:` gives an output a description, which tells the model what it means. That's where the team's idea of urgent goes.
 
 The subject goes in beside the body, since a subject often says what the body leaves out.
 
-An output's type tells DSPy what to ask the model for and how to read its reply. `Literal[*CATEGORIES]` allows only the six categories, and `Boolean` reads the reply as `true` or `false`. A reply that doesn't fit raises `DSPyRb::AdapterParseError`.
+`Literal[*CATEGORIES]` allows only the six categories, and `Boolean` reads the reply as `true` or `false`. A reply that doesn't fit raises `DSPyRb::AdapterParseError`.
 
 `app/signatures` is a new folder, so restart any running server or console for Rails to load it.
 
@@ -84,7 +84,7 @@ The ticket's page shows the category the model chose, `shipping` for this one, w
 
 ## 7. Install DSPy where tests run
 
-Creating a ticket now calls the model, and the tests mustn't. They will run on a stand-in model inside DSPy instead, so they need DSPy installed wherever they run. Add the install to `bin/setup`, after its `bundle install` line:
+Creating a ticket now calls the model, and the tests mustn't. They will run on `DSPyRb::DummyLM`, DSPy's own stand-in model, instead, so they need DSPy installed wherever they run. Add the install to `bin/setup`, after its `bundle install` line:
 
 ```ruby bin/setup
   puts "== Installing dependencies =="
@@ -103,7 +103,7 @@ Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
 
 ## 8. Keep tests off the real model
 
-`DSPyRb.context(lm: ...)` runs its block with that model in place of `config.lm`, and each test hands its stand-in model to the code it tests this way. Outside that block, a test should have no model at all, so that none can reach OpenAI, even with your key set.
+`DSPyRb.context(lm: ...)` runs its block with that model in place of `config.lm`, and each test hands its `DummyLM` to the code it tests this way. Outside that block, a test should have no model at all, so that none can reach OpenAI, even with your key set.
 
 Add a comment and a line after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
 
@@ -113,7 +113,7 @@ A model call outside `DSPyRb.context` now raises `DSPyRb::Error` ("no LM") at on
 
 ## 9. Test a new ticket
 
-`DSPyRb::DummyLM` is DSPy's own stand-in model for tests: it returns the answers you give it, one per call, in order, and never calls a provider. The tests keep its answers in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
+`DummyLM` returns the answers you give it, one per call, in order, and never calls a provider. The tests keep its answers in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
 
 <TicketAnswers />
 

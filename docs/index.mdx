@@ -21,21 +21,19 @@ Ruby on DSPy runs DSPy from Ruby. Its gem is `dspy-rb`, and its module is `DSPyR
 
 ## A first look
 
-Say your app receives support tickets, and you want a model to label each one with a category and whether it's urgent. You give DSPy that task as a signature.
-
-A signature declares a task by its inputs and outputs. `TriageTicket`, below, takes a ticket's subject and body, and gives back a category and an urgent flag. Written as a class, a signature can give each output a type. An output's type tells DSPy what to ask the model for and how to read its reply. So `category` comes back as one of the names in `CATEGORIES`, and `urgent` as `true` or `false`, or the call raises.
-
-`DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
-
-The model is set once, in `DSPyRb.configure`. `DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
-
-Here's the whole program:
+Say your app receives support tickets, and you want a model to label each one with a category and whether it's urgent. With Ruby on DSPy, this is the whole program:
 
 <Triage />
 
 It prints the model's labels:
 
 <TriageOutput />
+
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
+
+`TriageTicket` is a signature. A signature declares a task by its inputs and outputs. This one takes a ticket's subject and body, and gives back a category and an urgent flag. Written as a class, a signature can give each output a type. An output's type tells DSPy what to ask the model for and how to read its reply. So `category` comes back as one of the names in `CATEGORIES`, and `urgent` as `true` or `false`, or the call raises.
+
+`DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
 
 There's no prompt in the program. DSPy writes it from the signature.
 
