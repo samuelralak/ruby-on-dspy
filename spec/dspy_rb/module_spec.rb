@@ -235,7 +235,7 @@ RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
 
     ["~dspy-rb-no-such-user/program.json", "program\0.json"].product(%i[save load]).each do |path, method|
       expect { program.public_send(method, path) }
-        .to raise_error(DSPyRb::Error, "#{program.class}##{method} cannot take the value given")
+        .to raise_error(DSPyRb::Error, /\A#{program.class}##{method} can't use this path: .+, or holds a null byte\z/)
     end
 
     expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil

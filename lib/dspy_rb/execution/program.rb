@@ -110,11 +110,16 @@ module DSPyRb
       def json_file(path, place, verb)
         raise Error, "#{place} takes a path as a String, not #{Error.class_of(path)}" unless path.is_a?(::String)
 
-        file = Wire::Departure.taken(Wire::Types::Path, path, place)
+        file = Wire::Types::Path[path]
 
         return file if File.extname(file) == ".json"
 
         raise Error, "#{place} #{verb} DSPy's JSON state: the path must end in .json"
+      rescue Dry::Types::CoercionError
+        why = "it starts with a ~ that can't be expanded, or holds a null byte"
+
+        # No cause: Ruby's error quotes the path, which can hold a user's name.
+        raise Error, "#{place} can't use this path: #{why}", cause: nil
       end
     end
   end
