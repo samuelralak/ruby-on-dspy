@@ -37,6 +37,13 @@ RSpec.describe DSPyRb::LM, "made by new" do
       "DSPyRb::LM.host(name)"
     )
   end
+
+  it "names a subclass of no name as Ruby prints it" do
+    unnamed = Class.new(described_class)
+
+    expect { unnamed[42] }.to raise_error(DSPyRb::Error, /\A#<Class:0x\h+> cannot take model as given\z/)
+    expect { unnamed.new(1) }.to raise_error(DSPyRb::Error, end_with("#{unnamed}[model] or #{unnamed}.host(name)"))
+  end
 end
 
 RSpec.describe DSPyRb::LM, "given an option it cannot take" do
@@ -191,9 +198,15 @@ RSpec.describe DSPyRb::LM, "called directly, by DSPy", :one_python do
     expect(made.cost).to be_a(Float).and(be_positive)
   end
 
-  it "raises DSPy's own error for a call DSPy refuses, as in Python" do
+  it "raises DSPy's own error for a call DSPy refuses, as in Python, sending and spending nothing" do
+    Support.script
+
     expect { Support.openai.call("Hi", messages: []) }
-      .to raise_error(DSPyRb::DSPyError, /\ATypeError: lm\(messages=\[\.\.\.\]\) was removed in DSPy 3\.5/)
+      .to raise_error(DSPyRb::DSPyError, /\ATypeError: lm\(messages=\[\.\.\.\]\) was removed in DSPy 3\.5/) do |error|
+        expect(error.spend).to eq(DSPyRb::Spend.new)
+      end
+
+    expect(Support.recorded).to be_empty
   end
 end
 

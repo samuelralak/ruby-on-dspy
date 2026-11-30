@@ -93,6 +93,16 @@ RSpec.describe DSPyRb::Signature, "refusing a declaration" do
     expect { TriageTicket.instructions 42 }
       .to raise_error(DSPyRb::Error, "TriageTicket.instructions takes text, not an Integer")
   end
+
+  it "names a subclass of no name as Ruby prints it" do
+    unnamed = Class.new(described_class)
+
+    expect { unnamed.instructions 42 }
+      .to raise_error(DSPyRb::Error, /\A#<Class:0x\h+>\.instructions takes text, not an Integer\z/)
+
+    expect { unnamed.output :from }
+      .to raise_error(DSPyRb::Error, "#{unnamed}.output takes no field named from, a Python keyword")
+  end
 end
 
 RSpec.describe DSPyRb::Signature, "given to a builder" do

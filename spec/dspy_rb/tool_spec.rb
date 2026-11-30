@@ -91,6 +91,13 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
 
     expect { LookUp.new.call }.to raise_error(DSPyRb::Error, "LookUp defines no call")
   end
+
+  it "names a subclass of no name as Ruby prints it" do
+    unnamed = Class.new(described_class)
+
+    expect { unnamed.desc(1) }.to raise_error(DSPyRb::Error, /\A#<Class:0x\h+>\.desc takes text, not an Integer\z/)
+    expect { unnamed.new.call }.to raise_error(DSPyRb::Error, "#{unnamed} defines no call")
+  end
 end
 
 RSpec.describe DSPyRb::Tool, "given a declaration it cannot take" do

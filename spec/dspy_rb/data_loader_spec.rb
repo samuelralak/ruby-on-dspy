@@ -21,11 +21,11 @@ RSpec.describe DSPyRb::DataLoader, "reading files", :one_python do
 
   it "loads a Hugging Face dataset by split, or as one list when one is named, a relative path named in full" do
     every = Dir.chdir(fixtures) { described_class.from_huggingface("hub", input_keys: [:text]) }
-    named = described_class.from_huggingface(File.join(fixtures, "hub"), split: "test")
+    named = described_class.from_huggingface(File.join(fixtures, "hub"), split: "test", fields: [:text])
 
     expect(every.transform_values(&:size)).to eq(train: 2, test: 1)
     expect(every[:train].first.inputs.to_h).to eq(text: "Where is my card?")
-    expect(named.map(&:to_h)).to eq([{ text: "Can I change my PIN?", label: "change_pin" }])
+    expect(named.map(&:to_h)).to eq([{ text: "Can I change my PIN?" }])
   end
 
   it "refuses a column a reader of Example would hide, naming fields: to leave it out" do
