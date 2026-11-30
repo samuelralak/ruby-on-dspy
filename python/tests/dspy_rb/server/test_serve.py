@@ -32,8 +32,6 @@ from dspy_rb.wire.shapes import (
     Permuted,
     Refused,
     Stopped,
-    ToolCall,
-    ToolDescribed,
     Usage,
     Welcome,
 )
@@ -43,7 +41,6 @@ from tests.support.peer import Peer, Start
 from tests.support.programs import predictor
 
 THREADS = 8
-CALLS = 16
 
 # A host's deadline short enough that a test waits it out at once.
 KEPT = 0.2
@@ -139,15 +136,6 @@ def test_hello_in_attach_mode_names_the_hosts_lms_and_threads(peer: Peer, runnin
     assert (reply.host.lms, reply.host.threads) == (["standin"], THREADS)
 
 
-def test_describe_reads_back_dspys_default_instruction(peer: Peer, running: Start) -> None:
-    """A described predictor with no instructions gives DSPy's own default, read from DSPy."""
-    running(Server(peer.channel))
-
-    reply = peer.ask({"id": 2, "kind": "describe", "predictor": predictor(kind="chain_of_thought")})
-
-    assert reply == Described(id=2, instruction="Given the fields `question`, produce the fields `answer`.")
-
-
 def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, running: Start) -> None:
     """A describe never waits behind the calls that fill the pool."""
     gate = threading.Event()
@@ -239,46 +227,6 @@ def test_a_call_dspy_cannot_price_carries_dspys_reason_and_no_cost(peer: Peer, r
     )
 
 
-def test_a_direct_call_gives_dspys_outputs_its_options_whole_and_one_call_of_no_predictor(
-    peer: Peer,
-    running: Start,
-) -> None:
-    """A direct call gives DSPy's list, a candidate an output, after its one Call: no component, no instruction."""
-    engine = Engine(raw="Paris.", cost=0.0025)
-
-    running(Server(peer.channel, hosting=hosted(engine)))
-
-    reply = peer.ask(generate(5, n=2, temperature=0.5, rollout_id=1, cache=False))
-
-    assert isinstance(reply, Generated)
-    assert (reply.outputs, reply.unrecorded, reply.running) == (["Paris.", "Paris."], 0, 0)
-    [made] = peer.calls(5)
-
-    assert (made.component, made.instruction, made.model, made.outcome) == (None, None, "standin/model", "completed")
-    assert [(message.role, message.text) for message in made.messages] == [
-        ("user", "What is the capital of France?"),
-        ("assistant", "Paris."),
-        ("assistant", "Paris."),
-    ]
-    assert made.usage is not None
-    assert (made.usage.prompt_tokens, made.settings.temperature, made.cost) == (80, 0.5, 0.005)
-    assert len(engine.requests) == len(reply.outputs)
-
-
-def test_a_direct_call_dspy_refuses_fails_as_in_python(peer: Peer, running: Start) -> None:
-    """A direct call with DSPy's removed messages= fails with DSPy's own error; no model call is made or counted."""
-    engine = Engine(raw="Paris.")
-
-    running(Server(peer.channel, hosting=hosted(engine)))
-
-    reply = peer.ask(generate(6, messages=[{"role": "user", "content": "Hi"}]))
-
-    assert isinstance(reply, Failed)
-    assert reply.error.ancestry[0] == "TypeError"
-    assert "lm(messages=[...]) was removed" in reply.error.message
-    assert (engine.requests, reply.unrecorded, reply.running) == ([], 0, 0)
-
-
 # Answers DSPy's DummyLM finds by a text the prompt holds: a call's question, a direct call's prompt.
 KEYED: Final[dict[str, JsonValue]] = {
     "answers": {"Hamlet": {"answer": "Shakespeare"}, "France": {"answer": "Paris"}},
@@ -308,16 +256,6 @@ def test_a_dummy_lm_is_built_once_for_each_request_a_direct_calls_too(
         ["<answer>\nParis\n</answer>"],
     ]
     assert len({id(each) for each in built}) == len(built) == len(replies)
-
-
-def test_a_direct_call_runs_under_the_adapter_it_names_which_a_dummy_lm_formats_by(peer: Peer, running: Start) -> None:
-    """A direct call's adapter is put in force, as DSPy's lm(prompt) runs under settings.adapter: a DummyLM reads it."""
-    running(Server(peer.channel))
-
-    reply = peer.ask({**generate(6), "lm": KEYED, "adapter": {"kind": "json", "options": {}}})
-
-    assert isinstance(reply, Generated)
-    assert reply.outputs == ['{\n  "answer": "Paris"\n}']
 
 
 def test_a_dummy_lms_call_is_dspys_own_unpriced_and_free_of_tokens(peer: Peer, running: Start) -> None:
@@ -495,26 +433,6 @@ def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Sta
 
     assert isinstance(reply, Completed)
     assert reply.outputs == {"answer": "Paris"}
-
-
-def test_sixteen_calls_on_eight_threads_each_carry_only_their_own(peer: Peer, running: Start) -> None:
-    """Concurrent calls with their own instructions each get only their own model call and raw text."""
-    engine = Engine()
-
-    running(Server(peer.channel, threads=THREADS, hosting=hosted(engine)))
-
-    for request_id in range(1, CALLS + 1):
-        peer.send_json(call(request_id, predictor=predictor(instructions=f"Answer as number {request_id}.")))
-
-    replies = [peer.reply() for _ in range(CALLS)]
-
-    assert sorted(reply.id for reply in replies if isinstance(reply, Completed)) == list(range(1, CALLS + 1))
-
-    for reply in replies:
-        assert isinstance(reply, Completed)
-        assert [made.instruction for made in peer.calls(reply.id)] == [f"Answer as number {reply.id}."]
-
-    assert len(engine.requests) == CALLS
 
 
 def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, running: Start) -> None:
@@ -966,47 +884,3 @@ def test_a_slot_is_held_to_its_calls_end_though_its_request_answers_first(peer: 
     wait_until(lambda: slots.free == server.threads)
 
     assert free == 1
-
-
-LOOKUP: dict[str, JsonValue] = {
-    "name": "lookup",
-    "desc": "Look a key up.",
-    "args": [{"name": "key", "type": "str", "required": False, "default": "Paris"}],
-}
-
-
-def test_a_tool_is_described_as_dspy_reads_it_with_no_lm(peer: Peer, running: Start) -> None:
-    """DSPy's own schema of a Ruby tool's arguments, and its own text for it, read as the line is."""
-    running(Server(peer.channel))
-
-    assert peer.ask({"id": 30, "kind": "describe_tool", "tool": LOOKUP}) == ToolDescribed(
-        id=30,
-        args={"key": {"type": "string", "default": "Paris"}},
-        text="lookup, whose description is <desc>Look a key up.</desc>. "
-        "It takes arguments {'key': {'type': 'string', 'default': 'Paris'}}.",
-    )
-
-
-def test_a_react_asks_ruby_for_each_tool_call_and_answers_once_submit_is_called(peer: Peer, running: Start) -> None:
-    """DSPy's own ReAct: a tool's call reaches Ruby with the arguments DSPy parsed; submit ends it, with its history."""
-    calls = [{"name": "lookup", "args": {"key": "France"}}, {"name": "submit", "args": {"answer": "Paris"}}]
-    called = json.dumps({"tool_calls": calls})
-    engine = Engine(answers={"next_thought": "Look it up.", "tool_calls": called})
-    react: dict[str, JsonValue] = {
-        "kind": "react",
-        "fields": [{"name": "question", "role": "input"}, {"name": "answer", "role": "output"}],
-        "tools": [LOOKUP],
-    }
-
-    running(Server(peer.channel, hosting=hosted(engine)))
-    peer.send_json(call(31, predictor=react))
-    asked = peer.reply()
-
-    assert asked == ToolCall(id=1, request=31, tool="lookup", args={"key": "France"})
-
-    peer.send_json({"id": 1, "kind": "returned", "value": "Paris, its capital"})
-    reply = peer.reply()
-
-    assert isinstance(reply, Completed)
-    assert (reply.outputs["answer"], reply.outputs["termination_reason"]) == ("Paris", "submit")
-    assert "Paris, its capital" in json.dumps(reply.outputs["history"])

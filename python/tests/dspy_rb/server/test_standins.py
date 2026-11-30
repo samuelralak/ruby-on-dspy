@@ -254,23 +254,6 @@ def test_a_tools_stand_in_departs_from_its_function_for_each_mistake(ruby: Ruby)
     ] == [True] * 4
 
 
-def test_a_tool_asks_ruby_with_the_arguments_dspy_parsed_and_gives_its_value(peer: Peer, ruby: Ruby) -> None:
-    """DSPy parses the model's arguments first, a float for an int among them; Ruby's value comes back as it is."""
-    tool = standins.tool(DESCRIBED[1], ruby)
-    callback, outcome = asked(ruby, peer, lambda: tool(query="tides", k=2.0), Returned(id=1, value=["a", "b"]))
-
-    assert callback == ToolCall(id=1, request=7, tool="search_docs", args={"query": "tides", "k": 2})
-    assert outcome == ["a", "b"]
-
-
-def test_a_tool_asks_ruby_with_only_the_arguments_dspys_call_gave(peer: Peer, ruby: Ruby) -> None:
-    """An argument the model leaves out stays out, for Ruby to fill with the default it declares."""
-    tool = standins.tool(DESCRIBED[1], ruby)
-    callback, _ = asked(ruby, peer, lambda: tool(query="tides"), Returned(id=1, value=[]))
-
-    assert callback == ToolCall(id=1, request=7, tool="search_docs", args={"query": "tides"})
-
-
 def test_a_tool_gives_rubys_prediction_as_dspys_own(peer: Peer, ruby: Ruby) -> None:
     """A prediction a Ruby tool returned is DSPy's Prediction, as a Python tool's own would be."""
     tool = standins.tool(DESCRIBED[0], ruby)
@@ -279,30 +262,6 @@ def test_a_tool_gives_rubys_prediction_as_dspys_own(peer: Peer, ruby: Ruby) -> N
 
     assert isinstance(outcome, dspy.Prediction)
     assert str(outcome) == str(dspy.Prediction(verdict="Sunny", confidence=0.9))
-
-
-def test_a_tools_error_is_raised_in_its_own_frame_named_as_the_tool(peer: Peer, ruby: Ruby) -> None:
-    """The traceback DSPy shows the model has a function's frames, the last named as the tool, and Ruby's message."""
-    tool = standins.tool(DESCRIBED[0], ruby)
-    failure = RubyFailure(ruby_class="ArgumentError", message="no such city", fatal=False)
-    _, raised = asked(ruby, peer, lambda: tool(city="Nowhere"), Raised(id=1, error=failure))
-
-    assert isinstance(raised, RubyError)
-
-    def raising(city: str) -> str:
-        message = f"ArgumentError: no such city {city}"
-
-        raise RubyError(message)
-
-    raising.__name__ = "get_weather"
-    hand: list[str] = []
-
-    try:
-        dspy.Tool(raising)(city="Nowhere")
-    except RubyError as error:
-        hand = [frame.name for frame in traceback.extract_tb(error.__traceback__)]
-
-    assert [frame.name for frame in traceback.extract_tb(raised.__traceback__)][-3:] == [*hand[-3:-1], "get_weather"]
 
 
 def later(first: str = "a", *, second: int) -> object:

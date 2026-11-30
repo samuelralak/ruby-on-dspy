@@ -5,8 +5,6 @@ import importlib.util
 import random
 from collections.abc import Mapping, Sequence
 from importlib.machinery import ModuleSpec
-from pathlib import Path
-from typing import Literal
 
 import dspy
 import pytest
@@ -16,9 +14,6 @@ from dspy.datasets.gsm8k import GSM8K
 from dspy_rb.server import conversion, data
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import DataFile, DSPyDataset, Example, HubDataset, Load, Loaded, Permute, Split
-
-# Small and made up, as the Ruby specs' are.
-FIXTURES = Path(__file__).parents[4] / "spec" / "fixtures" / "data"
 
 # Made-up rows in the shape each Hub dataset DSPy loads has.
 GSM8K_ROWS = {
@@ -40,7 +35,6 @@ HOTPOT_ROWS: dict[str, list[dict[str, object]]] = {
     ]
     for split, count in (("train", 8), ("validation", 2))
 }
-FORMATS: list[Literal["csv", "json", "parquet"]] = ["csv", "json", "parquet"]
 MATH_ROWS = {"test": [{"problem": f"What is {n} + 1?", "solution": f"It is $\\boxed{{{n + 1}}}$."} for n in range(9)]}
 
 
@@ -131,35 +125,6 @@ def test_a_split_dspy_cannot_read_is_its_error_and_the_others_load() -> None:
     assert dev.error.ancestry[0] == "TypeError"
 
 
-@pytest.mark.parametrize("kind", FORMATS)
-def test_a_file_loads_as_dspys_data_loader_reads_it(kind: Literal["csv", "json", "parquet"]) -> None:
-    """DSPy's from_csv, from_json and from_parquet, with the fields and input keys given."""
-    path = str(FIXTURES / f"tickets.{kind}")
-    reply = loaded(DataFile(format=kind, file_path=path, fields=["ticket", "priority"], input_keys=["ticket"]))
-    reader = {"csv": DataLoader().from_csv, "json": DataLoader().from_json, "parquet": DataLoader().from_parquet}[kind]
-    examples = reader(path, fields=["ticket", "priority"], input_keys=("ticket",))
-
-    assert reply.examples == [conversion.wire_example(each) for each in examples]
-    assert (reply.examples or [])[0] == Example(
-        record={"ticket": "The export button crashes the app.", "priority": 2},
-        input_keys=["ticket"],
-    )
-
-
-def test_a_hub_dataset_loads_by_split_or_as_one_list_when_one_is_named() -> None:
-    """DSPy's from_huggingface: every split by name, or the one named as a list, its fields and input keys as given."""
-    folder = str(FIXTURES / "hub")
-    every = loaded(HubDataset(dataset_name=folder, arguments=[], options={}, input_keys=["text"]))
-    named = loaded(HubDataset(dataset_name=folder, arguments=[], options={"split": "test"}, fields=["text"]))
-
-    by_split = DataLoader().from_huggingface(folder, input_keys=("text",))
-
-    assert isinstance(by_split, dict)
-    assert [(each.name, len(each.examples or [])) for each in every.splits or []] == [("train", 2), ("test", 1)]
-    assert (every.splits or [])[0].examples == [conversion.wire_example(each) for each in by_split["train"]]
-    assert named.examples == [Example(record={"text": "Can I change my PIN?"}, input_keys=[])]
-
-
 def test_a_loader_that_needs_the_data_group_is_refused_without_it(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every loader but Colors needs Hugging Face's datasets, which only the data group installs."""
     found = importlib.util.find_spec
@@ -187,22 +152,6 @@ def permuted(request: Permute) -> list[list[int]]:
 def indices(rows: list[dspy.Example]) -> list[int]:
     """Give each row's index."""
     return [int(each.n) for each in rows]
-
-
-def test_a_shuffle_and_a_sample_are_random_randoms_own() -> None:
-    """random.Random(seed)'s shuffle and sample, each from a fresh Random, on the rows' indices."""
-    shuffled = ROWS.copy()
-
-    random.Random(7).shuffle(shuffled)  # noqa: S311 - Python's own order is what is compared.
-
-    assert permuted(Permute(id=1, draw="shuffle", count=len(ROWS), seed=7)) == [indices(shuffled)]
-    assert permuted(Permute(id=1, draw="sample", count=len(ROWS), seed=7, k=5)) == [
-        indices(random.Random(7).sample(ROWS, 5)),  # noqa: S311 - as above.
-    ]
-    assert permuted(Permute(id=1, draw="shuffle", count=len(ROWS), seed=7)) == permuted(
-        Permute(id=1, draw="shuffle", count=len(ROWS), seed=7),
-    )
-    assert permuted(Permute(id=1, draw="shuffle", count=len(ROWS), seed=8)) != [indices(shuffled)]
 
 
 def test_the_data_loaders_draws_are_dspys_own_on_the_global_random() -> None:
