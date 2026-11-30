@@ -34,10 +34,9 @@ class TicketSubmissionTest < ActionDispatch::IntegrationTest
 
   private
     def log_ticket
-      lm = DSPyRb::DummyLM[YAML.load_file(file_fixture("ticket_answers.yml"))]
       form = { subject: "Refund for order #1234", body: "I was charged twice for my coffee grinder." }
 
-      DSPyRb.context(lm:) do
+      DSPyRb.context(lm: scripted_model) do
         post tickets_path, params: { ticket: form }
       end
 
