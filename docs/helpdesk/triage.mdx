@@ -98,7 +98,7 @@ A model call outside `DSPyRb.context` now raises `DSPyRb::Error` ("no LM") at on
 
 ## 8. Test a new ticket
 
-Both of this chapter's tests script the same answer, so keep it in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
+A new ticket should arrive with the category and urgent flag the model gave it. To test that, `DummyLM` needs an answer to give, and the next step's test uses the same one, so keep it in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
 
 <TicketAnswers />
 
@@ -110,7 +110,7 @@ Replace `test/models/ticket_test.rb` with:
 
 ## 9. Test what a support agent sees
 
-The model test checks what triage saves. Now check what a support agent sees: log a ticket through the app and read its page. Create `test/integration/ticket_submission_test.rb`:
+The `Ticket` test checks what triage saves. Now check what a support agent sees: log a ticket through the app and read its page. Create `test/integration/ticket_submission_test.rb`:
 
 <TicketSubmissionTest />
 
