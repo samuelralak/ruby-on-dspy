@@ -101,18 +101,15 @@ module Conformance
       Support.configure(env: keys.merge(Fixtures::HUGGING_FACE, "DSPY_CACHEDIR" => caches), threads: 8, logging: false)
       Fiber[SPENDING] = true
 
-      catch(Ledger::STOP) { DSPyRb.context(on_call: ledger, &) }
+      ledger.capped { DSPyRb.context(on_call: ledger, &) }
     ensure
       Fiber[SPENDING] = nil
     end
 
-    # Nil once all has run, as the ledger's catch gives its reason when it stops.
     def everything
       smoke
 
       PROVIDERS.each_key { cases(_1) }
-
-      nil
     end
 
     # One question on each shape under each adapter, its answer parsed.

@@ -78,13 +78,66 @@ RSpec.describe Conformance::Ledger, "once stopped" do
     expect(ledger.spent).to eq(((40 * 0.15) + (8 * 0.60)) / 1_000_000.0)
   end
 
-  it "counts a late call reported on a thread of its own, where it throws nothing, and stops at the next on its own" do
+  it "raises Over at a call reported on another thread, having counted it, and throws at the next on its own" do
     reported(unpriced)
 
-    late = Thread.new { ledger.call(priced) }
+    expect { quietly { ledger.call(priced) }.join(2) }
+      .to raise_error(described_class::Over, "a call to openai/unpriced has no known price")
 
-    expect { late.join(2) }.not_to raise_error
     expect([ledger.spent.positive?, reported(priced)]).to eq([true, "a call to openai/unpriced has no known price"])
+  end
+end
+
+RSpec.describe Conformance::Ledger, "capping a block" do
+  let(:ledger) { described_class.new(prices: { "openai/priced" => [0.15, 0.60] }) }
+
+  let(:unpriced) { DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/unpriced")) }
+
+  let(:reason) { "a call to openai/unpriced has no known price" }
+
+  it "gives the reason a throw on its own thread carried" do
+    expect(ledger.capped { ledger.call(unpriced) && :ran }).to eq(reason)
+  end
+
+  it "gives the reason Over carried from another thread" do
+    expect(ledger.capped { quietly { ledger.call(unpriced) }.join(2) && :ran }).to eq(reason)
+  end
+
+  it "gives the reason though the block rescued Over and ended, and nil when the ledger never stopped" do
+    rescued = ledger.capped do
+      quietly { ledger.call(unpriced) }.join(2)
+    rescue described_class::Over
+      :ran
+    end
+
+    expect([described_class.new.capped { :ran }, rescued]).to eq([nil, reason])
+  end
+end
+
+RSpec.describe Conformance::Ledger, "capping an evaluate of a Module", :python do
+  include_context "with five calls under a ledger"
+  include Support::Programs
+
+  it "stops it by Over, every call reported off its thread, with no request past the cap" do
+    ledger = described_class.new(cap: 6.5 * price, at_once: 2)
+    lm = DSPyRb::LM["openai/gpt-4o-mini", api_base: "#{Support.provider}/v1", cache: false, num_retries: 0]
+    devset = Array.new(10) { DSPyRb::Example[question: "q#{_1}", answer: "Paris"].with_inputs(:question) }
+    evaluate = DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 2]
+
+    answering = program do
+      def forward(question:)
+        @answer.call(question:)
+      end
+    end
+
+    Support.script({ fields: { answer: "Paris" } })
+
+    reason = ledger.capped { DSPyRb.context(lm:, on_call: ledger) { evaluate.call(answering) } }
+
+    sleep 0.5
+
+    expect(reason).to start_with("the calls in flight could pass the $0.00 cap")
+    expect(Support.recorded.size).to be_between(5, 6)
   end
 end
 

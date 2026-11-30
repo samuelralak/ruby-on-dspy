@@ -19,6 +19,10 @@ module Conformance
     # Thrown past every rescue, as a host's stop is, to the live run's catch, with the reason it stopped.
     STOP = :conformance_ledger_stop
 
+    # Raised off the run's thread, where no catch waits, its message the reason: as a listener's raise, it ends the
+    # outermost request the call was made under.
+    class Over < StandardError; end
+
     option :cap, default: proc { CAP }, reader: :private
     option :prices, default: proc { PRICES }, reader: :private
 
@@ -26,8 +30,8 @@ module Conformance
     # already sent when it stops cannot pass the cap.
     option :at_once, default: proc { 1 }, reader: :private
 
-    # The thread of the run's catch: a call reported on another, as a late call's follower reports it, is counted
-    # there, and the stop waits for the run's next call.
+    # The thread of the run's catch: a call reported on another, as a callback's request or a late call's follower
+    # reports it, raises Over there.
     option :owner, default: proc { Thread.current }, reader: :private
     option :lock, default: proc { Mutex.new }, reader: :private
     option :spent, default: proc { 0.0 }
@@ -35,11 +39,27 @@ module Conformance
     option :stopped, default: proc {}
 
     # DSPyRb.context's on_call, run where the call's request is waited for: on the run's thread a stop is thrown,
-    # ending that request.
+    # ending that request; on another, Over is raised.
     def call(call)
       reason = lock.synchronize { add(call) }
 
-      throw STOP, reason if reason && Thread.current == owner
+      return unless reason
+
+      throw STOP, reason if Thread.current == owner
+
+      raise Over, reason
+    end
+
+    # Its block under the stop: the reason a throw or Over carried, else the ledger's own when the block ended with it
+    # stopped and nothing carried it out, as when the block rescued Over; nil when it never stopped.
+    def capped
+      catch(STOP) do
+        yield
+
+        stopped
+      end
+    rescue Over => e
+      e.message
     end
 
     private
