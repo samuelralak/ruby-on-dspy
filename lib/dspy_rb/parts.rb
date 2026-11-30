@@ -45,11 +45,12 @@ module DSPyRb
 
     # The program itself, each predictor `replacements` holds rebound to its replacement, in every module on the way.
     def rebind(replacements)
-      parts_of(program).each do |variable, part|
-        next Parts.new(part).rebind(replacements) if part.is_a?(Module)
+      writes = bindings(replacements)
+      frozen = writes.map(&:first).find(&:frozen?)
 
-        program.instance_variable_set(variable, replacements.fetch(part, part))
-      end
+      raise Error, "#{program.class}#load loads in place, and cannot change a frozen #{frozen.class}" if frozen
+
+      writes.each { |holder, variable, part| holder.instance_variable_set(variable, part) }
 
       program
     end
@@ -64,6 +65,17 @@ module DSPyRb
     # By its class, so a predictor of the user's with a forward of its own is still a predictor.
     def module?(value)
       value.is_a?(Module)
+    end
+
+    protected
+
+    # Each write a rebind makes, as the module written, its variable and the part it then holds.
+    def bindings(replacements)
+      parts_of(program).flat_map do |variable, part|
+        next Parts.new(part).bindings(replacements) if part.is_a?(Module)
+
+        [[program, variable, replacements.fetch(part, part)]]
+      end
     end
 
     private

@@ -72,6 +72,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A listener that counts billed calls skips those with outcome `"unsent"`.
 - A compile or a load whose state your program can't hold, such as a model of its own for one predictor, raises `DSPyRb::StateError`. Nothing is applied. A compile's error says what it spent.
 - Saving and loading never use a pickle: a `.pkl` path or `save_program: true` raises `DSPyRb::Error`.
+- A Module loads in place, so loading into a frozen one raises `DSPyRb::Error` and changes nothing.
 - An around hook must run the block it's given exactly once; one that doesn't, or runs it again, fails that code with a `DSPyRb::Error`. A hook can't hide a gate's refusal or a listener's raise: the call is still refused or stopped, whatever the hook rescues. Around tools, metrics and `forward`, a hook is plain Ruby, so it may rescue an error and return a fallback.
 
 ### Not supported yet
