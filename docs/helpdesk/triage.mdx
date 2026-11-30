@@ -49,11 +49,11 @@ helpdesk(dev)> DSPyRb::Predict[TriageTicket].call(subject:, body:).to_h
 => {category: "billing", urgent: true}
 ```
 
-`to_h` gives a prediction's outputs as a hash, by name.
+`to_h` shows all of a prediction's outputs at once, which suits the console. The app reads each one by name instead, as in `result.category`.
 
 ## 3. Columns for the results
 
-Give tickets a column for each output, with the same name, so a prediction's `to_h` can be assigned to a ticket directly:
+Give tickets a column for each output, with the same name, so each assignment reads plainly, as in `category: result.category`:
 
 ```bash
 bin/rails generate migration AddTriageToTickets category:string urgent:boolean

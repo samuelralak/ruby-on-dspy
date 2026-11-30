@@ -16,7 +16,7 @@ After reading this guide, you will know:
 
 Since chapter 3, each new ticket makes two model calls, and the provider bills each one. A support team wants to see what each ticket cost, in tokens and dollars.
 
-In this chapter, the app totals each ticket's model calls, tokens and cost, and the ticket's page shows them.
+In this chapter, the app adds up each ticket's model calls, tokens and cost, and the ticket's page shows them.
 
 ## 1. Read the spend in the console
 
@@ -67,12 +67,10 @@ dspy-rb reports each call, and the app decides how to total them. Replace `app/m
 
 <Ticket />
 
-`process` now saves the outputs and the three totals in one `update!`.
+`process` now saves the three figures in the same `update!` as the outputs. They follow two rules:
 
-The app's `totals` method turns the spend into three figures, by two rules:
-
-- All three leave out calls marked `cache_hit`. As DSPy's [Modules](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) page puts it, "cached responses won't count toward billed usage statistics".
-- `cost` stays `nil` if any billed call has no price. `nil` means DSPy doesn't know the model's price, so an unknown cost never shows as free.
+- They count only billed calls: `billed` leaves out calls marked `cache_hit`. As DSPy's [Modules](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) page puts it, "cached responses won't count toward billed usage statistics".
+- `total_cost` returns `nil` if any billed call has no price. `nil` means DSPy doesn't know the model's price, so an unknown cost never shows as free.
 
 ## 5. Show the cost
 

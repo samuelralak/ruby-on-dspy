@@ -31,7 +31,7 @@ In Ruby, a program is a `DSPyRb::Module`, DSPy's `dspy.Module`: it holds its pre
 
 The two predictors are chapter 4's, unchanged, so triage still writes out its reasoning.
 
-In dspy-rb, `forward` must return a prediction, so it merges both predictors' outputs into one with `DSPyRb::Prediction[...]`. You run a program with `call`, as you do a predictor: `call` runs `forward` and returns its prediction.
+In dspy-rb, `forward` must return a prediction, so it builds one with `DSPyRb::Prediction[...]`, naming each output it takes from the two predictors. You run a program with `call`, as you do a predictor: `call` runs `forward` and returns its prediction.
 
 `app/programs` is a new folder, so restart any running server or console, as in chapter 2.
 
@@ -59,7 +59,7 @@ Now let the program do each new ticket's work. Replace `app/models/ticket.rb` wi
 
 `DESK` replaces chapter 4's two predictors.
 
-The steps now live in the program, so `process` needs no steps of its own: it calls the program and saves the outputs, which still fill their columns by name.
+The steps now live in the program, so `process` needs no steps of its own: it calls the program and saves each output in one `update!`.
 
 Nothing changes on the ticket's page, and chapter 4's tests still pass.
 
