@@ -9,7 +9,7 @@ from typing import Final, assert_never, cast
 
 import dspy
 
-from dspy_rb.server import build, calls, conversion, data, evaluation, facts, standins, traffic
+from dspy_rb.server import build, calls, conversion, data, evaluation, facts, optimization, standins, traffic
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
@@ -26,6 +26,8 @@ from dspy_rb.wire.shapes import (
     CallRequest,
     Cancel,
     Cancelled,
+    Compile,
+    Compiled,
     Completed,
     Describe,
     Described,
@@ -201,14 +203,8 @@ class Server:
                 reply = Described(id=request.id, instruction=facts.instruction(built.leaf))
             case DescribeTool():
                 reply = self._tool(request)
-            case CallRequest():
-                reply = self._complete(request, exchange, recorder)
-            case Evaluate():
-                reply = self._evaluate(request, exchange, recorder)
-            case Measure():
-                reply = self._measure(request, exchange, recorder)
-            case Generate():
-                reply = self._generate(request, exchange, recorder)
+            case CallRequest() | Evaluate() | Measure() | Generate() | Compile():
+                reply = self._called(request, exchange, recorder)
             case Load():
                 reply = data.load(request)
             case Permute():
@@ -217,6 +213,22 @@ class Server:
                 assert_never(request)
 
         return reply
+
+    # A request whose DSPy code may call a model, each under its own context.
+    def _called(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> Reply:
+        match request:
+            case CallRequest():
+                return self._complete(request, exchange, recorder)
+            case Evaluate():
+                return self._evaluate(request, exchange, recorder)
+            case Measure():
+                return self._measure(request, exchange, recorder)
+            case Generate():
+                return self._generate(request, exchange, recorder)
+            case Compile():
+                return self._compile(request, exchange, recorder)
+
+        assert_never(request)
 
     def _welcome(self, request: Hello) -> Welcome:
         return Welcome(
@@ -274,12 +286,16 @@ class Server:
             outputs=[conversion.value(output, f"output {index}") for index, output in enumerate(outputs)],
         )
 
+    def _compile(self, request: Compile, exchange: Exchange, recorder: facts.Recorder) -> Compiled:
+        with dspy.context(**self._context(request, exchange, recorder)):
+            return optimization.compiled(request, self.ruby)
+
     def _context(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
         context: dict[str, object] = {traffic.KEY: exchange, calls.KEY: recorder}
 
         # With none named, a configured LM serves it, as in DSPy, or none does, as for a metric that calls no model.
         if request.lm is not None:
-            context["lm"] = self._lm(request.lm)
+            context["lm"] = self._lm(request, request.lm)
 
         # A nested call keeps the trace of the thread it is served on, which is that request's own.
         if exchange.parent is None:
@@ -297,8 +313,11 @@ class Server:
 
         return context
 
-    def _lm(self, description: LM | DummyLM) -> dspy.BaseLM:
+    def _lm(self, request: Called, description: LM | DummyLM) -> dspy.BaseLM:
         match description:
+            # A compile's own, never shared: an optimizer may write into its LM (dspy/teleprompt/simba_utils.py:22-24).
+            case LM() if isinstance(request, Compile):
+                return build.lm(description)
             case LM():
                 return self._lms.get(description)
             case DummyLM():

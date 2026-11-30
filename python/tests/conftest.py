@@ -88,6 +88,6 @@ def lms(monkeypatch: pytest.MonkeyPatch) -> Lms:
         def built(description: LM) -> dspy.BaseLM:
             return lms[description.model]
 
-        monkeypatch.setattr(build, "_lm", built)
+        monkeypatch.setattr(build, "lm", built)
 
     return served

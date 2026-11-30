@@ -71,6 +71,15 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
+    # What a compile gave, read back for Ruby to apply to a copy of the student.
+    class Compiled < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("compiled")
+      attribute :state, ProgramState
+      attribute :unrecorded, UNRECORDED
+      attribute :running, RUNNING
+    end
+
     # One split of a loaded dataset: its Examples, or the error DSPy raised as it was read.
     class Split < Shape
       attribute :name, Types::Name
@@ -128,6 +137,7 @@ module DSPyRb
       Evaluated,
       Measured,
       Generated,
+      Compiled,
       Loaded,
       Permuted,
       Failed,

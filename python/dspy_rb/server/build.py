@@ -15,7 +15,7 @@ from dspy.utils import dummies
 from dspy_rb.server import conversion, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.lines import RefusedError, dump
-from dspy_rb.wire.shapes import LM, Adapter, DummyLM, Field, Part, Predictor, RubyProgram, Values
+from dspy_rb.wire.shapes import LM, Adapter, DummyLM, Example, Field, Part, Predictor, RubyProgram, Values
 
 # A new lm15 LM opens a new connection for every call, so built LMs are kept.
 KEPT_LMS: Final = 64
@@ -42,18 +42,23 @@ def predictor(description: Predictor, ruby: Ruby) -> Built:
     """DSPy's own predictor for `description`, its instructions applied last and its demos set, on the leaf."""
     built = _kind(description, _signature(description.fields), ruby)
 
-    if description.instructions is not None:
-        # Applied last: a signature rebuild after them would reshape the raw text (dspy/signatures/signature.py:225).
-        built.leaf.signature = built.leaf.signature.with_instructions(description.instructions)
-
-    # Every call reads its demos from the leaf (dspy/predict/predict.py:156), where every optimizer sets them.
-    if description.demos is not None:
-        built.leaf.demos = [conversion.example(each) for each in description.demos]
+    apply(built.leaf, description.instructions, description.demos)
 
     if description.compiled:
         built.module._compiled = True  # noqa: SLF001 - DSPy's own mark, which its optimizers set and read.
 
     return built
+
+
+def apply(leaf: dspy.Predict, instructions: str | None, demos: list[Example] | None) -> None:
+    """Set the instructions and demos given on the Predict that makes a predictor's calls, where optimizers set them."""
+    if instructions is not None:
+        # Applied last: a signature rebuild after them would reshape the raw text (dspy/signatures/signature.py:225).
+        leaf.signature = leaf.signature.with_instructions(instructions)
+
+    # Every call reads its demos from the leaf (dspy/predict/predict.py:156).
+    if demos is not None:
+        leaf.demos = [conversion.example(each) for each in demos]
 
 
 def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
@@ -82,6 +87,23 @@ def dummy_lm(description: DummyLM, ruby: Ruby) -> dummies.DummyLM:
     )
 
 
+def lm(description: LM) -> dspy.LM:
+    """DSPy's own LM for `description`, built anew, its key read from the variable api_key_env names."""
+    options: dict[str, object] = dict(description.options)
+
+    if description.api_key_env is not None:
+        key = os.environ.get(description.api_key_env)
+
+        if key is None:
+            reason = f"{description.api_key_env}, which api_key_env names, is not set"
+
+            raise RefusedError(reason)
+
+        options["api_key"] = key
+
+    return dspy.LM(description.model, **options)
+
+
 @dataclass
 class LMTable:
     """Built LMs by their description's digest, the least recently used dropped first."""
@@ -94,17 +116,17 @@ class LMTable:
         key = hashlib.sha256(json.dumps(dump(description), sort_keys=True).encode()).hexdigest()
 
         with self._lock:
-            lm = self._built.pop(key, None)
+            kept = self._built.pop(key, None)
 
-            if lm is None:
-                lm = _lm(description)
+            if kept is None:
+                kept = lm(description)
 
-            self._built[key] = lm
+            self._built[key] = kept
 
             if len(self._built) > KEPT_LMS:
                 self._built.popitem(last=False)
 
-            return lm
+            return kept
 
 
 # Each part at its path, under a module for each of Ruby's, so DSPy names them as Ruby does (base_module.py:24-68).
@@ -200,22 +222,6 @@ def _refuse_strays(description: Predictor) -> None:
         reason = f"a {description.kind} takes no {', '.join(strays)}: those are another kind's"
 
         raise RefusedError(reason)
-
-
-def _lm(description: LM) -> dspy.LM:
-    options: dict[str, object] = dict(description.options)
-
-    if description.api_key_env is not None:
-        key = os.environ.get(description.api_key_env)
-
-        if key is None:
-            reason = f"{description.api_key_env}, which api_key_env names, is not set"
-
-            raise RefusedError(reason)
-
-        options["api_key"] = key
-
-    return dspy.LM(description.model, **options)
 
 
 # A list as DSPy's iterator of one, each answer asked of Ruby; texts' as DSPy finds them.

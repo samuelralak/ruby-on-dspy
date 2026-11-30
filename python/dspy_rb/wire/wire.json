@@ -17,6 +17,7 @@
       "evaluate": "Evaluate",
       "measure": "Measure",
       "generate": "Generate",
+      "compile": "Compile",
       "load": "Load",
       "permute": "Permute",
       "returned": "Returned",
@@ -35,6 +36,7 @@
       "evaluated": "Evaluated",
       "measured": "Measured",
       "generated": "Generated",
+      "compiled": "Compiled",
       "loaded": "Loaded",
       "permuted": "Permuted",
       "failed": "Failed",
@@ -58,6 +60,7 @@
       "Evaluate",
       "Measure",
       "Generate",
+      "Compile",
       "Load",
       "Permute"
     ],
@@ -69,6 +72,7 @@
       "Evaluated",
       "Measured",
       "Generated",
+      "Compiled",
       "Loaded",
       "Permuted",
       "Failed",
@@ -87,13 +91,15 @@
       "Evaluate",
       "Measure",
       "Generate",
+      "Compile",
       "Load"
     ],
     "Called": [
       "CallRequest",
       "Evaluate",
       "Measure",
-      "Generate"
+      "Generate",
+      "Compile"
     ]
   },
   "tuples": {
@@ -102,6 +108,7 @@
       "Evaluated",
       "Measured",
       "Generated",
+      "Compiled",
       "Loaded",
       "Failed",
       "Cancelled"
@@ -110,7 +117,8 @@
       "CallRequest",
       "Evaluate",
       "Measure",
-      "Generate"
+      "Generate",
+      "Compile"
     ]
   },
   "shapes": {
@@ -387,6 +395,153 @@
           ]
         },
         "default": "cancelled"
+      },
+      "unrecorded": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      },
+      "running": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        },
+        "default": 0
+      }
+    },
+    "Compile": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "compile"
+          ]
+        },
+        "default": "compile"
+      },
+      "optimizer": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "LabeledFewShotOptions"
+        }
+      },
+      "compiling": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "LabeledFewShotCompile"
+        }
+      },
+      "student": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "trainset": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      },
+      "lm": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "adapter": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Adapter"
+        }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "gated": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Compiled": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "compiled"
+          ]
+        },
+        "default": "compiled"
+      },
+      "state": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "ProgramState"
+        }
       },
       "unrecorded": {
         "required": true,
@@ -1421,6 +1576,32 @@
         }
       }
     },
+    "LabeledFewShotCompile": {
+      "sample": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "LabeledFewShotOptions": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "labeled_few_shot"
+          ]
+        },
+        "default": "labeled_few_shot"
+      },
+      "k": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
     "Load": {
       "id": {
         "required": true,
@@ -2089,6 +2270,33 @@
         }
       }
     },
+    "PredictorState": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "instructions": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "demos": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      }
+    },
     "ProgramCall": {
       "id": {
         "required": true,
@@ -2122,6 +2330,24 @@
         "required": true,
         "value": {
           "type": "values"
+        }
+      }
+    },
+    "ProgramState": {
+      "predictors": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "PredictorState"
+          }
+        }
+      },
+      "compiled": {
+        "required": true,
+        "value": {
+          "type": "boolean"
         }
       }
     },

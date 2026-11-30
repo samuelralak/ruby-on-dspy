@@ -19,6 +19,7 @@ from dspy_rb.server.serve import Server
 from dspy_rb.wire.shapes import (
     LM,
     PROTOCOL,
+    Compiled,
     Completed,
     Described,
     DummyLM,
@@ -61,6 +62,18 @@ def generate(request_id: int, **options: JsonValue) -> dict[str, JsonValue]:
         "lm": {"model": "standin", "options": {}},
         "prompt": "What is the capital of France?",
         "options": options,
+    }
+
+
+def compile_request(request_id: int) -> dict[str, JsonValue]:
+    """Ask LabeledFewShot for one demo on a lone predictor, on the stand-in LM."""
+    return {
+        "id": request_id,
+        "kind": "compile",
+        "optimizer": {"name": "labeled_few_shot", "k": 1},
+        "student": predictor(),
+        "trainset": [{"record": {"question": "?", "answer": "!"}, "input_keys": ["question"]}],
+        "lm": {"model": "standin", "options": {}},
     }
 
 
@@ -446,7 +459,7 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     def built(_: LM) -> dspy.LM:
         return kept
 
-    monkeypatch.setattr(build, "_lm", built)
+    monkeypatch.setattr(build, "lm", built)
     monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
     monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
     keep_history(threads)
@@ -535,3 +548,26 @@ def test_a_base_exception_ends_the_run_and_a_call_still_queued_never_starts(peer
         peer.channel.close()
 
     assert queued.requests == []
+
+
+def test_a_compile_replies_with_what_it_gave_its_lm_built_for_it_alone_never_from_the_table(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built: list[str] = []
+
+    def counted(description: LM) -> dspy.LM:
+        built.append(description.model)
+
+        return lm(Engine(answers={"answer": "Shakespeare"}))
+
+    monkeypatch.setattr(build, "lm", counted)
+    running(Server(peer.channel))
+
+    replies = [peer.ask(call(1)), peer.ask(compile_request(2)), peer.ask(compile_request(3)), peer.ask(call(4))]
+    compiled = replies[1]
+
+    assert isinstance(compiled, Compiled)
+    assert [each.record for each in compiled.state.predictors[0].demos] == [{"question": "?", "answer": "!"}]
+    assert built == ["standin", "standin", "standin"]

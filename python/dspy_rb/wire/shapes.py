@@ -89,6 +89,33 @@ class Cancelled:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Compile:
+    """The wire's Compile, as the struct DSPyRb::Wire::Compile defines it."""
+
+    id: int
+    kind: Literal["compile"] = "compile"
+    optimizer: LabeledFewShotOptions
+    compiling: LabeledFewShotCompile | None = None
+    student: Predictor | RubyProgram
+    trainset: list[Example]
+    lm: LM | DummyLM | None = None
+    adapter: Adapter | None = None
+    within: int | None = None
+    gated: bool | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Compiled:
+    """The wire's Compiled, as the struct DSPyRb::Wire::Compiled defines it."""
+
+    id: int
+    kind: Literal["compiled"] = "compiled"
+    state: ProgramState
+    unrecorded: int = 0
+    running: int = 0
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Completed:
     """The wire's Completed, as the struct DSPyRb::Wire::Completed defines it."""
 
@@ -323,6 +350,21 @@ class LM:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class LabeledFewShotCompile:
+    """The wire's LabeledFewShotCompile, as the struct DSPyRb::Wire::LabeledFewShotCompile defines it."""
+
+    sample: bool | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class LabeledFewShotOptions:
+    """The wire's LabeledFewShotOptions, as the struct DSPyRb::Wire::LabeledFewShotOptions defines it."""
+
+    name: Literal["labeled_few_shot"] = "labeled_few_shot"
+    k: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Load:
     """The wire's Load, as the struct DSPyRb::Wire::Load defines it."""
 
@@ -477,6 +519,15 @@ class Predictor:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class PredictorState:
+    """The wire's PredictorState, as the struct DSPyRb::Wire::PredictorState defines it."""
+
+    name: str
+    instructions: str | None = None
+    demos: list[Example]
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class ProgramCall:
     """The wire's ProgramCall, as the struct DSPyRb::Wire::ProgramCall defines it."""
 
@@ -484,6 +535,14 @@ class ProgramCall:
     kind: Literal["program"] = "program"
     request: int
     inputs: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ProgramState:
+    """The wire's ProgramState, as the struct DSPyRb::Wire::ProgramState defines it."""
+
+    predictors: list[PredictorState]
+    compiled: bool
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -656,6 +715,7 @@ type FromRuby = (
     | Evaluate
     | Measure
     | Generate
+    | Compile
     | Load
     | Permute
     | Returned
@@ -670,6 +730,7 @@ type FromPython = (
     | Evaluated
     | Measured
     | Generated
+    | Compiled
     | Loaded
     | Permuted
     | Failed
@@ -683,7 +744,7 @@ type FromPython = (
     | NextCall
     | GateCall
 )
-type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Generate | Load | Permute
+type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Generate | Compile | Load | Permute
 type Reply = (
     Welcome
     | Described
@@ -692,6 +753,7 @@ type Reply = (
     | Evaluated
     | Measured
     | Generated
+    | Compiled
     | Loaded
     | Permuted
     | Failed
@@ -699,11 +761,11 @@ type Reply = (
     | Refused
 )
 type Callback = ToolCall | MetricCall | ProgramCall | NextCall | GateCall
-type Pooled = CallRequest | Evaluate | Measure | Generate | Load
-type Called = CallRequest | Evaluate | Measure | Generate
+type Pooled = CallRequest | Evaluate | Measure | Generate | Compile | Load
+type Called = CallRequest | Evaluate | Measure | Generate | Compile
 
-COUNTED: Final = (Completed, Evaluated, Measured, Generated, Loaded, Failed, Cancelled)
-CALLED: Final = (CallRequest, Evaluate, Measure, Generate)
+COUNTED: Final = (Completed, Evaluated, Measured, Generated, Compiled, Loaded, Failed, Cancelled)
+CALLED: Final = (CallRequest, Evaluate, Measure, Generate, Compile)
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
@@ -712,6 +774,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "CallRequest": CallRequest,
     "Cancel": Cancel,
     "Cancelled": Cancelled,
+    "Compile": Compile,
+    "Compiled": Compiled,
     "Completed": Completed,
     "DSPyDataset": DSPyDataset,
     "DataFile": DataFile,
@@ -733,6 +797,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Hello": Hello,
     "HubDataset": HubDataset,
     "LM": LM,
+    "LabeledFewShotCompile": LabeledFewShotCompile,
+    "LabeledFewShotOptions": LabeledFewShotOptions,
     "Load": Load,
     "Loaded": Loaded,
     "Measure": Measure,
@@ -746,7 +812,9 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Permute": Permute,
     "Permuted": Permuted,
     "Predictor": Predictor,
+    "PredictorState": PredictorState,
     "ProgramCall": ProgramCall,
+    "ProgramState": ProgramState,
     "Progress": Progress,
     "Raised": Raised,
     "Refused": Refused,

@@ -96,6 +96,10 @@ class ChainOfThought(Module):
         rationale_field_type: type | None = None,
     ) -> None: ...
 
+class LabeledFewShot:
+    def __init__(self, **options: object) -> None: ...
+    def compile(self, student: Module, *, trainset: list[Example], **options: object) -> Module: ...
+
 class Evaluate:
     def __init__(
         self,

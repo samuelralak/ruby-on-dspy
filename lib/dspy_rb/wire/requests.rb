@@ -107,6 +107,22 @@ module DSPyRb
       attribute? :gated, Types::Strict::Bool
     end
 
+    # One of DSPy's optimizers compiling a student, a predictor or a Ruby program, on a trainset.
+    class Compile < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("compile")
+      attribute :optimizer, LabeledFewShotOptions
+      attribute? :compiling, LabeledFewShotCompile
+      attribute :student, Predictor | RubyProgram
+      attribute :trainset, Types::Strict::Array.of(Example)
+
+      # Left out when none is configured: an optimizer that calls no model needs none.
+      attribute? :lm, LM | DummyLM
+      attribute? :adapter, Adapter
+      attribute? :within, Types::Id
+      attribute? :gated, Types::Strict::Bool
+    end
+
     # Rows DSPy's own code loads: one of its datasets, a Hugging Face dataset, or a file.
     class Load < Shape
       attribute :id, Types::Id
@@ -138,6 +154,7 @@ module DSPyRb
       Evaluate,
       Measure,
       Generate,
+      Compile,
       Load,
       Permute
     ].freeze
@@ -147,7 +164,8 @@ module DSPyRb
       CallRequest,
       Evaluate,
       Measure,
-      Generate
+      Generate,
+      Compile
     ].freeze
 
     # Served on Python's pool, so Ruby admits at most `threads` of them that serve no callback.
@@ -156,6 +174,7 @@ module DSPyRb
       Evaluate,
       Measure,
       Generate,
+      Compile,
       Load
     ].freeze
   end

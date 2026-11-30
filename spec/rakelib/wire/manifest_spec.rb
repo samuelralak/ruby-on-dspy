@@ -49,13 +49,13 @@ end
 RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
   it "names each side's lines, and the unions Python's code names" do
     data = described_class.to_h
+    requests = %w[hello describe describe_tool call evaluate measure generate compile load permute]
 
-    expect(data["from_ruby"]["shapes"].keys)
-      .to eq(%w[hello describe describe_tool call evaluate measure generate load permute returned raised cancel])
+    expect(data["from_ruby"]["shapes"].keys).to eq([*requests, "returned", "raised", "cancel"])
     expect(data["from_python"]["shapes"].keys)
       .to include("progress", "generated", "tool", "metric", "program", "next", "gate")
     expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall NextCall GateCall])
-    expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate Measure Generate Load])
+    expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate Measure Generate Compile Load])
     expect(data.dig("shapes", "Returned", "value", "value")).to eq("type" => "value")
   end
 
@@ -81,7 +81,7 @@ end
 
 RSpec.describe DSPyRb::Wire::Manifest, "its tuples" do
   it "gives Python the replies that carry counts, as their keys say, as a tuple it checks a reply against" do
-    counted = %w[Completed Evaluated Measured Generated Loaded Failed Cancelled]
+    counted = %w[Completed Evaluated Measured Generated Compiled Loaded Failed Cancelled]
 
     expect(described_class.to_h["tuples"]).to include("COUNTED" => counted)
     expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))
@@ -89,7 +89,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its tuples" do
   end
 
   it "gives Python the requests that may call a model, as a union and as a tuple it checks a request against" do
-    called = %w[CallRequest Evaluate Measure Generate]
+    called = %w[CallRequest Evaluate Measure Generate Compile]
 
     data = described_class.to_h
 

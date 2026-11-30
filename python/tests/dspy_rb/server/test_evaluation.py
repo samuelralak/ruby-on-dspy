@@ -136,7 +136,7 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     def built(_: LM) -> dspy.LM:
         return kept
 
-    monkeypatch.setattr(build, "_lm", built)
+    monkeypatch.setattr(build, "lm", built)
     monkeypatch.setattr(base_lm, "GLOBAL_HISTORY", [])
     monkeypatch.setattr(base_lm, "MAX_HISTORY_SIZE", base_lm.MAX_HISTORY_SIZE)
     keep_history(1)

@@ -1,0 +1,73 @@
+"""A compiled program read back for Ruby: each predictor's instructions and demos, checked that Ruby holds them all."""
+
+from typing import cast
+
+import dspy
+
+from dspy_rb.server import build, conversion, facts
+from dspy_rb.server.ruby import Ruby
+from dspy_rb.wire.lines import RefusedError
+from dspy_rb.wire.shapes import JsonValue, Predictor, PredictorState, ProgramState, RubyProgram
+
+
+def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby) -> ProgramState:
+    """Read each predictor DSPy's optimizers see in `result`, refusing any state Ruby's description cannot hold."""
+    held = build.program(description, ruby)
+    leaves = dict(held.named_predictors())
+    state = ProgramState(
+        predictors=[_predictor(name, leaf, leaves.get(name)) for name, leaf in result.named_predictors()],
+        compiled=result._compiled,  # noqa: SLF001 - DSPy's own mark, which an optimizer sets on what it gives.
+    )
+
+    # What Ruby holds once it applies the state, built again as each of its calls builds it.
+    for each in state.predictors:
+        if each.name in leaves:
+            build.apply(leaves[each.name], each.instructions, each.demos)
+
+    _check(held, result)
+
+    return state
+
+
+# Its raw text only when it differs from what Ruby holds already.
+def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None) -> PredictorState:
+    instructions = facts.instruction(leaf)
+    unchanged = held is not None and facts.instruction(held) == instructions
+
+    return PredictorState(
+        name=name,
+        instructions=None if unchanged else instructions,
+        demos=[conversion.wire_example(each) for each in leaf.demos],
+    )
+
+
+# Each state as it crosses, so a value the wire reshapes, as a set or a tuple, is no difference.
+def _check(held: dspy.Module, result: dspy.Module) -> None:
+    holds = cast("dict[str, JsonValue]", conversion.value(held.dump_state(), "state"))
+    gave = cast("dict[str, JsonValue]", conversion.value(result.dump_state(), "state"))
+
+    for name in [*gave, *(each for each in holds if each not in gave)]:
+        where = _difference(holds.get(name), gave.get(name), "")
+
+        if where is not None:
+            what = f"{name}'s {where}" if where else name
+            reason = f"a Ruby program cannot hold the compiled {what}"
+
+            raise RefusedError(reason)
+
+
+# Where two states first differ, by key and index; None where they do not.
+def _difference(holds: JsonValue, gave: JsonValue, path: str) -> str | None:
+    if holds == gave:
+        return None
+
+    inner: list[tuple[JsonValue, JsonValue, str]] = []
+
+    if isinstance(holds, dict) and isinstance(gave, dict):
+        keys = [*gave, *(key for key in holds if key not in gave)]
+        inner = [(holds.get(key), gave.get(key), f"{path}.{key}" if path else key) for key in keys]
+    elif isinstance(holds, list) and isinstance(gave, list) and len(holds) == len(gave):
+        pairs = enumerate(zip(holds, gave, strict=True))
+        inner = [(held, given, f"{path}[{index}]") for index, (held, given) in pairs]
+
+    return next((found for each in inner if (found := _difference(*each)) is not None), path)
