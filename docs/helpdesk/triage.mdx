@@ -82,9 +82,43 @@ Start the server, and create a ticket at http://localhost:3000/tickets/new. Try 
 
 The ticket's page shows the category the model chose, `shipping` for this one, with an "Urgent" mark.
 
-## 7. Install DSPy where tests run
+## 7. Tests without a real model
 
-Creating a ticket now calls the model, and the tests mustn't. Instead, they will run on `DSPyRb::DummyLM`, DSPy's own stand-in model, so they need DSPy installed wherever they run. Add the install to `bin/setup`, after its `bundle install` line:
+Creating a ticket now calls the model, but tests shouldn't depend on one: a real model costs money and answers differently each time. So the tests use `DSPyRb::DummyLM`, DSPy's own stand-in model. It returns the answers you give it, one per call, in order, and never calls a provider.
+
+A test hands its `DummyLM` to the code it tests with `DSPyRb.context(lm: ...)`, which runs its block with that model in place of `config.lm`.
+
+To make sure no test reaches the real model by mistake, even with your key set, the tests get no model of their own. Add these lines after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
+
+<TestHelper />
+
+A model call outside `DSPyRb.context` now raises `DSPyRb::Error` ("no LM") at once, and sends nothing.
+
+## 8. Test a new ticket
+
+The tests keep `DummyLM`'s answers in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
+
+<TicketAnswers />
+
+Replace `test/models/ticket_test.rb` with:
+
+<TicketTest />
+
+## 9. Test what a support agent sees
+
+The scaffold's create test now makes a model call outside `DSPyRb.context`, and the other six test only the scaffold's own code. Delete the file:
+
+```bash
+rm test/controllers/tickets_controller_test.rb
+```
+
+In its place, test what a support agent sees after logging a ticket. Create `test/integration/ticket_submission_test.rb`:
+
+<TicketSubmissionTest />
+
+## 10. Run the tests on any machine
+
+`DummyLM` runs inside DSPy, so a new machine, or GitHub's, needs DSPy installed before the tests can run. Add the install to `bin/setup`, after its `bundle install` line:
 
 ```ruby bin/setup
   puts "== Installing dependencies =="
@@ -100,38 +134,6 @@ Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
 
       - name: Run tests
 ```
-
-## 8. Keep tests off the real model
-
-`DSPyRb.context(lm: ...)` runs its block with that model in place of `config.lm`, and each test hands its `DummyLM` to the code it tests this way. Outside that block, a test should have no model at all, so that none can reach OpenAI, even with your key set.
-
-Add a comment and a line after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
-
-<TestHelper />
-
-A model call outside `DSPyRb.context` now raises `DSPyRb::Error` ("no LM") at once, and sends nothing.
-
-## 9. Test a new ticket
-
-`DummyLM` returns the answers you give it, one per call, in order, and never calls a provider. The tests keep its answers in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
-
-<TicketAnswers />
-
-Replace `test/models/ticket_test.rb` with:
-
-<TicketTest />
-
-## 10. Test what a support agent sees
-
-The scaffold's create test now makes a model call outside `DSPyRb.context`, and the other six test only the scaffold's own code. Delete the file:
-
-```bash
-rm test/controllers/tickets_controller_test.rb
-```
-
-In its place, test what a support agent sees after logging a ticket. Create `test/integration/ticket_submission_test.rb`:
-
-<TicketSubmissionTest />
 
 ## 11. Check your work
 
