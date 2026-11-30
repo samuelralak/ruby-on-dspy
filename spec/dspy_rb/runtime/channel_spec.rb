@@ -181,14 +181,18 @@ RSpec.describe DSPyRb::Runtime::Channel, "serving a request's callback" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel, "given a listener that raises in a request made within a callback" do
+RSpec.describe DSPyRb::Runtime::Channel, "given a listener's stop in a request made within a callback" do
   include Support::ChannelPeer
 
-  it "keeps its error on the outermost request and writes that one's cancel once, before the raise unwinds" do
+  it "keeps its error on the outermost request and writes that one's cancel once, while the report runs on" do
     over = RuntimeError.new("over budget")
+    go = Queue.new
     raised = Queue.new
 
-    report = lambda do |_|
+    # Stops by the error, then waits, as later listeners may take a while, before raising it.
+    report = lambda do |_, &stop|
+      stop.call(over)
+      go.pop(timeout: 3)
       raised << over
       raise over
     end
@@ -200,8 +204,12 @@ RSpec.describe DSPyRb::Runtime::Channel, "given a listener that raises in a requ
 
     2.times { reply(progress(nested)) }
 
-    expect(Array.new(3) { requested.values_at("kind", "of", "id") })
-      .to eq([["cancel", outer, nil], ["cancel", nested, nil], ["raised", nil, 1]])
+    expect(requested.values_at("kind", "of")).to eq(["cancel", outer])
+
+    2.times { go << :go }
+
+    expect(Array.new(2) { requested.values_at("kind", "of", "id") })
+      .to eq([["cancel", nested, nil], ["raised", nil, 1]])
 
     2.times { raised.pop(timeout: 2) }
 
@@ -219,9 +227,12 @@ RSpec.describe DSPyRb::Runtime::Channel, "given a nested request's late raise on
   it "keeps nothing there, so the outermost's own error stands, and writes no cancel for it" do
     raised = Queue.new
 
-    report = lambda do |_|
-      raised << :raised
-      raise "over budget"
+    report = lambda do |_, &stop|
+      over = RuntimeError.new("over budget")
+
+      stop.call(over)
+      raised << over
+      raise over
     end
 
     asking, outer = reporting_within(channel, report)
@@ -243,12 +254,13 @@ RSpec.describe DSPyRb::Runtime::Channel, "given a nested request's late raise on
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel, "given an interrupt as a nested request's listener's raise is kept" do
+RSpec.describe DSPyRb::Runtime::Channel, "given an interrupt as a nested request's listener's stop is kept" do
   include Support::ChannelPeer
 
   it "still writes the outermost request's cancel, which the interrupt waits for" do
     subject = channel
-    asking, outer = reporting_within(subject, ->(_) { raise "over budget" })
+    stopping = ->(_, &stop) { stop.call(RuntimeError.new("over budget")) }
+    asking, outer = reporting_within(subject, stopping)
 
     allow(subject.exchange(outer)).to receive(:keep).and_wrap_original do |keep, error|
       keep.call(error).tap { Thread.current.raise(Timeout::Error, "interrupted") }
@@ -262,6 +274,32 @@ RSpec.describe DSPyRb::Runtime::Channel, "given an interrupt as a nested request
     reply(id: outer, kind: "cancelled")
 
     expect(asking.value.error.message).to eq("over budget")
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel, "given a listener's stop in a request of its caller's own" do
+  include Support::ChannelPeer
+
+  it "writes that request's cancel at once, while the report runs on, and the caller raises the error after" do
+    over = RuntimeError.new("over budget")
+    go = Queue.new
+
+    report = lambda do |_, &stop|
+      stop.call(over)
+      go.pop(timeout: 3)
+      raise over
+    end
+
+    asking = quietly { channel.ask(DSPyRb::Wire::CallRequest, report:, **Support::ChannelPeer::CALL) }
+    id = requested["id"]
+
+    reply(progress(id))
+
+    expect(requested).to eq("kind" => "cancel", "of" => id)
+
+    go << :go
+
+    expect { asking.join(2) }.to raise_error(over)
   end
 end
 

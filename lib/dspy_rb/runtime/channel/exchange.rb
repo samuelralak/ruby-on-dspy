@@ -15,7 +15,7 @@ module DSPyRb
         # How long Python may write nothing while it is open.
         option :window, Wire::Types::Number
 
-        # Takes each of its model calls as it completes.
+        # Takes each of its model calls as it completes, and the request its outermost caller waits on.
         option :report, Wire::Types.Interface(:call).optional, default: proc {}, reader: :private
 
         # Answers a callback of its: takes the Callback and the callback's message, and gives Returned's keys.
@@ -148,7 +148,7 @@ module DSPyRb
           return meter.miss unless call
 
           meter.add(call)
-          report&.call(call)
+          report&.call(call, root)
         rescue StandardError
           # A listener's raise once no one waits for the request has nothing left to stop, so the follow goes on.
           raise unless stopped?

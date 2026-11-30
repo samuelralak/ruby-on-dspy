@@ -47,7 +47,7 @@ module DSPyRb
       def ask(shape, report: nil, serve: nil, parent: nil, **fields)
         raise Unavailable.new(FORGOTTEN, Values::Spend.new) if forgotten
 
-        exchange = exchange_for(shape, fields, report: report_for(report, parent), serve:, parent:)
+        exchange = exchange_for(shape, fields, report: report && report_for(report), serve:, parent:)
 
         traffic.admit(exchange)
         post(exchange)
@@ -124,19 +124,13 @@ module DSPyRb
         Exchange.new(request, window: shape == Wire::Hello ? HELLO : window, pooled: pooled?(shape, fields), **)
       end
 
-      # A listener's raise in a callback ends the outermost request, its cancel written before the callback's answer.
-      def report_for(report, parent)
-        return report unless report && parent
-
-        root = parent.root
-
-        lambda do |call|
-          report.call(call)
-        rescue StandardError => e
-          # Masked, as the settler's cancel is, so an interrupt cannot keep the error yet lose the cancel.
-          Thread.handle_interrupt(Object => :never) { notify(Wire::Cancel.new(of: root.id)) if root.keep(e) }
-
-          raise
+      # The block given with each call stops the outermost request at once: its error kept, its cancel written.
+      def report_for(report)
+        lambda do |call, root|
+          report.call(call) do |error|
+            # Masked, as the settler's cancel is, so an interrupt cannot keep the error yet lose the cancel.
+            Thread.handle_interrupt(Object => :never) { notify(Wire::Cancel.new(of: root.id)) if root.keep(error) }
+          end
         end
       end
 

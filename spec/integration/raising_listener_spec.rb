@@ -46,6 +46,14 @@ RSpec.shared_context "with a raising listener over one that records" do
   def stacked(outer, inner = ->(call) { taken << call }, &block)
     DSPyRb.context(on_call: outer) { DSPyRb.context(on_call: inner, &block) }
   end
+
+  # An inner listener that takes each call a second late, as a tracer exporting over the network may.
+  let(:lagging) do
+    lambda do |call|
+      sleep 1
+      taken << call
+    end
+  end
 end
 
 RSpec.describe "An on_call listener that raises within a Module's forward", :python do
@@ -398,5 +406,124 @@ RSpec.describe "An on_call listener a Timeout interrupts", :python do
     sleep 0.5
 
     expect(taken).to be_empty
+  end
+end
+
+RSpec.describe "An on_call listener that raises over a slow one, in a Module called directly", :python do
+  include_context "with a raising listener over one that records"
+
+  it "stops it at the raise, though a Timeout the forward rescues lands in the slow one" do
+    script({ fields: { answer: "Paris" } })
+
+    # Python started, so each Timeout below lands in the slow listener.
+    DSPyRb::Predict["question -> answer"].call(question: "warm")
+    script({ fields: { answer: "Paris" } })
+
+    retrying = program do
+      def forward(question:)
+        3.times do
+          return Timeout.timeout(0.3) { @answer.call(question:) }
+        rescue Timeout::Error
+          @log << :timed_out
+        end
+
+        DSPyRb::Prediction[answer: "gave up"]
+      end
+    end
+
+    expect(stopped { stacked(listener, lagging) { retrying.call(question: "?") } })
+      .to eq(["RuntimeError: over budget", 1])
+  end
+end
+
+RSpec.describe "An on_call listener that raises over a slow one, in an evaluate", :python do
+  include_context "with a raising listener over one that records"
+
+  it "stops an evaluate of a Module at the raise, though a Timeout in its forward lands in the slow one" do
+    script({ fields: { answer: "Paris" } })
+
+    # Python started, so each Timeout below lands in the slow listener.
+    DSPyRb::Predict["question -> answer"].call(question: "warm")
+    script({ fields: { answer: "Paris" } })
+
+    timing = program do
+      def forward(question:)
+        Timeout.timeout(0.3) { @answer.call(question:) }
+      end
+    end
+
+    evaluate = DSPyRb::Evaluate[devset:, metric: anything, num_threads: 1]
+
+    expect(stopped { stacked(listener, lagging) { evaluate.call(timing) } })
+      .to match(["RuntimeError: over budget", a_value <= 2])
+  end
+end
+
+RSpec.describe "An on_call listener that raises at the first call, over one slow to take it", :python do
+  include_context "with a raising listener over one that records"
+
+  let(:rows) { 24 }
+
+  let(:evaluate) { DSPyRb::Evaluate[devset:, metric: anything, num_threads: 4] }
+
+  # Slow only at the call the outer one raised at.
+  let(:inner) do
+    lambda do |call|
+      sleep 1 if call.equal?(seen.first)
+      taken << call
+    end
+  end
+
+  before { script({ fields: { answer: "Paris" }, delay: 0.1 }) }
+
+  it "stops an evaluate of a Predict on four threads at the raise, while the slow one takes it" do
+    predict = DSPyRb::Predict["question -> answer"]
+
+    expect(stopped { stacked(listener(->(count) { count == 1 }), inner) { evaluate.call(predict) } })
+      .to match(["RuntimeError: over budget", a_value <= 8])
+  end
+
+  it "stops an evaluate of a Module on four threads at the raise, while the slow one takes it" do
+    answering = Support::Programs::Answering.new
+
+    expect(stopped { stacked(listener(->(count) { count == 1 }), inner) { evaluate.call(answering) } })
+      .to match(["RuntimeError: over budget", a_value <= 8])
+  end
+end
+
+RSpec.describe "An on_call listener that raises at a late call, over one slow to take it", :python do
+  include_context "with a raising listener over one that records"
+
+  let(:rules) { [{ match: "slow", fields: { answer: "late" }, delay: 0.6 }, { fields: { answer: "Paris" } }] }
+
+  def slow?(call)
+    call.messages.to_s.include?("slow")
+  end
+
+  it "refuses the forward's next call, made while the slow one still takes the late call" do
+    script(*rules)
+
+    # Python started, so the Timeout below finds the slow call sent.
+    DSPyRb::Predict["question -> answer"].call(question: "warm")
+    script(*rules)
+
+    timing = program do
+      def forward(question:)
+        Timeout.timeout(0.2) { @answer.call(question:) }
+      rescue Timeout::Error
+        sleep 0.8
+
+        @answer.call(question: "fast")
+      end
+    end
+
+    outer = ->(call) { raise "over budget" if slow?(call) }
+
+    inner = lambda do |call|
+      sleep 1 if slow?(call)
+      taken << call
+    end
+
+    expect(stopped { stacked(outer, inner) { timing.call(question: "slow") } }).to eq(["RuntimeError: over budget", 1])
   end
 end

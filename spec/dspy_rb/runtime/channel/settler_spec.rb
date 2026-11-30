@@ -14,7 +14,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling an answered request"
 
   it "frees its slot though calls still run at its reply, and follows it until the last arrives" do
     seen = Queue.new
-    exchange = admitted(report: ->(call) { seen << call.model })
+    exchange = admitted(report: ->(call, _root) { seen << call.model })
 
     completed(exchange, running: 1)
     settler.settle(exchange)
