@@ -19,19 +19,21 @@ OPTIMIZERS: Final[dict[str, type[Teleprompter]]] = {
 def compiled(request: Compile, ruby: Ruby) -> Compiled:
     """Compile the student with the optimizer made with its options and called with its compile's, as DSPy's docs do."""
     student = build.program(request.student, ruby)
-    compiling = {} if request.compiling is None else _options(request.compiling)
+    compiling = {} if request.compiling is None else options(request.compiling)
     trainset = [conversion.example(each) for each in request.trainset]
 
-    optimizer = OPTIMIZERS[request.optimizer.name](**_options(request.optimizer))
+    optimizer = OPTIMIZERS[request.optimizer.name](**options(request.optimizer))
     result = optimizer.compile(student, trainset=trainset, **compiling)
 
     return Compiled(id=request.id, state=state.read(result, request.student, ruby))
 
 
-def _options(view: object) -> dict[str, object]:
-    options = cast("dict[str, object]", lines.dump(view))
+def options(view: object) -> dict[str, object]:
+    """Give an optimizer's options or its compile's by DSPy's names, None for each name its `none` lists."""
+    given = cast("dict[str, object]", lines.dump(view))
+    none = cast("list[str]", given.pop("none", []))
 
     # The optimizer's name tags its options and its compile's alike; DSPy takes neither.
-    del options["name"]
+    del given["name"]
 
-    return options
+    return given | dict.fromkeys(none)

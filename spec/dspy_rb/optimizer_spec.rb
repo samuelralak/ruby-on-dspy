@@ -108,3 +108,26 @@ RSpec.describe DSPyRb::Optimizer, "against DSPy's own signatures" do
     expect(ruby).to eq(JSON.parse(python))
   end
 end
+
+RSpec.describe DSPyRb::Optimizer, "given nil for an option" do
+  it "leaves DSPy's default, or gives DSPy's None for a name its struct's none takes, made and compiled alike" do
+    stub_const(
+      "Seeded",
+      Class.new(DSPyRb::Wire::Shape) do
+        attribute :name, kind_type("labeled_few_shot")
+        attribute? :k, DSPyRb::Wire::Types::Strict::Integer
+        attribute? :seed, DSPyRb::Wire::Types::Strict::Integer
+        attribute? :none, DSPyRb::Wire::Types::Strict::Array.of(DSPyRb::Wire::Types::Strict::String.enum("seed"))
+      end
+    )
+    stub_const("DSPyRb::LabeledFewShot::OPTIONS", Seeded)
+    stub_const("DSPyRb::LabeledFewShot::COMPILING", Seeded)
+    allow(DSPyRb::Execution::Optimization).to receive(:new).and_return(spy)
+
+    DSPyRb::LabeledFewShot[k: nil, seed: nil].compile(DSPyRb::Predict["q -> a"], trainset: [], k: nil, seed: nil)
+
+    none = have_attributes(to_h: { name: "labeled_few_shot", none: ["seed"] })
+
+    expect(DSPyRb::Execution::Optimization).to have_received(:new).with(none, none)
+  end
+end
