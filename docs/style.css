@@ -66,7 +66,11 @@ html.dark .navbar-link > a:hover {
 }
 
 .navbar-link > a[href^="https://github.com/"]:hover > svg {
-  background-color: rgb(var(--slate-500));
+  background-color: rgb(var(--primary));
+}
+
+html.dark .navbar-link > a[href^="https://github.com/"]:hover > svg {
+  background-color: rgb(var(--primary-light));
 }
 
 .navbar-link > a[href^="https://github.com/"] > span {
@@ -78,13 +82,15 @@ html.dark .navbar-link > a:hover {
   white-space: nowrap;
 }
 
-/* The theme switch as Syntax's small raised square. */
+/* The theme switch as Syntax's: a raised 24px square, 32px from the GitHub mark, holding a 16px icon. */
 [data-component-part="theme-preference-menu-trigger"] {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
+  margin-left: 1rem;
+  padding: 0;
   border-radius: 0.5rem;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.05);
 }
@@ -94,16 +100,63 @@ html.dark [data-component-part="theme-preference-menu-trigger"] {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
+/* The sun or the moon of the theme in force, where Mintlify shows a monitor for its system setting. */
+html[data-theme-preference]
+  [data-component-part="theme-preference-menu-trigger"] [data-theme-preference-icon] {
+  display: none;
+}
+
+html:not(.dark)[data-theme-preference]
+  [data-component-part="theme-preference-menu-trigger"] [data-theme-preference-icon="light"],
+html.dark[data-theme-preference]
+  [data-component-part="theme-preference-menu-trigger"] [data-theme-preference-icon="dark"] {
+  display: contents;
+}
+
 [data-component-part="theme-preference-menu-trigger"] svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2;
   color: rgb(var(--slate-400));
 }
 
-html[data-theme-preference="light"] [data-theme-preference-icon="light"] svg {
-  color: rgb(var(--primary));
+/* A theme chosen by hand in ruby, as Syntax shows it in sky; the system's stays slate. */
+html:is([data-theme-preference="light"], [data-theme-preference="dark"])
+  [data-component-part="theme-preference-menu-trigger"] svg {
+  color: rgb(var(--primary-light));
 }
 
-html[data-theme-preference="dark"] [data-theme-preference-icon="dark"] svg {
-  color: rgb(var(--primary-light));
+/* Its menu as Syntax's panel: white with a faint ring, slate in dark mode, the current choice in ruby. */
+[data-component-part="theme-preference-menu-content"] {
+  border-color: transparent;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.05);
+}
+
+html.dark [data-component-part="theme-preference-menu-content"] {
+  border-color: transparent;
+  background-color: rgb(var(--slate-800));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+[data-component-part="theme-preference-menu-item"] {
+  font-weight: 500;
+}
+
+[data-component-part="theme-preference-menu-item"]:not([data-active]) {
+  color: rgb(var(--slate-700));
+}
+
+html.dark [data-component-part="theme-preference-menu-item"]:not([data-active]) {
+  color: rgb(var(--slate-400));
+}
+
+[data-component-part="theme-preference-menu-item"][data-highlighted] {
+  background-color: rgb(241 245 249);
+}
+
+html.dark [data-component-part="theme-preference-menu-item"][data-highlighted] {
+  background-color: rgb(var(--slate-900) / 0.4);
 }
 
 /* The sidebar: a slate panel to the screen's left edge in light mode, a hairline beside it in dark. */
