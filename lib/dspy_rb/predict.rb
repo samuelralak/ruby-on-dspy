@@ -76,11 +76,6 @@ module DSPyRb
 
     private
 
-    # A copy marked as an optimizer marks the program it gives.
-    def with_compiled(compiled)
-      rebuilt(predictor.new(compiled:))
-    end
-
     def rebuilt(predictor)
       self.class.new(predictor)
     end

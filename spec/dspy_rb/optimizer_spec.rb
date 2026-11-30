@@ -19,9 +19,7 @@ RSpec.describe DSPyRb::Optimizer, "compiling, by DSPy", :one_python do
   end
 
   it "drops the demos a student held, as DSPy's own copy does, though the trainset is empty" do
-    student = DSPyRb::Predict["question -> answer", demos: trainset]
-
-    expect(optimizer.compile(student, trainset: []).demos).to eq([])
+    expect(optimizer.compile(DSPyRb::Predict["question -> answer", demos: trainset], trainset: []).demos).to eq([])
   end
 end
 

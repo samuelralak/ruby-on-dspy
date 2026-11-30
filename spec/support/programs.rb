@@ -138,9 +138,13 @@ module Support
       Holding.new(*parts.map { compiled(_1) })
     end
 
-    # Marked as the gem marks what an optimizer gives, a mark it keeps from users.
+    # Its parts as the gem sees them, which it keeps to itself.
+    def parts_of(program)
+      DSPyRb.const_get(:Parts).new(program)
+    end
+
     def compiled(program)
-      program.__send__(:with_compiled, true)
+      parts_of(program).marked(true)
     end
 
     def seen_by_on_call(&)

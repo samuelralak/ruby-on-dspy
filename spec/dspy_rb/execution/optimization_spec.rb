@@ -2,6 +2,7 @@
 
 RSpec.describe DSPyRb::Execution::Optimization, "asking Python to compile" do
   include Support::CompilingHost
+  include Support::Programs
 
   around { |example| played(compiling_host, example) }
 
@@ -10,7 +11,7 @@ RSpec.describe DSPyRb::Execution::Optimization, "asking Python to compile" do
   def compile(student, trainset = [demo])
     options = DSPyRb::Wire::LabeledFewShotOptions.new(k: 1)
 
-    described_class.new(options, DSPyRb::Wire::LabeledFewShotCompile.new({})).compile(student, trainset)
+    described_class.new(options, DSPyRb::Wire::LabeledFewShotCompile.new({})).compile(parts_of(student), trainset)
   end
 
   it "sends the optimizer, the student's parts, the trainset and the LM in force" do

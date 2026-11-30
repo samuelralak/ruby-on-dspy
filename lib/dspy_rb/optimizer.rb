@@ -26,7 +26,7 @@ module DSPyRb
       compiling = Wire::Departure.taken(self.class::COMPILING, compiling, place)
       examples = Values::Types::Examples[trainset]
 
-      Execution::Optimization.new(options, compiling).compile(program(student, place), examples)
+      Execution::Optimization.new(options, compiling).compile(Parts.new(program(student, place)), examples)
     end
 
     private

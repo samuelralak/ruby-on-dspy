@@ -6,10 +6,10 @@ module Support
     UNFIT = "a Ruby program cannot hold the compiled answer's lm"
 
     def compiling_host
-      @compiling_host ||= Host.new(->(request) { compiled(request) })
+      @compiling_host ||= Host.new(->(request) { compile_reply(request) })
     end
 
-    def compiled(request)
+    def compile_reply(request)
       return Support.answer(request) unless request[:kind] == "compile"
 
       state = { predictors: [{ name: "answer", demos: request[:trainset] }], compiled: false }
