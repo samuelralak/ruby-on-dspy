@@ -13,7 +13,7 @@ from dspy.lm15 import RateLimitError
 from dspy_rb.server import build, facts
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire import lines
-from dspy_rb.wire.shapes import KEY_LIKE, Call, Completed, Field, Predictor, Progress
+from dspy_rb.wire.shapes import KEY_LIKE, KEY_WORDS, Call, Completed, Field, Predictor, Progress
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, lm
 from tests.support.peer import Peer
@@ -65,8 +65,9 @@ def test_the_instruction_is_the_raw_text_the_leaf_holds(ruby: Ruby) -> None:
     assert facts.instruction(built.leaf) == "Be brief.\n"
 
 
-def test_the_key_rule_is_rubys_own_carried_in_the_wire() -> None:
-    assert facts.KEYS.pattern == KEY_LIKE
+def test_the_key_rules_are_rubys_own_carried_in_the_wire() -> None:
+    assert (facts.KEYS.pattern, facts.SECRET_START.pattern) == (KEY_LIKE, KEY_WORDS)
+    assert facts.scrub("no credentials for this-account") == "no [cut]"
     assert facts.scrub("bad key AIzaSyD0123456789abcdefghijklmnopqrstu here") == "bad key [redacted] here"
 
 

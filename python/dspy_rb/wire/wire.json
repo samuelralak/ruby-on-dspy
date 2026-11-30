@@ -6,6 +6,7 @@
   "attach": "DSPY_RB_ATTACH",
   "alive_interval": 1,
   "key_like": "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}",
+  "key_words": "(?i)authori[sz]ation|x-(?:goog-)?api-key|(?:api|access|private)[-_ ]?key|bearer|password|secret|cookie|credential",
   "from_ruby": {
     "type": "tagged",
     "tag": "kind",

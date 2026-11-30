@@ -17,7 +17,8 @@ module DSPyRb
         "replies_fd" => REPLIES_FD,
         "attach" => ATTACH,
         "alive_interval" => ALIVE_INTERVAL,
-        "key_like" => Secrets::KEY_LIKE.source
+        "key_like" => Secrets::KEY_LIKE.source,
+        "key_words" => Secrets::WORDS.source
       }.freeze
 
       # The unions Python's code names, beside the two its reader reads by.

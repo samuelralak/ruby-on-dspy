@@ -15,6 +15,9 @@ REPLIES_FD: Final = 4
 ATTACH: Final = "DSPY_RB_ATTACH"
 ALIVE_INTERVAL: Final = 1
 KEY_LIKE: Final = "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}"
+KEY_WORDS: Final = (
+    "(?i)authori[sz]ation|x-(?:goog-)?api-key|(?:api|access|private)[-_ ]?key|bearer|password|secret|cookie|credential"
+)
 
 type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
 type Values = dict[str, JsonValue]
