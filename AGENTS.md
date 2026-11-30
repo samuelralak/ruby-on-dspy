@@ -43,7 +43,7 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
   end
   ```
 
-- **Never write `initialize` or override `new`;** the `DSPyRb/HandWrittenInitialize` cop refuses `initialize` outside an exception class, which keeps it only to set its message. Construction logic beyond declared defaults means a class's responsibilities are wrong: split it. A later write to a declared option carries a one-line reason.
+- **Never write `initialize` or override `new`;** the `DSPyRb/HandWrittenInitialize` cop refuses `initialize` outside an exception class, which keeps it only to set its message. Construction logic beyond declared defaults means a class's responsibilities are wrong: split it. A later write to an option a caller passed carries a one-line reason; an option that is the object's own state needs none.
 - **Values** are `Dry::Struct` with a strict schema, so an unknown or missing key raises, and live in `values/` or `wire/`.
 - **Programs** (`Predict`, `ChainOfThought`) are objects, not structs: each holds the wire value Python builds it from, and does nothing but delegate a call to `execution/`. Their `Type[...]` builder declares each option as a Ruby keyword (`Predict[signature, instructions: ...]`), so a misspelled option raises, which dry-initializer alone would ignore (its `builders/signature.rb` ends every signature in `*, **options`). `LM` and `Metric` are too: `LM["openai/gpt-4.1-mini", temperature: 1.0]` and `Metric.semantic_f1` each hold their wire value, the LM's a strict struct over DSPy's open option set.
 - **Control flow that user code must not rescue** (a host's stop) is `throw` and `catch`, converted to an ordinary error at the outermost program call; never an `Exception` subclass.
@@ -57,13 +57,13 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 
 - **The same rules:** one concern per module, dataclasses for values and objects alike, full type hints. No class writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named class method (`tests/gem/test_style.py` checks it).
 - **ruff format, and ruff with every rule; mypy and pyright strict.** DSPy's missing types go in `python/typings/`, checked with stubtest.
-- **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: D203 and D213, the halves of pairs ruff cannot enforce together; for the tests and their helpers, S101 (pytest's `assert` is how a test checks) and S603 (the tests start their own children), but never for the code the Ruby specs run as DSPy (the references, the stand-in provider) or the inventory; in `typings/`, the library's own names and the `Any` DSPy returns.
+- **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: D203 and D213, the halves of pairs ruff cannot enforce together; for the tests and their helpers, S101 (pytest's `assert` is how a test checks) and S603 (the tests start their own children), and D1 (a test is named by its name), but never for the code the Ruby specs run as DSPy (the references, the stand-in provider); in `typings/`, the library's own names and the `Any` DSPy returns.
 - **COM812 runs in a step of its own** before formatting, since `ruff format` warns while it is selected: `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
 - **The wire's definition is generated** from the Ruby structs: change a struct, then run `bundle exec rake wire`; never edit the generated files.
 
 ## Both sides
 
-- **Docs:** one short line for each class and module, and in Python each public function.
+- **Docs:** one short line for each class and module, and in Python each public function outside the tests.
 - **The README is for people:** short, plain words, examples first, only what a user needs to start and avoid surprises. Internals, rationale and build notes stay out (code docs, `CHANGELOG.md`).
 - **Comments** only for a reason the code cannot show, a DSPy quirk with its file and line, or a safety rule: one short line each. No narration, no restating the code, no history, no hedging.
 - **Empty lines** around each block statement, after each group of local assignments, and between a method's logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/gem/test_style.py` for Python).
