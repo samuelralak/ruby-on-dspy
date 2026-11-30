@@ -256,6 +256,32 @@ RSpec.describe "A call a gate refuses, as its listeners take it", :python do
   end
 end
 
+RSpec.describe "A gate that raises an error outside StandardError, as its listeners take the call", :python do
+  include_context "with a listener that records every call"
+
+  it "ends a whole evaluate at its first call as a refusal does, the call coming once as unsent" do
+    abstract = lambda do |pending|
+      asked << [:gate, pending]
+      raise NotImplementedError, "no budget class"
+    end
+
+    evaluate = DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 1]
+
+    raised = begin
+      DSPyRb.context(on_call: listening, before_call: abstract) { evaluate.call(predict) }
+
+      nil
+    rescue NotImplementedError => e
+      e.message
+    end
+
+    sleep 0.3
+
+    expect([raised, asked.size, recorded.size]).to eq(["no budget class", 1, 0])
+    expect(taken(1).map { [_1.id, _1.outcome] }).to eq([[asked.first.last.id, "unsent"]])
+  end
+end
+
 RSpec.describe "A call a Timeout overtakes after its gates let it go, as its listeners take it", :python do
   include_context "with a listener that records every call"
 

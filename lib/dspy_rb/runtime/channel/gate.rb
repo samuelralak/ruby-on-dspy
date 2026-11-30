@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "English"
+
 module DSPyRb
   module Runtime
     class Channel
@@ -16,18 +18,23 @@ module DSPyRb
         option :lock, default: proc { Mutex.new }, reader: :private
         option :answered, default: proc { false }, reader: :private
 
+        # What the gates raised, of any kind, read as their thread ends: one outside StandardError refuses the call too.
+        option :raised, default: proc {}, reader: :private
+
+        # Given a value as the gates' thread ends, so it is waited for without what they raised being raised here.
+        option :ended, default: proc { Thread::Queue.new }, reader: :private
+
         # Set once the bound passes with the gates still running: they report the call themselves when they return.
         option :late, default: proc { false }, reader: :private
 
-        # What the block, run on a thread of its own, answers; a gate's raise, or no answer in time, stops the call.
+        # What the block, run on a thread of its own, answers; whatever it raises, or no answer in time, stops the call.
         def ask(&)
           asking = Thread.new { asked(&) }
 
-          raise Error, "a gate gave no answer within #{BOUND} s; the call was not sent" unless in_time?(asking)
+          refuse(Error.new("a gate gave no answer within #{BOUND} s; the call was not sent")) unless in_time?
+          refuse(raised) if raised
 
           asking.value.tap { exchange.reporter.admit(pending) if _1.is_a?(Wire::Returned) }
-        rescue StandardError => e
-          refuse(e)
         end
 
         private
@@ -37,16 +44,18 @@ module DSPyRb
           yield
         ensure
           reported = lock.synchronize do
+            @raised = $ERROR_INFO
             @answered = true
             late
           end
 
+          ended << true
           exchange.reporter.unsent(pending) if reported
         end
 
         # Whether the gates answered within the bound, or just as it passed.
-        def in_time?(asking)
-          return true if asking.join(BOUND)
+        def in_time?
+          return true if ended.pop(timeout: BOUND)
 
           lock.synchronize { @late = !answered }
 
