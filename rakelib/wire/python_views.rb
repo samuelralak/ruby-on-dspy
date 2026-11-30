@@ -82,11 +82,17 @@ module DSPyRb
         def type(descriptor)
           case descriptor["type"]
           when "shape" then descriptor["name"]
-          when "union" then descriptor["of"] == NUMBER ? "float" : descriptor["of"].map { type(_1) }.join(" | ")
+          when "union" then either(descriptor["of"])
           when "array" then "list[#{type(descriptor["items"])}]"
+          when "map" then "dict[#{type(descriptor["keys"])}, #{type(descriptor["values"])}]"
           when "enum" then "Literal[#{descriptor["values"].map { JSON.generate(_1) }.join(", ")}]"
           else TYPES.fetch(descriptor["type"])
           end
+        end
+
+        # A union's forms, a Number's as the one float annotation.
+        def either(forms)
+          forms == NUMBER ? "float" : forms.map { type(_1) }.join(" | ")
         end
 
         # On one line when it fits, else in parentheses on one line of its own, else one member a line, as ruff format

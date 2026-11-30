@@ -4,11 +4,29 @@ import dataclasses
 
 import dspy
 import pytest
+from dspy.utils import dummies
 
 from dspy_rb.server import build, facts
-from dspy_rb.server.ruby import Ruby
+from dspy_rb.server.ruby import Ruby, RubyAbort
 from dspy_rb.wire.lines import RefusedError
-from dspy_rb.wire.shapes import LM, Adapter, Example, Field, Predictor, Tool, ToolArg
+from dspy_rb.wire.shapes import (
+    LM,
+    Adapter,
+    DummyLM,
+    Example,
+    Field,
+    NextCall,
+    Predictor,
+    Raised,
+    Returned,
+    RubyFailure,
+    Tool,
+    ToolArg,
+    Values,
+)
+from tests.support.peer import REQUEST, Peer, asked
+
+LISTED = DummyLM(answers=[{"category": "bug"}, {"category": "billing"}])
 
 # Texts inspect.cleandoc reshapes: only applying them last keeps them raw.
 RESHAPED = [
@@ -182,3 +200,44 @@ def test_an_adapter_is_dspys_own_with_its_options() -> None:
 
     assert isinstance(adapter, dspy.ChatAdapter)
     assert adapter.use_json_adapter_fallback is False
+
+
+def called(lm: dspy.BaseLM, ruby: Ruby, peer: Peer, answer: Returned | Raised) -> object:
+    """Call `lm` directly as REQUEST's code, Ruby answering its one next callback with `answer`: what it gave."""
+    callback, outcome = asked(ruby, peer, lambda: lm("Hi"), answer)
+
+    assert callback == NextCall(id=callback.id, request=REQUEST)
+
+    return outcome
+
+
+def test_a_dummy_lm_is_dspys_own_with_the_options_given_and_its_adapter(ruby: Ruby) -> None:
+    """DSPy's own DummyLM, with each option given and the adapter it formats by; none given leaves DSPy's defaults."""
+    keyed: dict[str, Values] = {"crashes": {"category": "bug"}}
+    given = DummyLM(answers=keyed, follow_examples=True, reasoning=True, adapter=Adapter(kind="json", options={}))
+    lm = build.dummy_lm(given, ruby)
+    plain = build.dummy_lm(DummyLM(answers=keyed), ruby)
+
+    assert isinstance(lm, dummies.DummyLM)
+    assert (lm.answers, lm.follow_examples, lm.reasoning, type(lm.adapter)) == (keyed, True, True, dspy.JSONAdapter)
+    assert (plain.follow_examples, plain.reasoning, plain.adapter) == (False, False, None)
+
+
+def test_a_dummy_lms_list_asks_ruby_for_each_answer_none_left_giving_dspys_default(peer: Peer, ruby: Ruby) -> None:
+    """Each call formats the answer at the index Ruby gives, as DSPy does; with none left, DSPy's own default answer."""
+    lm = build.dummy_lm(LISTED, ruby)
+
+    assert called(lm, ruby, peer, Returned(id=1, value=1)) == ["<category>\nbilling\n</category>"]
+    assert called(lm, ruby, peer, Returned(id=2, value=None)) == ["<answer>\nNo more responses\n</answer>"]
+
+
+def test_a_dummy_lms_ruby_error_is_dspys_unexpected_one_and_what_ends_a_request_passes(peer: Peer, ruby: Ruby) -> None:
+    """Ruby's error in a next callback is an engine's to DSPy, asked once; what ends its request escapes untouched."""
+    lm = build.dummy_lm(LISTED, ruby)
+    failure = RubyFailure(ruby_class="ArgumentError", message="no", fatal=False)
+    failed = called(lm, ruby, peer, Raised(id=1, error=failure))
+    aborted = called(lm, ruby, peer, Raised(id=2, error=dataclasses.replace(failure, fatal=True)))
+
+    assert type(failed).__name__ == "LMUnexpectedError"
+    assert isinstance(aborted, RubyAbort)
+    assert str(aborted) == "ArgumentError: no"

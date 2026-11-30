@@ -142,5 +142,14 @@ module DSPyRb
         new(kind: "xml", options:)
       end
     end
+
+    # DSPy's own test model (dspy/utils/dummies.py:16), DSPyRb::DummyLM's description: its answers, in order or by a
+    # text the prompt holds, and DSPy's options for it. Ruby keeps which answers are used, so it holds no identity.
+    class DummyLM < Shape
+      attribute :answers, Types::Strict::Array.of(Types::Values) | Types::Strict::Hash.map(Types::Text, Types::Values)
+      attribute? :follow_examples, Types::Strict::Bool
+      attribute? :reasoning, Types::Strict::Bool
+      attribute? :adapter, Adapter
+    end
   end
 end

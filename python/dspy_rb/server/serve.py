@@ -5,7 +5,7 @@ import platform
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
-from typing import Final, assert_never
+from typing import Final, assert_never, cast
 
 import dspy
 from dspy.clients import base_lm
@@ -29,6 +29,7 @@ from dspy_rb.wire.shapes import (
     Describe,
     Described,
     DescribeTool,
+    DummyLM,
     Evaluate,
     Evaluated,
     Failed,
@@ -299,11 +300,14 @@ class Server:
             return evaluation.measure(request, metric)
 
     def _generate(self, request: Generate, exchange: Exchange, recorder: facts.Recorder) -> Generated:
-        lm = self._lm(request.lm)
+        context = self._context(request, exchange, recorder)
+
+        # The LM put in force, which a Generate always names: building it again would give a DummyLM of its own.
+        lm = cast("dspy.BaseLM", context["lm"])
 
         # Options pass whole: DSPy's call takes cache and rollout_id as its own and refuses messages= itself
         # (clients/base_lm.py:182-188, clients/execution.py:100-101).
-        with dspy.context(**self._context(request, exchange, recorder)):
+        with dspy.context(**context):
             outputs = lm(request.prompt, **request.options)
 
         return Generated(
@@ -338,7 +342,7 @@ class Server:
 
         return context
 
-    def _lm(self, description: LM | HostLM) -> dspy.BaseLM:
+    def _lm(self, description: LM | HostLM | DummyLM) -> dspy.BaseLM:
         hosting = self.hosting
 
         match description:
@@ -350,14 +354,22 @@ class Server:
 
                 return hosting.lms[name]
             case LM():
-                if hosting is not None and not hosting.client_lms:
-                    reason = "this host runs only its own LMs"
-
-                    raise lines.RefusedError(reason)
+                self._refuse_client_lms()
 
                 return self._lms.get(description)
+            case DummyLM():
+                self._refuse_client_lms()
+
+                # It opens no connection, the reason the table keeps an LM, so each request builds its own.
+                return build.dummy_lm(description, self.ruby)
 
         assert_never(description)
+
+    def _refuse_client_lms(self) -> None:
+        if self.hosting is not None and not self.hosting.client_lms:
+            reason = "this host runs only its own LMs"
+
+            raise lines.RefusedError(reason)
 
 
 def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:

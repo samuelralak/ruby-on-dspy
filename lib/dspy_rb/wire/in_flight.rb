@@ -28,6 +28,13 @@ module DSPyRb
       attribute :inputs, Types::Values
     end
 
+    # DSPy's DummyLM asking for the answer its next call gives, which Ruby names by its index in the list.
+    class NextCall < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("next")
+      attribute :request, Types::Id
+    end
+
     # One model call of a request, written as DSPy ends it; it may follow the request's reply.
     class Progress < Shape
       attribute :id, Types::Id
@@ -76,7 +83,8 @@ module DSPyRb
     CALLBACKS = [
       ToolCall,
       MetricCall,
-      ProgramCall
+      ProgramCall,
+      NextCall
     ].freeze
   end
 end

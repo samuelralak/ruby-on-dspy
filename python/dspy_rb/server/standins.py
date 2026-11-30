@@ -11,7 +11,7 @@ import dspy
 
 from dspy_rb.server import conversion
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.shapes import MetricCall, ProgramCall, Returned, Tool, ToolArg, ToolCall
+from dspy_rb.wire.shapes import MetricCall, NextCall, ProgramCall, Returned, Tool, ToolArg, ToolCall, Values
 
 type Metric = Callable[[dspy.Example, dspy.Prediction], object]
 
@@ -147,6 +147,38 @@ def tool(description: Tool, ruby: Ruby) -> dspy.Tool:
     setattr(function, "__signature__", _signature(receiver, description.args, positional, hints))  # noqa: B010 - functions declare no such attribute.
 
     return dspy.Tool(types.MethodType(function, _Answers(name, ruby)), arg_desc=described or None)
+
+
+@dataclass(frozen=True)
+class Remaining:
+    """A DummyLM's list as DSPy reads it, one answer a call: each the one at the index Ruby gives, which Ruby keeps."""
+
+    answers: list[Values]
+    ruby: Ruby
+
+    def __iter__(self) -> Self:
+        """Give itself, as an iterator does."""
+        return self
+
+    # Asked on the calling thread, so an acall's next blocks its event loop (clients/engines/dummy_engine.py:51-52).
+    def __next__(self) -> dict[str, object]:
+        """Ask Ruby for the index of the next answer not yet used, and give that answer; none left ends the list."""
+
+        def asked(callback: int, request: int) -> NextCall:
+            return NextCall(id=callback, request=request)
+
+        index = returned(self.ruby.ask(asked))
+
+        if index is None:
+            raise StopIteration
+
+        # A Boolean is an int to Python, so answers[True] would be answers[1].
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(self.answers):
+            message = f"Ruby gave {index!r}, which is no index of the {len(self.answers)} answers"
+
+            raise IndexError(message)
+
+        return dict(self.answers[index])
 
 
 def returned(outcome: Returned | BaseException) -> object:

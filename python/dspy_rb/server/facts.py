@@ -13,6 +13,12 @@ The DSPy 3.5.0 and LiteLLM 1.111.0 internals read here, to check at each bump (s
   call (:192-223, 284-286), read in standins.py;
 - ReAct's one Predict at `react`, its writing of the signature's text into its own, its tools table, its History, its
   termination reasons and the error text it shows the model (predict/react.py:52-137, 176, 245-251), read in build.py;
+- DummyLM's answers: a list kept as `self.answers`, an iterator each call takes `next(answers, {"answer": "No more
+  responses"})` of, and a dict's first key the last message holds (utils/dummies.py:69-89, clients/engines/
+  dummy_engine.py:25-38), read in build.py and standins.py; and what its scripted answers meet, which the specs run:
+  ChainOfThought's `plan` fallback (predict/chain_of_thought.py:46-53), ReAct's next_thought and tool_calls
+  (predict/react.py:121-122), the implicit XMLAdapter (adapters/utils.py:24-29) and ChatAdapter's JSON fallback
+  (adapters/chat_adapter.py:86-94);
 - the adapters' native tool calls (adapters/base.py:113-158, 178-240; json_adapter.py:47; utils.py:29) and the
   Responses choice (clients/backend_selection.py:76), which the tests' stand-in provider answers;
 - Evaluate's options, its call's overrides, its results and its metric's name (evaluate/evaluate.py:71-229),

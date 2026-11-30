@@ -29,7 +29,7 @@ module DSPyRb
       attribute :kind, kind_type("call")
       attribute :predictor, Predictor
       attribute? :component, Types::Name
-      attribute :lm, LM | HostLM
+      attribute :lm, LM | HostLM | DummyLM
       attribute? :adapter, Adapter
       attribute :inputs, Types::Values
       attribute? :within, Types::Id
@@ -68,7 +68,7 @@ module DSPyRb
 
       # Left out when none is configured: DSPy then runs it on a host's configured LM, else with none, failing each
       # row that calls a model.
-      attribute? :lm, LM | HostLM
+      attribute? :lm, LM | HostLM | DummyLM
       attribute? :adapter, Adapter
       attribute :options, EvaluateOptions
       attribute :overrides, EvaluateOverrides
@@ -85,7 +85,7 @@ module DSPyRb
 
       # Left out when none is configured: DSPy then runs it on a host's configured LM, else with none, as for a
       # metric that calls no model.
-      attribute? :lm, LM | HostLM
+      attribute? :lm, LM | HostLM | DummyLM
       attribute? :adapter, Adapter
       attribute? :within, Types::Id
     end
@@ -94,7 +94,7 @@ module DSPyRb
     class Generate < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("generate")
-      attribute :lm, LM | HostLM
+      attribute :lm, LM | HostLM | DummyLM
       attribute :prompt, Types::Text
 
       # As an LM's own, cache and rollout_id among them, no key ever.

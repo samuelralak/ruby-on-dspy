@@ -17,6 +17,8 @@ from dspy_rb.wire.shapes import (
     Cancel,
     Cancelled,
     Completed,
+    DummyLM,
+    Generate,
     Hello,
     HostLM,
     JsonValue,
@@ -96,6 +98,13 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
             10,
             "lm.options: holds api_key",
         ),
+        (
+            json.dumps(
+                {"id": 11, "kind": "generate", "lm": {"answers": {"crashes": "bug"}}, "prompt": "", "options": {}},
+            ),
+            11,
+            "lm.answers.crashes: not values",
+        ),
     ],
 )
 def test_read_refuses_a_line_saying_where_and_why_under_its_id(
@@ -109,6 +118,18 @@ def test_read_refuses_a_line_saying_where_and_why_under_its_id(
     assert isinstance(refused, Malformed)
     assert refused.reply.id == request_id
     assert reason in refused.reply.reason
+
+
+def test_a_dummy_lms_answers_read_as_a_list_or_by_text_each_its_values() -> None:
+    """A DummyLM's answers come as a list or as a map of texts, each answer's values whole."""
+    line: dict[str, JsonValue] = {"id": 4, "kind": "generate", "prompt": "Hi", "options": {}}
+    listed = lines.read(json.dumps({**line, "lm": {"answers": [{"category": "bug"}], "reasoning": True}}))
+    keyed = lines.read(json.dumps({**line, "lm": {"answers": {"crashes": {"category": "bug"}}}}))
+
+    assert isinstance(listed, Generate)
+    assert isinstance(keyed, Generate)
+    assert listed.lm == DummyLM(answers=[{"category": "bug"}], reasoning=True)
+    assert keyed.lm == DummyLM(answers={"crashes": {"category": "bug"}})
 
 
 def test_a_call_with_an_lm_of_neither_form_is_refused() -> None:

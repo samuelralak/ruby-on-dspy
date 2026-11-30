@@ -45,7 +45,8 @@
       "alive": "Alive",
       "tool": "ToolCall",
       "metric": "MetricCall",
-      "program": "ProgramCall"
+      "program": "ProgramCall",
+      "next": "NextCall"
     }
   },
   "groups": {
@@ -78,7 +79,8 @@
     "Callback": [
       "ToolCall",
       "MetricCall",
-      "ProgramCall"
+      "ProgramCall",
+      "NextCall"
     ],
     "Pooled": [
       "CallRequest",
@@ -279,6 +281,10 @@
             {
               "type": "shape",
               "name": "HostLM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
             }
           ]
         }
@@ -638,6 +644,50 @@
         }
       }
     },
+    "DummyLM": {
+      "answers": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "array",
+              "items": {
+                "type": "values"
+              }
+            },
+            {
+              "type": "map",
+              "keys": {
+                "type": "string"
+              },
+              "values": {
+                "type": "values"
+              }
+            }
+          ]
+        }
+      },
+      "follow_examples": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "reasoning": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "adapter": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Adapter"
+        }
+      }
+    },
     "Evaluate": {
       "id": {
         "required": true,
@@ -721,6 +771,10 @@
             {
               "type": "shape",
               "name": "HostLM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
             }
           ]
         }
@@ -1095,6 +1149,10 @@
             {
               "type": "shape",
               "name": "HostLM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
             }
           ]
         }
@@ -1340,17 +1398,12 @@
           "type": "union",
           "of": [
             {
-              "type": "union",
-              "of": [
-                {
-                  "type": "shape",
-                  "name": "DSPyDataset"
-                },
-                {
-                  "type": "shape",
-                  "name": "HubDataset"
-                }
-              ]
+              "type": "shape",
+              "name": "DSPyDataset"
+            },
+            {
+              "type": "shape",
+              "name": "HubDataset"
             },
             {
               "type": "shape",
@@ -1482,6 +1535,10 @@
             {
               "type": "shape",
               "name": "HostLM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
             }
           ]
         }
@@ -1664,6 +1721,36 @@
         "required": true,
         "value": {
           "type": "values"
+        }
+      }
+    },
+    "NextCall": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "next"
+          ]
+        },
+        "default": "next"
+      },
+      "request": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
         }
       }
     },

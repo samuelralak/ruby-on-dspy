@@ -4,16 +4,18 @@ import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import cast
+from typing import Final, cast
 
 import dspy
 import pytest
 from dspy.clients import base_lm
 from dspy.lm15 import RateLimitError, Request, Response
+from dspy.utils import dummies
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
 from dspy_rb.server import build, conversion, facts, traffic
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server, keep_history
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import (
@@ -21,10 +23,12 @@ from dspy_rb.wire.shapes import (
     PROTOCOL,
     Completed,
     Described,
+    DummyLM,
     Failed,
     Generated,
     JsonValue,
     Loaded,
+    NextCall,
     Permuted,
     Refused,
     Stopped,
@@ -275,6 +279,68 @@ def test_a_direct_call_dspy_refuses_fails_as_in_python(peer: Peer, running: Star
     assert (engine.requests, reply.unrecorded, reply.running) == ([], 0, 0)
 
 
+# Answers DSPy's DummyLM finds by a text the prompt holds: a call's question, a direct call's prompt.
+KEYED: Final[dict[str, JsonValue]] = {
+    "answers": {"Hamlet": {"answer": "Shakespeare"}, "France": {"answer": "Paris"}},
+}
+
+
+def test_a_dummy_lm_is_built_once_for_each_request_a_direct_calls_too(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each request builds its own DummyLM, once, though two describe it alike, since it opens no connection to keep."""
+    built: list[dummies.DummyLM] = []
+    building = build.dummy_lm
+
+    def counted(description: DummyLM, ruby: Ruby) -> dummies.DummyLM:
+        built.append(building(description, ruby))
+        return built[-1]
+
+    monkeypatch.setattr(build, "dummy_lm", counted)
+    running(Server(peer.channel))
+    replies = [peer.ask(call(1, lm=KEYED)), peer.ask(call(2, lm=KEYED)), peer.ask({**generate(3), "lm": KEYED})]
+
+    assert [reply.outputs for reply in replies if isinstance(reply, Completed | Generated)] == [
+        {"answer": "Shakespeare"},
+        {"answer": "Shakespeare"},
+        ["<answer>\nParis\n</answer>"],
+    ]
+    assert len({id(each) for each in built}) == len(built) == len(replies)
+
+
+def test_a_dummy_lms_call_is_dspys_own_unpriced_and_free_of_tokens(peer: Peer, running: Start) -> None:
+    """A DummyLM call is recorded as DSPy makes it: model dummy, its settings DSPy's, no tokens, and no price."""
+    running(Server(peer.channel))
+
+    assert isinstance(peer.ask(call(4, lm=KEYED)), Completed)
+
+    [made] = peer.calls(4)
+
+    assert (made.model, made.settings.temperature, made.settings.max_tokens) == ("dummy", 0.0, 1000)
+    assert made.usage is not None
+    assert (made.usage.prompt_tokens, made.usage.completion_tokens) == (0, 0)
+    assert (made.cost, made.cost_details) == (
+        None,
+        {"kind": "unknown", "reason": "custom engine has no pricing provider"},
+    )
+
+
+def test_a_dummy_lms_list_asks_ruby_for_its_requests_next_answer(peer: Peer, running: Start) -> None:
+    """A list's DummyLM asks Ruby for the index of its request's next answer, and answers with the one there."""
+    running(Server(peer.channel))
+    peer.send_json(call(5, lm={"answers": [{"answer": "Marlowe"}, {"answer": "Shakespeare"}]}))
+
+    assert peer.reply() == NextCall(id=1, request=5)
+
+    peer.send_json({"id": 1, "kind": "returned", "value": 1})
+    reply = peer.reply()
+
+    assert isinstance(reply, Completed)
+    assert reply.outputs == {"answer": "Shakespeare"}
+
+
 def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running: Start) -> None:
     """A repeated call DSPy answers from its memory cache is marked, so its spend is not counted twice."""
     engine = Engine(answers={"answer": "Shakespeare"})
@@ -332,6 +398,7 @@ def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, runni
     [
         (None, {}, "no host LM named standin"),
         (hosted(Engine(), client_lms=False), {"lm": {"model": "openai/m", "options": {}}}, "only its own LMs"),
+        (hosted(Engine(), client_lms=False), {"lm": {"answers": []}}, "only its own LMs"),
         (None, {"lm": {"model": "openai/m", "options": {"api_key": "a secret"}}}, "lm.options: holds api_key"),
     ],
 )

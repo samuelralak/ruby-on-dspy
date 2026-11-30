@@ -62,7 +62,7 @@ class CallRequest:
     kind: Literal["call"] = "call"
     predictor: Predictor
     component: str | None = None
-    lm: LM | HostLM
+    lm: LM | HostLM | DummyLM
     adapter: Adapter | None = None
     inputs: Values
     within: int | None = None
@@ -153,6 +153,16 @@ class Described:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class DummyLM:
+    """The wire's DummyLM, as the struct DSPyRb::Wire::DummyLM defines it."""
+
+    answers: list[Values] | dict[str, Values]
+    follow_examples: bool | None = None
+    reasoning: bool | None = None
+    adapter: Adapter | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Evaluate:
     """The wire's Evaluate, as the struct DSPyRb::Wire::Evaluate defines it."""
 
@@ -162,7 +172,7 @@ class Evaluate:
     devset: list[Example]
     metric: Metric | RubyMetric
     component: str | None = None
-    lm: LM | HostLM | None = None
+    lm: LM | HostLM | DummyLM | None = None
     adapter: Adapter | None = None
     options: EvaluateOptions
     overrides: EvaluateOverrides
@@ -251,7 +261,7 @@ class Generate:
 
     id: int
     kind: Literal["generate"] = "generate"
-    lm: LM | HostLM
+    lm: LM | HostLM | DummyLM
     prompt: str
     options: Values
     within: int | None = None
@@ -343,7 +353,7 @@ class Measure:
     metric: Metric
     example: Example
     prediction: Values
-    lm: LM | HostLM | None = None
+    lm: LM | HostLM | DummyLM | None = None
     adapter: Adapter | None = None
     within: int | None = None
 
@@ -394,6 +404,15 @@ class MetricCall:
     request: int
     example: Example
     prediction: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class NextCall:
+    """The wire's NextCall, as the struct DSPyRb::Wire::NextCall defines it."""
+
+    id: int
+    kind: Literal["next"] = "next"
+    request: int
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -657,6 +676,7 @@ type FromPython = (
     | ToolCall
     | MetricCall
     | ProgramCall
+    | NextCall
 )
 type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Generate | Load | Permute
 type Reply = (
@@ -674,7 +694,7 @@ type Reply = (
     | Cancelled
     | Refused
 )
-type Callback = ToolCall | MetricCall | ProgramCall
+type Callback = ToolCall | MetricCall | ProgramCall | NextCall
 type Pooled = CallRequest | Evaluate | Measure | Generate | Load
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
@@ -690,6 +710,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Describe": Describe,
     "DescribeTool": DescribeTool,
     "Described": Described,
+    "DummyLM": DummyLM,
     "Evaluate": Evaluate,
     "EvaluateOptions": EvaluateOptions,
     "EvaluateOverrides": EvaluateOverrides,
@@ -712,6 +733,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Message": Message,
     "Metric": Metric,
     "MetricCall": MetricCall,
+    "NextCall": NextCall,
     "Permute": Permute,
     "Permuted": Permuted,
     "Predictor": Predictor,

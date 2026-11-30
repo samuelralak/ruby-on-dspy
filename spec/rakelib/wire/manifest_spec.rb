@@ -51,8 +51,8 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
 
     expect(data["from_ruby"]["shapes"].keys)
       .to eq(%w[hello describe describe_tool call evaluate measure generate load permute returned raised cancel])
-    expect(data["from_python"]["shapes"].keys).to include("progress", "generated", "tool", "metric", "program")
-    expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall])
+    expect(data["from_python"]["shapes"].keys).to include("progress", "generated", "tool", "metric", "program", "next")
+    expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall NextCall])
     expect(data["groups"]).to include("Pooled" => %w[CallRequest Evaluate Measure Generate Load])
     expect(data.dig("shapes", "Returned", "value", "value")).to eq("type" => "value")
   end
@@ -62,7 +62,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
     rendered = DSPyRb::Wire::PythonViews.render(described_class.to_h)
     grouped = DSPyRb::Wire::PythonViews.render(described_class.to_h.merge("groups" => { "Spoken" => spoken }))
 
-    expect(rendered).to include("type Callback = ToolCall | MetricCall | ProgramCall\n")
+    expect(rendered).to include("type Callback = ToolCall | MetricCall | ProgramCall | NextCall\n")
     expect(grouped).to include("type Spoken = (\n    #{spoken.join(" | ")}\n)\n")
     expect(rendered).to include("type FromRuby = (\n    Hello\n    | Describe\n")
     expect([rendered, grouped].flat_map(&:lines).map { _1.chomp.size }.max).to be <= 120
@@ -93,5 +93,31 @@ RSpec.describe DSPyRb::Wire::Manifest, "its constraints" do
     odd = DSPyRb::Wire::Types::Strict::String.constrained(format: /x/)
 
     expect { DSPyRb::Wire::Descriptor.of(odd) }.to raise_error(KeyError, /format/)
+  end
+end
+
+RSpec.describe DSPyRb::Wire::Manifest, "its maps and unions of unions" do
+  def value(shape, key)
+    described_class.to_h["shapes"].fetch(shape).fetch(key).fetch("value")
+  end
+
+  it "carries a map's key and value types, so Python's reader checks each value as Ruby's would" do
+    values = { "type" => "values" }
+
+    expect(value("DummyLM", "answers")).to eq(
+      "type" => "union",
+      "of" => [
+        { "type" => "array", "items" => values },
+        { "type" => "map", "keys" => { "type" => "string" }, "values" => values }
+      ]
+    )
+    expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))
+      .to include("    answers: list[Values] | dict[str, Values]\n")
+  end
+
+  it "lists a union of unions' forms once each, in one list, as the views write them" do
+    shapes = %w[LM HostLM DummyLM].map { { "type" => "shape", "name" => _1 } }
+
+    expect(value("Generate", "lm")).to eq("type" => "union", "of" => shapes)
   end
 end

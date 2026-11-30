@@ -1,7 +1,6 @@
 """Stand-ins for Ruby's callables: a metric, a program and a tool DSPy reads with its own code, each asking Ruby."""
 
 import logging
-import threading
 import traceback
 import types
 from collections.abc import Callable
@@ -10,13 +9,15 @@ from typing import Any, Literal, Optional
 import dspy
 import pytest
 
-from dspy_rb.server import standins, traffic
+from dspy_rb.server import standins
 from dspy_rb.server.ruby import Ruby, RubyError
-from dspy_rb.server.traffic import Exchange, Traffic
+from dspy_rb.server.traffic import Traffic
 from dspy_rb.wire.shapes import (
     Callback,
     Example,
+    JsonValue,
     MetricCall,
+    NextCall,
     ProgramCall,
     Raised,
     Returned,
@@ -25,33 +26,9 @@ from dspy_rb.wire.shapes import (
     ToolArg,
     ToolCall,
 )
-from tests.support.peer import Peer, unserved
+from tests.support.peer import Peer, asked, unserved
 
 EXAMPLE = dspy.Example(question="?", answer="Paris").with_inputs("question")
-
-
-def asked(ruby: Ruby, peer: Peer, call: Callable[[], object], answer: Returned | Raised) -> tuple[Callback, object]:
-    """Make `call` as request 7's code, Ruby answering `answer`: what Ruby was asked, and what it gave or raised."""
-    outcome: list[object] = []
-
-    def run() -> None:
-        with dspy.context(**{traffic.KEY: Exchange(7)}):
-            try:
-                outcome.append(call())
-            except RubyError as error:
-                outcome.append(error)
-
-    thread = threading.Thread(target=run, daemon=True)
-
-    thread.start()
-    callback = peer.reply()
-
-    assert isinstance(callback, MetricCall | ProgramCall | ToolCall)
-
-    ruby.deliver(callback.id, answer)
-    thread.join(5)
-
-    return callback, outcome[0]
 
 
 def scored(peer: Peer, answer: Returned | Raised) -> tuple[Callback, object]:
@@ -362,3 +339,25 @@ def test_a_tool_called_without_an_argument_fails_with_pythons_own_error_as_its_f
         missing(dspy.Tool(later), first="b")[1]
         == "TypeError: later() missing 1 required keyword-only argument: 'second'"
     )
+
+
+ANSWERS: list[dict[str, JsonValue]] = [{"category": "bug"}, {"category": "billing"}]
+
+
+def test_a_dummy_lms_answers_are_each_the_one_at_the_index_ruby_gives_none_ending_them(peer: Peer, ruby: Ruby) -> None:
+    """Each next asks Ruby for the index of the answer not yet used; none left ends the answers, as DSPy's list does."""
+    remaining = standins.Remaining(ANSWERS, ruby)
+    callback, answer = asked(ruby, peer, lambda: next(remaining), Returned(id=1, value=1))
+    _, ended = asked(ruby, peer, lambda: next(remaining, "none left"), Returned(id=2, value=None))
+
+    assert callback == NextCall(id=1, request=7)
+    assert (answer, ended) == ({"category": "billing"}, "none left")
+
+
+@pytest.mark.parametrize("index", [True, -1, 2])
+def test_a_dummy_lms_answers_refuse_what_is_no_index_of_theirs(peer: Peer, ruby: Ruby, index: JsonValue) -> None:
+    """A Boolean, a negative or an index past the answers is refused, naming it, where Python would give an answer."""
+    _, refused = asked(ruby, peer, lambda: next(standins.Remaining(ANSWERS, ruby)), Returned(id=1, value=index))
+
+    assert isinstance(refused, IndexError)
+    assert str(refused) == f"Ruby gave {index!r}, which is no index of the 2 answers"

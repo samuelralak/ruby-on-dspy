@@ -28,6 +28,10 @@ CONSTRAINTS: Final[dict[str, tuple[Callable[[Any, Any], bool], str]]] = {
 }
 
 
+# A kind of descriptor's reader: the value as the definition reads it, or a Mismatch saying where it departs.
+type Loader = Callable[[dict[str, Any], JsonValue, str], object]
+
+
 class RefusedError(Exception):
     """A well-formed request the server will not run; nothing ran."""
 
@@ -117,26 +121,19 @@ def _constant(name: str) -> NoReturn:
 
 
 def _load(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
-    match descriptor:
-        case {"type": "tagged", "tag": tag, "shapes": by_tag}:
-            return _tagged(tag, by_tag, value, path)
-        case {"type": "shape", "name": name}:
-            return _view(name, value, path)
-        case {"type": "union", "of": forms}:
-            return _union(forms, value, path)
-        case {"type": "array", "items": items}:
-            return _array(items, value, path)
-        case {"type": "enum", "values": allowed}:
-            return value if value in allowed else Mismatch(path, f"not one of {', '.join(allowed)}")
-        case {"type": str()}:
-            return _primitive(descriptor, value, path)
-        case _:
-            message = f"wire.json holds a descriptor this reader does not know: {descriptor}"
+    loader = LOADERS.get(descriptor["type"])
 
-            raise ValueError(message)
+    if loader is None:
+        message = f"wire.json holds a descriptor this reader does not know: {descriptor}"
+
+        raise ValueError(message)
+
+    return loader(descriptor, value, path)
 
 
-def _tagged(tag: str, by_tag: dict[str, str], value: JsonValue, path: str) -> object:
+def _tagged(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
+    tag: str = descriptor["tag"]
+    by_tag: dict[str, str] = descriptor["shapes"]
     kind = value.get(tag) if isinstance(value, dict) else None
 
     if not isinstance(kind, str) or kind not in by_tag:
@@ -145,14 +142,18 @@ def _tagged(tag: str, by_tag: dict[str, str], value: JsonValue, path: str) -> ob
     return _view(by_tag[kind], value, path)
 
 
-def _array(items: dict[str, Any], value: JsonValue, path: str) -> object:
+def _shape(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
+    return _view(descriptor["name"], value, path)
+
+
+def _array(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
     if not isinstance(value, list):
         return Mismatch(path, "not an array")
 
     loaded: list[object] = []
 
     for index, item in enumerate(value):
-        each = _load(items, item, f"{path}[{index}]")
+        each = _load(descriptor["items"], item, f"{path}[{index}]")
 
         if isinstance(each, Mismatch):
             return each
@@ -162,10 +163,32 @@ def _array(items: dict[str, Any], value: JsonValue, path: str) -> object:
     return loaded
 
 
-def _union(forms: list[dict[str, Any]], value: JsonValue, path: str) -> object:
+def _map(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
+    if not isinstance(value, dict):
+        return Mismatch(path, "not an object")
+
+    loaded: dict[str, object] = {}
+
+    for key, item in value.items():
+        where = f"{path}.{key}"
+        name = _load(descriptor["keys"], key, where)
+        each = _load(descriptor["values"], item, where)
+
+        if isinstance(name, Mismatch):
+            return name
+
+        if isinstance(each, Mismatch):
+            return each
+
+        loaded[key] = each
+
+    return loaded
+
+
+def _union(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
     mismatches: list[Mismatch] = []
 
-    for form in forms:
+    for form in descriptor["of"]:
         loaded = _load(form, value, path)
 
         if not isinstance(loaded, Mismatch):
@@ -177,6 +200,12 @@ def _union(forms: list[dict[str, Any]], value: JsonValue, path: str) -> object:
     deepest = max(mismatches, key=lambda mismatch: len(mismatch.path))
 
     return deepest if len(deepest.path) > len(path) else Mismatch(path, "matches none of its forms")
+
+
+def _enum(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
+    allowed: list[str] = descriptor["values"]
+
+    return value if value in allowed else Mismatch(path, f"not one of {', '.join(allowed)}")
 
 
 def _primitive(descriptor: dict[str, Any], value: JsonValue, path: str) -> object:
@@ -218,6 +247,19 @@ def _view(name: str, value: JsonValue, path: str) -> object:
             return Mismatch(path, f"{name} needs {key}")
 
     return VIEWS[name](**loaded)
+
+
+# Each kind of descriptor's loader, by its type, after the loaders it names: a primitive's checks its type and its
+# constraints.
+LOADERS: Final[dict[str, Loader]] = {
+    "tagged": _tagged,
+    "shape": _shape,
+    "union": _union,
+    "array": _array,
+    "map": _map,
+    "enum": _enum,
+    **dict.fromkeys(PRIMITIVES, _primitive),
+}
 
 
 def _id(data: JsonValue) -> int | None:

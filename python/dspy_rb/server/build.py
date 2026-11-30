@@ -1,4 +1,4 @@
-"""Descriptions into DSPy's own objects: a fresh predictor for every call, and a table of built LMs."""
+"""Descriptions into DSPy's own objects: a fresh predictor and DummyLM for every call, and a table of built LMs."""
 
 import hashlib
 import json
@@ -6,14 +6,15 @@ import os
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Final, assert_never
+from typing import Final, assert_never, cast
 
 import dspy
+from dspy.utils import dummies
 
 from dspy_rb.server import conversion, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.lines import RefusedError, dump
-from dspy_rb.wire.shapes import LM, Adapter, Field, Predictor
+from dspy_rb.wire.shapes import LM, Adapter, DummyLM, Field, Predictor, Values
 
 # A new lm15 LM opens a new connection for every call, so built LMs are kept.
 KEPT_LMS: Final = 64
@@ -52,6 +53,18 @@ def predictor(description: Predictor, ruby: Ruby) -> Built:
 def adapter(description: Adapter) -> dspy.Adapter:
     """DSPy's own adapter of `description`'s kind, its options passed whole for DSPy to check."""
     return ADAPTERS[description.kind](**description.options)
+
+
+def dummy_lm(description: DummyLM, ruby: Ruby) -> dummies.DummyLM:
+    """DSPy's own DummyLM for `description`, with the options given: a list's answers each asked of Ruby in turn."""
+    flags = {"follow_examples": description.follow_examples, "reasoning": description.reasoning}
+    given = {name: flag for name, flag in flags.items() if flag is not None}
+
+    return dummies.DummyLM(
+        _answers(description.answers, ruby),
+        adapter=None if description.adapter is None else adapter(description.adapter),
+        **given,
+    )
 
 
 @dataclass
@@ -134,6 +147,19 @@ def _lm(description: LM) -> dspy.LM:
         options["api_key"] = key
 
     return dspy.LM(description.model, **options)
+
+
+# A list as DSPy's iterator of one, each answer asked of Ruby; texts' as DSPy finds them.
+def _answers(
+    answers: list[Values] | dict[str, Values],
+    ruby: Ruby,
+) -> list[dict[str, object]] | dict[str, dict[str, object]]:
+    if isinstance(answers, list):
+        # DSPy declares a list, but keeps any other answers as given and reads them with next (utils/dummies.py:80-82,
+        # clients/engines/dummy_engine.py:33), so the stand-in for its iterator goes in a list's place.
+        return cast("list[dict[str, object]]", standins.Remaining(answers, ruby))
+
+    return {text: dict(fields) for text, fields in answers.items()}
 
 
 def _signature(fields: list[Field]) -> type[dspy.Signature]:

@@ -1,19 +1,43 @@
-"""A stand-in Ruby peer on a server's channel, a server's start on its own thread, and its pool ended within a bound."""
+"""A stand-in Ruby peer on a server's channel, a server's start on its own thread, and its pool ended within a bound.
+
+Also code run as a request's, its one callback answered by the peer.
+"""
 
 import json
 import os
 import queue
 import threading
 from collections.abc import Callable
-from typing import TextIO
+from typing import Final, TextIO
 
+import dspy
+
+from dspy_rb.server import traffic
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Malformed
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import Alive, Call, Callback, JsonValue, Pooled, Progress, Reply
+from dspy_rb.wire.shapes import (
+    Alive,
+    Call,
+    Callback,
+    JsonValue,
+    MetricCall,
+    NextCall,
+    Pooled,
+    ProgramCall,
+    Progress,
+    Raised,
+    Reply,
+    Returned,
+    ToolCall,
+)
 from tests.support.bounds import WAIT
+
+# The request whose code `asked` runs, which its callback names.
+REQUEST: Final = 7
 
 # Python's lines a test reads: any but its alive lines, which the peer counts apart.
 type Heard = Reply | Progress | Callback
@@ -132,6 +156,30 @@ class Peer:
         """Close Ruby's request end: the server reads the end of its input."""
         if not self._writer.closed:
             self._writer.close()
+
+
+def asked(ruby: Ruby, peer: Peer, call: Callable[[], object], answer: Returned | Raised) -> tuple[Callback, object]:
+    """Make `call` as REQUEST's code, Ruby answering `answer`: what Ruby was asked, and what it gave or raised."""
+    outcome: list[object] = []
+
+    def run() -> None:
+        with dspy.context(**{traffic.KEY: Exchange(REQUEST)}):
+            try:
+                outcome.append(call())
+            except BaseException as error:  # noqa: BLE001 - what the code raised is its outcome, whatever its class.
+                outcome.append(error)
+
+    thread = threading.Thread(target=run, daemon=True)
+
+    thread.start()
+    callback = peer.reply()
+
+    assert isinstance(callback, MetricCall | ProgramCall | ToolCall | NextCall)
+
+    ruby.deliver(callback.id, answer)
+    thread.join(WAIT)
+
+    return callback, outcome[0]
 
 
 def unserved(request: Pooled, exchange: Exchange) -> None:
