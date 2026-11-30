@@ -8,7 +8,7 @@ module DSPyRb
       # since Python's working folder may not be Ruby's.
       def from_huggingface(dataset_name, *arguments, input_keys: nil, fields: nil, **options)
         dataset_name = File.expand_path(dataset_name) if dataset_name.is_a?(::String) && File.exist?(dataset_name)
-        arguments = Wire::Types.json_value(arguments, "DataLoader.from_huggingface's arguments")
+        arguments = Wire::Json.value(arguments, "DataLoader.from_huggingface's arguments")
         source = { dataset_name:, arguments:, options:, **names(input_keys:, fields:) }
 
         Execution::Rows.new.load(Wire::HubDataset, source.compact, "DataLoader.from_huggingface")
@@ -55,7 +55,7 @@ module DSPyRb
 
       # Each list of names as the wire carries it.
       def names(**lists)
-        lists.transform_values { Wire::Types.names(_1) }
+        lists.transform_values { Wire::Json.names(_1) }
       end
 
       # Each refused by its kind alone; a number DSPy cannot split by is DSPy's own to refuse.

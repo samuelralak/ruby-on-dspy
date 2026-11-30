@@ -82,7 +82,7 @@ module DSPyRb
       def given(default, place)
         return { required: true } if default.equal?(REQUIRED)
 
-        { required: false, default: Wire::Types.json_value(default, "#{place}'s default") }
+        { required: false, default: Wire::Json.value(default, "#{place}'s default") }
       end
 
       def snake_case

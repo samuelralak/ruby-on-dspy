@@ -20,7 +20,7 @@ module DSPyRb
         # the value departs, never the value; an Error the type raises itself, saying why, stands.
         def taken(type, value, place)
           # A key that is no name has no path to name it by, so it is refused by its class first.
-          Types.keyed(value, place) if struct?(type) && value.is_a?(::Hash)
+          Json.keyed(value, place) if struct?(type) && value.is_a?(::Hash)
 
           # By `call`, since a struct's own `[]` may be the constructor that asks for this.
           type.call(value)

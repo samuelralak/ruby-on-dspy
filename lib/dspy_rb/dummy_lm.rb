@@ -20,7 +20,7 @@ module DSPyRb
 
     # Each answer as JSON carries it, a refusal naming its place; answers of another shape are left for the wire.
     def self.checked(answers, place)
-      at = ->(key, answer) { Wire::Types.values(answer, "#{place}'s answers[#{key.inspect}]") }
+      at = ->(key, answer) { Wire::Json.values(answer, "#{place}'s answers[#{key.inspect}]") }
 
       case answers
       when ::Array then answers.each_with_index.map { |answer, index| at[index, answer] }

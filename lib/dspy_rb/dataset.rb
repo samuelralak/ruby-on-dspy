@@ -28,7 +28,7 @@ module DSPyRb
       def loaded(name, options = {})
         raise Error, "Dataset.#{name} takes no name" if options.key?(:name)
 
-        fields = { **options, name:, input_keys: Wire::Types.names(options[:input_keys]) }
+        fields = { **options, name:, input_keys: Wire::Json.names(options[:input_keys]) }
 
         Execution::Rows.new.load(Wire::DSPyDataset, fields.compact, "Dataset.#{name}")
       end

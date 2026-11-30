@@ -20,7 +20,7 @@ module DSPyRb
 
       # Its fields as JSON carries them, none hidden by its readers, copied and frozen through.
       def self.recorded(fields)
-        Types.frozen(Types.shown(Wire::Types.values(fields), Example, "a field"))
+        Types.frozen(Types.shown(Wire::Json.values(fields), Example, "a field"))
       end
 
       def self.named(names)
@@ -35,7 +35,7 @@ module DSPyRb
 
       # DSPy holds its input keys as a set; each is refused, by its class alone, as a field's name is.
       def with_inputs(*names)
-        new(input_keys: Wire::Types.keyed(names.to_h { [_1, true] }).keys)
+        new(input_keys: Wire::Json.keyed(names.to_h { [_1, true] }).keys)
       end
 
       # DSPy's get: nil when absent.

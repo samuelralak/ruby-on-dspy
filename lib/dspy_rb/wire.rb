@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "wire/types"
+require_relative "wire/json"
 require_relative "wire/shape"
 require_relative "wire/records"
 require_relative "wire/descriptions"

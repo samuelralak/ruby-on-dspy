@@ -25,8 +25,8 @@ module DSPyRb
       def generate(model, prompt, options, place:)
         raise Error, "#{place} takes a prompt of text, not #{Error.class_of(prompt)}" unless prompt.is_a?(::String)
 
-        prompt = Wire::Types.json_value(prompt, "#{place}'s prompt")
-        options = Wire::Departure.taken(Wire::LM::Options, Wire::Types.values(options, place), place)
+        prompt = Wire::Json.value(prompt, "#{place}'s prompt")
+        options = Wire::Departure.taken(Wire::LM::Options, Wire::Json.values(options, place), place)
 
         ask(Wire::Generate, Wire::Generated, model:, prompt:, options:) { |reply, _| Values::Types.frozen(reply.outputs) }
       end

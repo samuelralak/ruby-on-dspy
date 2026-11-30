@@ -10,7 +10,7 @@ module DSPyRb
 
     # DSPy's options whole, the variable naming its key apart.
     def self.[](model, api_key_env: nil, **options)
-      options = Wire::Types.values(options, to_s)
+      options = Wire::Json.values(options, to_s)
 
       new(Wire::Departure.taken(Wire::LM, { model:, options:, api_key_env: }.compact, to_s))
     end

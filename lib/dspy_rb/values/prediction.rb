@@ -21,7 +21,7 @@ module DSPyRb
 
       # Its outputs by name, none hidden by its readers, what it owns frozen and any other object kept as given.
       def self.outputs(values)
-        Types.frozen(Types.shown(Wire::Types.keyed(values), Prediction, "an output"))
+        Types.frozen(Types.shown(Wire::Json.keyed(values), Prediction, "an output"))
       end
 
       private_class_method :outputs
