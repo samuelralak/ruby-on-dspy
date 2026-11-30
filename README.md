@@ -274,15 +274,17 @@ Listeners can run on several threads at once. Each takes every call, outermost f
 A gate sees each model call before it is sent, and refuses it by raising. With a listener, it keeps a hard budget:
 
 ```ruby
-DSPyRb.context(before_call: ->(pending) { raise "over budget" unless budget.allow?(pending) },
-               on_call: ->(call) { budget.charge(call) }) do
+DSPyRb.context(before_call: ->(pending) { budget.reserve!(pending.id) }, # raises when the estimate won't fit
+               on_call: ->(call) { budget.settle(call.id, call.cost) }) do
   Answer.new.call(question: "Who wrote Hamlet?")
 end
 ```
 
+- Reserve an estimate for each call the gate lets through, and settle it with the real cost in the listener. Calls run at once, so a gate that only checks what is left can let several through together and overshoot.
+
 - A gate answers at once, from what your app already holds. It never waits: to wait for budget, reserve it before the work, or refuse and retry later from your job queue.
 - A refusal stops the whole call, as a listener's raise does, and nothing is sent. A gate that takes longer than 60 s refuses its call.
-- `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and no cost: release its hold there.
+- `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and no cost: its reservation is released there.
 - Gates stack, outermost first. `config.before_call` is the gate where no context sets one; make it refuse to keep calls from running unbudgeted.
 
 ### Your request's state: `around:`
