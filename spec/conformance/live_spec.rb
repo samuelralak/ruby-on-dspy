@@ -51,6 +51,8 @@ RSpec.describe Conformance::Live::Cut do
 end
 
 RSpec.shared_context "with a live run on the stand-in" do
+  include_context "with every LM on the stand-in"
+
   let(:out) { StringIO.new }
 
   # Made up, as every LM the run makes takes the stand-in's address.
@@ -64,11 +66,8 @@ RSpec.shared_context "with a live run on the stand-in" do
   # The run on the stand-in, each case with its own script or the one `scripts` gives it, the smoke with none.
   def ran(scripts = {})
     scripted(scripts)
-    Conformance::StandIn.on(Support.provider)
 
     Conformance::Harness.logged { Conformance::Live.new(env: keys, out:, **options).run }
-  ensure
-    Conformance::StandIn.off
   end
 
   def scripted(scripts)

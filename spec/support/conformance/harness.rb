@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "stand_in"
+
 module Conformance
   # Runs each case's translation through dspy-rb and DSPy's own docs code through reference.py, on the stand-in.
   module Harness
@@ -15,8 +17,7 @@ module Conformance
         @saved = DSPyRb.config.to_h.slice(:lm, :adapter, :env, :threads)
 
         DSPyRb::Runtime::Registry.shutdown
-        StandIn.on(Support.provider)
-        Support.configure(lm: DSPyRb::LM[MODEL], adapter: nil, env: VARIABLES, threads: 8)
+        Support.configure(lm: DSPyRb::LM[MODEL, **StandIn.options(MODEL)], adapter: nil, env: VARIABLES, threads: 8)
 
         logged { DSPyRb.start }
 
@@ -26,7 +27,6 @@ module Conformance
       def stop
         @reference.close
         DSPyRb::Runtime::Registry.shutdown(0)
-        StandIn.off
         Support.configure(**@saved)
       end
 
@@ -112,6 +112,8 @@ end
 
 # A group that asks the reference starts the harness once, for all its examples.
 RSpec.shared_context "with the harness running" do
+  include_context "with every LM on the stand-in"
+
   before(:all) { Conformance::Harness.start }
 
   after(:all) { Conformance::Harness.stop }
