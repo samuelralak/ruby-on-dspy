@@ -32,12 +32,13 @@ html.dark [data-layout-item="topbar"] {
   box-shadow: none;
 }
 
-[data-search-item="trigger"] {
+/* The search field, not the phone's search icon. */
+[data-search-item="trigger"]:has([data-search-item="trigger-label"]) {
   border-radius: 0.5rem;
   color: rgb(var(--slate-500));
 }
 
-html.dark [data-search-item="trigger"] {
+html.dark [data-search-item="trigger"]:has([data-search-item="trigger-label"]) {
   background-color: rgb(var(--slate-800) / 0.75);
   color: rgb(var(--slate-400));
 }
@@ -310,6 +311,13 @@ html.dark :is(#content [data-as="p"], #content li) > a:hover {
 
 html.dark :is(#content [data-as="p"], #content li) > code {
   color: #FFFFFF;
+}
+
+/* Mintlify sinks code in a link below it, which would hide it under the underline. */
+#content-area :is(#content [data-as="p"], #content li) > a > code {
+  z-index: auto;
+  padding: 0;
+  background-color: transparent;
 }
 
 /* Code blocks: Syntax's dark slate panel in both modes, rounded, the file name as a ruby tab. */
