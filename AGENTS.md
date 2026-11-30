@@ -64,7 +64,7 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 ## Both sides
 
 - **Docs:** one short line for each class and module, and in Python each public function outside the tests.
-- **The README is for people:** short, plain words, examples first, only what a user needs to start and avoid surprises. Internals, rationale and build notes stay out (code docs, `CHANGELOG.md`).
+- **The README and changelog are for people:** short, plain words. The README: examples first, only what a user needs to start and avoid surprises. The changelog: what changed and what to do. No rulings, review codes, internals or rationale; designs live outside the repo.
 - **Comments** only for a reason the code cannot show, a DSPy quirk with its file and line, or a safety rule: one short line each, which RuboCop and `tests/gem/test_style.py` check. No narration, no restating the code, no history, no hedging. A `dspy.Signature`'s docstring is exempt: it is the instructions DSPy sends.
 - **Empty lines** around each block statement, after each group of local assignments, and between a method's logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/gem/test_style.py` for Python).
 - **A commented statement stands apart:** among declarations or steps, one with a comment above it has an empty line above that comment, and uncommented ones stay together, as `runtime/child.rb`'s options do.
