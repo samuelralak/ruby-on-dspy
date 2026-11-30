@@ -87,3 +87,19 @@ RSpec.describe Conformance::Ledger, "once stopped" do
     expect([ledger.spent.positive?, reported(priced)]).to eq([true, "a call to openai/unpriced has no known price"])
   end
 end
+
+RSpec.describe Conformance::Ledger, "at a failed call" do
+  let(:ledger) { described_class.new(prices: { "openai/priced" => [0.15, 0.60] }) }
+
+  let(:refused) do
+    error = { ancestry: %w[RateLimitError Exception], message: "You have no credits remaining.", retryable: false }
+
+    DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/priced", outcome: "failed", error:))
+  end
+
+  it "stops naming its failure, the real cause, not an unknown price, and counts it as no spend" do
+    reason = "a call to openai/priced failed: RateLimitError: You have no credits remaining."
+
+    expect([catch(described_class::STOP) { ledger.call(refused) }, ledger.spent]).to eq([reason, 0.0])
+  end
+end

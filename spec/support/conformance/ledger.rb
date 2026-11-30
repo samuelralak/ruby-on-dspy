@@ -3,7 +3,7 @@
 module Conformance
   # The live run's spend, every call priced as it completes against the run's dated table, a call after a stop too:
   # it stops the run once the calls that may be in flight could pass the cap, and at any call whose price is unknown,
-  # which it never counts as nothing.
+  # which it never counts as nothing, a failed call among them, named with its failure.
   class Ledger
     extend Dry::Initializer
 
@@ -51,10 +51,17 @@ module Conformance
       # Its running sums, written under the lock.
       @spent += price.to_f
       @dearest = [dearest, price.to_f].max
-      @stopped ||= "a call to #{call.model} has no known price" unless price
+      @stopped ||= unpriced(call) unless price
       @stopped ||= over if spent + (at_once * dearest) > cap
 
       stopped
+    end
+
+    # Why a call has no price: its failure when it failed, such as a refusal for want of credit.
+    def unpriced(call)
+      return "a call to #{call.model} has no known price" unless call.error
+
+      "a call to #{call.model} failed: #{call.error.ancestry.first}: #{call.error.message}"
     end
 
     def over
