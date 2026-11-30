@@ -68,7 +68,7 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 - **Comments** only for a reason the code cannot show, a DSPy quirk with its file and line, or a safety rule: one short line each. No narration, no restating the code, no history, no hedging.
 - **Empty lines** around each block statement, after each group of local assignments, and between a method's logical steps (`DSPyRb/EmptyLinesBetweenSteps`; `tests/gem/test_style.py` for Python).
 - **A commented statement stands apart:** among declarations or steps, one with a comment above it has an empty line above that comment, and uncommented ones stay together, as `runtime/child.rb`'s options do.
-- **Zero offenses** as an editor shows them, with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its reason.
+- **Zero offenses** as an editor shows them, with the cause fixed. Never disable a cop or rule or raise a Metrics limit; a `noqa` names its reason. The one exception, the owner's: `lib/dspy-rb.rb`, the file named for the gem so `Bundler.require` loads it, is left out of `Naming/FileName`.
 
 ## The docs site
 
