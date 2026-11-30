@@ -119,24 +119,29 @@ end
 RSpec.describe DSPyRb::LMNotConfiguredError, "for a missing key" do
   include_context "with LMNotConfiguredErrors as Python sends them"
 
-  it "follows DSPy's account with the variable DSPy reads the model's key from, by its provider" do
+  it "says no API key plainly, with the variable DSPy reads the model's key from, by its provider" do
     variables = {
       "openai/gpt-4.1-mini" => "OPENAI_API_KEY",
       "anthropic/claude-sonnet-4-5" => "ANTHROPIC_API_KEY",
       "gemini/gemini-2.5-flash" => "GEMINI_API_KEY or GOOGLE_API_KEY"
     }
 
+    config = "DSPyRb.config.env"
+
     variables.each do |model, variable|
       expect(raised("[#{model}] no [cut]").message)
-        .to eq("LMNotConfiguredError: [#{model}] no [cut] (set #{variable} in DSPyRb.config.env)")
+        .to eq("LMNotConfiguredError: [#{model}] no API key (set #{variable} in your environment or in #{config})")
     end
   end
 
-  it "names DSPyRb.config.env alone where the provider's variable is not certain, keeping DSPy's account as it was" do
+  it "names the provider's key where its variable is not certain, keeping DSPy's account as it was" do
     error = raised("[groq/llama-3.1-8b-instant] no [cut]")
 
     expect(error.message)
-      .to eq("LMNotConfiguredError: [groq/llama-3.1-8b-instant] no [cut] (set the provider's key in DSPyRb.config.env)")
+      .to eq(
+        "LMNotConfiguredError: [groq/llama-3.1-8b-instant] no API key " \
+        "(set the provider's key in your environment or in DSPyRb.config.env)"
+      )
     expect(error.failure.message).to eq("[groq/llama-3.1-8b-instant] no [cut]")
   end
 end
@@ -166,8 +171,9 @@ RSpec.describe DSPyRb::LMNotConfiguredError, "from a call DSPy finds no key for"
     ENV["OPENAI_API_KEY"] = shell
   end
 
-  it "keeps DSPy's account cut before the key, adds where the key goes, and shows no key-like value" do
-    message = "LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut] (set OPENAI_API_KEY in DSPyRb.config.env)"
+  it "says no API key plainly, adds where the key goes, and shows no key-like value" do
+    message = "LMNotConfiguredError: [openai/gpt-4.1-mini] no API key " \
+              "(set OPENAI_API_KEY in your environment or in DSPyRb.config.env)"
 
     expect { DSPyRb::Predict["question -> answer"].call(question: "Hi") }
       .to raise_error(described_class) do |error|

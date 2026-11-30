@@ -105,7 +105,7 @@ module DSPyRb
   class LMConfigurationError < LMError; end
   class LMUnsupportedFeatureError < LMError; end
 
-  # Python's scrub cuts DSPy's account of a missing key before the key's name, so the gem says where the key goes.
+  # Python's scrub cuts DSPy's account of a missing key at "API key", so the gem says it plainly and where the key goes.
   class LMNotConfiguredError < LMConfigurationError
     # The variable DSPy 3.5.0 reads a key from, by the model's prefix (dspy/_vendor/lm15/access.py:76, 132, 164, 186).
     VARIABLES = {
@@ -124,7 +124,9 @@ module DSPyRb
 
       return super unless missing
 
-      "#{super} (set #{VARIABLES.fetch(missing[:provider], "the provider's key")} in DSPyRb.config.env)"
+      variable = VARIABLES.fetch(missing[:provider], "the provider's key")
+
+      "#{super.delete_suffix("[cut]")}API key (set #{variable} in your environment or in DSPyRb.config.env)"
     end
   end
 end
