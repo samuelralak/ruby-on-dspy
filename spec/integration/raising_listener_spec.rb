@@ -230,6 +230,33 @@ RSpec.describe "An on_call listener that raises in a Module called directly", :p
   end
 end
 
+RSpec.describe "An on_call listener that raises in a Module whose forward wraps errors", :python do
+  include_context "with a listener that raises"
+
+  it "refuses the forward's later call and raises its error, though the forward raises its own in its place" do
+    script({ fields: { answer: "Paris" } })
+
+    wrapping = program do
+      def forward(question:)
+        begin
+          @answer.call(question:)
+        rescue StandardError
+          nil
+        end
+
+        @answer.call(question:)
+      rescue StandardError => e
+        log << e.class
+        raise ArgumentError, "wrapped #{e.message}"
+      end
+    end
+
+    expect(stopped { DSPyRb.context(on_call: listener) { wrapping.call(question: "?") } })
+      .to eq(["RuntimeError: over budget", 1])
+    expect(wrapping.log).to eq([RuntimeError])
+  end
+end
+
 RSpec.describe "An on_call listener that raises in a Module within a Module called directly", :python do
   include_context "with a listener that raises"
 
