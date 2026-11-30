@@ -241,25 +241,25 @@ html.dark [data-layout-item="page-header"] .prose {
 }
 
 /* Running text in slate, headings in the display font, and a rule above each h2. */
-:is(#content.prose, #content .prose) {
+:is(#content.prose, .home-docs-prose) {
   color: rgb(var(--slate-700));
 }
 
-html.dark :is(#content.prose, #content .prose) {
+html.dark :is(#content.prose, .home-docs-prose) {
   color: rgb(var(--slate-400));
 }
 
-:is(#content.prose, #content .prose) > :is(h2, h3) {
+:is(#content.prose, .home-docs-prose) > :is(h2, h3) {
   font-family: var(--font-display);
   font-weight: 400;
   color: rgb(var(--slate-900));
 }
 
-html.dark :is(#content.prose, #content .prose) > :is(h2, h3) {
+html.dark :is(#content.prose, .home-docs-prose) > :is(h2, h3) {
   color: #FFFFFF;
 }
 
-:is(#content.prose, #content .prose) > h2 {
+:is(#content.prose, .home-docs-prose) > h2 {
   margin-top: 3rem;
   padding-top: 3rem;
   border-top: 1px solid rgb(var(--slate-200));
@@ -267,11 +267,11 @@ html.dark :is(#content.prose, #content .prose) > :is(h2, h3) {
   line-height: 2rem;
 }
 
-html.dark :is(#content.prose, #content .prose) > h2 {
+html.dark :is(#content.prose, .home-docs-prose) > h2 {
   border-top-color: rgb(var(--slate-800));
 }
 
-:is(#content.prose, #content .prose) > h3 {
+:is(#content.prose, .home-docs-prose) > h3 {
   font-size: 1.25rem;
   line-height: 2rem;
 }
@@ -296,6 +296,20 @@ html.dark :is(#content [data-as="p"], #content li) > a {
 
 html.dark :is(#content [data-as="p"], #content li) > a:hover {
   box-shadow: inset 0 -6px 0 0 rgb(var(--ruby-800));
+}
+
+/* Inline code as Syntax's prose sets it: bold, without a pill. */
+:is(#content [data-as="p"], #content li) > code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font-weight: 600;
+  color: rgb(var(--slate-900));
+}
+
+html.dark :is(#content [data-as="p"], #content li) > code {
+  color: #FFFFFF;
 }
 
 /* Code blocks: Syntax's dark slate panel in both modes, rounded, the file name as a ruby tab. */
