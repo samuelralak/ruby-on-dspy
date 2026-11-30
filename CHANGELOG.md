@@ -74,7 +74,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A gate should answer at once, from what your app already holds. It runs on one of DSPy's threads, so other calls wait while it does. To wait for budget, reserve it before the work, or refuse and retry from your job queue.
 - A listener that counts billed calls skips those with outcome `"unsent"`.
 - The same `rollout_id` again is answered from DSPy's cache, with `cache_hit` true and nothing billed, once the first call has finished and on the same machine. A new `rollout_id` is a new, billed call, even at temperature 0. Two identical calls at once are both sent and billed, so guard a double click in your app.
-- A copy keeps its LM's model and key: `copy` refuses `model:` and `api_key_env:`. A `DummyLM`'s copy goes on with its script.
+- A copy keeps its LM's model, host and key: `copy` refuses `model:`, `kwargs:`, `api_key_env:` and DSPy's connection settings, such as `api_base:` and `custom_llm_provider:`. For another model, host or provider, make a new `DSPyRb::LM`. A `DummyLM`'s copy goes on with its script, and a `DummyLM` never caches, so a repeated `rollout_id` takes its next answer.
 - A compile or a load whose state your program can't hold, such as a model of its own for one predictor, raises `DSPyRb::StateError`. Nothing is applied. A compile's error says what it spent.
 - Saving and loading use DSPy's JSON file only, never a pickle: a path not ending in `.json`, or `save_program: true`, raises `DSPyRb::Error`.
 - A Module loads in place, so a load that would change a frozen part of it raises `DSPyRb::Error` and changes nothing.

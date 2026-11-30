@@ -93,10 +93,19 @@ RSpec.describe DSPyRb::LM, "copied" do
     expect(copy.description.to_h).to eq(described.merge(copies: [{ rollout_id: 1, temperature: 1.0 }, { top_p: nil }]))
   end
 
-  it "refuses another model, a key or its variable, and a value JSON cannot carry, naming the call" do
+  it "refuses what would change its model, host or key, a key or its variable, and a value JSON cannot carry" do
     lm = described_class["openai/gpt-4.1-mini"]
 
-    expect { lm.copy(model: "anthropic/claude-haiku-4-5") }.to raise_error(DSPyRb::Error, /\Amodel: is refused/)
+    expect { lm.copy(api_base: "http://127.0.0.1:1/v1") }.to raise_error(
+      DSPyRb::Error,
+      "api_base: is refused in a copy, which keeps its LM's model, host and key: for another model, host or " \
+      "provider, make a new DSPyRb::LM"
+    )
+
+    %i[model kwargs base_url custom_llm_provider api_version headers].each do |name|
+      expect { lm.copy(name => "x") }.to raise_error(DSPyRb::Error, /\A#{name}: is refused in a copy/)
+    end
+
     expect { lm.copy(api_key: "sk-test") }.to raise_error(DSPyRb::Error, /\Aapi_key: is refused/)
     expect { lm.copy(api_key_env: "OTHER_KEY") }.to raise_error(DSPyRb::Error, /\Aapi_key_env: is refused/)
 

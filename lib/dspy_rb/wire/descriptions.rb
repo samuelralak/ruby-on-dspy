@@ -126,17 +126,29 @@ module DSPyRb
       NAMED = "api_key_env: is refused here: name the key's variable as the LM is made, in " \
               "DSPyRb::LM[model, api_key_env:]"
 
-      # A copy keeps its key, which a copy of another model would send to that model's provider.
-      KEPT = "model: is refused in a copy, which keeps its LM's model and key: make another with DSPyRb::LM[model]"
+      # Its model, option set and DSPy's connection settings, which a copy would take (base_lm.py:351-366, lm.py:49-57).
+      KEPT = %i[
+        model
+        kwargs
+        api_base
+        base_url
+        custom_llm_provider
+        api_version
+        organization
+        project
+        headers
+        extra_headers
+        extra_query
+        azure_ad_token_provider
+      ].freeze
 
-      # Refused here, never repeating the key; the constraint carries the same rule into wire.json for Python.
+      # Refused here, never repeating the key; the constraint carries api_key's rule into wire.json for Python.
       Options = Types::Values.constructor { |options| options.key?(:api_key) ? raise(Error, REFUSED) : options }
                              .constructor { |options| options.key?(:api_key_env) ? raise(Error, NAMED) : options }
                              .constrained(excludes: :api_key)
 
-      # One copy's options, refused as an LM's are, and its model besides.
-      Copy = Types::Values.constructor { |options| options.key?(:model) ? raise(Error, KEPT) : Options[options] }
-                          .constrained(excludes: :api_key)
+      # One copy's options, refused as an LM's are, and any that would change where its calls go or their key.
+      Copy = Types::Values.constructor { |options| Options[kept(options)] }.constrained(excludes: :api_key)
 
       attribute :model, Types::Name
       attribute :options, Options
@@ -144,6 +156,19 @@ module DSPyRb
 
       # The copies made from it in order, each made in Python by DSPy's own lm.copy(**options).
       attribute? :copies, Types::Strict::Array.of(Copy)
+
+      # `options` as given; one of KEPT is refused by its name, never its value.
+      def self.kept(options)
+        moved = KEPT.find { options.key?(_1) }
+
+        return options unless moved
+
+        remedy = "for another model, host or provider, make a new DSPyRb::LM"
+
+        raise Error, "#{moved}: is refused in a copy, which keeps its LM's model, host and key: #{remedy}"
+      end
+
+      private_class_method :kept
     end
 
     # DSPy's chat, JSON or XML adapter with its options.
