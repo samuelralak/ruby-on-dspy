@@ -59,6 +59,8 @@ Now let the program do each new ticket's work. Replace `app/models/ticket.rb` wi
 
 `DESK` replaces chapter 4's two predictors.
 
+The steps now live in the program, so `process` needs no steps of its own: it calls the program and saves the outputs, which still fill their columns by name.
+
 Nothing changes on the ticket's page, and chapter 4's tests still pass.
 
 ## 4. Test the program on its own
@@ -69,7 +71,7 @@ Three test files now need the same scripted model, so it becomes a helper they a
 
 <TestHelper />
 
-Create `test/programs/ticket_desk_test.rb`, which runs the desk with no ticket at all:
+Create `test/programs/ticket_desk_test.rb`, which runs the program with no ticket at all:
 
 <TicketDeskTest />
 
