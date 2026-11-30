@@ -1,11 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&display=swap");
 
-/*
- * The ruby header band, the site's one bold element.
- * Every rule hangs off #navbar-transition, the layer Mintlify paints the header with, and reaches the band's contents
- * by element type and the search parts Mintlify documents, not by its class names. If an update renames that layer,
- * none of these rules match, and the header falls back to Mintlify's own readable look rather than white on white.
- */
+/* Every rule hangs on #navbar-transition, so if Mintlify renames it the header falls back to Mintlify's own look. */
 #navbar-transition {
   background-color: #8E1824;
   border-bottom-color: transparent;
