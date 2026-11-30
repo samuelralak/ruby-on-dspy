@@ -61,12 +61,14 @@ module DSPyRb
 
         private
 
-        # The gates in force for a request that may call a model, nil when there are none.
+        # The gates in force for a request that may call a model: its context's, else the default; nil when none.
         def gates(context, shape)
           return unless Wire::CALLED.include?(shape)
           raise Error, "a gate cannot make model calls" if context.gating
 
-          context.before_call unless context.before_call.empty?
+          gates = context.before_call.empty? ? [DSPyRb.config.before_call].compact : context.before_call
+
+          gates unless gates.empty?
         end
 
         # A gated request's gate calls go to its gates, any model call made in them refused; the rest to its Ruby code.

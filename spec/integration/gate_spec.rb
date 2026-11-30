@@ -344,3 +344,32 @@ RSpec.describe "Calls their gates let go, as their listeners take them", :python
     expect(reported.map(&:outcome).uniq).to eq(["completed"])
   end
 end
+
+RSpec.describe "The default gate", :python do
+  include_context "with gates that record what they are asked"
+
+  before { script({ fields: { answer: "Paris" } }) }
+
+  after { DSPyRb.config.before_call = nil }
+
+  it "is asked of every call made where no context sets a gate: a predictor's, a direct one, one under an LM alone" do
+    DSPyRb.config.before_call = letting(:default)
+
+    predict.call(question: "?")
+    Support.openai.call("Say hello.")
+
+    DSPyRb.context(lm: Support.openai(temperature: 0.5)) { predict.call(question: "?") }
+
+    expect([asked.map(&:first), recorded.size]).to eq([%i[default default default], 3])
+  end
+
+  it "refuses, set to, any call made where no context sets a gate, and none where one does" do
+    DSPyRb.config.before_call = refusing(:default)
+
+    expect(refused { predict.call(question: "?") }).to eq(["IOError: over budget", 0])
+
+    DSPyRb.context(before_call: letting(:own)) { predict.call(question: "?") }
+
+    expect(asked.map(&:first)).to eq(%i[default own])
+  end
+end

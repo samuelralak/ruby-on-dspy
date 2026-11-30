@@ -96,6 +96,9 @@ module DSPyRb
   # DSPy's own logs to stderr, on by default as in DSPy; Python applies it as it starts.
   setting :logging, default: true, constructor: taking[:logging, Wire::Types::Strict::Bool]
 
+  # The gate every model call asks where no context sets one, such as one that refuses: none by default.
+  setting :before_call, constructor: taking[:before_call, Wire::Types.Interface(:call).optional]
+
   Adapter = Wire::Adapter
   Outgoing = Wire::Outgoing
   Call = Wire::Call
