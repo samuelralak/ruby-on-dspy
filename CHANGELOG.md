@@ -18,7 +18,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Read and replace each predictor's instructions and demos by name.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
 - Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
-- Run your own code around tools, metrics, a program's `forward` and gates with `DSPyRb.context(around:)`, to carry request state such as a tenant.
+- Run your own code around tools, metrics, a program's `forward`, gates and listeners called off your thread with `DSPyRb.context(around:)`, to carry request state such as a tenant.
 - Test with `DSPyRb::DummyLM`, DSPy's own test model: scripted answers, no key, no network, no cost.
 
 ### What it promises
@@ -43,7 +43,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Error messages are plain. Every error the gem raises is a `DSPyRb::Error`, and a wrong argument is named, never its value: `DSPyRb::Evaluate takes no num_thread`.
 - DSPy's errors keep DSPy's names, and `retryable` says whether a retry may help.
 - A missing key's error says which variable to set, and where.
-- Ruby code DSPy calls back (tools, metrics, a program's `forward` under `Evaluate`) sees the caller's `Fiber[]` storage.
+- Ruby code DSPy calls back (tools, metrics, gates, a program's `forward` under `Evaluate`) sees the caller's `Fiber[]` storage.
 
 ### Setup and requirements
 
@@ -54,7 +54,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - The install lives in `~/.cache/dspy-rb`. Set `DSPY_RB_ENVIRONMENT` to move it, both for `setup` and for your app.
 - Each installed copy of the gem gets its own environment, so two apps on different commits never break each other.
 - `setup` removes environments whose copy of the gem is gone, naming each and its size. If the folder that held the copy is gone too, as with a removed Ruby or a deleted app, it keeps the environment and says so; delete it yourself if that Ruby or app is gone for good.
-- Configure with `DSPyRb.configure`: `lm`, `adapter`, `env`, `threads`, `grace` and `logging`.
+- Configure with `DSPyRb.configure`: `lm`, `adapter`, `env`, `threads`, `grace`, `logging` and `before_call`.
 - `api_key:` is refused. For a key under a variable of your own naming, pass `api_key_env:` and put the variable in `config.env`.
 
 ### Good to know
