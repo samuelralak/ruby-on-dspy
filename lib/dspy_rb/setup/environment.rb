@@ -35,7 +35,9 @@ module DSPyRb
           path = File.join(venv, "bin", "python")
 
           unless File.executable?(path)
-            raise SetupError, "no dspy-rb environment at #{venv}: run `dspy-rb setup` (DSPY_RB_ENVIRONMENT says where)"
+            raise SetupError,
+                  "no dspy-rb environment for #{PROJECT} at #{venv}: run `dspy-rb setup` with this bundle " \
+                  "(DSPY_RB_ENVIRONMENT says where)"
           end
 
           return path if served == PROJECT

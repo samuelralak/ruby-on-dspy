@@ -19,7 +19,8 @@ RSpec.describe DSPyRb::Setup::Environment, "its folders" do
     isolated do
       expect { described_class.python }.to raise_error(
         DSPyRb::SetupError,
-        "no dspy-rb environment at #{venv}: run `dspy-rb setup` (DSPY_RB_ENVIRONMENT says where)"
+        "no dspy-rb environment for #{DSPyRb::Setup::Environment::PROJECT} at #{venv}: run `dspy-rb setup` with " \
+        "this bundle (DSPY_RB_ENVIRONMENT says where)"
       )
     end
   end
