@@ -48,7 +48,7 @@ A key under a variable of your own naming: `DSPyRb::LM["openai/gpt-4.1-mini", ap
 
 A key in the app's environment, such as `OPENAI_API_KEY`, reaches DSPy as it is. `env` is for keys kept elsewhere, such as an app's encrypted credentials.
 
-DSPy starts on the first call; `DSPyRb.start` starts it earlier, at boot for example.
+DSPy starts on the first call; `DSPyRb.start` starts it earlier, at boot for example. In a server that forks workers, call it in each worker after the fork, as in the server's worker-boot hook: each worker runs its own.
 
 ## Signatures
 
@@ -245,7 +245,7 @@ compiled = DSPyRb::LabeledFewShot[k: 4].compile(Answer.new, trainset:)
 compiled.demos   # => { "answer.predict" => [...] }
 ```
 
-`compile` returns a copy; your program is unchanged. `sample: false` takes the first `k` instead of a random `k`.
+`compile` returns a copy; your program is unchanged. `sample: false` takes the first `k` instead of DSPy's fixed draw of `k`.
 
 ## Usage and cost
 
@@ -293,7 +293,7 @@ end
 
 - A gate answers at once, from what your app already holds. It never waits: to wait for budget, reserve it before the work, or refuse and retry later from your job queue.
 - A refusal stops the whole call, as a listener's raise does, and nothing more is sent: calls already sent still finish and reach your listeners. A gate that takes longer than 60 s refuses its call.
-- `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and no cost, at times just after the call returns: its reservation is released there.
+- `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and `cost` `0.0`, since nothing was billed, at times just after the call returns: its reservation is released there.
 - Give each reservation an expiry longer than your slowest call: a few cases never report back, such as a lost DSPy process or a gate that never returns.
 - Gates stack, outermost first. `config.before_call` is the gate where no context sets one; make it refuse to keep calls from running unbudgeted.
 
@@ -318,6 +318,7 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 | `SetupError` | The install is missing or doesn't match the gem. Run `dspy-rb setup`. |
 | `DSPyError` | DSPy or the provider raised. Subclasses keep DSPy's names (`LMRateLimitError`, `LMAuthError`, `ContextWindowExceededError`, ...); `retryable` says whether a retry may help. |
 | `Refused` | DSPy refused the request; nothing ran. |
+| `StateError` | DSPy gave state your program can't hold, such as a compile's result. Nothing is applied; `spend` says what the compile cost. |
 | `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request); it is started again on the next call. Also raised when no thread comes free within an hour. |
 | `Cancelled` | A request made from a tool or metric after the request around it had stopped. |
 
