@@ -264,7 +264,7 @@ DSPyRb.context(on_call: ->(call) { puts call.usage }) do
 end
 ```
 
-Listeners can run on several threads at once. One that raises cancels its request.
+Listeners can run on several threads at once. One that raises stops the whole call it was made under, an evaluate included, and that call raises your error.
 
 ## Errors
 
