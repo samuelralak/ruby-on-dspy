@@ -157,5 +157,8 @@ module DSPyRb
       Cancelled,
       Refused
     ].freeze
+
+    # The replies that carry their request's counts.
+    COUNTED = REPLIES.select { _1.attribute_names.include?(:running) }.freeze
   end
 end

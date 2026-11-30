@@ -8,8 +8,9 @@ from typing import Final
 
 import dspy
 import tqdm
+from dspy.clients import base_lm
 
-from dspy_rb.server.serve import Server, keep_history
+from dspy_rb.server.serve import Server
 from dspy_rb.values import Spawning
 from dspy_rb.wire.channel import Channel
 
@@ -51,6 +52,13 @@ def main() -> None:
 
     # At once: a call in flight must not outlive an owner that is gone.
     os._exit(code)
+
+
+def keep_history(calls: int) -> None:
+    """Bound DSPy's global history to `calls` entries, the fewest `calls` threads at once allow."""
+    base_lm.MAX_HISTORY_SIZE = calls
+
+    del base_lm.GLOBAL_HISTORY[: max(0, len(base_lm.GLOBAL_HISTORY) - calls)]
 
 
 def _settings() -> Spawning:

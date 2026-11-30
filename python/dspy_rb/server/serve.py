@@ -8,7 +8,6 @@ from functools import cached_property
 from typing import Final, assert_never, cast
 
 import dspy
-from dspy.clients import base_lm
 
 from dspy_rb.server import build, calls, conversion, data, evaluation, facts, standins, traffic
 from dspy_rb.server.pulse import Pulse
@@ -19,6 +18,7 @@ from dspy_rb.values import Hosting, Malformed, Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import (
+    COUNTED,
     LM,
     PACKAGE,
     PROTOCOL,
@@ -40,7 +40,6 @@ from dspy_rb.wire.shapes import (
     Host,
     HostLM,
     Load,
-    Loaded,
     Measure,
     Measured,
     Permute,
@@ -149,23 +148,18 @@ class Server:
             case Cancel(of=of):
                 self._traffic.cancel(of)
                 self.ruby.wake()
-            case (
-                CallRequest(within=int() as callback)
-                | Evaluate(within=int() as callback)
-                | Measure(within=int() as callback)
-                | Generate(within=int() as callback)
-                | Load(within=int() as callback)
-            ):
-                if not self.ruby.nest(callback, message):
-                    reason = f"no callback {callback} is waiting"
-
-                    self.channel.write(lines.line_or_raise(Refused(id=message.id, reason=reason)))
-            case CallRequest() | Evaluate() | Measure() | Generate() | Load():
-                self._pool.submit(self._call, message, self._traffic.open(message))
             case Hello() | Describe() | DescribeTool() | Permute():
                 self._respond(message, self._traffic.open(message))
             case _:
-                assert_never(message)
+                self._pooled(message)
+
+    def _pooled(self, request: Pooled) -> None:
+        if request.within is None:
+            self._pool.submit(self._call, request, self._traffic.open(request))
+        elif not self.ruby.nest(request.within, request):
+            reason = f"no callback {request.within} is waiting"
+
+            self.channel.write(lines.line_or_raise(Refused(id=request.id, reason=reason)))
 
     def _refuse(self, invalid: Malformed) -> None:
         # An answer Ruby could not write whole names a callback of Python's, never a request of Ruby's.
@@ -220,36 +214,32 @@ class Server:
             return Failed(id=request.id, error=facts.failure(error)), error
 
     def _handle(self, request: Request, exchange: Exchange, recorder: facts.Recorder) -> Reply:
+        reply: Reply
+
         match request:
             case Hello():
-                return self._welcome(request)
+                reply = self._welcome(request)
             case Describe():
                 built = build.predictor(request.predictor, self.ruby)
-
-                return Described(id=request.id, instruction=facts.instruction(built.leaf))
+                reply = Described(id=request.id, instruction=facts.instruction(built.leaf))
             case DescribeTool():
-                return self._tool(request)
-            case CallRequest() | Evaluate() | Measure() | Generate():
-                return self._called(request, exchange, recorder)
-            case Load():
-                return data.load(request)
-            case Permute():
-                return data.permute(request)
-
-        assert_never(request)
-
-    def _called(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> Reply:
-        match request:
+                reply = self._tool(request)
             case CallRequest():
-                return self._complete(request, exchange, recorder)
+                reply = self._complete(request, exchange, recorder)
             case Evaluate():
-                return self._evaluate(request, exchange, recorder)
+                reply = self._evaluate(request, exchange, recorder)
             case Measure():
-                return self._measure(request, exchange, recorder)
+                reply = self._measure(request, exchange, recorder)
             case Generate():
-                return self._generate(request, exchange, recorder)
+                reply = self._generate(request, exchange, recorder)
+            case Load():
+                reply = data.load(request)
+            case Permute():
+                reply = data.permute(request)
+            case _:
+                assert_never(request)
 
-        assert_never(request)
+        return reply
 
     def _welcome(self, request: Hello) -> Welcome:
         return Welcome(
@@ -376,7 +366,7 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
     # A reply that spends carries the counts beside the calls written before it.
     counted = reply
 
-    if isinstance(reply, Completed | Evaluated | Measured | Generated | Loaded | Failed | Stopped | Cancelled):
+    if isinstance(reply, COUNTED):
         counted = dataclasses.replace(reply, unrecorded=unrecorded, running=running)
 
     written = lines.line(counted)
@@ -386,13 +376,6 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
 
     # A reply Ruby would refuse fails only its own request, naming where it broke.
     return lines.line_or_raise(Failed(id=request, error=facts.broken(written), unrecorded=unrecorded, running=running))
-
-
-def keep_history(calls: int) -> None:
-    """Bound DSPy's global history to `calls` entries, the fewest `calls` threads at once allow."""
-    base_lm.MAX_HISTORY_SIZE = calls
-
-    del base_lm.GLOBAL_HISTORY[: max(0, len(base_lm.GLOBAL_HISTORY) - calls)]
 
 
 def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:

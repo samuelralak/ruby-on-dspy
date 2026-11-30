@@ -91,6 +91,18 @@
       "Load"
     ]
   },
+  "tuples": {
+    "COUNTED": [
+      "Completed",
+      "Evaluated",
+      "Measured",
+      "Generated",
+      "Loaded",
+      "Failed",
+      "Stopped",
+      "Cancelled"
+    ]
+  },
   "shapes": {
     "Adapter": {
       "kind": {

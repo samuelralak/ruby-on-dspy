@@ -77,6 +77,16 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
   end
 end
 
+RSpec.describe DSPyRb::Wire::Manifest, "its tuples" do
+  it "gives Python the replies that carry counts, as their keys say, as a tuple it checks a reply against" do
+    counted = %w[Completed Evaluated Measured Generated Loaded Failed Stopped Cancelled]
+
+    expect(described_class.to_h["tuples"]).to eq("COUNTED" => counted)
+    expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))
+      .to include("COUNTED: Final = (#{counted.join(", ")})\n")
+  end
+end
+
 RSpec.describe DSPyRb::Wire::Manifest, "its constraints" do
   def value(shape, key)
     described_class.to_h["shapes"].fetch(shape).fetch(key).fetch("value")

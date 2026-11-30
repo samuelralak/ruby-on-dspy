@@ -24,6 +24,9 @@ module DSPyRb
       # The unions Python's code names, beside the two its reader reads by.
       GROUPS = { "Request" => REQUESTS, "Reply" => REPLIES, "Callback" => CALLBACKS, "Pooled" => POOLED }.freeze
 
+      # The groups Python's code checks a message against as it runs, as tuples.
+      TUPLES = { "COUNTED" => COUNTED }.freeze
+
       class << self
         def files
           data = to_h
@@ -48,6 +51,7 @@ module DSPyRb
             "from_ruby" => tagged(FROM_RUBY),
             "from_python" => tagged(FROM_PYTHON),
             "groups" => GROUPS.transform_values { |group| group.map { Descriptor.named(_1) } },
+            "tuples" => TUPLES.transform_values { |group| group.map { Descriptor.named(_1) } },
             "shapes" => shapes.to_h { [Descriptor.named(_1), keys(_1)] }
           }
         end

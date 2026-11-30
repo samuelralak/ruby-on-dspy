@@ -11,8 +11,9 @@ from dspy.clients import base_lm
 from dspy.evaluate import SemanticF1, answer_exact_match
 from dspy.utils.callback import BaseCallback
 
+from dspy_rb.__main__ import keep_history
 from dspy_rb.server import build, evaluation
-from dspy_rb.server.serve import Server, keep_history
+from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (

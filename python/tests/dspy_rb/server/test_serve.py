@@ -14,9 +14,10 @@ from dspy.utils import dummies
 from dspy.utils.callback import BaseCallback
 
 from dspy_rb import current_component, serve
+from dspy_rb.__main__ import keep_history
 from dspy_rb.server import build, conversion, facts, traffic
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.server.serve import Server, keep_history
+from dspy_rb.server.serve import Server
 from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import (
     LM,

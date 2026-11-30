@@ -701,6 +701,8 @@ type Reply = (
 type Callback = ToolCall | MetricCall | ProgramCall | NextCall
 type Pooled = CallRequest | Evaluate | Measure | Generate | Load
 
+COUNTED: Final = (Completed, Evaluated, Measured, Generated, Loaded, Failed, Stopped, Cancelled)
+
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
     "Alive": Alive,

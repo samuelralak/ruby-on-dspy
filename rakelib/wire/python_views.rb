@@ -114,16 +114,29 @@ module DSPyRb
           "type #{name} = (\n    #{shapes.join("\n    | ")}\n)"
         end
 
+        # On one line when it fits, else one member a line, as ruff format writes it.
+        def tuple(name, shapes)
+          line = "#{name}: Final = (#{shapes.join(", ")})"
+
+          line.size <= LINE ? line : "#{name}: Final = (\n#{shapes.map { "    #{_1},\n" }.join})"
+        end
+
         def tables(data)
-          unions = {
+          tuples = data["tuples"].map { |name, shapes| tuple(name, shapes) }
+          views = data["shapes"].keys.map { "    #{JSON.generate(_1)}: #{_1}," }
+
+          "#{unions(data)}\n\n#{tuples.join("\n")}\n\n" \
+            "VIEWS: Final[dict[str, type[DataclassInstance]]] = {\n#{views.join("\n")}\n}"
+        end
+
+        def unions(data)
+          named = {
             "FromRuby" => data["from_ruby"]["shapes"].values,
             "FromPython" => data["from_python"]["shapes"].values,
             **data["groups"]
           }
-          types = unions.map { |name, shapes| union(name, shapes) }
-          views = data["shapes"].keys.map { "    #{JSON.generate(_1)}: #{_1}," }
 
-          "#{types.join("\n")}\n\nVIEWS: Final[dict[str, type[DataclassInstance]]] = {\n#{views.join("\n")}\n}"
+          named.map { |name, shapes| union(name, shapes) }.join("\n")
         end
       end
     end
