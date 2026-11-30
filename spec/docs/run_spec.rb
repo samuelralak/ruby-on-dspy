@@ -1,0 +1,131 @@
+# frozen_string_literal: true
+
+require_relative "../support/docs/run"
+
+RSpec.shared_context "with an example to run" do
+  # An example in the run's own folder, which the run removes, with the answers each model gives.
+  def run(code, answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }] })
+    file = File.join(Support::CACHES, "docs", "example.rb")
+
+    FileUtils.mkdir_p(File.dirname(file))
+    File.write(file, "# frozen_string_literal: true\n\n#{code}")
+    described_class.new(file, answers)
+  end
+
+  # A configured model and a call to it for each question, as a page's example makes them.
+  def asking(*questions)
+    calls = questions.map { %(puts DSPyRb::Predict["question -> answer"].call(question: #{_1.inspect}).answer) }
+
+    "DSPyRb.configure { _1.lm = DSPyRb::LM[\"openai/gpt-4.1-mini\"] }\n\n#{calls.join("\n")}\n"
+  end
+end
+
+RSpec.describe Docs::Run, "as an example names its models" do
+  include_context "with an example to run"
+
+  it "gives the example the run's DummyLM for the model it names" do
+    example = run('puts DSPyRb::LM["openai/gpt-4.1-mini", temperature: 1.0].class', { "openai/gpt-4.1-mini" => [] })
+
+    expect(example.printed).to eq("DSPyRb::DummyLM\n")
+  end
+
+  it "gives one DummyLM a model in a run, and another in the next run" do
+    first = run("")
+    second = run("")
+
+    expect(first.lm("openai/gpt-4.1-mini")).to be(first.lm("openai/gpt-4.1-mini"))
+    expect(second.lm("openai/gpt-4.1-mini")).not_to be(first.lm("openai/gpt-4.1-mini"))
+  end
+
+  it "builds the LM as the page writes it first, so what Ruby refuses on the page raises in the run" do
+    expect { run('DSPyRb::LM["openai/gpt-4.1-mini", temperature: Time.at(0)]').printed }
+      .to raise_error(DSPyRb::Error, "DSPyRb::LM's temperature is a Time, which JSON cannot carry")
+  end
+
+  it "raises when the example names a model its answers leave out" do
+    expect { run('DSPyRb::LM["openai/gpt-4.1"]').printed }.to raise_error(KeyError, %r{"openai/gpt-4\.1"})
+  end
+
+  it "leaves LM[] as it is in a spec that runs no example: nothing of the docs' stands before the gem's own" do
+    chain = Enumerator.produce(DSPyRb::LM.method(:[])) { _1.super_method || raise(StopIteration) }
+    files = chain.map { _1.source_location.first }
+
+    expect(files.grep(%r{/spec/support/docs/})).to be_empty
+    expect(files.last).to eq(File.join(Support::ROOT, "lib", "dspy_rb", "lm.rb"))
+  end
+end
+
+RSpec.describe Docs::Run, "as it runs an example" do
+  include_context "with an example to run"
+
+  it "prints what the model answers, on a Python of the run's own started as the example configures it" do
+    printed = run(<<~RUBY).printed
+      DSPyRb.configure do |c|
+        c.lm = DSPyRb::LM["openai/gpt-4.1-mini"]
+        c.env = { "OPENAI_API_KEY" => ENV.fetch("OPENAI_API_KEY") }
+      end
+
+      puts DSPyRb::Predict["question -> answer"].call(question: "What is the capital of France?").answer
+    RUBY
+
+    expect(printed).to eq("Paris\n")
+  end
+
+  it "loads the example wrapped, so what it defines stays out of the next" do
+    run("Planted = 1\nputs Planted\n", {}).printed
+
+    expect(Object.const_defined?(:Planted)).to be(false)
+  end
+end
+
+RSpec.describe Docs::Run, "as it checks the answers are used" do
+  include_context "with an example to run"
+
+  it "fails an example that never calls a model its answers script" do
+    expect { run(%(puts "Paris")).printed }
+      .to raise_error(%r{example\.rb leaves answers for openai/gpt-4\.1-mini unused\z})
+  end
+
+  it "fails an example that leaves an answer of a list unused" do
+    answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }, { answer: "Madrid" }] }
+
+    expect { run(asking("France?"), answers).printed }
+      .to raise_error(/leaves answers for openai/)
+  end
+
+  it "takes a text-keyed answer as used when its text is in a prompt the example sends, and fails one that is not" do
+    answers = { "openai/gpt-4.1-mini" => { "France" => { answer: "Paris" }, "Spain" => { answer: "Madrid" } } }
+
+    expect(run(asking("France?", "Spain?"), answers).printed).to eq("Paris\nMadrid\n")
+    expect { run(asking("France?"), answers).printed }.to raise_error(/leaves answers for openai/)
+  end
+end
+
+RSpec.describe Docs::Run, "after a run" do
+  include_context "with an example to run"
+
+  it "puts back the gem's settings, the environment's keys and $stdout, whatever the example sets or raises" do
+    settings = DSPyRb.config.to_h
+    key = ENV.fetch("OPENAI_API_KEY", nil)
+    out = $stdout
+
+    # The shell's own key, if any, which the run sets aside for the specs' made-up one.
+    ENV["OPENAI_API_KEY"] = "the shell's key"
+    code = <<~RUBY
+      DSPyRb.configure do |c|
+        c.lm = DSPyRb::LM["openai/gpt-4.1-mini"]
+        c.threads = 3
+        c.env = { "OPENAI_API_KEY" => ENV.fetch("OPENAI_API_KEY") }
+      end
+
+      raise ArgumentError, "planted"
+    RUBY
+
+    expect { run(code).printed }.to raise_error(ArgumentError, "planted")
+    expect(DSPyRb.config.to_h).to eq(settings)
+    expect(ENV.fetch("OPENAI_API_KEY")).to eq("the shell's key")
+    expect($stdout).to be(out)
+  ensure
+    ENV["OPENAI_API_KEY"] = key
+  end
+end
