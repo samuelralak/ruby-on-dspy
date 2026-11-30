@@ -85,6 +85,7 @@ def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
 
 
 def test_a_host_runs_only_its_own_lms_unless_it_says_otherwise() -> None:
+    """A host that says nothing of client LMs refuses them, since it holds the money."""
     assert Hosting(lms={}, deadline=WAIT).client_lms is False
 
 
@@ -125,6 +126,7 @@ def test_hello_welcomes_with_versions_and_no_host(peer: Peer, running: Start) ->
 
 
 def test_hello_in_attach_mode_names_the_hosts_lms_and_threads(peer: Peer, running: Start) -> None:
+    """An attached server's welcome gives Ruby the host's LMs and threads."""
     running(Server(peer.channel, threads=THREADS, hosting=hosted(Engine())))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
@@ -319,6 +321,7 @@ def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Pe
 
 
 def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, running: Start) -> None:
+    """A declared stop comes back as stopped, never failed, with the calls made before it."""
     running(Server(peer.channel, hosting=hosted(Engine(error=Stop("the cap is reached", 75)))))
 
     reply = peer.ask(call(5))
@@ -345,6 +348,7 @@ def test_a_request_the_server_will_not_run_is_refused(
     changes: dict[str, JsonValue],
     reason: str,
 ) -> None:
+    """A host LM it lacks, a client LM a host refuses, or a key in a request is refused, and nothing runs."""
     running(Server(peer.channel, hosting=hosting))
 
     request_id = 6
@@ -387,6 +391,7 @@ def test_a_line_that_is_no_request_is_refused_without_quoting_it(
 
 @pytest.mark.usefixtures("host_config")
 def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, running: Start) -> None:
+    """A host's configured callbacks still see each call, and its component through current_component."""
     seen: list[tuple[str | None, bool, BaseException | None]] = []
 
     class HostCallback(BaseCallback):
@@ -407,6 +412,7 @@ def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, runnin
 
 @pytest.mark.usefixtures("host_config")
 def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Start) -> None:
+    """A call naming no adapter runs under the host's configured one, not DSPy's implicit XML adapter."""
     dspy.configure(adapter=dspy.ChatAdapter())
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
     request = call(14)
@@ -539,6 +545,7 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
 
 
 def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None:
+    """At the end of input, a host's serve waits for the calls in flight to reply, then returns."""
     gate = threading.Event()
     engine = Engine(gate=gate)
     serving = threading.Thread(target=serve, args=(peer.channel, hosted(engine)), daemon=True)
@@ -559,6 +566,7 @@ def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None
 
 
 def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_once(peer: Peer) -> None:
+    """A BaseException the host did not declare a stop ends serve at once and is raised to the host."""
     with ThreadPoolExecutor(1) as host:
         hosting = host.submit(serve, peer.channel, hosted(Engine(error=Escape("not a stop"))))
 
@@ -575,6 +583,7 @@ def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_onc
 
 
 def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_writes_nothing_after(peer: Peer) -> None:
+    """A fault ends serve once the call running has replied; a queued call never starts, nor is anything written."""
     gate = threading.Event()
     engine = Booming(gate=gate)
 
@@ -638,6 +647,7 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
 
 @pytest.mark.usefixtures("host_config")
 def test_a_host_start_hook_raising_its_stop_leaks_no_slot(peer: Peer, running: Start) -> None:
+    """A stop a host raises as a call starts gives back the slot its frame took for that call, so later calls run."""
     stopped: list[str] = []
 
     class Stopping(BaseCallback):
@@ -663,6 +673,7 @@ def test_a_host_start_hook_raising_its_stop_leaks_no_slot(peer: Peer, running: S
 
 @pytest.mark.usefixtures("host_config")
 def test_a_stop_an_lms_own_callback_raises_keeps_no_slot(peer: Peer, running: Start) -> None:
+    """A call's frame holds its slot from before its first hook, so a stop any hook raises gives it back."""
     stopped: list[str] = []
 
     class Stopping(BaseCallback):
@@ -693,6 +704,7 @@ def test_a_stop_an_lms_own_callback_raises_keeps_no_slot(peer: Peer, running: St
 
 @pytest.mark.usefixtures("host_config")
 def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(peer: Peer, running: Start) -> None:
+    """DSPy logs a host's error as a call starts and makes the call, which holds its slot to its end."""
     gate = threading.Event()
     engine = Engine(gate=gate, answers={"answer": "Paris"})
 
@@ -725,6 +737,7 @@ def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(pee
 
 @pytest.mark.usefixtures("host_config")
 def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_runs(peer: Peer, running: Start) -> None:
+    """A host's callback is in DSPy's list as itself while a request runs, so a host finds it there by equality."""
     seen: list[tuple[bool, bool]] = []
 
     class Finding(BaseCallback):
@@ -751,6 +764,7 @@ def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_r
 
 @pytest.mark.usefixtures("host_config")
 def test_a_hosts_change_to_the_callbacks_in_force_outlives_its_request(peer: Peer, running: Start) -> None:
+    """A host's callback that takes itself off DSPy's list and puts another on: the change lasts, as on DSPy's own."""
     starts: list[str] = []
 
     class Added(BaseCallback):
@@ -800,6 +814,7 @@ class Failing(Engine):
 
 @pytest.mark.usefixtures("host_config")
 def test_a_slot_is_held_to_its_calls_end_though_its_request_answers_first(peer: Peer, running: Start) -> None:
+    """An evaluate's leftover call, in a host's start hook as the evaluate answers, keeps its slot to its end."""
     engine = Failing(answers={"answer": "Paris"})
     hold = threading.Event()
 
