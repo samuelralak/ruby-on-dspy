@@ -158,13 +158,11 @@ CASES: list[tuple[str, list[str]]] = [
 
 @pytest.mark.parametrize(("source", "expected"), CASES)
 def test_the_check_finds_each_missing_empty_line(source: str, expected: list[str]) -> None:
-    """Block statements need an empty line on each side, and assignment groups one after."""
     assert [problem.split(": ", 1)[1] for _, problem in offenses(source)] == expected
 
 
 @pytest.mark.parametrize("path", CHECKED, ids=lambda path: str(path.relative_to(ROOT)))
 def test_every_body_separates_its_steps(path: Path) -> None:
-    """Every Python file the gem holds keeps the empty lines between its steps."""
     assert [problem for _, problem in offenses(path.read_text())] == []
 
 
@@ -180,11 +178,9 @@ INITS: list[tuple[str, bool, list[str]]] = [
 
 @pytest.mark.parametrize(("source", "programs", "expected"), INITS)
 def test_the_check_finds_each_hand_written_init(source: str, *, programs: bool, expected: list[str]) -> None:
-    """Only an exception class may write __init__, and a DSPy program only where programs are allowed."""
     assert hand_written_inits(source, programs=programs) == expected
 
 
 @pytest.mark.parametrize("path", BUILT, ids=lambda path: str(path.relative_to(ROOT)))
 def test_no_class_writes_its_own_init(path: Path) -> None:
-    """Every class the gem builds is a dataclass or an exception; DSPy programs are written only in support/parity/."""
     assert hand_written_inits(path.read_text(), programs=path.is_relative_to(SUPPORT / "parity")) == []

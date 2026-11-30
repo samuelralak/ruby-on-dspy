@@ -79,7 +79,6 @@ def test_a_request_made_within_the_metric_is_served_on_its_waiting_worker_and_re
     peer: Peer,
     served: Engine,
 ) -> None:
-    """A judge's call from Ruby's metric runs where DSPy's worker waits, and the evaluate answers after it."""
     peer.send_json(evaluate(4, devset=DEVSET[:1]))
     callback = peer.reply()
 
@@ -106,7 +105,6 @@ def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_call
     peer: Peer,
     running: Start,
 ) -> None:
-    """Made with 2 workers and called with 1, DSPy asks about one example at a time; its callbacks see the metadata."""
     seen: list[object] = []
 
     class Probe(BaseCallback):
@@ -136,7 +134,6 @@ def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_call
 
 @pytest.mark.usefixtures("host_config")
 def test_an_evaluate_naming_no_lm_runs_on_the_lm_its_host_configured(peer: Peer, running: Start) -> None:
-    """A host's configured LM serves an evaluate that names none, as DSPy runs a program given no LM of its own."""
     configured = Engine(answers={"answer": "Paris"})
 
     dspy.configure(lm=lm(configured))
@@ -154,7 +151,6 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Workers share one predictor, whose history holds no fewer calls than they run at once, as DSPy's trim needs."""
     kept = lm(Engine(answers={"answer": "Paris"}))
 
     def built(_: LM) -> dspy.LM:
@@ -187,8 +183,6 @@ def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
 
 
 def test_an_evaluates_workers_are_counted_as_dspy_counts_them() -> None:
-    """The call's num_threads unless absent, 0 included, else the evaluate's own; 0 or neither is DSPy's setting."""
-
     def counted(made: int | None, called: int | None) -> int:
         request = Evaluate(
             id=1,
@@ -207,7 +201,6 @@ def test_an_evaluates_workers_are_counted_as_dspy_counts_them() -> None:
 
 
 def test_dspys_own_metrics_are_built_as_a_python_user_builds_them() -> None:
-    """A function bare, or a partial when given options, which DSPy names `partial`; a module with its options."""
     exact = evaluation.builtin(Metric(name="answer_exact_match"))
     fractional = evaluation.builtin(Metric(name="answer_exact_match", frac=0.5))
     semantic = evaluation.builtin(Metric(name="semantic_f1", threshold=0.5, decompositional=True))
@@ -219,7 +212,6 @@ def test_dspys_own_metrics_are_built_as_a_python_user_builds_them() -> None:
 
 
 def test_maths_metric_is_the_method_of_dspys_math_as_a_python_user_takes_it() -> None:
-    """DSPy's MATH metric, its method as a loaded MATH gives it, so DSPy names it `metric`; it scores by equivalence."""
     metric = evaluation.builtin(Metric(name="math_metric"))
     example = dspy.Example(question="Half of one?", answer="\\frac{1}{2}")
 
@@ -228,7 +220,6 @@ def test_maths_metric_is_the_method_of_dspys_math_as_a_python_user_takes_it() ->
 
 
 def test_maths_metric_is_refused_without_the_data_group(monkeypatch: pytest.MonkeyPatch) -> None:
-    """MATH's metric needs math_equivalence, which only the data group installs."""
     found = importlib.util.find_spec
 
     def missing(name: str, package: str | None = None) -> ModuleSpec | None:
@@ -241,7 +232,6 @@ def test_maths_metric_is_refused_without_the_data_group(monkeypatch: pytest.Monk
 
 
 def test_a_metric_modules_judges_are_named_by_its_class_and_dspys_path() -> None:
-    """A judge's calls go apart from the program's, under the metric's class and the judge's own path."""
     semantic = evaluation.builtin(Metric(name="complete_and_grounded"))
     named = evaluation.judges(semantic)
 
@@ -253,7 +243,6 @@ def test_a_metric_modules_judges_are_named_by_its_class_and_dspys_path() -> None
 
 
 def test_a_cancel_while_a_call_waits_for_a_slot_sends_no_model_call(peer: Peer, running: Start) -> None:
-    """In attach mode a call that waited for a slot while its request was cancelled is refused, never sent."""
     gate = threading.Event()
     engine = Engine(gate=gate, answers={"answer": "Paris"})
 

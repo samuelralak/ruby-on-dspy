@@ -143,7 +143,6 @@ def spawned(*arguments: str) -> Iterator[Child]:
 
 
 def test_the_tests_and_their_children_open_dspys_disk_cache_outside_the_home_folder() -> None:
-    """DSPy opens its disk cache as it is imported, here and in each Python a test starts, never in the home folder."""
     probe = "import json, dspy; print(json.dumps(dspy.clients.DISK_CACHE_DIR))"
     child = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, check=True)
     caches = [Path(DISK_CACHE_DIR), Path(json.loads(child.stdout))]
@@ -152,7 +151,6 @@ def test_the_tests_and_their_children_open_dspys_disk_cache_outside_the_home_fol
 
 
 def test_importing_dspy_rb_leaves_litellm_unloaded_for_main_to_set_its_variables_first() -> None:
-    """Importing the package, as `python -m` does first, leaves LiteLLM unloaded for main to set its variables."""
     probe = "import sys, dspy_rb.__main__; print('litellm' in sys.modules)"
 
     loaded = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, check=True)
@@ -161,7 +159,6 @@ def test_importing_dspy_rb_leaves_litellm_unloaded_for_main_to_set_its_variables
 
 
 def test_main_sets_litellms_variables_runs_the_server_and_exits_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Main sets LiteLLM's variables unless set, serves with its --threads, and exits at once."""
     seen: dict[str, object] = {}
 
     class Server:
@@ -210,8 +207,6 @@ def test_main_applies_dspys_logging_as_ruby_passes_it(
     flag: str,
     logged: bool,
 ) -> None:
-    """Main turns DSPy's own logs off as it starts when Ruby passes --no-logging, and leaves them on otherwise."""
-
     class Server:
         """A server that logs as DSPy's Evaluate does."""
 
@@ -245,7 +240,6 @@ def test_main_applies_dspys_logging_as_ruby_passes_it(
 
 
 def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(child: Child) -> None:
-    """On ends left non-blocking, the child idles between requests and writes a reply longer than a pipe holds."""
     time.sleep(1)
     child.send({"id": 1, "kind": "hello", "protocol": 1})
     assert isinstance(lines.read(child.line(), "from_python"), Welcome)
@@ -266,7 +260,6 @@ def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(chi
 
 
 def test_spawned_python_exits_at_once_at_the_end_of_input_with_a_call_in_flight(child: Child) -> None:
-    """At the end of input the child exits at once, though a call waits on a model that never answers."""
     silent = socket.create_server(("127.0.0.1", 0))
 
     child.send({"id": 1, "kind": "hello", "protocol": 1})
@@ -306,7 +299,6 @@ def test_spawned_python_exits_at_once_at_the_end_of_input_with_a_call_in_flight(
 
 
 def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_what_is_no_stop(escaping_child: Child) -> None:
-    """A call raising a BaseException that is no stop ends the child at once, with one line on stderr."""
     started = time.monotonic()
 
     escaping_child.send(
@@ -330,7 +322,6 @@ def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_what_is_n
 
 
 def test_spawned_python_that_drew_a_progress_bar_exits_at_once_leaving_nothing_to_report(drawing_child: Child) -> None:
-    """Exiting at once skips multiprocessing's cleanup, so no lock of tqdm's may be left for the tracker to report."""
     drawing_child.send({"id": 1, "kind": "describe", "predictor": PREDICTOR})
 
     assert isinstance(lines.read(drawing_child.line(), "from_python"), Described)

@@ -37,7 +37,6 @@ KEYED: dict[str, JsonValue] = {"model": "openai/m", "options": {"api_key": "a se
 
 
 def test_the_generated_table_has_a_view_for_every_shape_with_its_keys() -> None:
-    """Every shape in the definition has its typed view, with the same keys in the same order."""
     assert set(VIEWS) == set(DEFINITION["shapes"])
 
     for name, view in VIEWS.items():
@@ -45,7 +44,6 @@ def test_the_generated_table_has_a_view_for_every_shape_with_its_keys() -> None:
 
 
 def test_read_gives_each_request_as_its_typed_view() -> None:
-    """A request line becomes its typed view, nested shapes and free values included."""
     line = json.dumps(
         {
             "id": 3,
@@ -112,7 +110,6 @@ def test_read_refuses_a_line_saying_where_and_why_under_its_id(
     request_id: int | None,
     reason: str,
 ) -> None:
-    """A line that is no request is refused under its id when it has one, saying where and why."""
     refused = lines.read(line)
 
     assert isinstance(refused, Malformed)
@@ -121,7 +118,6 @@ def test_read_refuses_a_line_saying_where_and_why_under_its_id(
 
 
 def test_a_dummy_lms_answers_read_as_a_list_or_by_text_each_its_values() -> None:
-    """A DummyLM's answers come as a list or as a map of texts, each answer's values whole."""
     line: dict[str, JsonValue] = {"id": 4, "kind": "generate", "prompt": "Hi", "options": {}}
     listed = lines.read(json.dumps({**line, "lm": {"answers": [{"category": "bug"}], "reasoning": True}}))
     keyed = lines.read(json.dumps({**line, "lm": {"answers": {"crashes": {"category": "bug"}}}}))
@@ -133,7 +129,6 @@ def test_a_dummy_lms_answers_read_as_a_list_or_by_text_each_its_values() -> None
 
 
 def test_a_call_with_an_lm_of_neither_form_is_refused() -> None:
-    """An LM that is neither a client's nor a host's is refused."""
     line = json.dumps(
         {
             "id": 5,
@@ -151,14 +146,12 @@ def test_a_call_with_an_lm_of_neither_form_is_refused() -> None:
 
 
 def test_a_reply_is_read_back_through_the_same_definition() -> None:
-    """The tests read each reply the server writes through the definition, as Ruby does."""
     reply = Completed(id=1, outputs={"answer": "Paris"}, running=2)
 
     assert lines.read(lines.line_or_raise(reply), "from_python") == reply
 
 
 def test_dump_leaves_absent_keys_out_and_keeps_nulls_inside_values() -> None:
-    """Writing a view leaves out its absent keys and keeps a null inside its values."""
     reply = Completed(id=1, outputs={"answer": None, "nested": {"k": None}})
 
     assert lines.dump(reply) == {
@@ -193,7 +186,6 @@ def made(*, response_model: str | None = None, duration_ms: int = 1) -> Call:
     ],
 )
 def test_a_line_ruby_would_refuse_is_never_written(call: Call, where: str) -> None:
-    """A line that breaks the definition is given back as where it breaks, never as a line, so Ruby never reads it."""
     progress = Progress(id=7, call=call)
     written = lines.line(progress)
 
@@ -207,7 +199,6 @@ def test_a_line_ruby_would_refuse_is_never_written(call: Call, where: str) -> No
 
 
 def test_a_reply_line_refuses_a_value_json_cannot_carry() -> None:
-    """A value JSON cannot carry is given back as a mismatch rather than a line Ruby would refuse."""
     written = lines.line(Completed(id=1, outputs={"x": float("nan")}))
 
     assert isinstance(written, Mismatch)
@@ -215,7 +206,6 @@ def test_a_reply_line_refuses_a_value_json_cannot_carry() -> None:
 
 
 def test_a_line_that_breaks_only_by_a_fault_here_raises() -> None:
-    """A line made of values already checked that breaks all the same raises, naming where."""
     with pytest.raises(MismatchError, match=re.escape("call.duration_ms: less than 0")):
         lines.line_or_raise(Progress(id=7, call=made(duration_ms=-5)))
 
@@ -223,7 +213,6 @@ def test_a_line_that_breaks_only_by_a_fault_here_raises() -> None:
 
 
 def test_rubys_own_lines_read_as_their_views_any_json_value_among_them() -> None:
-    """An answer carries any JSON value or a prediction's outputs, an exception names the request it carries back."""
     returned = b'{"id": 1, "kind": "returned", "value": [1, {"a": null}]}'
     raised = b'{"id": 2, "kind": "raised", "error": {"ruby_class": "E", "message": "m", "fatal": false, "of": 7}}'
 
@@ -233,7 +222,6 @@ def test_rubys_own_lines_read_as_their_views_any_json_value_among_them() -> None
 
 
 def test_a_broken_answer_says_its_kind_so_its_id_is_never_taken_for_a_requests() -> None:
-    """An answer's id is Python's own callback's, so a broken one names its kind beside the refusal."""
     broken = lines.read(b'{"id": 4, "kind": "returned", "note": 1}')
 
     assert isinstance(broken, Malformed)

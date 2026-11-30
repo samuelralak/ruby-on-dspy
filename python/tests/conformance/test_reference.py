@@ -12,7 +12,6 @@ REFERENCE = ROOT / "tests" / "support" / "conformance" / "reference.py"
 
 
 def test_the_reference_runs_with_another_tests_package_ahead_of_the_gems_on_the_path(tmp_path: Path) -> None:
-    """A `tests` package found first, as one a library ships into site-packages would be: the reference still starts."""
     shadow = tmp_path / "tests"
 
     shadow.mkdir()

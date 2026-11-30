@@ -47,7 +47,6 @@ def pipes() -> Iterator[tuple[Channel, int, int]]:
 
 
 def test_lines_come_whole_however_the_pipe_splits_them_until_the_end_of_input(pipes: tuple[Channel, int, int]) -> None:
-    """A line split across reads comes whole, and the end of input ends the lines."""
     channel, writer, _ = pipes
 
     os.write(writer, b'{"a": 1}\n{"b"')
@@ -58,7 +57,6 @@ def test_lines_come_whole_however_the_pipe_splits_them_until_the_end_of_input(pi
 
 
 def test_lines_read_an_end_numbered_past_what_select_takes() -> None:
-    """An end numbered past 1,023 is read as any other."""
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     requests, writer = os.pipe()
     reader, replies = os.pipe()
@@ -79,7 +77,6 @@ def test_lines_read_an_end_numbered_past_what_select_takes() -> None:
 
 
 def test_a_line_of_many_megabytes_is_read_in_time_linear_in_its_length(pipes: tuple[Channel, int, int]) -> None:
-    """A long line read in pieces is copied once, not once more for every piece."""
     channel, writer, _ = pipes
     started = time.monotonic()
 
@@ -90,7 +87,6 @@ def test_a_line_of_many_megabytes_is_read_in_time_linear_in_its_length(pipes: tu
 
 
 def test_stop_ends_the_reading_at_once_from_another_thread(pipes: tuple[Channel, int, int]) -> None:
-    """stop() from another thread ends a reading that waits on an idle pipe."""
     channel, _, _ = pipes
     read: list[bytes] = []
     reading = threading.Thread(target=lambda: read.extend(channel.lines()), daemon=True)
@@ -105,7 +101,6 @@ def test_stop_ends_the_reading_at_once_from_another_thread(pipes: tuple[Channel,
 
 
 def test_a_reply_to_a_ruby_that_has_gone_is_dropped(pipes: tuple[Channel, int, int]) -> None:
-    """A reply to a closed reply pipe is dropped, since no one is left to read it."""
     channel, _, reader = pipes
 
     os.close(reader)
@@ -114,7 +109,6 @@ def test_a_reply_to_a_ruby_that_has_gone_is_dropped(pipes: tuple[Channel, int, i
 
 
 def test_a_closed_channel_writes_nothing_and_stops_nothing(pipes: tuple[Channel, int, int]) -> None:
-    """Once closed, a write and a stop do nothing, so no reply or wake can land in a file that took their numbers."""
     channel, writer, reader = pipes
 
     channel.close()
@@ -126,7 +120,6 @@ def test_a_closed_channel_writes_nothing_and_stops_nothing(pipes: tuple[Channel,
 
 
 def test_a_hosts_channel_names_the_childs_ends_and_closes_its_copies() -> None:
-    """A host's channel names the child's ends in pass_fds and DSPY_RB_ATTACH, and closes its own copies."""
     channel = Channel.for_child()
 
     args = channel.child_args()

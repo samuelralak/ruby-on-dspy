@@ -45,7 +45,6 @@ def settled(peer: Peer) -> int:
 
 
 def test_it_beats_while_a_request_is_open_and_falls_silent_once_none_is(peer: Peer) -> None:
-    """Each interval while a request is open, an alive line; once it has answered, none, though the pulse runs."""
     traffic = Traffic()
     beating = Pulse.started(peer.channel, traffic)
 
@@ -64,7 +63,6 @@ def test_it_beats_while_a_request_is_open_and_falls_silent_once_none_is(peer: Pe
 
 
 def test_it_beats_while_a_model_call_runs_though_its_request_has_answered(peer: Peer) -> None:
-    """A call still running after its request's reply keeps the lines coming, for Ruby waits for its progress."""
     beating = Pulse.started(peer.channel, Traffic())
     gate = threading.Event()
     engine = Engine(gate=gate, raw="ok")
@@ -97,7 +95,6 @@ def test_it_beats_while_a_model_call_runs_though_its_request_has_answered(peer: 
 
 
 def test_it_writes_nothing_once_stopped_though_a_request_is_open(peer: Peer) -> None:
-    """Stopped at the end of Ruby's input, it writes no more, whatever is still open."""
     traffic = Traffic()
     beating = Pulse.started(peer.channel, traffic)
 
@@ -110,7 +107,6 @@ def test_it_writes_nothing_once_stopped_though_a_request_is_open(peer: Peer) -> 
 
 
 def test_a_server_beats_while_a_call_waits_on_its_model_then_replies(peer: Peer, running: Start) -> None:
-    """A model call longer than many intervals keeps Ruby hearing from the server, and its reply still follows."""
     gate = threading.Event()
     hosting = Hosting(lms={"standin": lm(Engine(answers={"answer": "Paris"}, gate=gate))}, deadline=WAIT)
     call: dict[str, JsonValue] = {
@@ -149,7 +145,6 @@ def test_a_call_a_stop_ends_as_it_starts_is_never_counted_and_lets_the_pulse_go(
     peer: Peer,
     running: Start,
 ) -> None:
-    """A call an LM's own hook stops is never sent, so it counts nothing and the pulse falls silent at the reply."""
     model = lm(Engine(answers={"answer": "Paris"}), callbacks=[Stopping()])
     hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=WAIT)
     call: dict[str, JsonValue] = {
@@ -191,7 +186,6 @@ def test_a_stop_on_an_evaluates_worker_thread_counts_its_stragglers_running_and_
     peer: Peer,
     running: Start,
 ) -> None:
-    """The stopped call is never counted; each one sent is recorded or counted running and follows, then silence."""
     engine = Engine(answers={"answer": "Paris"})
     model = lm(engine, callbacks=[StopsFirst()])
     hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=WAIT)
@@ -224,7 +218,6 @@ def test_a_stop_on_an_evaluates_worker_thread_counts_its_stragglers_running_and_
 
 
 def test_a_hosts_serve_stops_its_pulse_as_it_returns(peer: Peer) -> None:
-    """Each serve of a host ends its pulse with it, so no host keeps a thread for every serve it has run."""
     before = pulses()
     hosting = Hosting(lms={"standin": lm(Engine())}, deadline=WAIT)
     serving = threading.Thread(target=serve, args=(peer.channel, hosting), daemon=True)

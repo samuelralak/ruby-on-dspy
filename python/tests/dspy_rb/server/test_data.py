@@ -74,7 +74,6 @@ def without_uuids(reply: Loaded) -> list[Split]:
 
 
 def test_gsm8k_loads_as_dspy_loads_it_every_split_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
-    """DSPy's GSM8K, run as a Python user runs it, every split its Examples in DSPy's order."""
     monkeypatch.setattr("datasets.load_dataset", hub(GSM8K_ROWS))
 
     reply = loaded(DSPyDataset(name="gsm8k"))
@@ -84,7 +83,6 @@ def test_gsm8k_loads_as_dspy_loads_it_every_split_by_name(monkeypatch: pytest.Mo
 
 
 def test_hot_pot_qa_takes_dspys_options_and_its_sets_cross_sorted(monkeypatch: pytest.MonkeyPatch) -> None:
-    """HotPotQA's own options and DSPy's Dataset's, as DSPy takes them; its gold titles, a set, cross sorted."""
     monkeypatch.setattr("datasets.load_dataset", hub(HOTPOT_ROWS))
 
     asked = DSPyDataset(name="hot_pot_qa", train_seed=1, train_size=3, eval_seed=2023, dev_size=2, test_size=1)
@@ -100,7 +98,6 @@ def test_hot_pot_qa_takes_dspys_options_and_its_sets_cross_sorted(monkeypatch: p
 
 
 def test_math_takes_its_subset_and_colors_needs_no_download(monkeypatch: pytest.MonkeyPatch) -> None:
-    """MATH's subset as DSPy takes it; Colors is DSPy's own list, and its test split, which it lacks, is its error."""
     monkeypatch.setattr("datasets.load_dataset", hub(MATH_ROWS))
 
     colors = loaded(DSPyDataset(name="colors", sort_by_suffix=False, train_size=4))
@@ -112,7 +109,6 @@ def test_math_takes_its_subset_and_colors_needs_no_download(monkeypatch: pytest.
 
 
 def test_a_split_dspy_cannot_read_is_its_error_and_the_others_load() -> None:
-    """HotPotQA with no unofficial dev raises reading dev, its error alone; train keeps three quarters of the rows."""
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr("datasets.load_dataset", hub(HOTPOT_ROWS))
 
@@ -126,7 +122,6 @@ def test_a_split_dspy_cannot_read_is_its_error_and_the_others_load() -> None:
 
 
 def test_a_loader_that_needs_the_data_group_is_refused_without_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every loader but Colors needs Hugging Face's datasets, which only the data group installs."""
     found = importlib.util.find_spec
 
     def missing(name: str, package: str | None = None) -> ModuleSpec | None:
@@ -155,7 +150,6 @@ def indices(rows: list[dspy.Example]) -> list[int]:
 
 
 def test_the_data_loaders_draws_are_dspys_own_on_the_global_random() -> None:
-    """DSPy's train_test_split, seeded by its random_state, and its sample, drawn from Python's global random."""
     split = DataLoader().train_test_split(ROWS, train_size=0.75, random_state=3)
 
     assert permuted(Permute(id=1, draw="train_test_split", count=len(ROWS), train_size=0.75, random_state=3)) == [
@@ -176,7 +170,6 @@ def test_the_data_loaders_draws_are_dspys_own_on_the_global_random() -> None:
 
 
 def test_the_global_random_is_held_while_dspy_seeds_and_draws(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The server's threads share Python's global random, so DSPy's seed and the draw after it run together."""
     held: list[bool] = []
 
     def splitting(self: DataLoader, dataset: list[dspy.Example], **_: object) -> dict[str, list[dspy.Example]]:
@@ -193,7 +186,6 @@ def test_the_global_random_is_held_while_dspy_seeds_and_draws(monkeypatch: pytes
 
 
 def test_a_split_given_no_size_takes_dspys_own_default() -> None:
-    """A size left out is DSPy's default, three quarters of the rows to train, never a None, which DSPy refuses."""
     split = DataLoader().train_test_split(ROWS, random_state=3)
 
     assert permuted(Permute(id=1, draw="train_test_split", count=len(ROWS), random_state=3)) == [
@@ -203,7 +195,6 @@ def test_a_split_given_no_size_takes_dspys_own_default() -> None:
 
 
 def test_a_key_a_draw_does_not_take_is_refused() -> None:
-    """A shuffle takes its seed alone, a split its sizes and random_state: any other key is refused, never dropped."""
     with pytest.raises(RefusedError, match=r"^a shuffle takes no k$"):
         permuted(Permute(id=1, draw="shuffle", count=len(ROWS), seed=1, k=2))
 

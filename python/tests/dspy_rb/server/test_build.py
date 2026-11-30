@@ -37,7 +37,6 @@ def described(kind: Literal["predict", "chain_of_thought"]) -> Predictor:
 
 
 def test_a_key_only_one_kind_takes_is_refused_on_any_other(ruby: Ruby) -> None:
-    """A ReAct's tools, turns and task, and a ChainOfThought's reasoning: DSPy would build another kind without."""
     plain = described("predict")
     strays = [
         (dataclasses.replace(plain, tools=[]), "a predict takes no tools"),
@@ -53,7 +52,6 @@ def test_a_key_only_one_kind_takes_is_refused_on_any_other(ruby: Ruby) -> None:
 
 
 def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each description's LM is built once and kept, the least recently used dropped past the bound."""
     monkeypatch.setattr(build, "KEPT_LMS", 2)
     lms = build.LMTable()
     first, second, third = (LM(model=f"openai/m{index}", options={"cache": False}) for index in range(3))
@@ -68,7 +66,6 @@ def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(mo
 
 
 def test_the_lm_table_keys_an_lm_by_every_option_not_its_model_alone() -> None:
-    """Two descriptions of one model with other options are two LMs, so none runs with another's options."""
     lms = build.LMTable()
     cool, warm = (LM(model="openai/m", options={"temperature": temperature}) for temperature in (0.1, 0.9))
 
@@ -77,13 +74,11 @@ def test_the_lm_table_keys_an_lm_by_every_option_not_its_model_alone() -> None:
 
 
 def test_a_variable_api_key_env_names_that_is_not_set_is_refused() -> None:
-    """A key variable that is not set is refused, naming the variable."""
     with pytest.raises(RefusedError, match="NOT_SET_ANYWHERE"):
         build.LMTable().get(LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE"))
 
 
 def test_an_adapter_is_dspys_own_with_its_options() -> None:
-    """An adapter is DSPy's own class, with its options."""
     adapter = build.adapter(Adapter(kind="chat", options={"use_json_adapter_fallback": False}))
 
     assert isinstance(adapter, dspy.ChatAdapter)
@@ -100,7 +95,6 @@ def called(lm: dspy.BaseLM, ruby: Ruby, peer: Peer, answer: Returned | Raised) -
 
 
 def test_a_dummy_lms_list_asks_ruby_for_each_answer_none_left_giving_dspys_default(peer: Peer, ruby: Ruby) -> None:
-    """Each call formats the answer at the index Ruby gives, as DSPy does; with none left, DSPy's own default answer."""
     lm = build.dummy_lm(LISTED, ruby)
 
     assert called(lm, ruby, peer, Returned(id=1, value=1)) == ["<category>\nbilling\n</category>"]
@@ -108,7 +102,6 @@ def test_a_dummy_lms_list_asks_ruby_for_each_answer_none_left_giving_dspys_defau
 
 
 def test_a_dummy_lms_ruby_error_is_dspys_unexpected_one_and_what_ends_a_request_passes(peer: Peer, ruby: Ruby) -> None:
-    """Ruby's error in a next callback is an engine's to DSPy, asked once; what ends its request escapes untouched."""
     lm = build.dummy_lm(LISTED, ruby)
     failure = RubyFailure(ruby_class="ArgumentError", message="no", fatal=False)
     failed = called(lm, ruby, peer, Raised(id=1, error=failure))

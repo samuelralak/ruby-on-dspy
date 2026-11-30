@@ -40,7 +40,6 @@ def scored(peer: Peer, answer: Returned | Raised) -> tuple[Callback, object]:
 
 
 def test_a_metric_is_a_function_named_as_ruby_names_it(peer: Peer) -> None:
-    """DSPy names a table's column after a function's own name, so the stand-in is one, named as Ruby says."""
     metric = standins.metric("<lambda>", Ruby(peer.channel, Traffic(), serve=unserved))
 
     assert isinstance(metric, types.FunctionType)
@@ -48,7 +47,6 @@ def test_a_metric_is_a_function_named_as_ruby_names_it(peer: Peer) -> None:
 
 
 def test_a_metric_asks_ruby_with_the_example_and_the_outputs_and_gives_its_value(peer: Peer) -> None:
-    """Ruby is asked about the example, its input keys kept, and the outputs; its value comes back as it is."""
     callback, outcome = scored(peer, Returned(id=1, value=True))
 
     assert callback == MetricCall(
@@ -61,7 +59,6 @@ def test_a_metric_asks_ruby_with_the_example_and_the_outputs_and_gives_its_value
 
 
 def test_a_metric_gives_rubys_prediction_as_dspys_and_raises_rubys_error(peer: Peer) -> None:
-    """A prediction Ruby returned is DSPy's Prediction, which DSPy sums by its score; Ruby's error is raised."""
     _, predicted = scored(peer, Returned(id=1, prediction={"score": 0.5, "feedback": "half"}))
 
     assert isinstance(predicted, dspy.Prediction)
@@ -74,7 +71,6 @@ def test_a_metric_gives_rubys_prediction_as_dspys_and_raises_rubys_error(peer: P
 
 
 def test_a_metric_asked_outside_a_request_raises(peer: Peer) -> None:
-    """A stand-in runs only inside a request DSPy serves, whose exchange its callback names."""
     metric = standins.metric("exact", Ruby(peer.channel, Traffic(), serve=unserved))
 
     with pytest.raises(RuntimeError, match="only while a request is served"):
@@ -82,7 +78,6 @@ def test_a_metric_asked_outside_a_request_raises(peer: Peer) -> None:
 
 
 def test_a_program_is_a_module_of_a_class_named_as_rubys(peer: Peer) -> None:
-    """DSPy calls it as any program, and a host's callbacks see the Ruby class's name."""
     program = standins.program("Answering", Ruby(peer.channel, Traffic(), serve=unserved))
 
     assert isinstance(program, dspy.Module)
@@ -90,7 +85,6 @@ def test_a_program_is_a_module_of_a_class_named_as_rubys(peer: Peer) -> None:
 
 
 def test_a_program_asks_ruby_with_an_examples_inputs_and_gives_its_prediction(peer: Peer) -> None:
-    """Ruby is asked with the example's inputs alone, and its prediction comes back as DSPy's own."""
     ruby = Ruby(peer.channel, Traffic(), serve=unserved)
     program = standins.program("Answering", ruby)
     callback, predicted = asked(ruby, peer, lambda: program(question="?"), Returned(id=1, prediction={"a": 1}))
@@ -190,7 +184,6 @@ def hand_written(function: Callable[..., object]) -> dspy.Tool:
 
 
 def test_a_tools_stand_in_reads_to_dspy_as_the_function_it_stands_for(ruby: Ruby) -> None:
-    """Five tools, every kind of argument among them: DSPy reads each stand-in as it reads the function."""
     assert [viewed(standins.tool(each, ruby)) for each in DESCRIBED] == [viewed(hand_written(each)) for each in HAND]
 
 
@@ -210,7 +203,6 @@ RECEIVERS = Tool(
 
 
 def test_a_tools_arguments_named_as_a_receiver_read_as_the_functions_own(ruby: Ruby) -> None:
-    """The stand-in's own receiver takes a name no argument has, so arguments named self and _self read as DSPy's."""
     assert viewed(standins.tool(RECEIVERS, ruby)) == viewed(dspy.Tool(receivers))
 
 
@@ -219,7 +211,6 @@ def test_a_react_over_a_stand_in_deep_copies_as_one_over_a_function_does(
     ruby: Ruby,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """GEPA deep-copies the program it tunes: a stand-in copies with no warning, and its copy asks the same Ruby."""
     react = dspy.ReAct("question -> answer", tools=[standins.tool(DESCRIBED[0], ruby)])
 
     with caplog.at_level(logging.WARNING):
@@ -234,7 +225,6 @@ def test_a_react_over_a_stand_in_deep_copies_as_one_over_a_function_does(
 
 
 def test_a_tools_stand_in_departs_from_its_function_for_each_mistake(ruby: Ruby) -> None:
-    """A default left out, an int sent as a float, arguments reordered, the description cleaned: each reads apart."""
     search, book = DESCRIBED[1], DESCRIBED[2]
     mistakes = [
         Tool(name=search.name, desc=search.desc, args=[search.args[0], ToolArg(name="k", type="int", required=True)]),
@@ -255,7 +245,6 @@ def test_a_tools_stand_in_departs_from_its_function_for_each_mistake(ruby: Ruby)
 
 
 def test_a_tool_gives_rubys_prediction_as_dspys_own(peer: Peer, ruby: Ruby) -> None:
-    """A prediction a Ruby tool returned is DSPy's Prediction, as a Python tool's own would be."""
     tool = standins.tool(DESCRIBED[0], ruby)
     answer = Returned(id=1, prediction={"verdict": "Sunny", "confidence": 0.9})
     _, outcome = asked(ruby, peer, lambda: tool(city="Paris"), answer)
@@ -290,7 +279,6 @@ def missing(tool: dspy.Tool, **args: object) -> tuple[list[str], str]:
 
 
 def test_a_tool_called_without_an_argument_fails_with_pythons_own_error_as_its_function_does(ruby: Ruby) -> None:
-    """DSPy calls a tool with the model's arguments alone, so one left out is Python's TypeError, in DSPy's frame."""
     assert missing(standins.tool(DESCRIBED[0], ruby)) == missing(hand_written(get_weather))
     assert missing(standins.tool(DESCRIBED[2], ruby), name="Ann") == missing(hand_written(book_room), name="Ann")
     assert missing(standins.tool(LATER, ruby), first="b") == missing(dspy.Tool(later), first="b")
@@ -304,7 +292,6 @@ ANSWERS: list[dict[str, JsonValue]] = [{"category": "bug"}, {"category": "billin
 
 
 def test_a_dummy_lms_answers_are_each_the_one_at_the_index_ruby_gives_none_ending_them(peer: Peer, ruby: Ruby) -> None:
-    """Each next asks Ruby for the index of the answer not yet used; none left ends the answers, as DSPy's list does."""
     remaining = standins.Remaining(ANSWERS, ruby)
     callback, answer = asked(ruby, peer, lambda: next(remaining), Returned(id=1, value=1))
     _, ended = asked(ruby, peer, lambda: next(remaining, "none left"), Returned(id=2, value=None))
@@ -315,7 +302,6 @@ def test_a_dummy_lms_answers_are_each_the_one_at_the_index_ruby_gives_none_endin
 
 @pytest.mark.parametrize("index", [True, -1, 2])
 def test_a_dummy_lms_answers_refuse_what_is_no_index_of_theirs(peer: Peer, ruby: Ruby, index: JsonValue) -> None:
-    """A Boolean, a negative or an index past the answers is refused, naming it, where Python would give an answer."""
     _, refused = asked(ruby, peer, lambda: next(standins.Remaining(ANSWERS, ruby)), Returned(id=1, value=index))
 
     assert isinstance(refused, IndexError)

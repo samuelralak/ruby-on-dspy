@@ -71,7 +71,6 @@ def test_a_callback_carries_pythons_own_id_and_the_request_it_serves_and_takes_r
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The callback names its request; Ruby's value comes back to the DSPy code that asked."""
     engine = Engine(answers={"answer": "Paris"})
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
 
@@ -94,7 +93,6 @@ def test_each_callback_is_answered_by_its_own_id_in_any_order(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Two callbacks at once take distinct ids, and each answer reaches its own thread."""
     engine = Engine()
     server = Server(peer.channel, threads=2, hosting=hosting(("standin", engine)))
 
@@ -134,7 +132,6 @@ def test_a_ruby_exception_fails_the_request_as_dspy_would_or_escapes_it_when_fat
     fatal: bool,
     ancestry: list[str],
 ) -> None:
-    """An ordinary Ruby error is an Exception DSPy handles; a fatal one escapes, and neither ends the server."""
     server = Server(peer.channel, hosting=hosting(("standin", Engine())))
 
     asking(monkeypatch, server)
@@ -156,7 +153,6 @@ def test_a_nested_request_is_served_on_the_thread_waiting_for_its_callback_befor
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A request made while a callback is served runs where the callback's DSPy code waits, and replies first."""
     engine = Engine(answers={"answer": "Shakespeare"})
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
     program = asking(monkeypatch, server)
@@ -181,7 +177,6 @@ def test_a_nested_direct_call_is_served_on_the_thread_waiting_for_its_callback_t
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A direct call made while a callback is served runs where the callback's DSPy code waits, as a call does."""
     engine = Engine(answers={"answer": "Paris"})
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
     program = asking(monkeypatch, server)
@@ -214,7 +209,6 @@ def test_a_ruby_exception_naming_a_nested_requests_own_is_raised_as_that_very_ex
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """DSPy's own error, met by a nested request and raised on by Ruby, reaches DSPy as itself, not as a RubyError."""
     failing = Engine(error=RateLimitError("slow down", provider="standin"))
     server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("failing", failing)))
 
@@ -241,7 +235,6 @@ def test_a_ruby_exception_naming_a_nested_requests_own_is_raised_as_that_very_ex
 
 
 def test_a_nested_request_for_no_waiting_callback_is_refused(peer: Peer, running: Start) -> None:
-    """A request naming a callback no thread waits on is refused, never served elsewhere."""
     running(Server(peer.channel, hosting=hosting(("standin", Engine()))))
 
     reply = peer.ask(nested(3, 9))
@@ -254,7 +247,6 @@ def test_a_cancel_wakes_the_waiting_thread_at_once_and_nothing_more_runs(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A cancelled request's waiting thread raises Halted, the request answers cancelled, and the server goes on."""
     engine = Engine()
     server = Server(peer.channel, hosting=hosting(("standin", engine)))
 
@@ -274,7 +266,6 @@ def test_a_cancel_during_a_nested_call_stops_its_next_model_call_at_the_gate(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A parent's cancel reaches a nested request through its chain: the JSON fallback's call is never sent."""
     gate = threading.Event()
     slow = Engine(gate=gate, raw="no fields at all")
     server = Server(peer.channel, hosting=hosting(("standin", Engine()), ("slow", slow)))
@@ -299,7 +290,6 @@ def test_a_cancel_during_a_nested_call_stops_its_next_model_call_at_the_gate(
 
 
 def test_a_request_that_has_answered_writes_no_callback(peer: Peer) -> None:
-    """A thread left over from an answered request gets Halted, and Ruby is never asked."""
     server = Server(peer.channel)
     outcomes: list[object] = []
 
@@ -323,7 +313,6 @@ def test_the_end_of_input_wakes_the_waiting_thread_writes_nothing_and_serving_re
     peer: Peer,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Ruby gone, the waiting thread raises Lost, no reply is written for its request, and serving returns."""
     server = Server(peer.channel, hosting=hosting(("standin", Engine())))
 
     asking(monkeypatch, server)
@@ -357,7 +346,6 @@ def test_an_answer_ruby_could_not_write_whole_ends_its_wait_as_fatal(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An answer that breaks the wire ends the wait with RubyAbort, and is never refused under Python's own id."""
     server = Server(peer.channel, hosting=hosting(("standin", Engine())))
 
     asking(monkeypatch, server)
@@ -377,7 +365,6 @@ def test_a_nested_request_arriving_as_its_wait_ends_is_refused_never_left_unansw
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A request for a callback whose wait a cancel just ended gets a refusal, so its Ruby caller never waits it out."""
     server = Server(peer.channel, hosting=hosting(("standin", Engine())))
 
     asking(monkeypatch, server)
@@ -397,7 +384,6 @@ def test_callbacks_that_hold_every_pool_thread_still_finish_their_nested_request
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Twice as many calls as pool threads, each callback making a nested request: none starves, all four finish."""
     server = Server(peer.channel, threads=2, hosting=hosting(("standin", Engine())))
     asked_by: dict[int, int] = {}
     finished: list[int] = []
@@ -425,7 +411,6 @@ def test_callbacks_that_hold_every_pool_thread_still_finish_their_nested_request
 
 
 def test_a_cancel_read_before_its_call_starts_stops_it_before_any_model_call(peer: Peer, running: Start) -> None:
-    """A call still queued for a pool thread when its cancel is read answers cancelled, and sends nothing."""
     gate = threading.Event()
     engine = Engine(gate=gate)
     plain = predictor()
@@ -450,7 +435,6 @@ def test_a_cancel_read_for_a_nested_request_waiting_its_turn_stops_it_before_any
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A nested request queued behind another on its waiting thread, cancelled meanwhile, answers cancelled."""
     gate = threading.Event()
     slow = Engine(gate=gate)
     plain = Engine()
@@ -477,8 +461,6 @@ def test_a_nested_request_delivered_as_its_wait_ends_is_refused_never_lost(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A nested request handed to a waiter that is leaving is either served or refused, never dropped unanswered."""
-
     class Slow(queue.SimpleQueue[Inbound]):
         """An inbox whose waiter takes Ruby's answer slowly, and whose next delivery is slower still."""
 
@@ -519,8 +501,6 @@ def test_a_nested_request_delivered_as_its_wait_ends_is_refused_never_lost(
 
 
 def test_a_request_cancelled_as_its_callback_is_asked_writes_none(peer: Peer) -> None:
-    """A cancel read after the first look at the request, before its waiter registers, still stops the callback."""
-
     @dataclass(eq=False)
     class Cancelling(Exchange):
         """An exchange cancelled just after its first look, as a cancel read then, with no waiter yet to wake, is."""
@@ -557,7 +537,6 @@ def test_a_nested_call_is_written_once_under_its_own_request_and_joins_the_outer
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The outer recorder is dropped for a nested call, and the waiting thread's trace is kept."""
     server = Server(peer.channel, hosting=hosting(("standin", Engine(answers={"answer": "Shakespeare"}))))
     program = asking(monkeypatch, server)
 
@@ -580,7 +559,6 @@ def test_a_call_its_frame_refuses_leaves_no_host_callback_open(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A call's frame refuses it before a host's own callbacks, so a refused call starts none of them."""
     gate = threading.Event()
     slow = Engine(gate=gate, raw="no fields at all")
     meter = Meter()
@@ -604,7 +582,6 @@ def test_a_call_its_frame_refuses_leaves_no_host_callback_open(
 
 
 def test_an_answer_for_a_request_that_has_answered_is_cancelled_not_raised_into_dspy(peer: Peer) -> None:
-    """A leftover thread's callback answered as raised after its request answered gets Halted, never RubyError."""
     server = Server(peer.channel)
     exchange = Exchange(9)
     outcomes: list[object] = []

@@ -221,7 +221,6 @@ def test_a_stop_in_a_start_hook_sends_nothing_counts_nothing_and_keeps_no_slot(
     monkeypatch: pytest.MonkeyPatch,
     where: str,
 ) -> None:
-    """A stop an LM's own, a settings or an added hook raises: never sent, never counted, slot back, then silence."""
     monkeypatch.setattr(pulse, "ALIVE_INTERVAL", QUIET / 6)
     engine = Engine(answers={"answer": "Paris"}, raw="Paris." if where == "direct" else None)
     model = lm(engine, callbacks=[Stopping()] if where in {"own", "direct"} else [])
@@ -258,7 +257,6 @@ def test_a_guard_call_or_a_module_in_an_lms_hook_on_a_one_slot_host_is_recorded_
     running: Start,
     hook: str,
 ) -> None:
-    """A call made in a call's own hooks takes its turn on its slot, so a host of one slot answers, recording all."""
     guard = named("standin/guard", Engine(answers={"allowed": "True"}))
     guarded = named("standin/guarded", Engine(answers={"allowed": "True"}), Guarding(guard))
     callback = {
@@ -289,7 +287,6 @@ def test_guard_calls_on_more_workers_than_slots_all_answer_and_a_ledger_admits_n
     peer: Peer,
     running: Start,
 ) -> None:
-    """2 slots, 4 workers, a guard call in each call's start: all answer, later calls too, and the ledger stays at 2."""
     ledger = Ledger()
     guard = named("standin/guard", Paced(raw="allowed"))
     guarded = lm(Paced(answers={"answer": "Paris"}), callbacks=[ledger, Guarding(guard)])
@@ -313,7 +310,6 @@ def test_calls_made_at_once_in_one_hook_take_the_calls_turn_in_turn_or_free_slot
     running: Start,
     count: int,
 ) -> None:
-    """Three guard calls at once in one hook: the call's turn in turn, or free slots at once; a ledger at the slots."""
     paced, ledger = Paced(raw="allowed", pause=0.1), Ledger()
     guard = named("standin/guard", paced, ledger)
     task = lm(Engine(answers={"answer": "Paris"}), callbacks=[Fanning(guard)])
@@ -364,7 +360,6 @@ class OtherRequest(BaseCallback):
 
 
 def test_a_call_of_another_request_made_in_a_frames_hooks_never_takes_its_turn(peer: Peer) -> None:
-    """Two requests of one host, the second's call made in the first's hooks: it takes the free slot, not the turn."""
     slots = Slots(2, DEADLINE)
     first = recorder(peer, 1, slots)
     noting = Noting(raw="allowed", slots=slots)
@@ -409,7 +404,6 @@ def test_a_call_sent_while_its_hooks_call_is_out_on_its_slot_waits_for_it_or_tak
     loop: asyncio.AbstractEventLoop,
     layout: str,
 ) -> None:
-    """Its slot back from the guard call, or a free one first: the call answers, never more out than the slots."""
     count, busy = (1, 0) if layout == "1 slot" else (2, int(layout.endswith("busy")))
     gauge = Gauge()
     leaving = Leaving(named("standin/guard", Paced(raw="allowed", pause=0.2, gauge=gauge)), gauge)
@@ -485,7 +479,6 @@ def test_a_call_a_hook_leaves_to_start_once_its_call_has_ended_takes_a_slot_of_i
     loop: asyncio.AbstractEventLoop,
     way: str,
 ) -> None:
-    """A closed frame shares its slot no more: on 1 slot, the late guard call waits for the next call's to come back."""
     gauge = Gauge()
     lingering = Lingering(named("standin/guard", Paced(raw="allowed", pause=QUIET, gauge=gauge)), way)
     model = named("standin/model", Paced(raw="ok", gauge=gauge), lingering)
@@ -548,7 +541,6 @@ def test_a_call_whose_guard_left_an_audit_out_on_their_slot_waits_for_the_audit(
     loop: asyncio.AbstractEventLoop,
     way: str,
 ) -> None:
-    """The guard's close leaves the slot out while its audit is: on 1 slot, one call with the provider at once."""
     gauge = Gauge()
     auditing = Auditing(named("standin/audit", Paced(raw="logged", pause=QUIET, gauge=gauge)), way)
     guard = named("standin/guard", Paced(raw="allowed", gauge=gauge), auditing)
@@ -593,7 +585,6 @@ class Consulting(Engine):
 
 @pytest.mark.parametrize("count", [1, 2])
 def test_a_call_made_inside_a_send_needs_a_free_slot_so_one_slot_fails_it_no_permit(peer: Peer, count: int) -> None:
-    """The outer call's slot stays out while it is sent: on 2 slots the inner call takes the other, on 1 it cannot."""
     engine = Consulting(raw="ok", other=named("standin/other", Engine(raw="this one")))
     model = named("standin/model", engine)
     slots = Slots(count, DEADLINE)
@@ -623,7 +614,6 @@ class Direct(dspy.LM):
 
 @pytest.mark.parametrize("where", ["alone", "in another call's hooks"])
 def test_a_call_that_reaches_no_frame_holds_at_the_mark_as_a_frame_opened_there_would(peer: Peer, where: str) -> None:
-    """On 1 slot: alone, it takes the slot at the mark; in another's hooks, it joins that call's, as a frame does."""
     direct = Direct("standin/direct", engine=Engine(raw="allowed"), cache=False, num_retries=0)
     model = named("standin/model", Engine(raw="ok"), Guarding(direct))
     slots = Slots(1, DEADLINE)
@@ -645,7 +635,6 @@ def test_a_stop_in_an_end_hook_reaches_the_request_and_its_call_is_recorded_once
     running: Start,
     where: str,
 ) -> None:
-    """A stop a settings or an LM's own end hook raises stops the request, the call made recorded once."""
     task = lm(Engine(answers={"answer": "Paris"}), callbacks=[StoppingAtEnd()] if where == "own" else [])
 
     dspy.configure(callbacks=[StoppingAtEnd()] if where == "settings" else [])
@@ -669,7 +658,6 @@ def test_async_calls_a_program_leaves_running_or_cancels_are_each_recorded(
     loop: asyncio.AbstractEventLoop,
     layout: str,
 ) -> None:
-    """Calls run at once on one loop each end for certain: one left running is counted so, and recorded as it ends."""
     fast = Engine(error=RateLimitError("slow down", provider="standin")) if layout.startswith("gather") else Engine()
     slow = Engine()
     first = named("standin/fast", fast)
@@ -716,7 +704,6 @@ def test_an_async_call_cancelled_while_it_waits_for_a_slot_gives_the_slot_back(
     peer: Peer,
     loop: asyncio.AbstractEventLoop,
 ) -> None:
-    """A hedge's loser cancelled as it waits for the one slot takes nothing, and the slot comes back to the host."""
     holder, waiter = Engine(), Engine()
     holding = dspy.LM("standin/holder", engine=holder, async_engine=AsyncEngine(holder, delay=0.3), cache=False)
     waiting = named("standin/waiter", waiter)
@@ -742,7 +729,6 @@ def test_an_async_call_cancelled_while_it_waits_for_a_slot_gives_the_slot_back(
 
 
 def test_three_hundred_async_calls_on_two_slots_all_answer(peer: Peer, loop: asyncio.AbstractEventLoop) -> None:
-    """Waiters wait on their loop, on no thread and off the loop's executor DSPy's steps need: 2 slots serve 300."""
     paced = Paced(raw="ok", pause=0.005)
     model = named("standin/model", paced)
     slots = Slots(2, DEADLINE * 6)
@@ -762,7 +748,6 @@ def test_three_hundred_async_calls_on_two_slots_all_answer(peer: Peer, loop: asy
 
 
 def test_a_call_waiting_for_a_slot_as_its_request_replies_is_never_sent_and_runs_no_hook(peer: Peer) -> None:
-    """The stop is checked again once its slot comes: a call let in after the reply goes nowhere; Ruby hears of all."""
     gate = threading.Event()
     holder, late = Engine(gate=gate), Engine()
     meter = Meter()
@@ -841,7 +826,6 @@ def test_a_call_made_in_a_hook_of_a_stopped_request_runs_no_host_hook_and_waits_
     peer: Peer,
     where: str,
 ) -> None:
-    """The stop is checked as a frame opens: the guard call is refused before its own hooks and before any slot wait."""
     meter, guarding, engine = Meter(), Engine(raw="allowed"), Engine(raw="ok")
     slots = Slots(1, DEADLINE)
     recorded = recorder(peer, 1, slots)
@@ -856,7 +840,6 @@ def test_a_call_made_in_a_hook_of_a_stopped_request_runs_no_host_hook_and_waits_
 
 
 def test_a_call_in_its_start_hooks_as_its_request_replies_is_never_sent(peer: Peer) -> None:
-    """The mark counts a call only under the reply's lock, so one whose hooks outlast the reply is never sent."""
     hold, holding = threading.Event(), threading.Event()
     engine = Engine(raw="ok")
 
@@ -899,7 +882,6 @@ def test_calls_through_to_thread_asyncify_and_streamify_are_each_recorded_once(
     peer: Peer,
     loop: asyncio.AbstractEventLoop,
 ) -> None:
-    """A call on asyncio.to_thread, a program through dspy.asyncify whose task is cancelled, and a streamed one."""
     engine = Paced(answers={"answer": "Paris"}, pause=0.2)
     model = named("standin/model", engine)
     recorded = recorder(peer, 1)
@@ -947,7 +929,6 @@ class Retried(Engine):
 
 
 def test_a_cache_hit_candidates_and_a_retry_are_one_call_each(peer: Peer) -> None:
-    """A cache hit is marked with the cost of the call it repeats; n=3 is one call of three outputs; a retry is one."""
     cached_engine, retried = Engine(raw="ok", cost=0.0025), Retried(raw="ok")
     cached = dspy.LM("standin/cached", engine=cached_engine, cache=True, num_retries=0)
     candidates = named("standin/candidates", Engine(raw="ok"))
@@ -985,7 +966,6 @@ def test_a_cache_hit_candidates_and_a_retry_are_one_call_each(peer: Peer) -> Non
 def test_a_host_replacing_the_callbacks_still_has_its_calls_recorded_and_a_hooks_addition_outlives_the_call(
     peer: Peer,
 ) -> None:
-    """The gem puts no callback in force: a call under no callbacks is recorded, and a hook's change to them lasts."""
     added = Meter()
 
     @dataclass
@@ -1030,7 +1010,6 @@ def fresh(*arguments: str) -> dict[str, JsonValue]:
 
 @pytest.mark.parametrize("order", ["before", "after"])
 def test_tracers_patched_before_or_after_the_gem_leave_every_call_recorded_and_every_slot_back(order: str) -> None:
-    """OpenInference's wrapper of LM's call and MLflow's callback, set before the gem installs or after it."""
     seen = fresh("tracers", order)
 
     assert seen == {"answer": "Paris", "counts": [0, 0], "lines": 4, "traced": 4, "spans": [4, 4], "free": True}
@@ -1040,7 +1019,6 @@ def test_tracers_patched_before_or_after_the_gem_leave_every_call_recorded_and_e
 def test_a_tracer_patched_before_or_after_the_gem_leaves_an_lms_ledger_admitting_no_more_than_the_slots(
     order: str,
 ) -> None:
-    """A tracer's wrapper set before the gem is framed too: 8 calls on 4 threads, 2 slots, the LM's own ledger at 2."""
     assert fresh("bounded", order) == {
         "answered": True,
         "admitted": 2,
@@ -1052,7 +1030,6 @@ def test_a_tracer_patched_before_or_after_the_gem_leaves_an_lms_ledger_admitting
 
 
 def test_a_coroutine_abandoned_on_a_closed_loop_is_recorded_failed_and_gives_its_slot_back(peer: Peer) -> None:
-    """A loop stopped with a call in flight, then closed and collected: its call ends, failed, and frees its slot."""
     engine = Engine()
     model = dspy.LM("standin/model", engine=engine, async_engine=AsyncEngine(engine, delay=WAIT), cache=False)
     slots = Slots(1, DEADLINE)
@@ -1087,7 +1064,6 @@ def test_a_coroutine_abandoned_on_a_closed_loop_is_recorded_failed_and_gives_its
 
 
 def test_a_forked_child_writes_nothing_of_its_parents_request_and_records_its_own() -> None:
-    """A host that forks inside a request: the child's call there passes through, and a request it serves is its own."""
     assert fresh("fork") == {
         "child": 0,
         "answered": True,
@@ -1102,7 +1078,6 @@ def test_two_servers_in_one_process_share_one_installation_and_each_records_its_
     peer: Peer,
     running: Start,
 ) -> None:
-    """Installed once, from however many threads at once, each server's calls reach its own channel alone, once."""
     other = Peer()
     installing = [threading.Thread(target=calls.install) for _ in range(4)]
 
@@ -1136,8 +1111,6 @@ def test_an_lm_overriding_its_call_with_super_is_framed_and_lends_its_slot_to_it
     peer: Peer,
     running: Start,
 ) -> None:
-    """An LM class whose own __call__ calls BaseLM's, as a host's metering LM does, still holds and lends a slot."""
-
     class Metered(dspy.LM):
         """An LM that counts its calls before DSPy makes each."""
 
@@ -1164,7 +1137,6 @@ def test_an_lm_overriding_its_call_with_super_is_framed_and_lends_its_slot_to_it
 
 
 def test_the_installation_refuses_a_dspy_whose_call_no_longer_reaches_the_mark_and_puts_it_back() -> None:
-    """The self-test runs a call through the seams: one never reaching the mark refuses, DSPy and tracers as found."""
     assert fresh("moved") == {
         "refused": "DSPy 3.5.0's model calls do not pass dspy-rb's frame and mark as it relies on",
         "put_back": True,

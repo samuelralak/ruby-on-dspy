@@ -33,7 +33,6 @@ class Stop(BaseException):
 
 
 def test_scrub_keeps_the_first_line_cut_where_a_key_may_start_and_short() -> None:
-    """A message keeps only its first line, cut where a header or key may start, redacted, and short."""
     assert facts.scrub("bad request\ntraceback") == "bad request"
     assert facts.scrub("refused, x-api-key: sk-0123456789abcdef") == "refused, [cut]"
     assert facts.scrub("token AIza0123456789abcdef0123456789") == "token [redacted]"
@@ -41,7 +40,6 @@ def test_scrub_keeps_the_first_line_cut_where_a_key_may_start_and_short() -> Non
 
 
 def test_a_stop_gives_its_class_and_its_public_attributes_json_can_carry_scrubbed() -> None:
-    """A stop keeps its class and public JSON-safe attributes, strings scrubbed, the rest left out."""
     stop = facts.stop(Stop())
 
     assert stop.python_class == "Stop"
@@ -49,7 +47,6 @@ def test_a_stop_gives_its_class_and_its_public_attributes_json_can_carry_scrubbe
 
 
 def test_a_failure_gives_the_class_then_its_bases_and_dspys_retryable_verdict() -> None:
-    """A failure names its class then its bases, and whether DSPy counts it retryable."""
     rate_limited = facts.failure(RateLimitError("slow down", provider="standin"))
     plain = facts.failure(ValueError("no"))
 
@@ -62,7 +59,6 @@ def test_a_failure_gives_the_class_then_its_bases_and_dspys_retryable_verdict() 
 
 
 def test_the_instruction_is_the_raw_text_the_leaf_holds(ruby: Ruby) -> None:
-    """The raw instruction is the leaf's text, byte for byte."""
     fields = [Field(name="q", role="input"), Field(name="a", role="output")]
     built = build.predictor(Predictor(kind="chain_of_thought", fields=fields, instructions="Be brief.\n"), ruby)
 
@@ -70,13 +66,11 @@ def test_the_instruction_is_the_raw_text_the_leaf_holds(ruby: Ruby) -> None:
 
 
 def test_the_key_rule_is_rubys_own_carried_in_the_wire() -> None:
-    """Python redacts by the one rule Ruby's Secrets declares, read from the generated definition."""
     assert facts.KEYS.pattern == KEY_LIKE
     assert facts.scrub("bad key AIzaSyD0123456789abcdefghijklmnopqrstu here") == "bad key [redacted] here"
 
 
 def test_a_call_still_running_as_the_reply_is_written_is_counted_running_and_follows_it(peer: Peer) -> None:
-    """The counts hold still while the reply is written: a call that ends after it is in `running`, and comes next."""
     gate = threading.Event()
     engine = Engine(gate=gate)
     recorded = recorder(peer, 3)
@@ -105,7 +99,6 @@ def test_a_call_whose_facts_fail_after_the_reply_still_writes_a_line_ruby_counts
     peer: Peer,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A call counted running at the reply always ends Ruby's follow of it: unread, its line carries no call."""
     gate = threading.Event()
     engine = Engine(gate=gate, raw="ok")
     recorded = recorder(peer, 4)
@@ -134,7 +127,6 @@ def test_a_call_whose_facts_fail_after_the_reply_still_writes_a_line_ruby_counts
 
 
 def test_a_direct_call_is_read_from_its_prepared_request_and_result_with_no_predictor(peer: Peer) -> None:
-    """With no Predict on its path, a call's facts are its prepared request's and result's, and no component."""
     recorded = recorder(peer, 7)
     model = lm(Engine(raw="Paris.", cost=0.0025))
 
@@ -154,7 +146,6 @@ def test_a_direct_call_is_read_from_its_prepared_request_and_result_with_no_pred
 
 
 def test_a_direct_call_that_fails_is_recorded_with_the_messages_it_sent(peer: Peer) -> None:
-    """A failed direct call is recorded, not counted unrecorded, with its prepared request's messages."""
     recorded = recorder(peer, 8)
     model = lm(Engine(error=RateLimitError("slow down", provider="standin")))
 
@@ -171,7 +162,6 @@ def test_a_direct_call_that_fails_is_recorded_with_the_messages_it_sent(peer: Pe
 
 
 def test_a_calls_facts_are_recorded_with_dspys_history_off(peer: Peer) -> None:
-    """Facts come from the call as it is sent and ends, never from DSPy's history, which may be off."""
     recorded = recorder(peer, 10)
 
     with serving(recorded), dspy.context(disable_history=True):
@@ -208,7 +198,6 @@ def parity(case: str) -> Callable[[], object]:
     ],
 )
 def test_a_calls_facts_are_those_dspy_writes_its_own_history_entry_from(peer: Peer, case: str) -> None:
-    """Field by field, a call's facts are DSPy's history entry's: a Predict's adapter sends a Request, a call text."""
     recorded = recorder(peer, 9)
 
     with serving(recorded), dspy.context(adapter=dspy.ChatAdapter()), contextlib.suppress(Exception):

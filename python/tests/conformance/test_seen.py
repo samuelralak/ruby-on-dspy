@@ -21,7 +21,6 @@ def search(query: str) -> list[str]:
 
 
 def test_a_predictor_is_read_whole_each_fields_role_type_prefix_and_description_among_it() -> None:
-    """The home page's Triage, as index#5 shows it: its instructions, each field as DSPy holds it, and its demos."""
     fields = [
         ["ticket", {"role": "input", "type": "str", "prefix": "Ticket:", "desc": "${ticket}"}],
         [
@@ -49,7 +48,6 @@ def test_a_predictor_is_read_whole_each_fields_role_type_prefix_and_description_
 
 
 def test_an_agent_is_read_with_its_tools_and_its_turn_budget() -> None:
-    """A ReAct's tools by their names, descriptions and arguments, DSPy's submit among them, and its max_iters."""
     program = seen(dspy.ReAct(Triage, tools=[search], max_iters=3))
 
     assert isinstance(program, dict)

@@ -84,7 +84,6 @@ def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
 
 
 def test_a_host_runs_only_its_own_lms_unless_it_says_otherwise() -> None:
-    """A host that says nothing of client LMs refuses them, since it holds the money."""
     assert Hosting(lms={}, deadline=WAIT).client_lms is False
 
 
@@ -114,7 +113,6 @@ def generate(request_id: int, **options: JsonValue) -> dict[str, JsonValue]:
 
 
 def test_hello_welcomes_with_versions_and_no_host(peer: Peer, running: Start) -> None:
-    """A spawned server's welcome names its versions, and no host."""
     running(Server(peer.channel))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
@@ -126,7 +124,6 @@ def test_hello_welcomes_with_versions_and_no_host(peer: Peer, running: Start) ->
 
 
 def test_hello_in_attach_mode_names_the_hosts_lms_and_threads(peer: Peer, running: Start) -> None:
-    """An attached server's welcome gives Ruby the host's LMs and threads."""
     running(Server(peer.channel, threads=THREADS, hosting=hosted(Engine())))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
@@ -137,7 +134,6 @@ def test_hello_in_attach_mode_names_the_hosts_lms_and_threads(peer: Peer, runnin
 
 
 def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, running: Start) -> None:
-    """A describe never waits behind the calls that fill the pool."""
     gate = threading.Event()
     engine = Engine(gate=gate)
 
@@ -161,7 +157,6 @@ def test_a_permute_is_answered_while_every_pool_thread_is_busy_and_a_load_runs_o
     peer: Peer,
     running: Start,
 ) -> None:
-    """A permute, as a describe, never waits behind the calls that fill the pool; a load waits its turn on it."""
     gate = threading.Event()
     engine = Engine(gate=gate)
 
@@ -188,7 +183,6 @@ def test_a_permute_is_answered_while_every_pool_thread_is_busy_and_a_load_runs_o
 
 
 def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer, running: Start) -> None:
-    """A call gives its outputs, after one Call per model call, with what was sent, what came back and its cost."""
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}, cost=0.0025))))
 
     reply = peer.ask(call(3))
@@ -214,7 +208,6 @@ def test_a_call_completes_with_its_outputs_and_each_model_calls_facts(peer: Peer
 
 
 def test_a_call_dspy_cannot_price_carries_dspys_reason_and_no_cost(peer: Peer, running: Start) -> None:
-    """A call of an engine DSPy has no price for gives no cost, and the details DSPy gives for it, as it holds them."""
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Shakespeare"}))))
 
     assert isinstance(peer.ask(call(4)), Completed)
@@ -238,7 +231,6 @@ def test_a_dummy_lm_is_built_once_for_each_request_a_direct_calls_too(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Each request builds its own DummyLM, once, though two describe it alike, since it opens no connection to keep."""
     built: list[dummies.DummyLM] = []
     building = build.dummy_lm
 
@@ -259,7 +251,6 @@ def test_a_dummy_lm_is_built_once_for_each_request_a_direct_calls_too(
 
 
 def test_a_dummy_lms_call_is_dspys_own_unpriced_and_free_of_tokens(peer: Peer, running: Start) -> None:
-    """A DummyLM call is recorded as DSPy makes it: model dummy, its settings DSPy's, no tokens, and no price."""
     running(Server(peer.channel))
 
     assert isinstance(peer.ask(call(4, lm=KEYED)), Completed)
@@ -276,7 +267,6 @@ def test_a_dummy_lms_call_is_dspys_own_unpriced_and_free_of_tokens(peer: Peer, r
 
 
 def test_a_dummy_lms_list_asks_ruby_for_its_requests_next_answer(peer: Peer, running: Start) -> None:
-    """A list's DummyLM asks Ruby for the index of its request's next answer, and answers with the one there."""
     running(Server(peer.channel))
     peer.send_json(call(5, lm={"answers": [{"answer": "Marlowe"}, {"answer": "Shakespeare"}]}))
 
@@ -290,7 +280,6 @@ def test_a_dummy_lms_list_asks_ruby_for_its_requests_next_answer(peer: Peer, run
 
 
 def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running: Start) -> None:
-    """A repeated call DSPy answers from its memory cache is marked, so its spend is not counted twice."""
     engine = Engine(answers={"answer": "Shakespeare"})
     cached = dspy.LM("standin/model", engine=engine, cache=True, num_retries=0, temperature=1.0, max_tokens=1000)
     hosting = Hosting(lms={"standin": cached}, stops=(Stop,), client_lms=True, deadline=WAIT)
@@ -311,7 +300,6 @@ def test_a_reply_from_dspys_own_cache_is_marked_a_cache_hit(peer: Peer, running:
 
 
 def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Peer, running: Start) -> None:
-    """A provider's error comes back as failed, with DSPy's class and bases, scrubbed, and the failed call."""
     error = RateLimitError("slow down, Authorization: Bearer sk-live-0123456789abcdef", provider="standin")
 
     running(Server(peer.channel, hosting=hosted(Engine(error=error))))
@@ -330,7 +318,6 @@ def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Pe
 
 
 def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, running: Start) -> None:
-    """A declared stop comes back as stopped, never failed, with the calls made before it."""
     running(Server(peer.channel, hosting=hosted(Engine(error=Stop("the cap is reached", 75)))))
 
     reply = peer.ask(call(5))
@@ -357,7 +344,6 @@ def test_a_request_the_server_will_not_run_is_refused(
     changes: dict[str, JsonValue],
     reason: str,
 ) -> None:
-    """A host LM it lacks, a client LM a host refuses, or a key in a request is refused, and nothing runs."""
     running(Server(peer.channel, hosting=hosting))
 
     request_id = 6
@@ -386,7 +372,6 @@ def test_a_line_that_is_no_request_is_refused_without_quoting_it(
     request_id: int | None,
     reason: str,
 ) -> None:
-    """A bad line gets one refusal, under its id when it has one, saying where and why but never the value."""
     running(Server(peer.channel))
 
     peer.send(line)
@@ -401,7 +386,6 @@ def test_a_line_that_is_no_request_is_refused_without_quoting_it(
 
 @pytest.mark.usefixtures("host_config")
 def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, running: Start) -> None:
-    """A host's configured callbacks still see each call, and its component through current_component."""
     seen: list[tuple[str | None, bool, BaseException | None]] = []
 
     class HostCallback(BaseCallback):
@@ -422,7 +406,6 @@ def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, runnin
 
 @pytest.mark.usefixtures("host_config")
 def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Start) -> None:
-    """A call naming no adapter runs under the host's configured one, not DSPy's implicit XML adapter."""
     dspy.configure(adapter=dspy.ChatAdapter())
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
     request = call(14)
@@ -436,7 +419,6 @@ def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Sta
 
 
 def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, running: Start) -> None:
-    """An output JSON cannot carry fails the call, naming the field, rather than spoiling the reply line."""
     running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "nan"}))))
 
     reply = peer.ask(call(15, predictor=predictor(answer_type="float")))
@@ -451,8 +433,6 @@ def test_a_model_call_ruby_would_refuse_is_counted_and_never_written(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A call whose facts break the definition is counted unrecorded, and its request still completes."""
-
     # A count below zero, which lm15 itself never lets through, stands in for any fact Ruby would refuse.
     def broken(**counts: int) -> Usage:
         return Usage(**{**counts, "prompt_tokens": -1})
@@ -472,8 +452,6 @@ def test_a_reply_ruby_would_refuse_fails_only_its_own_request(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A reply that breaks the definition is answered as failed, naming where, keeping its counts."""
-
     # Outputs that are no mapping stand in for any reply Ruby would refuse.
     def broken(_: dspy.Prediction) -> dict[str, JsonValue]:
         return cast("dict[str, JsonValue]", ["not a mapping"])
@@ -495,8 +473,6 @@ def test_a_fact_the_recorder_cannot_read_is_counted_never_raised_into_dspy(
     monkeypatch: pytest.MonkeyPatch,
     internal: str,
 ) -> None:
-    """An internal the recorder reads that fails, at a call's start or its end, leaves the call counted unrecorded."""
-
     def moved(*_: object) -> None:
         message = "an internal DSPy moved"
 
@@ -516,8 +492,6 @@ def test_a_direct_call_whose_facts_cannot_be_read_counts_its_call_unrecorded(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A direct call's reply carries the count of its calls the recorder could not read, as a predictor call's does."""
-
     def moved(*_: object) -> None:
         message = "an internal DSPy moved"
 
@@ -539,7 +513,6 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     monkeypatch: pytest.MonkeyPatch,
     kind: str,
 ) -> None:
-    """A long-lived server keeps at most `threads` calls of DSPy's history, globally and on each LM it keeps."""
     threads = 2
     client: dict[str, JsonValue] = {"model": "openai/m", "options": {}}
     kept = lm(Engine(answers={"answer": "Paris"}))
@@ -565,7 +538,6 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
 
 
 def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None:
-    """At the end of input, a host's serve waits for the calls in flight to reply, then returns."""
     gate = threading.Event()
     engine = Engine(gate=gate)
     serving = threading.Thread(target=serve, args=(peer.channel, hosted(engine)), daemon=True)
@@ -586,7 +558,6 @@ def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None
 
 
 def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_once(peer: Peer) -> None:
-    """A BaseException the host did not declare a stop ends serve at once and is raised to the host."""
     with ThreadPoolExecutor(1) as host:
         hosting = host.submit(serve, peer.channel, hosted(Engine(error=Escape("not a stop"))))
 
@@ -603,7 +574,6 @@ def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_onc
 
 
 def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_writes_nothing_after(peer: Peer) -> None:
-    """A fault ends serve once the call running has replied; a queued call never starts, nor is anything written."""
     gate = threading.Event()
     engine = Booming(gate=gate)
 
@@ -639,7 +609,6 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
     running: Start,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """From the moment its reply is on its way, nothing more starts for the request."""
     exchanges: list[traffic.Exchange | None] = []
     finished_at_reply: list[bool] = []
     write = peer.channel.write
@@ -668,7 +637,6 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
 
 @pytest.mark.usefixtures("host_config")
 def test_a_host_start_hook_raising_its_stop_leaks_no_slot(peer: Peer, running: Start) -> None:
-    """A stop a host raises as a call starts gives back the slot its frame took for that call, so later calls run."""
     stopped: list[str] = []
 
     class Stopping(BaseCallback):
@@ -694,7 +662,6 @@ def test_a_host_start_hook_raising_its_stop_leaks_no_slot(peer: Peer, running: S
 
 @pytest.mark.usefixtures("host_config")
 def test_a_stop_an_lms_own_callback_raises_keeps_no_slot(peer: Peer, running: Start) -> None:
-    """A call's frame holds its slot from before its first hook, so a stop any hook raises gives it back."""
     stopped: list[str] = []
 
     class Stopping(BaseCallback):
@@ -725,7 +692,6 @@ def test_a_stop_an_lms_own_callback_raises_keeps_no_slot(peer: Peer, running: St
 
 @pytest.mark.usefixtures("host_config")
 def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(peer: Peer, running: Start) -> None:
-    """DSPy logs a host's error as a call starts and makes the call, which holds its slot to its end."""
     gate = threading.Event()
     engine = Engine(gate=gate, answers={"answer": "Paris"})
 
@@ -758,7 +724,6 @@ def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(pee
 
 @pytest.mark.usefixtures("host_config")
 def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_runs(peer: Peer, running: Start) -> None:
-    """A host's callback is in DSPy's list as itself while a request runs, so a host finds it there by equality."""
     seen: list[tuple[bool, bool]] = []
 
     class Finding(BaseCallback):
@@ -785,7 +750,6 @@ def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_r
 
 @pytest.mark.usefixtures("host_config")
 def test_a_hosts_change_to_the_callbacks_in_force_outlives_its_request(peer: Peer, running: Start) -> None:
-    """A host's callback that takes itself off DSPy's list and puts another on: the change lasts, as on DSPy's own."""
     starts: list[str] = []
 
     class Added(BaseCallback):
@@ -835,7 +799,6 @@ class Failing(Engine):
 
 @pytest.mark.usefixtures("host_config")
 def test_a_slot_is_held_to_its_calls_end_though_its_request_answers_first(peer: Peer, running: Start) -> None:
-    """An evaluate's leftover call, in a host's start hook as the evaluate answers, keeps its slot to its end."""
     engine = Failing(answers={"answer": "Paris"})
     hold = threading.Event()
 

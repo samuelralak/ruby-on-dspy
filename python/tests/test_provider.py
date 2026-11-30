@@ -76,7 +76,6 @@ def test_dspy_reads_the_tool_calls_a_reply_makes_natively(
     options: dict[str, str],
     path: str,
 ) -> None:
-    """Each shape, Responses first: the calls a rule scripts reach DSPy as its ToolCalls, by name and arguments."""
     rule = {"fields": {"thought": "Look it up."}, "tool_calls": [{"name": "weather", "args": {"city": "Paris"}}]}
     lm = dspy.LM(model, cache=False, num_retries=0, **{**options, "api_base": provider + options["api_base"]})
 
@@ -95,7 +94,6 @@ def test_dspy_reads_the_tool_calls_a_reply_makes_natively(
 
 
 def test_a_rule_once_answers_one_request_and_a_failure_names_its_retry_after(provider: str) -> None:
-    """A rule given once gives way to the next after one request, and its failure carries the wait it asks for."""
     post(f"{provider}/__script", {"rules": [{"status": 429, "retry_after": 2, "once": True}, {"text": "Paris."}]})
 
     url = f"{provider}/v1/chat/completions"
@@ -114,7 +112,6 @@ def test_a_rule_once_answers_one_request_and_a_failure_names_its_retry_after(pro
 def test_a_client_that_hung_up_before_its_reply_is_no_error_but_any_other_is(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A spec's timeout or a killed Python hangs up on a call the provider still answers, which prints nothing."""
     server = Server(("127.0.0.1", 0), BaseRequestHandler)
 
     try:
