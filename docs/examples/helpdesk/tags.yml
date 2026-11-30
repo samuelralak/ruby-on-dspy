@@ -37,7 +37,7 @@ chapter-5:
   - app/programs/ticket_desk.rb
   - app/models/ticket.rb
 chapter-6:
-  commit: 7c6e9ca34d3dfc383c89e445252b8ce59d75e4aa
+  commit: 14f4ba37bd4a17b66b6b600dba37ae24a48d2f44
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb

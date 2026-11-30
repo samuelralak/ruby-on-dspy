@@ -18,15 +18,15 @@ class Ticket < ApplicationRecord
       result = DESK.call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|
-        t.assign_attributes(**result.to_h, **usage(result.spend))
+        t.assign_attributes(**result.to_h, **totals(result.spend))
       end
     end
 
-    def usage(spend)
+    def totals(spend)
       billed = spend.calls.reject(&:cache_hit)
 
       {
-        model_calls: spend.calls.size,
+        model_calls: billed.size,
         tokens: billed.sum { |call| call.usage.prompt_tokens + call.usage.completion_tokens },
         cost: (billed.sum(&:cost) if billed.all?(&:cost))
       }
