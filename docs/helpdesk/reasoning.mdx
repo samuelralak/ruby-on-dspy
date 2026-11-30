@@ -17,15 +17,19 @@ After reading this guide, you will know:
 
 When a ticket is marked urgent, a support agent wants to know why before acting on it. In this chapter, the model reasons before it triages each new ticket, and the ticket's page shows that reasoning under "Why:".
 
-## 1. Try it in the console
+## 1. A predictor that reasons
 
 Until now, triage has used `Predict`, which asks the model for the outputs alone. To see why it answered as it did, you need a predictor that asks for its reasoning too.
 
 `DSPyRb::ChainOfThought[signature]` makes a predictor that has the model reason before it answers, and adds a `reasoning` output to the prediction.
 
-What it holds depends on the model: DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks `gpt-4.1-mini` for a short plan, in a field named `plan`, and returns it as `reasoning`. A model that reasons on its own, such as `gpt-5-mini`, may return none. `reasoning: :written` asks every model to write out its reasoning instead.
+What `reasoning` holds depends on the model. With `gpt-4.1-mini`, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) gets a short plan rather than an explanation. With a reasoning model, one that thinks before it answers, such as `gpt-5-mini`, it may be empty.
 
-Try it on chapter 2's sample ticket, with `TriageTicket` as it is:
+`reasoning: :written` asks any model to write out its reasoning, so there's always an explanation to show.
+
+## 2. Try it in the console
+
+`TriageTicket` needs no change. Try it on chapter 2's sample ticket:
 
 ```irb
 $ bin/rails console
@@ -37,9 +41,11 @@ helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket, reasoning: :written].call(su
 => {reasoning: "The customer is reporting an issue with being charged twice for a product, which is a payment-related problem. This falls under the billing category. There is no indication that the issue requires immediate attention today, so it is not urgent.", category: "billing", urgent: false}
 ```
 
-Reasoning first can change the answers: this time the model judged the ticket not urgent, where chapter 2's `Predict` judged it urgent, and its reasoning shows why. That's what the reasoning is for: a support agent sees what the model weighed, and can tell when its idea of urgent isn't the team's.
+Reasoning first can change the answer: this time the model judged the ticket not urgent, where chapter 2's `Predict` judged it urgent, and its reasoning shows why.
 
-## 2. A column for the reasoning
+That's what the reasoning is for: a support agent sees what the model weighed, and can tell when its idea of urgent isn't the team's.
+
+## 3. A column for the reasoning
 
 Give tickets a column for the reasoning, with the same name as its output:
 
@@ -48,21 +54,23 @@ bin/rails generate migration AddReasoningToTickets reasoning:text
 bin/rails db:migrate
 ```
 
-## 3. Triage with reasoning
+## 4. Triage with reasoning
 
-Now use it for every new ticket. Replace `app/models/ticket.rb` with:
+Now triage every new ticket with `ChainOfThought`. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-Only `TRIAGE` changes: the new column has the output's name, so `triage` saves `reasoning` as it is. Triage's reply is now longer, so creating a ticket takes a little longer.
+Only `TRIAGE` changes: the new column has the output's name, so `triage` saves `reasoning` with the rest.
 
-## 4. Show the reasoning
+Triage's reply is now longer, so creating a ticket takes a little longer.
 
-Show the reasoning under the category, as "Why:", when the ticket has any. Tickets created before this chapter don't. Replace `app/views/tickets/_ticket.html.erb` with:
+## 5. Show the reasoning
+
+Show the reasoning under the category, as "Why:". Tickets created before this chapter have none, so show it only when there is some. Replace `app/views/tickets/_ticket.html.erb` with:
 
 <TicketPartial />
 
-## 5. See it in the browser
+## 6. See it in the browser
 
 Start the server, and create a ticket at http://localhost:3000/tickets/new with chapter 2's parcel ticket: the subject "Where is my parcel?" and the body "My order 3310 was due on Monday and has not arrived. I need it for a wedding on Saturday."
 
@@ -70,7 +78,7 @@ The ticket's page shows `shipping` and the "Urgent" mark, with the model's reaso
 
 > The customer is inquiring about the status of their shipment which was expected to arrive earlier in the week but has not yet been delivered. Since the order is urgently needed for an event this Saturday, the issue pertains to the shipping and timely delivery of the parcel.
 
-## 6. Reasoning in the tests
+## 7. Reasoning in the tests
 
 With reasoning, triage's scripted answer needs a `reasoning` too. Replace `test/fixtures/files/ticket_answers.yml` with:
 
@@ -86,7 +94,7 @@ And replace `test/integration/ticket_submission_test.rb` with:
 
 <TicketSubmissionTest />
 
-## 7. Check your work
+## 8. Check your work
 
 ```bash
 bin/rubocop
@@ -117,4 +125,8 @@ Expect the same files to differ as in chapter 1.
 
 That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API.
 
-[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors and reasoning. Their code is Python: `dspy.Predict` and `dspy.ChainOfThought` there are `DSPyRb::Predict` and `DSPyRb::ChainOfThought` here, and `reasoning: :written` is `rationale_field_type=str`.
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors and reasoning. Their code is Python, and its names map to Ruby like this:
+
+- `dspy.Predict` is `DSPyRb::Predict`
+- `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
+- `rationale_field_type=str` is `reasoning: :written`

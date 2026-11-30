@@ -20,7 +20,7 @@ Once a ticket is triaged, the team needs its details: which orders and which pro
 
 ## 1. A signature for the details
 
-Finding details is a task of its own, so it gets its own signature rather than more outputs on `TriageTicket`. Each stays one small task you can try on its own in the console, at the cost of a second model call for each ticket.
+Finding details is a task of its own, so it gets its own signature rather than more outputs on `TriageTicket`. That keeps each signature one small task you can try alone in the console. The cost is a second model call for each ticket.
 
 Create `app/signatures/extract_details.rb`:
 
@@ -28,7 +28,7 @@ Create `app/signatures/extract_details.rb`:
 
 A ticket can mention any number of orders and products, so each output is a list. `DSPyRb::Types::List[String]` asks the model for an array of strings, which may be empty.
 
-A ticket's order number is often only in its subject, as in the sample below, so the instructions and the `order_numbers` description name both places.
+Customers often put the order number only in the subject, as in "Refund for order #1234". So the instructions and the `order_numbers` description tell the model to look in both the subject and the body.
 
 ## 2. Try it in the console
 

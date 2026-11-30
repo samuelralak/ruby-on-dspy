@@ -11,7 +11,9 @@ After reading this guide, you will know:
 - how to give DSPy a model and your key;
 - how to make a first prediction in the console.
 
-In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, and explains its triage. The app talks to the model through DSPy.
+In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, and explains its triage.
+
+In this chapter, you create the app, add dspy-rb and make a first prediction in the console.
 
 If you haven't yet, read the [Introduction](/) first: it explains signatures, predictors and predictions in a few lines.
 
@@ -36,8 +38,6 @@ bin/rails generate scaffold Ticket subject:string body:text
 bin/rails db:migrate
 ```
 
-Rails 8.1's CI runs a `system-test` job, but the scaffold writes no system tests, so the job fails on GitHub. Delete the job, and the blank line above it, from `.github/workflows/ci.yml`.
-
 ## 2. Add dspy-rb
 
 Until dspy-rb is on RubyGems, Bundler installs it from GitHub, pinned to the commit this tutorial was written with. Add it at the end of the `Gemfile`, after a blank line, so the file ends like this:
@@ -60,7 +60,7 @@ bundle install
 
 ## 3. Install DSPy
 
-Let the gem install DSPy, then check the install:
+dspy-rb runs DSPy, which is Python, so the gem installs a Python and DSPy of its own, apart from any Python you have. Install them, then check the install:
 
 ```bash
 bundle exec dspy-rb setup
@@ -73,19 +73,21 @@ The first run downloads Python 3.12 and DSPy 3.5.0, which takes about a minute.
 
 ## 4. The model and your key
 
-Now tell DSPy which model to call, and give it your key. A key already in `OPENAI_API_KEY` reaches DSPy; otherwise add it to the app's credentials with `bin/rails credentials:edit`:
+Now tell DSPy which model to call, and give it your key.
+
+DSPy reads the key from `OPENAI_API_KEY`. If it's set in your shell, there's nothing to add. If not, keep it in the app's credentials: run `bin/rails credentials:edit` and add:
 
 ```yaml
 openai_api_key: sk-...
 ```
 
-Create `config/initializers/dspy_rb.rb`. It sets the model every call uses, and hands DSPy the key from credentials when there is one:
+Then create `config/initializers/dspy_rb.rb`. It sets the model every call uses, and hands DSPy the key from credentials when there is one:
 
 <Initializer />
 
 ## 5. A first prediction
 
-With a model in place, try a first task: summing up a ticket in a sentence. The signature is a string, as in Installation's first call: `"ticket -> summary"` takes a ticket and gives back a summary.
+With a model in place, try a first task: summing up a ticket. The signature is the string `"ticket -> summary"`.
 
 Open the console and give it a ticket:
 
@@ -109,20 +111,20 @@ bin/rails test
 
 Both should pass, with no offenses and the scaffold's 7 tests.
 
+Rails' CI on GitHub runs these too, and a `system-test` job as well. The scaffold writes no system tests, so that job fails. Delete it, and the blank line above it, from `.github/workflows/ci.yml`.
+
 ## If something goes wrong
 
 <Warning>
-`DSPyRb::SetupError` means DSPy isn't installed for this copy of the gem, as after the gem is added or updated. Run `bundle exec dspy-rb setup`.
+- `DSPyRb::SetupError`: DSPy isn't installed for the gem you have now, as after you add or update it. Run `bundle exec dspy-rb setup`.
+- `DSPyRb::LMNotConfiguredError`: no key reached DSPy. Its message reads:
 
-If a call fails with this error, no key reached DSPy:
+  ```text
+  LMNotConfiguredError: [openai/gpt-4.1-mini] no API key (set OPENAI_API_KEY in your environment or in DSPyRb.config.env)
+  ```
 
-```text
-LMNotConfiguredError: [openai/gpt-4.1-mini] no API key (set OPENAI_API_KEY in your environment or in DSPyRb.config.env)
-```
-
-Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts.
-
-`DSPyRb::LMAuthError` means OpenAI refused the key. Check it.
+  Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts.
+- `DSPyRb::LMAuthError`: OpenAI refused the key. Check it.
 </Warning>
 
 ## Comparing with the tag
