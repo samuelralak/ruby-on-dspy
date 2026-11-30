@@ -9,7 +9,7 @@ module DSPyRb
       extend Dry::Initializer
 
       param :hook, Wire::Types.Interface(:call), reader: :private
-      option :ran, default: proc { false }, reader: :private
+      option :runs, default: proc { 0 }, reader: :private
       option :value, default: proc {}, reader: :private
       option :raised, default: proc {}, reader: :private
 
@@ -18,12 +18,12 @@ module DSPyRb
         hooks.reverse.reduce(block) { |inner, hook| -> { new(hook).call(&inner) } }.call
       end
 
-      # A hook that never runs the block fails the code it wraps; what the code raised is raised, though it rescued.
+      # The block runs exactly once, else the code fails; what the block raised is raised, though the hook rescued it.
       def call(&)
         hook.call { once(&) }
 
         raise raised if raised
-        raise Error, "an around hook did not run its block" unless ran
+        raise Error, "an around hook did not run its block" if runs.zero?
 
         value
       end
@@ -31,14 +31,15 @@ module DSPyRb
       private
 
       def once
-        @ran = true
+        raise Error, "an around hook ran its block twice" if (@runs += 1) > 1
+
         @value = yield
         returned = true
 
         value
       ensure
         # Of any kind: a gate's refusal a hook hid would let its call go.
-        @raised = $ERROR_INFO unless returned
+        @raised ||= $ERROR_INFO unless returned
       end
     end
   end

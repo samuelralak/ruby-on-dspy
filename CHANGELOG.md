@@ -63,7 +63,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - `setup`'s cleanup assumes one machine uses the environment folder. Shared with another machine or container, it can remove the other's environments.
 - A gate should answer at once, from what your app already holds. It runs on one of DSPy's threads, so other calls wait while it does. To wait for budget, reserve it before the work, or refuse and retry from your job queue.
 - A listener that counts billed calls skips those with outcome `"unsent"`.
-- An around hook must run the block it's given; one that doesn't fails that code with a `DSPyRb::Error`. A hook can't hide an error: what the block raised is raised though the hook rescued it.
+- An around hook must run the block it's given exactly once; one that doesn't, or runs it again, fails that code with a `DSPyRb::Error`. A hook can't hide an error: what the block raised is raised though the hook rescued it.
 
 ### Not supported yet
 

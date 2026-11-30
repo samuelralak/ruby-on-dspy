@@ -98,6 +98,27 @@ RSpec.describe "An around hook that never runs its block", :python do
   end
 end
 
+RSpec.describe "An around hook that runs its block twice", :python do
+  include_context "with an around hook that sets a tenant"
+
+  it "fails the code it wraps at the second run, so its gate is asked once and the call is refused" do
+    twice = lambda do |&run|
+      run.call
+      run.call
+    end
+
+    raised = begin
+      DSPyRb.context(around: twice, before_call: noting(:gate)) { predict.call(question: "?") }
+
+      nil
+    rescue DSPyRb::Error => e
+      e.message
+    end
+
+    expect([raised, noted.size, recorded.size]).to eq(["an around hook ran its block twice", 1, 0])
+  end
+end
+
 RSpec.describe "An around hook that rescues every error", :python do
   include_context "with an around hook that sets a tenant"
 
