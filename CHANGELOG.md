@@ -662,3 +662,10 @@ stops and ledgers did.
 - **Kept for every user:** spend, `unrecorded` and `running`; the late-call follow and its hour; the alive line and
   its 30 s window; the fork guard; `Exchange#keep`, `Collector#hold` and `Ending`'s kept-error rule; the writer's
   stall bound; and `Traffic`'s admission.
+
+### Integrations: keys from the app's environment
+
+- **DSPy's Python inherits the app's environment** (the owner, 2026-11-30): a key such as `OPENAI_API_KEY` there
+  reaches DSPy with nothing in `config.env`, which is for keys kept elsewhere. A spec guards it, with a control.
+- **A missing key says so plainly:** the scrubbed `[model] no [cut]` reads `[model] no API key (set OPENAI_API_KEY
+  in your environment or in DSPyRb.config.env)`. The scrub itself is unchanged.
