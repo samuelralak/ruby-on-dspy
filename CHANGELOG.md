@@ -66,7 +66,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - The gem never cuts a long call. Limit one with the LM's `timeout:` and `num_retries:`.
 - If DSPy's process is lost or freezes, the call raises `DSPyRb::Unavailable`, and the next call starts it again.
 - `cost` is DSPy's estimate in US dollars. `nil` means unknown, never free. `config.env` can point DSPy at another price list.
-- A tool's call and its result show in `spend.calls[...].messages` under any adapter: the call as its name and arguments, `{"name": "lookup", "args": {"key": "Rome"}}`, and the result as its text, each on a line of its own.
+- A tool's call and its result show in `spend.calls[...].messages` under every adapter. Under the chat and XML adapters they show, as before, as DSPy writes them in its `tool_calls` and `tool_call_results` fields. Under the JSON adapter, which calls tools natively, they were missing; now the call shows as its name and arguments, `{"name": "lookup", "args": {"key": "Rome"}}`, and the result as its text, each on a line of its own.
 - `LM#call` outputs carry no `spend`. Watch them with `on_call`, or make them inside a program.
 - `setup`'s cleanup assumes one machine uses the environment folder. Shared with another machine or container, it can remove the other's environments.
 - A gate should answer at once, from what your app already holds. It runs on one of DSPy's threads, so other calls wait while it does. To wait for budget, reserve it before the work, or refuse and retry from your job queue.
