@@ -217,6 +217,15 @@ RSpec.describe DSPyRb::Evaluate, "on a host, given a Module" do
 
     expect(asked("evaluate").first.slice(:program, :component)).to eq(program: { ruby: "Answering" })
   end
+
+  it "names a Module that holds predictors and nothing more, never describing it as a compile does" do
+    allow(DSPyRb::Execution::Program).to receive(:new).and_call_original
+
+    described_class[devset:, metric: method(:scored)].call(Support::Programs::Answering.new)
+
+    expect(asked("evaluate").first[:program]).to eq(ruby: "Answering")
+    expect(DSPyRb::Execution::Program).not_to have_received(:new)
+  end
 end
 
 RSpec.describe DSPyRb::Evaluate, "on a host, with a metric that calls a predictor or raises" do
