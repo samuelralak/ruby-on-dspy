@@ -13,7 +13,6 @@ import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-3/test/int
 After reading this guide, you will know:
 
 - how to ask the model for a list;
-- how instructions and descriptions steer what the model finds;
 - how to add a second model call to a ticket's steps;
 - how to script two model calls in a test.
 
@@ -21,7 +20,7 @@ Once a ticket is triaged, the team needs its details: which orders and which pro
 
 ## 1. A signature for the details
 
-Finding details is a task of its own, so it gets its own signature rather than more outputs on `TriageTicket`. Each stays one small task you can test on its own, at the cost of a second model call for each ticket.
+Finding details is a task of its own, so it gets its own signature rather than more outputs on `TriageTicket`. Each stays one small task you can try on its own in the console, at the cost of a second model call for each ticket.
 
 Create `app/signatures/extract_details.rb`:
 
@@ -29,11 +28,11 @@ Create `app/signatures/extract_details.rb`:
 
 A ticket can mention any number of orders and products, so each output is a list. `DSPyRb::Types::List[String]` asks the model for an array of strings, which may be empty.
 
-The instructions and the `order_numbers` description both say "every", and both name the subject and the body, so the model looks for order numbers in both, not only in the body.
+A ticket's order number is often only in its subject, as in the sample below, so the instructions and the `order_numbers` description name both places.
 
 ## 2. Try it in the console
 
-Try it on the same sample ticket as in chapter 2, whose order number is only in the subject:
+Try it on chapter 2's sample ticket:
 
 ```irb
 $ bin/rails console
@@ -60,7 +59,7 @@ Now add the details as a second step, after triage. Replace `app/models/ticket.r
 
 <Ticket />
 
-`details` works like `triage`, with the second predictor, `DETAILS`. `process` runs it after triage and before the save, so a new ticket is still saved once. Creating a ticket now waits for two model calls, one after the other.
+Creating a ticket now waits for two model calls, one after the other.
 
 ## 5. Show the lists
 
@@ -76,7 +75,7 @@ The ticket's page shows "Order numbers: 7788 and 7790", one from the subject and
 
 ## 7. Two answers in the tests
 
-Each new ticket now makes two model calls, triage first, so the scripted model needs two answers, in that order. Replace `test/fixtures/files/ticket_answers.yml` with:
+Each new ticket now makes two model calls, triage first, so `DummyLM` needs two answers, in that order. Replace `test/fixtures/files/ticket_answers.yml` with:
 
 <TicketAnswers />
 
@@ -100,8 +99,6 @@ Both should pass, with no offenses and 4 tests.
 ## If something goes wrong
 
 <Warning>
-If creating a ticket fails with `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then restart the server.
-
 If a test fails with `DSPyRb::AdapterParseError`, a call got an answer that doesn't fit its signature: `ticket_answers.yml` is missing an answer, or has them in the wrong order. Triage's answer comes first.
 </Warning>
 
@@ -119,4 +116,4 @@ Expect the same files to differ as in chapter 1.
 
 ## Next
 
-[DSPy's docs](https://dspy.ai) go further than this tutorial, and they apply to Helpdesk too, since dspy-rb runs DSPy itself.
+[DSPy's docs](https://dspy.ai) explain the ideas behind signatures and predictors in more depth. Their code is Python: `dspy.Predict` there is `DSPyRb::Predict` here.

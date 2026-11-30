@@ -29,9 +29,9 @@ Create `app/signatures/triage_ticket.rb`:
 
 `instructions` tells the model the task, in a sentence. `desc:` tells the model what an output means. That's where the team's idea of urgent goes.
 
-Each `input` is a keyword you pass to `call`, and each `output` is a reader on the prediction. The subject goes in beside the body, since a subject often says what the body leaves out.
+The subject goes in beside the body, since a subject often says what the body leaves out.
 
-An output's type tells DSPy what to ask the model for and how to read its reply. `Literal[*CATEGORIES]` allows only the six categories, and `Boolean` reads the reply as `true` or `false`. A reply that doesn't fit raises `DSPyRb::AdapterParseError`, DSPy's error for a reply it can't read as the signature's outputs.
+An output's type tells DSPy what to ask the model for and how to read its reply. `Literal[*CATEGORIES]` allows only the six categories, and `Boolean` reads the reply as `true` or `false`. A reply that doesn't fit raises `DSPyRb::AdapterParseError`.
 
 `app/signatures` is a new folder, so restart any running server or console for Rails to load it.
 
@@ -49,7 +49,7 @@ helpdesk(dev)> DSPyRb::Predict[TriageTicket].call(subject:, body:).to_h
 => {category: "billing", urgent: true}
 ```
 
-`to_h` gives a prediction's outputs as a hash, by name. In step 4, that hash goes straight onto the ticket.
+`to_h` gives a prediction's outputs as a hash, by name.
 
 ## 3. Columns for the results
 
@@ -66,9 +66,9 @@ Now run the predictor whenever a ticket is created. Replace `app/models/ticket.r
 
 <Ticket />
 
-`TRIAGE` is the predictor, made once, when the class loads. `process` passes a new ticket through each step, then saves it. For now `triage` is the only step; chapter 3 adds a second. Because the outputs share the columns' names, `assign_attributes` takes `result.to_h` as it is.
+`TRIAGE` is made once, when the class loads. It holds no state, so every request can share it. For now `triage` is the only step in `process`; chapter 3 adds a second.
 
-The model call runs inline, in the request, so creating a ticket now waits for the model. In production you'd call it from a background job.
+The model call runs inline, in the request, so creating a ticket now waits for the model.
 
 ## 5. Show the results
 
@@ -82,11 +82,9 @@ Start the server, and create a ticket at http://localhost:3000/tickets/new. Try 
 
 The ticket's page shows the category the model chose, `shipping` for this one, with an "Urgent" mark.
 
-## 7. DSPy for the tests
+## 7. Install DSPy where tests run
 
-Creating a ticket now calls the model, and the tests mustn't. `DSPyRb::DummyLM` is DSPy's own stand-in model for tests: it returns the answers you give it, one per call, in order, and never calls a provider.
-
-`DummyLM` runs inside DSPy, so the tests now need DSPy installed wherever they run. Add the install to `bin/setup`, after its `bundle install` line:
+Creating a ticket now calls the model, and the tests mustn't. They will run on a stand-in model inside DSPy instead, so they need DSPy installed wherever they run. Add the install to `bin/setup`, after its `bundle install` line:
 
 ```ruby bin/setup
   puts "== Installing dependencies =="
@@ -103,11 +101,9 @@ Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
       - name: Run tests
 ```
 
-In the same file, delete the `system-test` job. Rails 8.1 writes it, but Helpdesk has no system tests, so the job fails on GitHub.
-
 ## 8. Keep tests off the real model
 
-Each test hands its `DummyLM` to the code it tests with `DSPyRb.context`. `DSPyRb.context(lm: ...)` runs its block with that model in place of `config.lm`. Outside that block, a test should have no model at all, so that none can reach OpenAI, even with your key set.
+Each test hands its stand-in model to the code it tests with `DSPyRb.context`. `DSPyRb.context(lm: ...)` runs its block with that model in place of `config.lm`. Outside that block, a test should have no model at all, so that none can reach OpenAI, even with your key set.
 
 Add two lines after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
 
@@ -117,25 +113,25 @@ A model call outside `DSPyRb.context` now raises `DSPyRb::Error` at once, and se
 
 ## 9. Test a new ticket
 
-The tests take their scripted answers from a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
+`DSPyRb::DummyLM` is DSPy's own stand-in model for tests: it returns the answers you give it, one per call, in order, and never calls a provider. The tests keep its answers in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
 
 <TicketAnswers />
 
-Each entry is one call's outputs, by name, as the signature declares them. A new ticket makes one model call, so there's one entry.
+Each entry is one call's outputs, by name. A new ticket makes one model call, so there's one entry.
 
 Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-## 10. Test what a customer sees
+## 10. Test what an agent sees
 
-From here on, Helpdesk's tests cover what the tutorial adds. Delete the scaffold's controller tests, whose create test would now call the model:
+The scaffold's create test would now call the model, and the other six test only the scaffold's own code. Delete the file:
 
 ```bash
 rm test/controllers/tickets_controller_test.rb
 ```
 
-In their place, test what a customer does. Create `test/integration/ticket_submission_test.rb`:
+In its place, test what an agent sees after logging a ticket. Create `test/integration/ticket_submission_test.rb`:
 
 <TicketSubmissionTest />
 

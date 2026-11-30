@@ -11,10 +11,8 @@ After reading this guide, you will know:
 
 - what dspy-rb needs;
 - how to add the gem and install DSPy;
-- how to choose a model and make a first call;
-- how DSPy runs beside your app, in development and in production.
-
-dspy-rb runs [DSPy](/) from Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
+- how to make a first call;
+- how to start DSPy in an app, and ship it in a Docker image.
 
 ## Requirements
 
@@ -28,13 +26,13 @@ You don't need Python. The gem installs its own.
 
 <Steps>
   <Step title="Add the gem">
-    dspy-rb isn't on RubyGems yet, so Bundler installs it from GitHub. Add it to your Gemfile:
+    Until dspy-rb is on RubyGems, Bundler installs it from GitHub, pinned to a commit. Add it to your Gemfile:
 
     ```ruby Gemfile
-    gem "dspy-rb", github: "samuelralak/ruby-on-dspy"
+    gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "2634960"
     ```
 
-    To pin a version, add `ref:` with a commit, as the tutorial does. Then install it:
+    Then install it:
 
     ```bash
     bundle install
@@ -46,33 +44,33 @@ You don't need Python. The gem installs its own.
     ```
 
     `dspy-rb setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, or in `DSPY_RB_ENVIRONMENT` if set, without touching any Python you have. The first run downloads them, which takes about a minute.
+
+    After you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
   </Step>
   <Step title="Check the install">
     ```bash
     bundle exec dspy-rb doctor
     ```
 
-    `dspy-rb doctor` checks the install and starts DSPy once, without calling a model. It prints six lines, each starting with `ok`. One says the data group isn't installed, which is fine: that group only adds DSPy's dataset loaders.
+    `dspy-rb doctor` checks the install and starts DSPy once, without calling a model. It prints six lines, each starting with `ok`.
   </Step>
 </Steps>
 
 ## Make a first call
 
-DSPy needs to know which model to call. Start a script, `first_call.rb`:
+Start a script, `first_call.rb`, that names the model DSPy calls:
 
 <Configure />
 
-`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses. The names are LiteLLM's, and [DSPy's language model docs](https://dspy.ai/learn/programming/language_models/) list the providers and their options.
+[DSPy's language model docs](https://dspy.ai/learn/programming/language_models/) list the providers, their model names and their options.
 
-DSPy also needs your key. Its Python process inherits your app's environment, so a key in `OPENAI_API_KEY` reaches DSPy as it is. For a key kept elsewhere, such as Rails credentials, `config.env` adds variables on top, as the [tutorial](/helpdesk/new-rails-app) shows.
+DSPy's Python process inherits your app's environment, so a key in `OPENAI_API_KEY` reaches it as it is. For a key kept elsewhere, such as Rails credentials, `config.env` adds variables on top, as the [tutorial](/helpdesk/new-rails-app) shows.
 
-Now give the model a task. A signature declares a task by its inputs and outputs. The short form is a string, so `"question -> answer"` takes a question and gives back an answer. `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output.
-
-Add a call to the end of the script:
+Then add a call to the end of the script. The short form of a signature is a string: `"question -> answer"` takes a question and gives back an answer. The [Introduction](/) explains the model, the signature, the predictor and the prediction.
 
 <FirstCall />
 
-With your key in `OPENAI_API_KEY`, run it:
+With your key in `OPENAI_API_KEY`, run the script:
 
 ```bash
 bundle exec ruby first_call.rb
@@ -80,17 +78,15 @@ bundle exec ruby first_call.rb
 
 <FirstCallOutput />
 
-## Running in your app
-
-DSPy starts on the first call, which takes a few seconds; later calls only wait for the model. `DSPyRb.start` starts it earlier. DSPy stops when Ruby exits.
-
-Each forked process, such as a Puma worker, starts its own DSPy, about 250 MB each. If you run Puma with workers, call `DSPyRb.start` in `before_worker_boot` in `config/puma.rb` (Puma 8), so each worker starts DSPy as it boots, not on its first request.
-
-After you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
-
 <Note>
   DSPy caches answers in `~/.dspy_cache`, so the same call returns the same answer at once, without calling the model. `cache: false` in `DSPyRb::LM[...]` turns it off.
 </Note>
+
+## Running in your app
+
+In an app, start DSPy at boot so no request waits for it. Otherwise DSPy starts on the first call, which takes a few seconds. `DSPyRb.start` starts it at once.
+
+Each forked process, such as a Puma worker, starts its own DSPy, about 250 MB each. With Puma workers, call `DSPyRb.start` in `before_worker_boot` in `config/puma.rb` (`on_worker_boot` before Puma 7), so each worker starts its DSPy as it boots. DSPy stops when Ruby exits.
 
 ## Docker
 
