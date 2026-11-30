@@ -577,3 +577,21 @@ This changes Phase A's rule 2.11 (`dspy-rb-phase-a-design-v1.1.md`), on the owne
   only for `openai/`, `anthropic/` and `gemini/`, as DSPy's vendored lm15 names them
   (`dspy/_vendor/lm15/access.py:76, 132, 164, 186`), and adds nothing on a host, whose Python never reads
   `config.env`.
+
+### The lean cleanup
+
+- **A refusal names a class as Ruby prints it:** an anonymous subclass is `#<Class:0x...>`, not "an unnamed LM", and
+  a refused `Literal` value is `values[1]`, not "its second value".
+- **`DSPyRb::Permanent` is gone:** nothing read it.
+- **Ruby's hiding and Python's scrub share one list of key words,** `Secrets::WORDS`, carried in the wire's
+  definition, so a message is now also cut at `credential`, `access key` and `private key`.
+- **A seeded `train_test_split` no longer swaps `random.seed` and `random.shuffle` process-wide;** the lock stays.
+  The race it guarded is DSPy's own, as in Python.
+- **The docs inventory is gone** (its generator, `examples.json`, `index.yml`, `rake conformance:index`): no case or
+  user read it. The docs JSON keeps the 45 blocks the cases run, and a bump copies them by hand.
+- **Fewer, plainer tests:** 28 Python tests that a Ruby spec or a parity case already covered went, and tests lost
+  their one-line docstrings, ruff's D1 off for tests. The conformance stand-in is a per-example stub, not a prepend on
+  `DSPyRb::LM` for the whole suite.
+- **Declared once, one job a file:** `Wire::COUNTED` is generated for Python; Python's name tables are checked against
+  the wire's enums; `Settler::FOLLOW` bounds the late-call follow apart from admission; `Wire::Json` is apart from
+  `Wire::Types`; the server dispatches once; comments that restated, ran long or cited a ruling went.
