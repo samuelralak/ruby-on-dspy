@@ -502,3 +502,22 @@ on the owner's approval of `dspy-rb-call-ends-design.md` with its critique's cha
   runs both orders.
 - **The one-hour follow stays as a backstop** (C8): a call on an event loop stopped and kept, or in a hung engine,
   never ends.
+
+### Phase A: DSPy's test model
+
+`DSPyRb::DummyLM` is DSPy's own `DummyLM` (`dspy/utils/dummies.py:16`), on the owner's approval of
+`design-dummylm-and-examples-v3.md`, Part A. These change that design, each for the reason given.
+
+- **A direct call carries the adapter in force** (the owner, on the slice review's B1), in place of the direct calls
+  slice's "a `Generate` ... takes no adapter": DSPy's `lm(prompt)` runs under `dspy.settings.adapter`, which a
+  DummyLM formats its answer with (`dspy/adapters/utils.py:24-29`). A real LM's request is the same with and without
+  it, which a spec proves on the stand-in provider, and a parity case and its control prove the DummyLM's.
+- **A refused answer is named by its place as every value's is** (`answers[1]'s due`, `Wire::Types.values`), where
+  the design wrote `answers[1].due`.
+- **The wire describes a `Hash.map` as a map** (`rakelib/wire/descriptor.rb`), so Python's view types text-keyed
+  answers as `dict[str, Values]` and its reader checks each value; it described a map as plain values before. It
+  also writes a union of unions as one flat union.
+- **DummyLM's DSPy internals join the bump list in `server/facts.py`'s header,** the gem-wide list CONTRIBUTING's
+  bump step reads, not `calls.py`'s, which lists only what its own self-test runs.
+- **A callback a DummyLM's request cannot serve is refused as an LM's is** (the slice review's S1): fatal, as "takes
+  no callbacks", through `Callback`'s own refusal.
