@@ -18,6 +18,14 @@
               "index",
               "installation"
             ]
+          },
+          {
+            "group": "Getting started",
+            "pages": [
+              "helpdesk/new-rails-app",
+              "helpdesk/triage",
+              "helpdesk/extraction"
+            ]
           }
         ]
       }

@@ -1,0 +1,5 @@
+# The model's scripted answers for a new ticket, one for each call, in order.
+- category: billing
+  urgent: true
+- order_numbers: [ "1234" ]
+  products: [ "coffee grinder" ]

@@ -1,0 +1,19 @@
+<div id="<%= dom_id ticket %>">
+  <div>
+    <strong>Subject:</strong>
+    <%= ticket.subject %>
+    <% if ticket.urgent? %>
+      <mark>Urgent</mark>
+    <% end %>
+  </div>
+
+  <div>
+    <strong>Body:</strong>
+    <%= ticket.body %>
+  </div>
+
+  <div>
+    <strong>Category:</strong>
+    <%= ticket.category %>
+  </div>
+</div>

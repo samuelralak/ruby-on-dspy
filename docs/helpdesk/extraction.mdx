@@ -1,0 +1,212 @@
+---
+title: "Extraction"
+description: "Pull the order numbers and products out of each ticket, as typed lists"
+---
+
+import ExtractDetails from "/snippets/examples/helpdesk/chapter-3/app/signatures/extract_details.rb.mdx";
+import Migration from "/snippets/examples/helpdesk/chapter-3/db/migrate/20261130113948_add_details_to_tickets.rb.mdx";
+import Ticket from "/snippets/examples/helpdesk/chapter-3/app/models/ticket.rb.mdx";
+import TicketPartial from "/snippets/examples/helpdesk/chapter-3/app/views/tickets/_ticket.html.erb.mdx";
+import TicketAnswers from "/snippets/examples/helpdesk/chapter-3/test/fixtures/files/ticket_answers.yml.mdx";
+import TicketTest from "/snippets/examples/helpdesk/chapter-3/test/models/ticket_test.rb.mdx";
+import TicketsControllerTest from "/snippets/examples/helpdesk/chapter-3/test/controllers/tickets_controller_test.rb.mdx";
+
+Every new ticket now also gets the order numbers and products it mentions, as lists, and its page shows them.
+
+After reading this guide, you will know:
+
+- how to ask the model for a list, with `DSPyRb::Types::List`;
+- how instructions and descriptions steer what the model finds;
+- how to add a second step to the ticket's pipeline;
+- how to script two model calls in a test.
+
+## 1. A signature for the details
+
+Create `app/signatures/extract_details.rb`:
+
+<ExtractDetails />
+
+What it says:
+
+- `DSPyRb::Types::List[String]` asks for a list of strings. The list can have none, one or many.
+- The instructions are one string. Ruby's `\` splits it over two lines, to keep it readable.
+- The instructions and the `order_numbers` description both say "every" and "in the subject and the body". Without those words, a model can miss an order number that is only in the subject.
+- The `desc:` on `products` asks for each product as the customer wrote it. So "the milk jug" stays "milk jug".
+- As with triage, each output is named after the column it fills, which step 3 adds.
+
+`app/signatures` exists since chapter 2. So a running console finds the new file after `reload!`, and a running server finds it on the next request.
+
+## 2. Try it in the console
+
+This step calls the model, with your key from chapter 1. So does step 6.
+
+Your model's answers may be worded differently. For example:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> subject = "Refund for order #1234"
+=> "Refund for order #1234"
+helpdesk(dev)> body = "I was charged twice for my coffee grinder."
+=> "I was charged twice for my coffee grinder."
+helpdesk(dev)> details = DSPyRb::Predict[ExtractDetails].call(subject:, body:)
+=>
+#<DSPyRb::Values::Prediction values={order_numbers: ["1234"], products: ["coffee...
+helpdesk(dev)> details.order_numbers
+=> ["1234"]
+helpdesk(dev)> details.products
+=> ["coffee grinder"]
+```
+
+About this session:
+
+- The order number is only in the subject. The model finds it because it reads both the subject and the body.
+- IRB cuts the long result after `details =` to the width of your terminal.
+
+## 3. Columns for the lists
+
+SQLite stores a `json` column as text, and Rails reads it back as a Ruby array.
+
+```bash
+bin/rails generate migration AddDetailsToTickets order_numbers:json products:json
+```
+
+```text Output
+      invoke  active_record
+      create    db/migrate/20261130113948_add_details_to_tickets.rb
+```
+
+The migration's file name starts with the time you ran the generator, so yours will differ.
+
+Rails writes this migration. Leave it as it is:
+
+<Migration />
+
+```bash
+bin/rails db:migrate
+```
+
+```text Output
+== 20261130113948 AddDetailsToTickets: migrating ==============================
+-- add_column(:tickets, :order_numbers, :json)
+   -> 0.0007s
+-- add_column(:tickets, :products, :json)
+   -> 0.0003s
+== 20261130113948 AddDetailsToTickets: migrated (0.0010s) =====================
+```
+
+## 4. A step for the details
+
+Replace `app/models/ticket.rb` with:
+
+<Ticket />
+
+How it works:
+
+- `DETAILS` is the second predictor, and `details` is the second step. It works like `triage`. The model reads the subject and the body, and the outputs go to the columns with the same names.
+- `process` now runs `triage`, then `details`, then one `save!` that stores both results.
+- Keep a single `after_create_commit`. Once one such callback saves the ticket, Rails skips the ones after it, because the ticket no longer counts as just created.
+
+## 5. Show the lists
+
+Replace `app/views/tickets/_ticket.html.erb` with:
+
+<TicketPartial />
+
+How it shows the lists:
+
+- `present?` hides a line when its list is empty. It also hides it for tickets created before this chapter, whose lists are `nil`.
+- `to_sentence` lists the items in words, such as `7788 and 7790`.
+
+## 6. See it in the browser
+
+Start the server if it isn't running, then open http://localhost:3000/tickets/new. Create a ticket. For example, use the subject "Return for order 7788" and the body "I would like to return the espresso cups, and the milk jug from order 7790." One order number is in the subject, and the other is in the body.
+
+The page now waits for two model calls, so it takes a few seconds. Then you should see "Ticket was successfully created.", and then:
+
+- the subject, the body and "Category:", as in chapter 2, with "Urgent" if the model judged the ticket urgent;
+- "Order numbers:" with `7788 and 7790`;
+- "Products:" with the products.
+
+For example, this ticket came back as `returns`, not urgent. Its products were `espresso cups and milk jug`.
+
+## 7. Tests
+
+Each new ticket now makes two model calls, triage first. So the scripted model needs two answers, in that order. Replace `test/fixtures/files/ticket_answers.yml` with:
+
+<TicketAnswers />
+
+Replace `test/models/ticket_test.rb` with:
+
+<TicketTest />
+
+Replace `test/controllers/tickets_controller_test.rb` with:
+
+<TicketsControllerTest />
+
+Only "should create ticket" changed from chapter 2's version. It now checks two more lines on the page. Its ticket, the fixture `one`, has its order number only in its subject.
+
+## 8. Check your work
+
+```bash
+bin/rubocop
+```
+
+```text Output
+Inspecting 38 files
+......................................
+
+38 files inspected, no offenses detected
+```
+
+```bash
+bin/rails test
+```
+
+```text Output
+Running 8 tests in a single process (parallelization threshold is 50)
+Run options: --seed 55183
+
+# Running:
+
+........
+
+Finished in 0.849496s, 9.4173 runs/s, 27.0749 assertions/s.
+8 runs, 23 assertions, 0 failures, 0 errors, 0 skips
+```
+
+## What you see in the browser
+
+- A new ticket's page shows everything from chapter 2. It also shows "Order numbers:" and "Products:", each listed in words, when the ticket mentions any.
+- The list at /tickets shows the same for each ticket. Tickets created before this chapter have no such lines.
+
+## If something goes wrong
+
+<Warning>
+If a ticket has no "Order numbers:" or "Products:" line, it mentions none, or it was created before this chapter.
+
+If a test fails with `DSPyRb::AdapterParseError`, `ticket_answers.yml` is missing an answer, or its answers are in the wrong order. Triage's answer comes first, because `process` runs `triage` first.
+
+If creating a ticket fails with `DSPyRb::LMNotConfiguredError`, no key reached DSPy, as in chapter 2.
+</Warning>
+
+## Where this leaves you
+
+This is the latest chapter. Helpdesk now triages each new ticket, finds the order numbers and products it mentions, and shows them all on the ticket's page. Its tests run on a scripted model.
+
+## Comparing with the tag
+
+The repo's [`chapter-3` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-3) holds the app as it stands at the end of this chapter. You can compare yours with it:
+
+```bash
+git fetch tutorial --tags
+git add --all
+git diff --cached chapter-3 --stat
+```
+
+As in chapter 1, your app will match the tag except for a few files every app makes for itself:
+
+- `config/credentials.yml.enc`
+- the migrations' file names, which start with the time you ran the generator
+- the `version:` line in `db/schema.rb`
+
+A different setup can change a few more files. Chapter 1 lists them.
