@@ -274,17 +274,18 @@ Listeners can run on several threads at once. Each takes every call, outermost f
 A gate sees each model call before it is sent, and refuses it by raising. With a listener, it keeps a hard budget:
 
 ```ruby
-DSPyRb.context(before_call: ->(pending) { budget.reserve!(pending.id) }, # raises when the estimate won't fit
-               on_call: ->(call) { budget.settle(call.id, call.cost) }) do
+DSPyRb.context(before_call: ->(pending) { budget.reserve!(pending) }, # raises when the estimate won't fit
+               on_call: ->(call) { budget.settle(call.id, call.cost || budget.estimate(call.id)) }) do
   Answer.new.call(question: "Who wrote Hamlet?")
 end
 ```
 
-- Reserve an estimate for each call the gate lets through, and settle it with the real cost in the listener. Calls run at once, so a gate that only checks what is left can let several through together and overshoot.
+- Reserve an estimate for each call the gate lets through, and settle it with the real cost in the listener. Calls run at once, so a gate that only checks what is left can let several through together and overshoot. A `nil` cost means unknown, never free: settle it at the estimate.
 
 - A gate answers at once, from what your app already holds. It never waits: to wait for budget, reserve it before the work, or refuse and retry later from your job queue.
 - A refusal stops the whole call, as a listener's raise does, and nothing is sent. A gate that takes longer than 60 s refuses its call.
-- `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and no cost: its reservation is released there.
+- `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and no cost, at times just after the call returns: its reservation is released there.
+- Give each reservation an expiry longer than your slowest call: a few cases never report back, such as a lost DSPy process or a gate that never returns.
 - Gates stack, outermost first. `config.before_call` is the gate where no context sets one; make it refuse to keep calls from running unbudgeted.
 
 ### Your request's state: `around:`
@@ -297,7 +298,7 @@ DSPyRb.context(around: ->(&run) { Current.set(tenant:) { run.call } }) do
 end
 ```
 
-Hooks stack, outermost first, and each must run its block.
+Hooks stack, outermost first. Each must run its block exactly once, and an error its block raised is raised even if the hook rescues it.
 
 ## Errors
 
