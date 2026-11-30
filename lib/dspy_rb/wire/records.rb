@@ -14,14 +14,14 @@ module DSPyRb
       attribute? :prediction, Types::Values
     end
 
-    # A compiled predictor by its name: its raw instructions when they changed, and its demos.
+    # A predictor's state by its name: its raw instructions when they changed, and its demos.
     class PredictorState < Shape
       attribute :name, Types::Name
       attribute? :instructions, Types::Text
       attribute :demos, Types::Strict::Array.of(Example)
     end
 
-    # What a compile gave: each predictor DSPy's optimizers see, and whether DSPy marked the program compiled.
+    # What a compile or a load gave: each predictor DSPy's optimizers see, and whether DSPy marked it compiled.
     class ProgramState < Shape
       attribute :predictors, Types::Strict::Array.of(PredictorState)
       attribute :compiled, Types::Strict::Bool

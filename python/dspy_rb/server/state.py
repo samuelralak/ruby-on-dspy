@@ -1,4 +1,4 @@
-"""A compiled program read back for Ruby: each predictor's instructions and demos, checked that Ruby holds them all."""
+"""A program's state: DSPy's own save and load, and what a compile or a load gave, checked that Ruby holds it all."""
 
 from typing import cast
 
@@ -6,15 +6,41 @@ import dspy
 
 from dspy_rb.server import build, conversion, facts
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.shapes import JsonValue, Predictor, PredictorState, ProgramState, RubyProgram
+from dspy_rb.wire.shapes import (
+    JsonValue,
+    LoadState,
+    Predictor,
+    PredictorState,
+    ProgramState,
+    RubyProgram,
+    SaveState,
+    StateLoaded,
+    StateSaved,
+)
 
 
 class UnfitError(Exception):
-    """State a compile gave that a Ruby program cannot hold; the compile ran."""
+    """State a compile or a load gave that a Ruby program cannot hold; a compile still ran."""
 
 
-def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby) -> ProgramState:
-    """Read each predictor DSPy's optimizers see in `result`, refusing any state Ruby's description cannot hold."""
+def saved(request: SaveState, ruby: Ruby) -> StateSaved:
+    """Write the program's state to its JSON file, as DSPy's own save does."""
+    build.program(request.program, ruby).save(request.path)
+
+    return StateSaved(id=request.id)
+
+
+def loaded(request: LoadState, ruby: Ruby) -> StateLoaded:
+    """Load the program's state from its JSON file, as DSPy's own load does, and read it back as a compile's is."""
+    program = build.program(request.program, ruby)
+
+    program.load(request.path)
+
+    return StateLoaded(id=request.id, state=read(program, request.program, ruby, "loaded"))
+
+
+def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, source: str) -> ProgramState:
+    """Read each predictor DSPy's optimizers see in a compiled or loaded `result`, refusing state Ruby cannot hold."""
     rebuilt = build.program(description, ruby)
     leaves = dict(rebuilt.named_predictors())
     state = ProgramState(
@@ -27,7 +53,7 @@ def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby) 
         if each.name in leaves:
             build.apply(leaves[each.name], each.instructions, each.demos)
 
-    _check(rebuilt, result)
+    _check(rebuilt, result, source)
 
     return state
 
@@ -45,7 +71,7 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None) -> Pred
 
 
 # Each state as it crosses, so a value the wire reshapes, as a set or a tuple, is no difference.
-def _check(rebuilt: dspy.Module, result: dspy.Module) -> None:
+def _check(rebuilt: dspy.Module, result: dspy.Module, source: str) -> None:
     holds = cast("dict[str, JsonValue]", conversion.value(rebuilt.dump_state(), "state"))
     gave = cast("dict[str, JsonValue]", conversion.value(result.dump_state(), "state"))
 
@@ -54,7 +80,7 @@ def _check(rebuilt: dspy.Module, result: dspy.Module) -> None:
 
         if where is not None:
             what = f"{name}'s {where}" if where else name
-            reason = f"a Ruby program cannot hold the compiled {what}"
+            reason = f"a Ruby program cannot hold the {source} {what}"
 
             raise UnfitError(reason)
 

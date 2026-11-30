@@ -376,6 +376,17 @@ class Load:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class LoadState:
+    """The wire's LoadState, as the struct DSPyRb::Wire::LoadState defines it."""
+
+    id: int
+    kind: Literal["load_state"] = "load_state"
+    program: Predictor | RubyProgram
+    path: str
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Loaded:
     """The wire's Loaded, as the struct DSPyRb::Wire::Loaded defines it."""
 
@@ -619,6 +630,17 @@ class RubyProgram:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class SaveState:
+    """The wire's SaveState, as the struct DSPyRb::Wire::SaveState defines it."""
+
+    id: int
+    kind: Literal["save_state"] = "save_state"
+    program: Predictor | RubyProgram
+    path: str
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Score:
     """The wire's Score, as the struct DSPyRb::Wire::Score defines it."""
 
@@ -643,6 +665,23 @@ class Split:
     name: str
     examples: list[Example] | None = None
     error: Failure | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class StateLoaded:
+    """The wire's StateLoaded, as the struct DSPyRb::Wire::StateLoaded defines it."""
+
+    id: int
+    kind: Literal["state_loaded"] = "state_loaded"
+    state: ProgramState
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class StateSaved:
+    """The wire's StateSaved, as the struct DSPyRb::Wire::StateSaved defines it."""
+
+    id: int
+    kind: Literal["state_saved"] = "state_saved"
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -729,6 +768,8 @@ type FromRuby = (
     | Measure
     | Generate
     | Compile
+    | SaveState
+    | LoadState
     | Load
     | Permute
     | Returned
@@ -744,6 +785,8 @@ type FromPython = (
     | Measured
     | Generated
     | Compiled
+    | StateSaved
+    | StateLoaded
     | Loaded
     | Permuted
     | Failed
@@ -758,7 +801,20 @@ type FromPython = (
     | NextCall
     | GateCall
 )
-type Request = Hello | Describe | DescribeTool | CallRequest | Evaluate | Measure | Generate | Compile | Load | Permute
+type Request = (
+    Hello
+    | Describe
+    | DescribeTool
+    | CallRequest
+    | Evaluate
+    | Measure
+    | Generate
+    | Compile
+    | SaveState
+    | LoadState
+    | Load
+    | Permute
+)
 type Reply = (
     Welcome
     | Described
@@ -768,6 +824,8 @@ type Reply = (
     | Measured
     | Generated
     | Compiled
+    | StateSaved
+    | StateLoaded
     | Loaded
     | Permuted
     | Failed
@@ -776,7 +834,7 @@ type Reply = (
     | Refused
 )
 type Callback = ToolCall | MetricCall | ProgramCall | NextCall | GateCall
-type Pooled = CallRequest | Evaluate | Measure | Generate | Compile | Load
+type Pooled = CallRequest | Evaluate | Measure | Generate | Compile | SaveState | LoadState | Load
 type Called = CallRequest | Evaluate | Measure | Generate | Compile
 
 COUNTED: Final = (Completed, Evaluated, Measured, Generated, Compiled, Loaded, Failed, Cancelled, Unfit)
@@ -815,6 +873,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "LabeledFewShotCompile": LabeledFewShotCompile,
     "LabeledFewShotOptions": LabeledFewShotOptions,
     "Load": Load,
+    "LoadState": LoadState,
     "Loaded": Loaded,
     "Measure": Measure,
     "Measured": Measured,
@@ -838,9 +897,12 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "RubyFailure": RubyFailure,
     "RubyMetric": RubyMetric,
     "RubyProgram": RubyProgram,
+    "SaveState": SaveState,
     "Score": Score,
     "Settings": Settings,
     "Split": Split,
+    "StateLoaded": StateLoaded,
+    "StateSaved": StateSaved,
     "Tool": Tool,
     "ToolArg": ToolArg,
     "ToolCall": ToolCall,

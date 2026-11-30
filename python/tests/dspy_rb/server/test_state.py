@@ -1,14 +1,25 @@
-"""A compiled program read back: demos as Examples, text only when changed, the mark, and what Ruby cannot hold."""
+"""A program's state read back, compiled or loaded: demos as Examples, text only when changed, the mark, refusals."""
 
 import re
 from collections.abc import Callable
+from pathlib import Path
 
 import dspy
 import pytest
 
 from dspy_rb.server import build, conversion, state
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.shapes import Part, Predictor, PredictorState, ProgramState, RubyProgram
+from dspy_rb.wire.shapes import (
+    Example,
+    LoadState,
+    Part,
+    Predictor,
+    PredictorState,
+    ProgramState,
+    RubyProgram,
+    SaveState,
+    StateLoaded,
+)
 from tests.support.programs import QA, part
 
 QUERY = part("query", "predict")
@@ -29,7 +40,7 @@ def test_each_predictor_reads_back_by_name_its_demos_as_examples_and_its_text_on
     taught["query"].demos = [DEMO]
     taught["answer.predict"].signature = taught["answer.predict"].signature.with_instructions("New.")
 
-    assert state.read(result, PROGRAM, ruby) == ProgramState(
+    assert state.read(result, PROGRAM, ruby, "compiled") == ProgramState(
         predictors=[
             PredictorState(name="query", demos=[conversion.wire_example(DEMO)]),
             PredictorState(name="answer.predict", instructions="New.", demos=[]),
@@ -44,7 +55,7 @@ def test_a_lone_predictor_reads_back_by_dspys_name_marked_as_dspy_marked_it(ruby
 
     result._compiled = True  # noqa: SLF001 - as an optimizer marks what it gives.
 
-    assert state.read(result, described, ruby) == ProgramState(
+    assert state.read(result, described, ruby, "compiled") == ProgramState(
         predictors=[PredictorState(name="predict", demos=[])],
         compiled=True,
     )
@@ -56,7 +67,7 @@ def test_a_demo_the_wire_reshapes_is_no_difference(ruby: Ruby) -> None:
 
     leaves(result)["query"].demos = [demo]
 
-    [read, _] = state.read(result, PROGRAM, ruby).predictors
+    [read, _] = state.read(result, PROGRAM, ruby, "compiled").predictors
 
     assert read.demos[0].record == {
         "question": "q",
@@ -107,7 +118,7 @@ def test_state_a_ruby_program_cannot_hold_is_refused_naming_the_predictor_and_th
     change(leaves(result)["query"])
 
     with pytest.raises(state.UnfitError, match=f"^a Ruby program cannot hold the compiled {re.escape(where)}$"):
-        state.read(result, PROGRAM, ruby)
+        state.read(result, PROGRAM, ruby, "compiled")
 
 
 def test_a_predictor_ruby_does_not_hold_is_refused_by_its_name(ruby: Ruby) -> None:
@@ -116,4 +127,49 @@ def test_a_predictor_ruby_does_not_hold_is_refused_by_its_name(ruby: Ruby) -> No
     setattr(result, "extra", dspy.Predict("question -> answer"))  # noqa: B010 - as an optimizer might add one.
 
     with pytest.raises(state.UnfitError, match=r"^a Ruby program cannot hold the compiled extra$"):
-        state.read(result, PROGRAM, ruby)
+        state.read(result, PROGRAM, ruby, "compiled")
+
+
+class _TwoStep(dspy.Module):
+    """PROGRAM as a Python user writes it, its query taught a demo."""
+
+    def __init__(self) -> None:
+        """Make the query, with its demo, and the answer, with its text."""
+        super().__init__()
+        self.query = dspy.Predict("question -> answer")
+        self.query.demos = [DEMO]
+        self.answer = dspy.ChainOfThought(dspy.make_signature("question -> answer", "Answer briefly."))
+
+
+def test_a_save_writes_dspys_own_file_and_a_load_reads_its_dict_demos_back_without_input_keys(
+    ruby: Ruby,
+    tmp_path: Path,
+) -> None:
+    saved, by_hand = tmp_path / "saved.json", tmp_path / "by_hand.json"
+    taught = Part(path="query", predictor=Predictor(kind="predict", fields=QA, demos=[conversion.wire_example(DEMO)]))
+
+    state.saved(SaveState(id=1, program=RubyProgram(ruby="TwoStep", parts=[taught, ANSWER]), path=str(saved)), ruby)
+    _TwoStep().save(str(by_hand))
+
+    assert saved.read_bytes() == by_hand.read_bytes()
+    assert state.loaded(LoadState(id=2, program=PROGRAM, path=str(saved)), ruby) == StateLoaded(
+        id=2,
+        state=ProgramState(
+            predictors=[
+                PredictorState(name="query", demos=[Example(record={"question": "What is 2+2?", "answer": "4"})]),
+                PredictorState(name="answer.predict", demos=[]),
+            ],
+            compiled=False,
+        ),
+    )
+
+
+def test_a_loaded_file_a_ruby_program_cannot_hold_is_refused_as_loaded(ruby: Ruby, tmp_path: Path) -> None:
+    path = tmp_path / "program.json"
+    program = _TwoStep()
+
+    _lm(program.query)
+    program.save(str(path))
+
+    with pytest.raises(state.UnfitError, match=r"^a Ruby program cannot hold the loaded query's lm$"):
+        state.loaded(LoadState(id=1, program=PROGRAM, path=str(path)), ruby)

@@ -52,8 +52,12 @@ def example(description: Example) -> dspy.Example:
     return built if description.input_keys is None else built.with_inputs(*description.input_keys)
 
 
-def wire_example(example: dspy.Example) -> Example:
+def wire_example(example: dspy.Example | dict[str, object]) -> Example:
     """Give a DSPy Example as it crosses: every field in order, dspy_ ones too, and its input keys, sorted, once set."""
+    # A demo DSPy loads from a file stays a dict, with no input keys (dspy/predict/predict.py:113-116).
+    if isinstance(example, dict):
+        return Example(record={name: value(item, name) for name, item in example.items()})
+
     record = {name: value(item, name) for name, item in example.items(include_dspy=True)}
 
     # DSPy has no reader of the input keys, which it holds as a set (primitives/example.py:109, 252).

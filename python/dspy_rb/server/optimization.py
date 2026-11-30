@@ -25,7 +25,7 @@ def compiled(request: Compile, ruby: Ruby) -> Compiled:
     optimizer = OPTIMIZERS[request.optimizer.name](**options(request.optimizer))
     result = optimizer.compile(student, trainset=trainset, **compiling)
 
-    return Compiled(id=request.id, state=state.read(result, request.student, ruby))
+    return Compiled(id=request.id, state=state.read(result, request.student, ruby, "compiled"))
 
 
 def options(view: object) -> dict[str, object]:

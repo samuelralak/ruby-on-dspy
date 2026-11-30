@@ -346,7 +346,7 @@ class _Compiled(dspy.Module):
         """Compile the program, then call what it gave, with each predictor's demos and the program's mark."""
         compiled = self.optimizer.compile(self.program, trainset=LABELED, **self.compiling)
         demos = {
-            name: [dict(demo.items(include_dspy=True)) for demo in leaf.demos]
+            name: [dict(cast("dspy.Example", demo).items(include_dspy=True)) for demo in leaf.demos]
             for name, leaf in compiled.named_predictors()
         }
 
@@ -730,7 +730,7 @@ def _gepa(program: dspy.Module, texts: Texts) -> dspy.Module:
 def _with_demos[P: dspy.Predict | dspy.ChainOfThought](program: P, demos: list[dspy.Example]) -> P:
     leaf = program if isinstance(program, dspy.Predict) else program.predict
 
-    leaf.demos = demos
+    leaf.demos = [*demos]
 
     return program
 

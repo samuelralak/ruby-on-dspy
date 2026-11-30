@@ -18,6 +18,8 @@
       "measure": "Measure",
       "generate": "Generate",
       "compile": "Compile",
+      "save_state": "SaveState",
+      "load_state": "LoadState",
       "load": "Load",
       "permute": "Permute",
       "returned": "Returned",
@@ -37,6 +39,8 @@
       "measured": "Measured",
       "generated": "Generated",
       "compiled": "Compiled",
+      "state_saved": "StateSaved",
+      "state_loaded": "StateLoaded",
       "loaded": "Loaded",
       "permuted": "Permuted",
       "failed": "Failed",
@@ -62,6 +66,8 @@
       "Measure",
       "Generate",
       "Compile",
+      "SaveState",
+      "LoadState",
       "Load",
       "Permute"
     ],
@@ -74,6 +80,8 @@
       "Measured",
       "Generated",
       "Compiled",
+      "StateSaved",
+      "StateLoaded",
       "Loaded",
       "Permuted",
       "Failed",
@@ -94,6 +102,8 @@
       "Measure",
       "Generate",
       "Compile",
+      "SaveState",
+      "LoadState",
       "Load"
     ],
     "Called": [
@@ -1665,6 +1675,58 @@
         }
       }
     },
+    "LoadState": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "load_state"
+          ]
+        },
+        "default": "load_state"
+      },
+      "program": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "path": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
     "Loaded": {
       "id": {
         "required": true,
@@ -2577,6 +2639,58 @@
         }
       }
     },
+    "SaveState": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "save_state"
+          ]
+        },
+        "default": "save_state"
+      },
+      "program": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "path": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
     "Score": {
       "value": {
         "required": false,
@@ -2660,6 +2774,55 @@
           "type": "shape",
           "name": "Failure"
         }
+      }
+    },
+    "StateLoaded": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "state_loaded"
+          ]
+        },
+        "default": "state_loaded"
+      },
+      "state": {
+        "required": true,
+        "value": {
+          "type": "shape",
+          "name": "ProgramState"
+        }
+      }
+    },
+    "StateSaved": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "state_saved"
+          ]
+        },
+        "default": "state_saved"
       }
     },
     "Tool": {

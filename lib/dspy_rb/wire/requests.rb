@@ -123,6 +123,24 @@ module DSPyRb
       attribute? :gated, Types::Strict::Bool
     end
 
+    # DSPy's own save of a program's state to a JSON file, which Python writes.
+    class SaveState < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("save_state")
+      attribute :program, Predictor | RubyProgram
+      attribute :path, Types::Path
+      attribute? :within, Types::Id
+    end
+
+    # DSPy's own load of a program's state from a JSON file, read back as a compile's is.
+    class LoadState < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("load_state")
+      attribute :program, Predictor | RubyProgram
+      attribute :path, Types::Path
+      attribute? :within, Types::Id
+    end
+
     # Rows DSPy's own code loads: one of its datasets, a Hugging Face dataset, or a file.
     class Load < Shape
       attribute :id, Types::Id
@@ -155,6 +173,8 @@ module DSPyRb
       Measure,
       Generate,
       Compile,
+      SaveState,
+      LoadState,
       Load,
       Permute
     ].freeze
@@ -175,6 +195,8 @@ module DSPyRb
       Measure,
       Generate,
       Compile,
+      SaveState,
+      LoadState,
       Load
     ].freeze
   end

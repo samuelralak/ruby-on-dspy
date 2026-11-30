@@ -41,6 +41,7 @@ from dspy_rb.wire.shapes import (
     Generated,
     Hello,
     Load,
+    LoadState,
     Measure,
     Measured,
     Permute,
@@ -50,6 +51,7 @@ from dspy_rb.wire.shapes import (
     Reply,
     Request,
     Returned,
+    SaveState,
     ToolDescribed,
     Unfit,
     Welcome,
@@ -208,6 +210,10 @@ class Server:
                 reply = self._tool(request)
             case CallRequest() | Evaluate() | Measure() | Generate() | Compile():
                 reply = self._called(request, exchange, recorder)
+            case SaveState():
+                reply = state.saved(request, self.ruby)
+            case LoadState():
+                reply = state.loaded(request, self.ruby)
             case Load():
                 reply = data.load(request)
             case Permute():

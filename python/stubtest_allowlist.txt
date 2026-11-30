@@ -6,6 +6,9 @@ dspy\.(Adapter|ChatAdapter|JSONAdapter)\.__init__
 # An LM's options pass whole, as DSPy's open set; a BaseLM is only ever read, never built.
 dspy\.(BaseLM|LM)\.__init__
 
+# A program's state is saved and loaded as JSON alone, by its path: never as a pickle.
+dspy\.Module\.(save|load)
+
 # A predictor is built from its signature alone, and a program is called with keywords only.
 dspy\.(Module|Predict)\.(__init__|__call__)
 

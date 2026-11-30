@@ -80,6 +80,19 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
+    # A program's state written.
+    class StateSaved < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("state_saved")
+    end
+
+    # A program's state loaded, read back for Ruby to apply.
+    class StateLoaded < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("state_loaded")
+      attribute :state, ProgramState
+    end
+
     # One split of a loaded dataset: its Examples, or the error DSPy raised as it was read.
     class Split < Shape
       attribute :name, Types::Name
@@ -121,7 +134,7 @@ module DSPyRb
       attribute :running, RUNNING
     end
 
-    # A compile that ran but gave state a Ruby program cannot hold: what did not fit.
+    # A compile or a load that gave state a Ruby program cannot hold: what did not fit.
     class Unfit < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("unfit")
@@ -147,6 +160,8 @@ module DSPyRb
       Measured,
       Generated,
       Compiled,
+      StateSaved,
+      StateLoaded,
       Loaded,
       Permuted,
       Failed,
