@@ -6,7 +6,7 @@ module Conformance
   class Live
     extend Dry::Initializer
 
-    # One cheap model for each provider, and the variable its key comes from (design 5.5).
+    # One cheap model for each provider, and the variable its key comes from.
     PROVIDERS = {
       "openai/gpt-4o-mini" => "OPENAI_API_KEY",
       "anthropic/claude-haiku-5-5" => "ANTHROPIC_API_KEY",
@@ -22,7 +22,7 @@ module Conformance
     }.freeze
     ADAPTERS = [DSPyRb::Adapter.chat, DSPyRb::Adapter.json, DSPyRb::Adapter.xml].freeze
 
-    # The rows of a docs evaluate, at most, as design 5.5 cuts them.
+    # The most rows of a docs evaluate a live run spends on.
     ROWS = 5
 
     # Set while a live run spends, so its cut and its check of rows touch no other evaluate in the process.

@@ -15,9 +15,7 @@ require_relative "cases/data"
 require_relative "cases/generation"
 require_relative "cases/dummies"
 
-# Every case: each rule with a mistake it must catch, every type, kind and adapter, the instruction forms,
-# programs, demos, the value table, threads, a key from the environment, Ruby tools and ReAct, Evaluate, data, direct
-# LM calls, and DSPy's DummyLM.
+# Every parity case, each rule with a mistake it must catch.
 module Parity
   CASES = [
     *Cases::FIELDS,

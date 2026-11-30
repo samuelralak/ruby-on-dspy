@@ -60,7 +60,7 @@ ignore = [
 # by its name, so the tests alone need no docstrings (D1).
 "tests/{__init__,conftest,test_*}.py" = ["D1", "S101", "S603"]
 "tests/{dspy_rb,conformance,gem}/**" = ["D1", "S101", "S603"]
-"tests/support/{__init__,bounds,engine,guarding_host,peer,programs,stopping_host}.py" = ["S101", "S603"]
+"tests/support/{__init__,asking,bounds,engine,guarding_host,peer,programs,stopping_host}.py" = ["S101", "S603"]
 
 [tool.mypy]
 strict = true

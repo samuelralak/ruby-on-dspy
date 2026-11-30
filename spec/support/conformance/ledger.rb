@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
 module Conformance
-  # The live run's spend, every call priced as it completes against the run's dated table, a call after a stop too:
-  # it stops the run once the calls that may be in flight could pass the cap, and at any call whose price is unknown,
-  # which it never counts as nothing, a failed call among them, named with its failure.
+  # The live run's spend, each call priced as it completes: it stops the run before the calls in flight could pass the
+  # cap, and at any call it cannot price.
   class Ledger
     extend Dry::Initializer
 
-    # Dollars per million tokens, input then output, read from each provider's page on 2026-11-27 (design 5.5).
+    # Dollars per million tokens, input then output, read from each provider's page on 2026-11-27.
     PRICES = {
       "openai/gpt-4o-mini" => [0.15, 0.60],
       "anthropic/claude-haiku-5-5" => [0.10, 0.50],

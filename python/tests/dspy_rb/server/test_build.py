@@ -20,7 +20,8 @@ from dspy_rb.wire.shapes import (
     Returned,
     RubyFailure,
 )
-from tests.support.peer import REQUEST, Peer, asked
+from tests.support.asking import REQUEST, asked
+from tests.support.peer import Peer
 
 LISTED = DummyLM(answers=[{"category": "bug"}, {"category": "billing"}])
 

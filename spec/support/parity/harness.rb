@@ -7,9 +7,8 @@ module Parity
     VARIABLES = Support::KEYS.merge("PARITY_TASK_KEY" => "parity-task-key", **Support::HUGGING_FACE).freeze
     GOLDEN = File.join(Support::ROOT, "spec", "fixtures", "golden", "parity", DSPyRb::DSPY_VERSION)
 
-    # Headers no program decides, which could differ between two runs of one program and so are not compared. None
-    # does today, through lm15 or LiteLLM, on any provider: every header is compared, and one that comes to vary by run
-    # alone goes here with its reason.
+    # Headers that vary between two runs of one program, so are not compared, each with its reason; none does on any
+    # provider, through lm15 or LiteLLM.
     VOLATILE = [].freeze
 
     class << self

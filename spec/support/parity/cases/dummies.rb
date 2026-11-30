@@ -11,9 +11,8 @@ module Parity
     # Each capital's answer, by its question's text.
     BY_QUESTION = Programs::CAPITALS.to_h { [_1[:question], { answer: _1[:answer] }] }.freeze
 
-    # DSPy's own DummyLM on both sides, compared by outcomes, since neither sends a request: a list in one run, as each
-    # side's list starts with its LM, answers by text, a demo replayed, reasoning and its own adapter, a direct call
-    # under the adapter in force, and an evaluate.
+    # DSPy's own DummyLM on both sides, compared by outcomes, since neither sends a request; a list's cases each run
+    # alone, as each side's list starts with its LM.
     DUMMIES = [
       Case.new(
         name: "a DummyLM's list, used in order across a program's calls",

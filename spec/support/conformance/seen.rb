@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 module Conformance
-  # A Ruby value as JSON, as python/tests/support/conformance/seen.py gives a Python one: an Example's and a
-  # Prediction's fields in order, a tool by its name, description and DSPy's arguments, and a program as DSPy builds it,
-  # which only Python can describe whole.
+  # A Ruby value as JSON, as python/tests/support/conformance/seen.py gives a Python one; a program as Python
+  # describes it.
   module Seen
     # Each kind of the gem's values the cases show, by the form both sides give it.
     FORMS = {

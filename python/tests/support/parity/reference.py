@@ -1,8 +1,4 @@
-"""DSPy written by hand in Python for each parity case, its texts applied as GEPA applies a candidate.
-
-`python reference.py` reads one case a line on stdin and writes that case's outcomes, and the warnings DSPy logged
-running it, a line on stdout.
-"""
+"""DSPy written by hand for each parity case, a case a line on stdin, its outcomes and warnings a line on stdout."""
 
 import inspect
 import json

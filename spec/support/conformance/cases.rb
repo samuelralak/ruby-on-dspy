@@ -12,7 +12,7 @@ end
 
 Dir[File.join(__dir__, "examples", "*.rb")].each { require _1 }
 
-# The first conformance cases: the docs examples that need nothing beyond the gem (design 5.4), 39 of them.
+# The conformance cases: the docs examples that need nothing beyond the gem.
 module Conformance
   CASES = [
     *Cases::API_EXAMPLE,

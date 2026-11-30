@@ -1,11 +1,4 @@
-"""DSPy's own docs code, run as each conformance case's reference, on the stand-in provider.
-
-`python reference.py STANDIN` reads a line at a time on stdin and writes one on stdout for each. A case's line gives its
-docs blocks in page order, the code standing in for some of them, the names a fragment leaves undefined and the
-outcomes to give; its answer is the outcomes and each error a block raised, or why it could not give them. A describe
-line gives Ruby's side's program, answered as DSPy builds it through the gem's own code. STANDIN is the stand-in
-provider's address and each provider's path under it, as JSON, which every dspy.LM takes.
-"""
+"""DSPy's own docs code, run on the stand-in provider as each conformance case's reference, a JSON line per case."""
 
 import ast
 import doctest
