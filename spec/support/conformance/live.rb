@@ -10,7 +10,7 @@ module Conformance
     PROVIDERS = {
       "openai/gpt-4o-mini" => "OPENAI_API_KEY",
       "anthropic/claude-haiku-5-5" => "ANTHROPIC_API_KEY",
-      "gemini/gemini-2.5-flash-lite" => "GEMINI_API_KEY"
+      "gemini/gemini-3.1-flash-lite" => "GEMINI_API_KEY"
     }.freeze
 
     # Every request shape, by its name: the providers' own, and OpenAI's Chat Completions besides.
@@ -18,7 +18,7 @@ module Conformance
       "OpenAI Responses" => ["openai/gpt-4o-mini", {}],
       "OpenAI Chat Completions" => ["openai/gpt-4o-mini", { model_type: "chat" }],
       "Anthropic Messages" => ["anthropic/claude-haiku-5-5", {}],
-      "Gemini generateContent" => ["gemini/gemini-2.5-flash-lite", {}]
+      "Gemini generateContent" => ["gemini/gemini-3.1-flash-lite", {}]
     }.freeze
     ADAPTERS = [DSPyRb::Adapter.chat, DSPyRb::Adapter.json, DSPyRb::Adapter.xml].freeze
 

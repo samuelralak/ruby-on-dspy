@@ -11,7 +11,7 @@ module Conformance
     PRICES = {
       "openai/gpt-4o-mini" => [0.15, 0.60],
       "anthropic/claude-haiku-5-5" => [0.10, 0.50],
-      "gemini/gemini-2.5-flash-lite" => [0.10, 0.40]
+      "gemini/gemini-3.1-flash-lite" => [0.25, 1.50]
     }.freeze
 
     CAP = 1.0

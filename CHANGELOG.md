@@ -383,7 +383,7 @@ These change the approved Phase A design's conformance suite (5.4, 5.5, decision
   `DSPY_RB_CONFORMANCE_DATA`, never committed: today the RAG tutorial's `ragqa_arena_tech_examples.jsonl`. A case
   whose file is missing fails, naming the task. Both sides run with `HF_HUB_OFFLINE` and `HF_DATASETS_OFFLINE`.
 - **`rake conformance:live`, paid and never in the default `rake`**, runs the Ruby side of the 8 cases that call a
-  model on `openai/gpt-4o-mini` (Responses), `anthropic/claude-haiku-5-5` and `gemini/gemini-2.5-flash-lite`, and the
+  model on `openai/gpt-4o-mini` (Responses), `anthropic/claude-haiku-5-5` and `gemini/gemini-3.1-flash-lite`, and the
   smoke: one question on each of the four request shapes under each adapter, 12 calls. It checks completion and
   parsing, never a score (the slice 7 review's S5): a case fails at an error of the gem's, DSPy's among them; at any
   other but those its case declares, which DSPy's docs code raises on the stand-in too (today `tutorials/rag#12`'s
