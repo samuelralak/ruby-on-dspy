@@ -35,10 +35,6 @@ module DSPyRb
       # Declared last, so everything it reads exists.
       option :listener, default: proc { listen }, reader: :private
 
-      def limit=(limit)
-        traffic.limit = limit
-      end
-
       def lost?
         !traffic.lost.nil?
       end

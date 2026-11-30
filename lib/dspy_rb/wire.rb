@@ -21,9 +21,6 @@ module DSPyRb
     # Seconds between Python's alive lines while anything of Ruby's is open in it.
     ALIVE_INTERVAL = 1
 
-    # A host's two ends: the one Ruby reads replies from, then the one it writes requests to.
-    ATTACH = "DSPY_RB_ATTACH"
-
     # Each side writes only its own lines, and reads only the other's.
     FROM_RUBY = [*REQUESTS, Returned, Raised, Cancel].freeze
     FROM_PYTHON = [*REPLIES, Progress, Alive, *CALLBACKS].freeze

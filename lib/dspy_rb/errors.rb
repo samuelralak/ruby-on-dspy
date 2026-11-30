@@ -139,11 +139,10 @@ module DSPyRb
 
     private
 
-    # A host's Python reads its own environment, never DSPyRb.config.env.
     def account
       missing = failure.message.match(MISSING_KEY)
 
-      return super unless missing && DSPyRb.config.attach.nil?
+      return super unless missing
 
       "#{super} (set #{VARIABLES.fetch(missing[:provider], "the provider's key")} in DSPyRb.config.env)"
     end

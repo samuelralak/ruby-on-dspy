@@ -2,14 +2,14 @@
 
 module DSPyRb
   module Runtime
-    # A running Python, spawned or a host's.
+    # A running Python.
     class Python
       extend Dry::Initializer
 
       param :channel, Wire::Types.Instance(Channel), reader: :private
       param :welcome, Wire::Types.Instance(Wire::Welcome)
 
-      # None when attached: the host owns its process.
+      # None for a Python whose process the gem did not start, which it never replaces.
       option :child, Wire::Types.Instance(Child).optional, default: proc {}
 
       # Python exits at the end of its input; signals follow only if it does not.

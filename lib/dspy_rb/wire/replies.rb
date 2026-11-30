@@ -9,12 +9,6 @@ module DSPyRb
     # The model calls still running as the reply was written: each one's progress follows it.
     RUNNING = Types::Count.default(0)
 
-    # A host's side of attach mode.
-    class Host < Shape
-      attribute :lms, Types::Strict::Array.of(Types::Name)
-      attribute :threads, Types::Strict::Integer.constrained(gteq: 1)
-    end
-
     # Python's answer to hello.
     class Welcome < Shape
       attribute :id, Types::Id
@@ -23,7 +17,6 @@ module DSPyRb
       attribute :package, Types::Name
       attribute :dspy, Types::Name
       attribute :python, Types::Name
-      attribute? :host, Host
     end
 
     # A described predictor's raw instructions.

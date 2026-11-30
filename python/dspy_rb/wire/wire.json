@@ -3,7 +3,6 @@
   "package": "0.1.0",
   "requests_fd": 3,
   "replies_fd": 4,
-  "attach": "DSPY_RB_ATTACH",
   "alive_interval": 1,
   "key_like": "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}",
   "cut_at": "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie",
@@ -1276,29 +1275,6 @@
         "required": true,
         "value": {
           "type": "integer"
-        }
-      }
-    },
-    "Host": {
-      "lms": {
-        "required": true,
-        "value": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "constraints": {
-              "min_size": 1
-            }
-          }
-        }
-      },
-      "threads": {
-        "required": true,
-        "value": {
-          "type": "integer",
-          "constraints": {
-            "gteq": 1
-          }
         }
       }
     },
@@ -2582,13 +2558,6 @@
           "constraints": {
             "min_size": 1
           }
-        }
-      },
-      "host": {
-        "required": false,
-        "value": {
-          "type": "shape",
-          "name": "Host"
         }
       }
     }

@@ -21,15 +21,6 @@ module DSPyRb
         # The first loss wins: every later request is refused with it.
         option :losses, default: proc { [] }, reader: :private
 
-        def limit=(limit)
-          lock.synchronize do
-            # An attached host's threads are known only once its welcome arrives.
-            @limit = limit
-
-            changed.broadcast
-          end
-        end
-
         def [](id)
           lock.synchronize { exchanges[id] }
         end

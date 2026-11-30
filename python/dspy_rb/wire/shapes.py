@@ -12,7 +12,6 @@ PROTOCOL: Final = 3
 PACKAGE: Final = "0.1.0"
 REQUESTS_FD: Final = 3
 REPLIES_FD: Final = 4
-ATTACH: Final = "DSPY_RB_ATTACH"
 ALIVE_INTERVAL: Final = 1
 KEY_LIKE: Final = "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}"
 CUT_AT: Final = "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie"
@@ -287,14 +286,6 @@ class Hello:
     id: int
     kind: Literal["hello"] = "hello"
     protocol: int
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class Host:
-    """The wire's Host, as the struct DSPyRb::Wire::Host defines it."""
-
-    lms: list[str]
-    threads: int
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -642,7 +633,6 @@ class Welcome:
     package: str
     dspy: str
     python: str
-    host: Host | None = None
 
 
 type FromRuby = (
@@ -726,7 +716,6 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Generate": Generate,
     "Generated": Generated,
     "Hello": Hello,
-    "Host": Host,
     "HostLM": HostLM,
     "HubDataset": HubDataset,
     "LM": LM,

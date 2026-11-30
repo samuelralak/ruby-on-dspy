@@ -51,8 +51,7 @@ module Support
       "a tool's default" => -> { Class.new(DSPyRb::Tool) { arg :x, default: HOLDER } },
       "a Hub dataset's argument" => -> { DSPyRb::DataLoader.from_huggingface("hub", HOLDER) },
       "a ReAct's tools to new" => -> { DSPyRb::ReAct.new(DSPyRb::ReAct["q -> a", tools: []].predictor, tools: HOLDER) },
-      "a PythonRandom's seed" => -> { DSPyRb::PythonRandom.new(HOLDER) },
-      "a host's ends" => -> { DSPyRb::Runtime::Attachment.of(KEY).open }
+      "a PythonRandom's seed" => -> { DSPyRb::PythonRandom.new(HOLDER) }
     }.freeze
 
     module_function

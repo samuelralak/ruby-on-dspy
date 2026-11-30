@@ -62,7 +62,7 @@ def generate(request_id: int, **options: JsonValue) -> dict[str, JsonValue]:
     }
 
 
-def test_hello_welcomes_with_versions_and_no_host(peer: Peer, running: Start) -> None:
+def test_hello_welcomes_with_versions(peer: Peer, running: Start) -> None:
     running(Server(peer.channel))
 
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
@@ -70,7 +70,6 @@ def test_hello_welcomes_with_versions_and_no_host(peer: Peer, running: Start) ->
     assert isinstance(reply, Welcome)
     assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, PROTOCOL, "0.1.0", "3.5.0")
     assert reply.python.startswith("3.12.")
-    assert reply.host is None
 
 
 def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, lms: Lms, running: Start) -> None:

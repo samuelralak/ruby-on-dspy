@@ -160,21 +160,6 @@ RSpec.describe DSPyRb::LMNotConfiguredError, "for a missing key" do
   end
 end
 
-RSpec.describe DSPyRb::LMNotConfiguredError, "for a missing key on a host" do
-  include_context "with LMNotConfiguredErrors as Python sends them"
-
-  it "adds nothing, since the host's own environment holds its keys" do
-    saved = DSPyRb.config.attach
-
-    DSPyRb.config.attach = "7,8"
-
-    expect(raised("[openai/gpt-4.1-mini] no [cut]").message)
-      .to eq("LMNotConfiguredError: [openai/gpt-4.1-mini] no [cut]")
-  ensure
-    DSPyRb.config.attach = saved
-  end
-end
-
 RSpec.describe DSPyRb::LMNotConfiguredError, "for anything but a missing key" do
   include_context "with LMNotConfiguredErrors as Python sends them"
 

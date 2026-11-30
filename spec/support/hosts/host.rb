@@ -28,22 +28,6 @@ module Support
       DSPyRb::Runtime::Python.new(channel, channel.ask(DSPyRb::Wire::Hello, protocol: DSPyRb::Wire::PROTOCOL).reply)
     end
 
-    # Ruby's two ends by number, as an attachment takes them, which then owns them.
-    def attach
-      [reply_pipe.first, request_pipe.last].each { _1.autoclose = false }
-
-      "#{reply_pipe.first.fileno},#{request_pipe.last.fileno}"
-    end
-
-    def stop
-      reply_pipe.last.close
-    end
-
-    # Whether Ruby ended the host's input within the seconds given.
-    def ended?(seconds = 2)
-      !thread.join(seconds).nil?
-    end
-
     private
 
     # Until Ruby's requests end, as a spawned Python's do; its replies end with them.
@@ -180,15 +164,14 @@ module Support
     host.requests.size.times.map { host.requests.pop }.select { _1[:kind] == "call" }
   end
 
-  def welcome(id, **changes)
+  def welcome(id)
     {
       id:,
       kind: "welcome",
       protocol: DSPyRb::Wire::PROTOCOL,
       package: DSPyRb::VERSION,
       dspy: DSPyRb::DSPY_VERSION,
-      python: "#{DSPyRb::PYTHON_VERSION}.12",
-      host: { lms: ["task"], threads: 2 }
-    }.merge(changes)
+      python: "#{DSPyRb::PYTHON_VERSION}.12"
+    }
   end
 end

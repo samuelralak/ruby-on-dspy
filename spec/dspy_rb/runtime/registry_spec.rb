@@ -1,26 +1,5 @@
 # frozen_string_literal: true
 
-RSpec.describe DSPyRb::Runtime::Registry, "attached to a host that runs Python" do
-  let(:predictor) { DSPyRb::Predict["question -> answer"] }
-
-  let(:host) { Support::Host.new(->(request) { request[:kind] == "hello" ? Support.welcome(request[:id]) : nil }) }
-
-  around { |example| fresh_python(attach: host.attach, lm: DSPyRb::LM.host(:task), &example) }
-
-  it "takes the host's threads from its welcome" do
-    expect(described_class.current.welcome.host).to have_attributes(threads: 2)
-  end
-
-  it "is never replaced once lost: the host owns it" do
-    lost = described_class.current
-
-    host.stop
-    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::Unavailable)
-    expect(described_class.current).to equal(lost)
-    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::Unavailable, /closed|ended/)
-  end
-end
-
 RSpec.describe DSPyRb::Runtime::Registry, "refusing" do
   it "refuses a Python whose versions are not this gem's, naming setup" do
     stub_const("DSPyRb::DSPY_VERSION", "3.4.0")

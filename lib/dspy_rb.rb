@@ -39,7 +39,6 @@ require_relative "dspy_rb/runtime/channel/callback"
 require_relative "dspy_rb/runtime/channel"
 require_relative "dspy_rb/runtime/child"
 require_relative "dspy_rb/runtime/python"
-require_relative "dspy_rb/runtime/attachment"
 require_relative "dspy_rb/runtime/startup"
 require_relative "dspy_rb/runtime/registry"
 require_relative "dspy_rb/types"
@@ -91,13 +90,8 @@ module DSPyRb
 
   setting :grace, default: 30, constructor: taking[:grace, seconds]
 
-  # DSPy's own logs to stderr, on by default as in DSPy; a spawned Python applies it as it starts, a host keeps its own.
+  # DSPy's own logs to stderr, on by default as in DSPy; Python applies it as it starts.
   setting :logging, default: true, constructor: taking[:logging, Wire::Types::Strict::Bool]
-
-  # Taken from DSPY_RB_ATTACH as the gem loads, so neither a forked child nor a process started here uses the ends.
-  setting :attach,
-          default: Runtime::Attachment.claim(ENV),
-          constructor: ->(ends) { ends && Runtime::Attachment.of(ends) }
 
   Adapter = Wire::Adapter
   Call = Wire::Call
