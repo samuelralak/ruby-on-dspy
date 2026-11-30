@@ -31,17 +31,9 @@ RSpec.describe DSPyRb::Types, "as annotations" do
 end
 
 RSpec.describe DSPyRb::Types, "a Literal" do
-  it "refuses one of anything but Strings and Integers, or of nothing, as it is built, naming a value's place alone" do
+  it "refuses one of anything but Strings and Integers, or of nothing, as it is built, naming a value's index alone" do
     expect { described_class::Literal["bug", :other] }
-      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take its second value as given")
-
-    places = [10, 21, 111].map do |before|
-      described_class::Literal[*1..before, 1.5]
-    rescue DSPyRb::Error => e
-      e.message[/its (\S+) value/, 1]
-    end
-
-    expect(places).to eq(%w[11th 22nd 112th])
+      .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal cannot take values[1] as given")
 
     expect { described_class::Literal[] }
       .to raise_error(DSPyRb::Error, "DSPyRb::Types::Literal needs at least one value")

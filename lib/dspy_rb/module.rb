@@ -12,7 +12,7 @@ module DSPyRb
     end
 
     def forward(**)
-      raise Error, "#{refusing_name} defines no forward"
+      raise Error, "#{self.class} defines no forward"
     end
 
     def named_predictors
@@ -67,7 +67,7 @@ module DSPyRb
       replacements = {}.compare_by_identity
 
       by_name.each do |name, given|
-        predictor = named.fetch(name.to_s) { raise Error, "#{refusing_name} has no predictor named #{name}" }
+        predictor = named.fetch(name.to_s) { raise Error, "#{self.class} has no predictor named #{name}" }
 
         replacements[predictor] = yield(predictor, given)
       end
@@ -80,7 +80,7 @@ module DSPyRb
       return if by_name.is_a?(::Hash)
 
       raise Error,
-            "#{refusing_name} takes its predictors' texts and demos by name, as a Hash, not #{Error.class_of(by_name)}"
+            "#{self.class} takes its predictors' texts and demos by name, as a Hash, not #{Error.class_of(by_name)}"
     end
 
     # The first name a predictor is held at wins (dspy/primitives/base_module.py:81).
@@ -100,7 +100,7 @@ module DSPyRb
         next [variable, value] if part?(value)
         next unless holds_parts?(value)
 
-        raise Error, "#{refusing_name}'s #{variable} holds predictors inside it: hold each in its own variable"
+        raise Error, "#{self.class}'s #{variable} holds predictors inside it: hold each in its own variable"
       end
     end
 
@@ -119,7 +119,7 @@ module DSPyRb
 
       return prediction if prediction.is_a?(Prediction)
 
-      raise Error, "#{refusing_place("forward")} returned #{Error.class_of(prediction)}, not a DSPyRb::Prediction"
+      raise Error, "#{self.class}#forward returned #{Error.class_of(prediction)}, not a DSPyRb::Prediction"
     end
 
     # A stop thrown in forward unwinds to here past every rescue; one met on another thread is kept.
@@ -133,16 +133,6 @@ module DSPyRb
       raise collector.stopped if collector.stopped
 
       outcome
-    end
-
-    # Its class as a refusal names it, plainly when it has no name.
-    def refusing_name
-      self.class.name || "an unnamed module"
-    end
-
-    # Where a refusal says `member` is: Answer#forward, or plainly for a class with no name.
-    def refusing_place(member)
-      self.class.name ? "#{refusing_name}##{member}" : "#{refusing_name}'s #{member}"
     end
   end
 end

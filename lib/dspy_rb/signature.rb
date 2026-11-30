@@ -20,17 +20,17 @@ module DSPyRb
 
       def instructions(text = nil)
         return @instructions if text.nil?
-        raise Error, "#{place_of("instructions")} takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
+        raise Error, "#{self}.instructions takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
 
         @instructions = text
       end
 
       def input(name, type = nil, desc: nil)
-        declare(name, "input", type, desc, place_of("input"))
+        declare(name, "input", type, desc, "#{self}.input")
       end
 
       def output(name, type = nil, desc: nil)
-        declare(name, "output", type, desc, place_of("output"))
+        declare(name, "output", type, desc, "#{self}.output")
       end
 
       def fields
@@ -94,11 +94,6 @@ module DSPyRb
       # Refused as it is declared, by the rule every Prediction keeps.
       def refuse_hidden(name, place)
         Values::Types.shown({ name => nil }, Prediction, "an output", remedy: "name it otherwise in #{place}")
-      end
-
-      # Where a refusal says `member` was given: TriageTicket.input, or plainly for a class with no name.
-      def place_of(member)
-        name ? "#{name}.#{member}" : "an unnamed signature's #{member}"
       end
     end
   end

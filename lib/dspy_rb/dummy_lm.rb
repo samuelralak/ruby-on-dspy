@@ -5,9 +5,6 @@ module DSPyRb
   class DummyLM
     extend Dry::Initializer
 
-    # A subclass of no name, as a refusal names it.
-    UNNAMED = "an unnamed DummyLM"
-
     # What Python builds it from: its answers and DSPy's options for it; a refusal names the class being made.
     param :description, proc { |given, lm| described(given, lm.class) }
 
@@ -17,10 +14,9 @@ module DSPyRb
     # DSPy's four parameters (dspy/utils/dummies.py:69-75): answers in order, or each by a text the prompt holds; nil
     # leaves DSPy's default.
     def self.[](answers, follow_examples: nil, reasoning: nil, adapter: nil)
-      place = name || UNNAMED
-      given = { answers: checked(answers, place), follow_examples:, reasoning:, adapter: }
+      given = { answers: checked(answers, to_s), follow_examples:, reasoning:, adapter: }
 
-      new(Wire::Departure.taken(Wire::DummyLM, given.compact, place))
+      new(Wire::Departure.taken(Wire::DummyLM, given.compact, to_s))
     end
 
     # Each answer as JSON carries it, a refusal naming its place; answers of another shape are left for the wire.
@@ -47,16 +43,14 @@ module DSPyRb
     def self.described(given, made)
       return given if given.is_a?(Wire::DummyLM)
 
-      builder = made.name ? "#{made.name}[answers]" : "its [answers]"
-
-      raise Error, "#{made.name || UNNAMED}.new takes the description Python builds it from: make one with #{builder}"
+      raise Error, "#{made}.new takes the description Python builds it from: make one with #{made}[answers]"
     end
 
     private_class_method :checked, :texts, :described
 
     # DSPy's lm(prompt, **options), as DSPyRb::LM#call: its list of outputs, each answer as the adapter formats it.
     def call(prompt, **options)
-      Execution::Step.new.generate(self, prompt, options, place: "#{self.class.name || UNNAMED}#call")
+      Execution::Step.new.generate(self, prompt, options, place: "#{self.class}#call")
     end
 
     # The index of the next answer of its list, or nil once none is left: each given once, whatever thread or process

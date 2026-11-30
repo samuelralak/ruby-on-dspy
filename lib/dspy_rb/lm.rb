@@ -5,33 +5,29 @@ module DSPyRb
   class LM
     extend Dry::Initializer
 
-    # A subclass of no name, as a refusal names it.
-    UNNAMED = "an unnamed LM"
-
     # What Python builds it from: a model with DSPy's open option set, or a host's own LM by its name; a refusal names
     # the class being made.
     param :description, proc { |given, lm| described(given, lm.class) }
 
     # DSPy's options whole, the variable naming its key apart.
     def self.[](model, api_key_env: nil, **options)
-      place = name || UNNAMED
-      options = Wire::Types.values(options, place)
+      options = Wire::Types.values(options, to_s)
 
-      new(Wire::Departure.taken(Wire::LM, { model:, options:, api_key_env: }.compact, place))
+      new(Wire::Departure.taken(Wire::LM, { model:, options:, api_key_env: }.compact, to_s))
     end
 
     # A host's own LM, by the name it serves it under.
     def self.host(served)
-      new(Wire::Departure.taken(Wire::HostLM, { host: served.to_s }, "#{name || UNNAMED}.host"))
+      new(Wire::Departure.taken(Wire::HostLM, { host: served.to_s }, "#{self}.host"))
     end
 
     # The description `new` takes; anything else is its builders'.
     def self.described(given, made)
       return given if given.is_a?(Wire::LM) || given.is_a?(Wire::HostLM)
 
-      builders = made.name ? "#{made.name}[model] or #{made.name}.host(name)" : "its [model] or its .host(name)"
+      builders = "#{made}[model] or #{made}.host(name)"
 
-      raise Error, "#{made.name || UNNAMED}.new takes the description Python builds it from: make one with #{builders}"
+      raise Error, "#{made}.new takes the description Python builds it from: make one with #{builders}"
     end
 
     private_class_method :described
@@ -39,7 +35,7 @@ module DSPyRb
     # DSPy's lm(prompt, **options): its list of outputs, a candidate's each, as text or as a Hash where DSPy gives a
     # dict. The options pass whole, cache: and rollout_id: among them.
     def call(prompt, **options)
-      Execution::Step.new.generate(self, prompt, options, place: "#{self.class.name || UNNAMED}#call")
+      Execution::Step.new.generate(self, prompt, options, place: "#{self.class}#call")
     end
   end
 end

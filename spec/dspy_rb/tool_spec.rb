@@ -86,25 +86,19 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
     expect { LookUp.desc(1) }.to raise_error(DSPyRb::Error, "LookUp.desc takes text, not an Integer")
   end
 
-  it "refuses to be called with no call of its own, naming its class, an unnamed one plainly" do
+  it "refuses to be called with no call of its own, naming its class" do
     stub_const("LookUp", Class.new(described_class))
 
     expect { LookUp.new.call }.to raise_error(DSPyRb::Error, "LookUp defines no call")
-    expect { Class.new(described_class).new.call }.to raise_error(DSPyRb::Error, "an unnamed tool defines no call")
   end
 end
 
 RSpec.describe DSPyRb::Tool, "given a declaration it cannot take" do
-  it "refuses an argument's desc of no text, or a name of none, naming the declaration, an unnamed tool plainly" do
-    tool = Class.new(described_class)
+  it "refuses an argument's desc of no text, or a name of none, naming the declaration" do
+    stub_const("LookUp", Class.new(described_class))
 
-    expect { tool.arg(:limit, desc: 3) }
-      .to raise_error(DSPyRb::Error, "an unnamed tool's arg cannot take desc as given")
-
-    expect { tool.tool_name("") }
-      .to raise_error(DSPyRb::Error, "an unnamed tool's tool_name cannot take the value given")
-
-    expect { tool.desc(1) }.to raise_error(DSPyRb::Error, "an unnamed tool's desc takes text, not an Integer")
+    expect { LookUp.arg(:limit, desc: 3) }.to raise_error(DSPyRb::Error, "LookUp.arg cannot take desc as given")
+    expect { LookUp.tool_name("") }.to raise_error(DSPyRb::Error, "LookUp.tool_name cannot take the value given")
   end
 end
 

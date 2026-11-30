@@ -17,13 +17,13 @@ module DSPyRb
       def tool_name(name = nil)
         return @tool_name || snake_case if name.nil?
 
-        @tool_name = Wire::Departure.taken(Wire::Types::Name, name.to_s, place_of("tool_name"))
+        @tool_name = Wire::Departure.taken(Wire::Types::Name, name.to_s, "#{self}.tool_name")
       end
 
       # Its description, given to DSPy exactly as written.
       def desc(text = nil)
         return @desc if text.nil?
-        raise Error, "#{place_of("desc")} takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
+        raise Error, "#{self}.desc takes text, not #{Error.class_of(text)}" unless text.is_a?(::String)
 
         @desc = text
       end
@@ -31,7 +31,7 @@ module DSPyRb
       # An argument, typed as a signature's field is; a default, declared here and nowhere else, makes it optional.
       def arg(name, type = nil, default: REQUIRED, desc: nil)
         name = name.to_s
-        place = place_of("arg")
+        place = "#{self}.arg"
 
         Signature.refuse_name(name, place, "argument")
         raise Error, "#{place} takes no second argument named #{name}" if arguments.any? { _1.name == name }
@@ -90,15 +90,10 @@ module DSPyRb
 
         name.split("::").last.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2').gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
       end
-
-      # Where a refusal says `member` was given: SearchDocs.arg, or plainly for a class with no name.
-      def place_of(member)
-        name ? "#{name}.#{member}" : "an unnamed tool's #{member}"
-      end
     end
 
     def call(**)
-      raise Error, "#{self.class.name || "an unnamed tool"} defines no call"
+      raise Error, "#{self.class} defines no call"
     end
 
     # DSPy's own JSON schema of its arguments, Tool.args, read back from Python.

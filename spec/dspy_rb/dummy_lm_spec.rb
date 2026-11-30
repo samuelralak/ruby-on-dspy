@@ -63,15 +63,6 @@ RSpec.describe DSPyRb::DummyLM, "made or called wrongly" do
       .to refused("DSPyRb::DummyLM.new takes the description Python builds it from: make one with DSPyRb::DummyLM[answers]")
   end
 
-  it "names a subclass of no name plainly, in each refusal" do
-    unnamed = Class.new(described_class)
-
-    expect { unnamed.new(1) }
-      .to refused("an unnamed DummyLM.new takes the description Python builds it from: make one with its [answers]")
-
-    expect { unnamed[[]].call(5) }.to refused("an unnamed DummyLM#call takes a prompt of text, not an Integer")
-  end
-
   it "refuses a key or a prompt of no text in a direct call, as an LM does, before any Python starts" do
     DSPyRb::Runtime::Registry.shutdown
 

@@ -95,21 +95,6 @@ RSpec.describe DSPyRb::Signature, "refusing a declaration" do
   end
 end
 
-RSpec.describe DSPyRb::Signature, "declared with no name" do
-  it "is named plainly in a refusal, never as its class prints" do
-    unnamed = Class.new(described_class)
-
-    expect { unnamed.input :question, desc: 42 }
-      .to raise_error(DSPyRb::Error, "an unnamed signature's input cannot take desc as given")
-
-    expect { unnamed.output :from }
-      .to raise_error(DSPyRb::Error, "an unnamed signature's output takes no field named from, a Python keyword")
-
-    expect { unnamed.instructions 42 }
-      .to raise_error(DSPyRb::Error, "an unnamed signature's instructions takes text, not an Integer")
-  end
-end
-
 RSpec.describe DSPyRb::Signature, "given to a builder" do
   it "is a signature class as it is, or refused as anything else, naming the builder" do
     signature = Class.new(described_class) { input :question }
