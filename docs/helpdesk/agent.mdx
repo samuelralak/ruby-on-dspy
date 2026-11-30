@@ -64,9 +64,9 @@ The agent needs a way to search the articles. Replace `app/models/article.rb` wi
 
 ## 2. A tool the agent can call
 
-A model that has to answer from the articles needs a way to look them up rather than guess. In the words of DSPy's [ReAct and tools](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) page, "giving the program tools allows our program to research and ground its references".
+A model that has to answer from the articles needs a way to look them up rather than guess. A [tool](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) gives it one: something the program can call to research and ground its answer.
 
-There, "a DSPy tool is a standard Python function, with type-hinted parameters and a docstring". In dspy-rb, a tool is a `DSPyRb::Tool` subclass: `desc` says what it does, each `arg` declares a typed argument, and `call` does the work.
+In DSPy, a tool is a Python function with typed parameters and a docstring. In dspy-rb, a tool is a `DSPyRb::Tool` subclass: `desc` says what it does, each `arg` declares a typed argument, and `call` does the work.
 
 Create `app/tools/search_articles.rb`:
 
@@ -86,15 +86,15 @@ The articles the reply is based on come back in `article_ids`, apart from the re
 
 ## 4. DSPy's ReAct agent
 
-To write the reply, the model has to search, read what it finds, and perhaps search again. DSPy's ReAct does that: "an agent that can use tools to implement the given signature", as DSPy's [Modules](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) page puts it.
+To write the reply, the model has to search, read what it finds, and perhaps search again. DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) does that: it's an agent that uses tools to implement a signature.
 
 From here on, "agent" means DSPy's agent, and "support agent" means the person.
 
 The agent works in turns:
 
 - Each turn, the model can ask for one or more tool calls, which DSPy runs, one after another.
-- DSPy adds a `submit` tool, "whose arguments are the signature's typed output fields". The model calls it with its outputs when it's done.
-- `max_iters` "limits model turns, not individual tool calls". If the turns run out first, DSPy makes one final call that asks for `submit`.
+- DSPy adds a `submit` tool whose arguments are the signature's outputs. The model calls it with its outputs when it's done.
+- `max_iters` limits model turns, not tool calls. If the turns run out first, DSPy makes one final call that asks for `submit`.
 
 `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]` makes one in Ruby.
 
@@ -123,9 +123,9 @@ helpdesk(dev)> result.history["messages"].first.dig("tool_calls", "tool_call_res
 Besides the signature's outputs, the prediction carries two more:
 
 - `termination_reason` is `"submit"` when the model submitted, and `"forced_submit"` when DSPy had to make the final call that asks for `submit`.
-- `history` holds "one structured event per loop turn", as DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) page puts it: the model's thought, the tool calls it asked for, and each call's result.
+- [`history`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) holds one event per turn: the model's thought, the tool calls it asked for, and each call's result.
 
-In the words of DSPy's [ReAct and tools](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) page, "when an agent does something surprising, history is the first thing to read".
+When the agent does something surprising, its history is the first thing to read.
 
 Here the first turn searched for "charged twice order" and got back articles 1, 5 and 3. The reply cites only article 1.
 
