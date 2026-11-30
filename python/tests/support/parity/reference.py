@@ -358,6 +358,50 @@ class _Compiled(dspy.Module):
 
 
 @dataclass(eq=False)
+class _Saved(dspy.Module):
+    """A program loaded from a file DSPy saved, then called, as the Ruby case gives them."""
+
+    program: dspy.Module
+    text: str
+
+    def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
+        """Name the program's predictors as the program itself names them."""
+        return self.program.named_predictors()
+
+    def forward(self, **inputs: object) -> dspy.Prediction:
+        """Call the program, giving its outputs, the file's text, and the program's mark."""
+        return dspy.Prediction(
+            **dict(self.program(**inputs).items()),
+            saved=self.text,
+            compiled=self.program._compiled,  # noqa: SLF001 - DSPy's own mark, as the Ruby case reads it.
+        )
+
+
+def _saved(*, prefix: bool = False, loads: bool = True, marked: bool = False) -> dspy.Module:
+    """Compile a _TwoStep on LABELED and give it a text, save it, then load it into a _TwoStep of its own."""
+    compiled = cast("_TwoStep", dspy.LabeledFewShot(k=2).compile(_TwoStep(), trainset=LABELED))
+    query = compiled.generate_query
+    loaded = _TwoStep()
+
+    query.signature = query.signature.with_instructions("Write a search query.\n")
+
+    if prefix:
+        compiled.answer.predict.signature = compiled.answer.predict.signature.with_updated_fields("answer", prefix="A:")
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "two_step.json"
+
+        compiled.save(str(path))
+
+        if loads:
+            loaded.load(str(path))
+
+        loaded._compiled = marked  # noqa: SLF001 - DSPy's own mark, which a control sets.
+
+        return _Saved(loaded, path.read_text())
+
+
+@dataclass(eq=False)
 class _Generating(dspy.Module):
     """DSPy's lm(prompt, **options) of the LM in force, called directly: its outputs, and each call's cost."""
 
@@ -828,6 +872,10 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.labeled_few_shot": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=2)),
     "optimizers.labeled_few_shot.first": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=2), {"sample": False}),
     "optimizers.labeled_few_shot.none": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=0)),
+    "state.saved": lambda _: _saved(),
+    "state.saved.prefix": lambda _: _saved(prefix=True),
+    "state.saved.unloaded": lambda _: _saved(loads=False),
+    "state.saved.marked": lambda _: _saved(marked=True),
 }
 
 

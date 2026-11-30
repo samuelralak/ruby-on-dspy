@@ -401,6 +401,30 @@ module Parity
       end
     end
 
+    # A program loaded from a file DSPy saved, then called: its outputs, the file's text, and its mark.
+    class Saved
+      extend Dry::Initializer
+
+      param :program
+      param :text, reader: :private
+
+      def call(**inputs)
+        DSPyRb::Prediction[**program.call(**inputs).to_h, saved: text, compiled: program.compiled?]
+      end
+    end
+
+    # TwoStep compiled on LABELED and given a text, saved, then loaded into a TwoStep of its own.
+    def self.saved
+      compiled = DSPyRb::LabeledFewShot[k: 2].compile(TwoStep.new, trainset: LABELED)
+
+      Dir.mktmpdir do |folder|
+        path = File.join(folder, "two_step.json")
+
+        compiled.with_instructions("generate_query" => "Write a search query.\n").save(path)
+        Saved.new(TwoStep.new.load(path), File.read(path))
+      end
+    end
+
     # DSPy's Evaluate as outputs: the score, each row's outputs and score, the calls, and the peak or rows if asked.
     class Evaluated
       extend Dry::Initializer

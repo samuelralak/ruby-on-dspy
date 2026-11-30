@@ -15,6 +15,7 @@ require_relative "cases/data"
 require_relative "cases/generation"
 require_relative "cases/dummies"
 require_relative "cases/optimizers"
+require_relative "cases/state"
 
 # Every parity case, each rule with a mistake it must catch.
 module Parity
@@ -32,6 +33,7 @@ module Parity
     *Cases::DATA,
     *Cases::GENERATION,
     *Cases::DUMMIES,
-    *Cases::OPTIMIZERS
+    *Cases::OPTIMIZERS,
+    *Cases::STATE
   ].freeze
 end
