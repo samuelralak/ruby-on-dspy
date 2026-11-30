@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 module Conformance
-  # The live run's spend, each call priced as it completes: it stops the run before the calls in flight could pass the
-  # cap, and at any call it cannot price.
+  # The live run's spend, priced per call: it stops before the calls in flight could pass the cap, or at one unpriced.
   class Ledger
     extend Dry::Initializer
 
@@ -18,27 +17,23 @@ module Conformance
     # Thrown past every rescue, as a host's stop is, to the live run's catch, with the reason it stopped.
     STOP = :conformance_ledger_stop
 
-    # Raised off the run's thread, where no catch waits, its message the reason: as a listener's raise, it ends the
-    # outermost request the call was made under.
+    # Raised off the run's thread, where no catch waits; as a listener's raise, it ends the call's outermost request.
     class Over < StandardError; end
 
     option :cap, default: proc { CAP }, reader: :private
     option :prices, default: proc { PRICES }, reader: :private
 
-    # The most calls in flight at once, each of which may cost as much as the dearest so far: reserved, so those
-    # already sent when it stops cannot pass the cap.
+    # The most calls in flight at once, each reserved at the dearest price so far, so those sent cannot pass the cap.
     option :at_once, default: proc { 1 }, reader: :private
 
-    # The thread of the run's catch: a call reported on another, as a callback's request or a late call's follower
-    # reports it, raises Over there.
+    # The thread of the run's catch: a call reported on another thread raises Over there.
     option :owner, default: proc { Thread.current }, reader: :private
     option :lock, default: proc { Mutex.new }, reader: :private
     option :spent, default: proc { 0.0 }
     option :dearest, default: proc { 0.0 }, reader: :private
     option :stopped, default: proc {}
 
-    # DSPyRb.context's on_call, run where the call's request is waited for: on the run's thread a stop is thrown,
-    # ending that request; on another, Over is raised.
+    # DSPyRb.context's on_call: on the run's thread a stop is thrown, ending the request; on another, Over is raised.
     def call(call)
       reason = lock.synchronize { add(call) }
 
@@ -49,8 +44,7 @@ module Conformance
       raise Over, reason
     end
 
-    # Its block under the stop: the reason a throw or Over carried, else the ledger's own when the block ended with it
-    # stopped and nothing carried it out, as when the block rescued Over; nil when it never stopped.
+    # Its block under the stop: the reason carried out, else the ledger's own if it stopped (Over rescued); else nil.
     def capped
       catch(STOP) do
         yield

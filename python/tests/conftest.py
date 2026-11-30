@@ -5,8 +5,7 @@ import os
 import shutil
 import tempfile
 
-# DSPy opens its disk cache as it is imported (dspy/utils/caching.py:5-16), so the tests name one of their own, which
-# each Python they start inherits, before pytest imports any test, or DSPy below.
+# Before DSPy is imported, which opens its disk cache (dspy/utils/caching.py:5-16); each child Python inherits it.
 os.environ["DSPY_CACHEDIR"] = tempfile.mkdtemp(prefix="dspy-rb-tests-")
 
 import threading

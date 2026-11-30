@@ -10,8 +10,7 @@ module DSPyRb
           keyed(hash, place).to_h { |key, item| [key, value(item, place ? "#{place}'s #{key}" : key.to_s)] }
         end
 
-        # A Hash's keys as Symbols, each refused, by its class alone, unless a String or a Symbol; anything but a Hash
-        # refused by its class, naming `place` if any.
+        # A Hash's keys as Symbols; a non-Hash, or a key not a String or Symbol, refused by its class, naming `place`.
         def keyed(hash, place = nil)
           unless hash.is_a?(::Hash)
             refusal = place ? "#{place} takes values as" : "values come as"
@@ -28,8 +27,7 @@ module DSPyRb
           end
         end
 
-        # A list of names as the wire carries them, a Symbol as its text; any other item stays as it was given, for the
-        # wire to refuse where it departs, never sent as its to_s.
+        # Names as the wire carries them, a Symbol as its text; any other item left for the wire to refuse, never to_s.
         def names(given)
           return given unless given.is_a?(::Array)
 

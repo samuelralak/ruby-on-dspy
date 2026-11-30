@@ -1,6 +1,7 @@
 require:
   - ./rubocop/cop/dspy_rb/hand_written_initialize
   - ./rubocop/cop/dspy_rb/empty_lines_between_steps
+  - ./rubocop/cop/dspy_rb/one_line_comments
 
 inherit_mode:
   merge:
@@ -62,6 +63,12 @@ DSPyRb/HandWrittenInitialize:
 
 DSPyRb/EmptyLinesBetweenSteps:
   Enabled: true
+
+# Host code keeps its longer comments until the host redesign replaces it.
+DSPyRb/OneLineComments:
+  Enabled: true
+  Exclude:
+    - "spec/support/hosts/**/*"
 
 Layout/EmptyLineAfterGuardClause:
   Enabled: true

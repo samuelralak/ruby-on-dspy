@@ -4,8 +4,7 @@ module Conformance
   # What every page's translation shares: what it shows its reader, and the files conformance:fetch downloaded.
   module Translation
     class << self
-      # Each block's method in page order, a block that raises shown by its error's class, as a notebook shows a
-      # cell's and runs the next: the translation, and each block's error, by the block's id.
+      # Each block's method in page order, a raise shown by its class, as a notebook shows it: the run and its errors.
       def run(kase)
         translation = kase.translation.new
         raised = Docs.chain(kase).filter_map { |block| translation.ran(block)&.then { [block, _1] } }

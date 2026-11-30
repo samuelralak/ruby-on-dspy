@@ -178,8 +178,7 @@ end
 RSpec.describe DSPyRb::LMNotConfiguredError, "for anything but a missing key" do
   include_context "with LMNotConfiguredErrors as Python sends them"
 
-  # A missing LM on a host (dspy/primitives/facade.py:632), a door's unknown setting (dspy/_vendor/lm15/access.py:710)
-  # and a client keyword in a request (dspy/_vendor/lm15/router.py:1343), each as Python cuts it.
+  # DSPy's messages as Python cuts them (dspy/primitives/facade.py:632, _vendor/lm15/access.py:710, router.py:1343).
   it "adds nothing to DSPy's account" do
     accounts = [
       "No LM is configured on the host. Use dspy.configure(lm=...).",

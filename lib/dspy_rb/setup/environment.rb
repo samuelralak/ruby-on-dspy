@@ -68,8 +68,7 @@ module DSPyRb
           raise SetupError, "no group #{unknown.join(", ")}: #{GROUPS.keys.join(", ")} can be added" if unknown.any?
         end
 
-        # The locked packages with the groups asked for, and no other, compiled as installed: Python warns of
-        # math_equivalence's invalid escape the first time it compiles it.
+        # Compiled as installed: Python warns of math_equivalence's invalid escape the first time it compiles it.
         def sync(program, groups)
           asked = groups.flat_map { ["--group", _1] }
 

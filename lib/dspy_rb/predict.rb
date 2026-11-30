@@ -23,8 +23,7 @@ module DSPyRb
       new(Wire::Departure.taken(Wire::Predictor, described.compact, name))
     end
 
-    # The description `new` takes for `kind`; a signature, among all else, is its builder's, advised by the arguments
-    # it needs: DSPyRb::ReAct[signature, tools:].
+    # The description `new` takes for `kind`; anything else refused, naming its builder, as ReAct[signature, tools:].
     def self.described(given, kind)
       return given if given.is_a?(Wire::Predictor)
 

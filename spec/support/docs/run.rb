@@ -48,8 +48,7 @@ module Docs
       Support.configure(**saved)
     end
 
-    # LM[] for the rest of the spec: the LM is built as the page writes it, so Ruby's checks run, then the run's
-    # DummyLM for its model takes its place. RSpec removes the stub as the spec ends.
+    # LM[] for the spec: built as the page writes it, so Ruby's checks run, then the run's DummyLM takes its place.
     def scripted
       RSpec::Mocks.allow_message(DSPyRb::LM, :[]).and_wrap_original do |original, model, *rest, **options|
         original.call(model, *rest, **options)

@@ -78,8 +78,7 @@ module DSPyRb
           parent ? parent.root : self
         end
 
-        # Keeps the first error that ends it from within, a callback's fatal one or a nested request's listener's, for
-        # its caller to raise after the reply: whether it kept this one. Once it has stopped there is nothing to end.
+        # Keeps the first error ending it from within, for its caller to raise after the reply: whether it kept this.
         def keep(error)
           lock.synchronize { (kept.nil? && !cancelled && answer.nil?).tap { |keeping| @kept = error if keeping } }
         end
@@ -96,8 +95,7 @@ module DSPyRb
           end
         end
 
-        # The model calls still running at its reply, each given to `report` as it arrives while Python writes, for at
-        # most `seconds`.
+        # The model calls still running at its reply, each given to `report` as it arrives, for at most `seconds`.
         def trail(seconds)
           ends = now + seconds
 
@@ -131,8 +129,7 @@ module DSPyRb
 
         private
 
-        # Its next line, waited for while Python writes any; nil once Python has written nothing for a whole window, or
-        # once `ends` has passed.
+        # Its next line, waited for while Python writes; nil after a whole window of silence, or once `ends` has passed.
         def take(ends = Float::INFINITY)
           loop do
             item = queue.pop(timeout: [watchdog.remaining, ends - now].min.clamp(0, nil))

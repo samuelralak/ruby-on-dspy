@@ -39,8 +39,7 @@ def predictor(description: Predictor, ruby: Ruby) -> Built:
     built = _kind(description, _signature(description.fields), ruby)
 
     if description.instructions is not None:
-        # Applied earlier, as GEPA applies them, a signature rebuild would reshape the raw text
-        # (dspy/signatures/signature.py:225).
+        # Applied last: a signature rebuild after them would reshape the raw text (dspy/signatures/signature.py:225).
         built.leaf.signature = built.leaf.signature.with_instructions(description.instructions)
 
     # Every call reads its demos from the leaf (dspy/predict/predict.py:156), where every optimizer sets them.
@@ -155,8 +154,7 @@ def _answers(
     ruby: Ruby,
 ) -> list[dict[str, object]] | dict[str, dict[str, object]]:
     if isinstance(answers, list):
-        # DSPy declares a list, but keeps any other answers as given and reads them with next (utils/dummies.py:80-82,
-        # clients/engines/dummy_engine.py:33), so the stand-in for its iterator goes in a list's place.
+        # DSPy declares a list but reads answers with next (utils/dummies.py:80-82), so an iterator may stand in.
         return cast("list[dict[str, object]]", standins.Remaining(answers, ruby))
 
     return {text: dict(fields) for text, fields in answers.items()}

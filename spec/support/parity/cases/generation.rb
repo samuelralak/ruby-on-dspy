@@ -5,8 +5,7 @@ module Parity
     PROMPTED = [Run.new(inputs: { prompt: "What is the capital of France?" })].freeze
     SAID = [{ text: "Paris." }].freeze
 
-    # Direct LM calls: a prompt, options passed whole, two candidates, and one inside a program beside a predictor,
-    # each call's cost DSPy's own.
+    # Direct LM calls: a prompt, options whole, two candidates, one beside a predictor, each cost DSPy's own.
     GENERATION = [
       Case.new(
         name: "a direct LM call with a prompt",

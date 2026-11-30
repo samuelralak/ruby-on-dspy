@@ -10,8 +10,7 @@ module DSPyRb
       attribute(:results, Wire::Types::Strict::Array.constructor { |given| results(given) })
       attribute :spend, Spend
 
-      # Each [example, prediction, score], refused by place and kind alone, copied and frozen through; an object a
-      # metric gave kept as given.
+      # Each [example, prediction, score], refused by place and kind alone, then copied and frozen through.
       def self.results(given)
         raise Error, "results come as an Array, not #{Error.class_of(given)}" unless given.is_a?(::Array)
 

@@ -25,8 +25,7 @@ from dspy_rb.wire.shapes import (
     RubyProgram,
 )
 
-# DSPy's metric functions, by the names Ruby's factories give them. MATH's is a method of a loaded MATH, as a Python
-# user takes it, which reads nothing of its dataset (datasets/math.py:27-33), so it is one of a MATH never loaded.
+# DSPy's metrics by Ruby's names; MATH's reads nothing of its dataset (datasets/math.py:27-33), so none is loaded.
 FUNCTIONS: Final[dict[str, Callable[..., object]]] = {
     "answer_exact_match": answer_exact_match,
     "answer_passage_match": answer_passage_match,

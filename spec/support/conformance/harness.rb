@@ -55,8 +55,7 @@ module Conformance
         asked({ blocks: [], swaps: {}, given:, outcomes:, lm: DSPyRb.config.lm.description.to_h })
       end
 
-      # Its block, a Python the gem starts in it writing to a log in the run's caches: DSPy draws an evaluate's
-      # progress and table on its stdout, which the gem sends to stderr, and the docs examples ask for both.
+      # Its block, a Python it starts logging to the run's caches: an evaluate's progress and table go to stderr.
       def logged
         shown = $stderr.dup
 

@@ -19,8 +19,7 @@ module DSPyRb
         option :lose, Wire::Types.Interface(:call), reader: :private
         option :writing, default: proc { Mutex.new }, reader: :private
 
-        # Nil once the line is whole, after the block; else the loss. Only the wait for another thread's line can be
-        # interrupted: a Timeout or Thread#kill that lands while this line is written takes effect once it is whole.
+        # Nil once the line is whole, after the block, else the loss; an interrupt mid-line waits until it is whole.
         def put(line)
           writing.synchronize do
             Thread.handle_interrupt(Object => :never) do

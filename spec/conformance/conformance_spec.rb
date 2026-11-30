@@ -17,16 +17,14 @@ RSpec.describe "Conformance with DSPy's own docs examples" do
       expect(ruby[:requests]).to eq(python[:requests])
       expect(ruby[:outcomes]).to eq(python[:outcomes])
 
-      # Each block's error, whatever the case shows, is compared; those the case expects are what conformance:live
-      # passes.
+      # Every block's error is compared; those the case expects are the ones conformance:live passes.
       expect(ruby[:raised]).to eq(python[:raised])
       expect(ruby[:raised].to_h { [_1["block"], _1["class"]] }).to eq(kase.raises)
 
       # conformance:live runs each case that calls a model, and only those.
       expect(kase.live).to eq(ruby[:requests].any?)
 
-      # A case that calls no model has no bodies to keep, and one that reads fetched data keeps none: its bodies hold
-      # that data, which is never committed.
+      # No bodies to keep without a model call, and none kept from fetched data, which is never committed.
       if ruby[:requests].any? && kase.data.empty?
         golden = Comparison::Golden.for(kase, ruby[:requests], Conformance::Harness::GOLDEN)
 

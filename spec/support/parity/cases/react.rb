@@ -4,8 +4,7 @@ module Parity
   module Cases
     WEATHER_CALL = [{ name: "get_weather", args: { city: "Paris" } }].freeze
 
-    # ReAct: the signature's reshaped text, tools' values, a raising tool and one called without its argument, a forced
-    # submit, a ReAct in a Module with its leaf's text replaced, and a tool's own predictor call between the turns.
+    # ReAct: reshaped text, tools' values and errors, a forced submit, a replaced leaf, and a tool's own predictor call.
     REACT = [
       Case.new(
         name: "a ReAct whose signature's text cleandoc reshapes",

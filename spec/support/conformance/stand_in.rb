@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
 module Conformance
-  # The stand-in provider every LM takes in a run on it, as python/tests/support/conformance/reference.py makes every
-  # dspy.LM take it: its address, and DSPy's cache and retries off.
+  # The stand-in every LM takes in a run on it, as the Python reference makes every dspy.LM: cache and retries off.
   module StandIn
-    # The path under the address each provider's requests take, by its prefix: OpenAI's under /v1, as the parity
-    # harness addresses it, any other's at the address itself.
+    # Each provider's path under the address, by prefix: OpenAI's under /v1, as parity has it, any other's at the root.
     PATHS = { "openai" => "/v1" }.freeze
 
     class << self

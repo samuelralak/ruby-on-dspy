@@ -376,8 +376,7 @@ module Parity
       end
     end
 
-    # DSPy's Evaluate of a program, its result as outputs: the score, each row's outputs and score, and the calls made;
-    # with a Peak, the most metric calls at once; with a file to save, its rows.
+    # DSPy's Evaluate as outputs: the score, each row's outputs and score, the calls, and the peak or rows if asked.
     class Evaluated
       extend Dry::Initializer
 

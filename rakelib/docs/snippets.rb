@@ -5,8 +5,7 @@ require "yaml"
 require_relative "parts"
 
 module Docs
-  # The snippets written from docs/examples/ and what each prints, beside the pages that show them, each by its path in
-  # the repo.
+  # The snippets written from docs/examples/ and what each prints, beside the pages that show them.
   module Snippets
     ROOT = File.expand_path("../..", __dir__)
     EXAMPLES = "docs/examples"
@@ -21,8 +20,7 @@ module Docs
 
     module_function
 
-    # Each snippet's path and its MDX: docs/examples/a/b.rb gives docs/snippets/examples/a/b.mdx, or b.<part>.mdx,
-    # and b.output.mdx for what its fixture says it prints.
+    # Each snippet's path and MDX: a/b.rb gives a/b.mdx or b.<part>.mdx, and b.output.mdx for what it prints.
     def files
       Dir.glob("#{EXAMPLES}/**/*.rb", base: ROOT).each_with_object({}) do |example, files|
         base = example.sub(EXAMPLES, WRITTEN).delete_suffix(".rb")

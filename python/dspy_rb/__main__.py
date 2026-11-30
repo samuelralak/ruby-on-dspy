@@ -29,8 +29,7 @@ def main() -> None:
     for name, value in LITELLM_OFFLINE.items():
         os.environ.setdefault(name, value)
 
-    # It never forks, and exits by os._exit, which skips multiprocessing's cleanup: the multiprocessing lock tqdm makes
-    # for its first bar (tqdm/std.py:115-119), as DSPy's Evaluate draws, would be reported leaked at every exit.
+    # os._exit skips multiprocessing's cleanup, so tqdm's own lock (tqdm/std.py:115-119) would be reported leaked.
     tqdm.tqdm.set_lock(threading.RLock())
     settings = _settings()
 

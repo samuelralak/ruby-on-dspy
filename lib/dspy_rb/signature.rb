@@ -55,8 +55,7 @@ module DSPyRb
         end
       end
 
-      # Refused as declared at `place`, for a field or a tool's argument (`noun`); a keyword alone is named, since a
-      # name of another form may be any value given.
+      # A field's or tool argument's name refused at `place`; only a keyword is quoted, as another may be any value.
       def refuse_name(name, place, noun)
         unless name.match?(NAME)
           raise Error, "#{place} takes a name of letters, digits and underscores, not starting with a digit"

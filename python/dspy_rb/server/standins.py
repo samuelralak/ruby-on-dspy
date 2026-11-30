@@ -59,8 +59,7 @@ def program(name: str, ruby: Ruby) -> dspy.Module:
     return cast("type[_Program]", type(name, (_Program,), {}))(ruby)
 
 
-# The default of each argument a tool's stand-in takes that is not required: one DSPy's call leaves out, which Ruby
-# fills with the default it declares.
+# The default of a tool stand-in's optional argument: DSPy's call left it out, and Ruby fills the one it declares.
 LEFT_OUT: Final = object()
 
 
@@ -101,8 +100,7 @@ class _Answers(threading.local):
         """Give what Ruby's tool returned."""
         return returned(cast("Returned", self._answer))
 
-    # A thread-local cannot be pickled, so it is shared, as copy shares a function: GEPA's candidates are copies made by
-    # DSPy's Module.deepcopy (teleprompt/gepa/gepa_utils.py:209), whole when it can (primitives/base_module.py:117-120).
+    # Shared, as a function is: GEPA deep-copies candidates (gepa_utils.py:209), and a thread-local cannot be pickled.
     def __deepcopy__(self, memo: dict[int, object]) -> Self:
         """Give itself, so a copy of its tool asks the same Ruby tool, its answers still each thread's own."""
         del memo
@@ -122,8 +120,7 @@ def tool(description: Tool, ruby: Ruby) -> dspy.Tool:
     while receiver in names:
         receiver = f"_{receiver}"
 
-    # The code of _Answers.standin, given the tool's arguments as a function written in their order takes them, so
-    # Python binds DSPy's call as it binds a hand-written function's, raising an absent one as its own TypeError.
+    # Python binds DSPy's call as a hand-written function's, raising its own TypeError for an absent argument.
     template = _Answers.standin
     code = template.__code__.replace(
         co_argcount=1 + positional,
@@ -189,8 +186,7 @@ def returned(outcome: Returned | BaseException) -> object:
     return outcome.value if outcome.prediction is None else dspy.Prediction(**outcome.prediction)
 
 
-# Python takes no required positional parameter after one with a default, so a function written in the arguments'
-# order takes them by keyword alone from there.
+# Python takes no required positional parameter after a default one, so from there arguments are keyword-only.
 def _positional(args: list[ToolArg]) -> int:
     defaulted = False
 
@@ -203,8 +199,7 @@ def _positional(args: list[ToolArg]) -> int:
     return len(args)
 
 
-# What DSPy reads of the stand-in, its receiver dropped as a bound method's: each argument of the kind its code takes
-# it, with the default Ruby declares.
+# What DSPy reads of the stand-in, its receiver dropped as a bound method's, with the defaults Ruby declares.
 def _signature(receiver: str, args: list[ToolArg], positional: int, hints: dict[str, object]) -> inspect.Signature:
     empty = inspect.Parameter.empty
     parameters = [

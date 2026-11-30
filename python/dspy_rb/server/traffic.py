@@ -10,8 +10,7 @@ import dspy
 
 from dspy_rb.wire.shapes import CallRequest, Evaluate, Request
 
-# dspy.context keeps any key (dsp/utils/settings.py:254-256), and ParallelExecutor copies it into each worker by
-# reference (utils/parallelizer.py:150-155), where a contextvar would not reach.
+# dspy.context keeps any key and reaches DSPy's workers (utils/parallelizer.py:150-155), where a contextvar would not.
 KEY: Final = "dspy_rb"
 
 

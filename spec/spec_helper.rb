@@ -14,8 +14,7 @@ DSPyRb.config.logging = false
 
 RSpec::Matchers.define_negated_matcher(:exclude, :include)
 
-# DSPy's disk cache, which each `import dspy` opens (dspy/utils/caching.py:5-16), in the run's own folder, for every
-# Python the run starts.
+# DSPy's disk cache, which each `import dspy` opens (dspy/utils/caching.py:5-16), in the run's own folder.
 ENV["DSPY_CACHEDIR"] = File.join(Support::CACHES, "dspy")
 
 # The run's own caches, removed by the process that made them, not a forked child.

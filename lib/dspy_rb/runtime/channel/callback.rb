@@ -30,8 +30,7 @@ module DSPyRb
           Thread.new(self, &:serve)
         end
 
-        # A request made while serving it goes on its own channel, to the Python thread that waits for it, its spend
-        # counted in its request's; a describe, which Python answers as it reads it, names no callback.
+        # A pooled request goes to the Python thread waiting for it, its spend counted in this request's.
         def ask(shape, **)
           return channel.ask(shape, **) unless Wire::POOLED.include?(shape)
 

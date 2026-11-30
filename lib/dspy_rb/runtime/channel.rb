@@ -8,8 +8,7 @@ module DSPyRb
 
       FORGOTTEN = "this channel is the parent process's: a forked child forgets it"
 
-      # How long Python may write nothing while a request is open: it writes an alive line each interval meanwhile, so
-      # only a frozen or lost Python stays silent this long, never a stall of its GIL or a slow write.
+      # Python writes an alive line each interval while a request is open, so only a frozen or lost one is this silent.
       WINDOW = 30 * Wire::ALIVE_INTERVAL
 
       # Hello's own, since Python writes nothing until it has loaded DSPy and read the hello.
@@ -44,8 +43,7 @@ module DSPyRb
         !traffic.lost.nil?
       end
 
-      # A window with no line from Python loses the channel: Python is frozen or lost. `parent` is the exchange whose
-      # callback it is made within.
+      # A window with no line from Python loses the channel; `parent` is the exchange whose callback makes it.
       def ask(shape, report: nil, serve: nil, parent: nil, **fields)
         raise Unavailable.new(FORGOTTEN, Values::Spend.new) if forgotten
 
@@ -126,8 +124,7 @@ module DSPyRb
         Exchange.new(request, window: shape == Wire::Hello ? HELLO : window, pooled: pooled?(shape, fields), **)
       end
 
-      # Within a callback, a listener's raise ends the outermost request too: its error kept there for its caller, its
-      # cancel written before the raise unwinds the Ruby code, so Python reads it before the callback's answer.
+      # A listener's raise in a callback ends the outermost request, its cancel written before the callback's answer.
       def report_for(report, parent)
         return report unless report && parent
 

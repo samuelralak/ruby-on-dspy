@@ -22,8 +22,7 @@ DATASETS: Final[dict[str, Callable[..., object]]] = {
     "colors": Colors,
 }
 
-# A dataset's splits, which DSPy reads as attributes, a Dataset's as properties that may raise
-# (datasets/dataset.py:58-77).
+# A dataset's splits, read as attributes, a Dataset's as properties that may raise (datasets/dataset.py:58-77).
 SPLITS: Final = ("train", "dev", "test")
 
 # Each draw's own keys beside its count, as random.Random and DSPy's DataLoader take them.
@@ -36,8 +35,7 @@ DRAWS: Final = {
 # Hugging Face's datasets, which every loader but Colors needs, comes with the data group alone.
 WITHOUT_GROUP: Final = "the data group is not installed: run `dspy-rb setup --with data`"
 
-# DSPy's DataLoader seeds and draws from Python's global random (datasets/dataloader.py:123-174), which the server's
-# threads share, so the gem's own draws on it run one at a time.
+# DSPy's DataLoader draws from Python's global random (datasets/dataloader.py:123-174), so draws take turns.
 GLOBAL: Final = threading.Lock()
 
 

@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 module Conformance
-  # rake conformance:live: the Ruby side of each case that calls a model, on each provider, and the per-shape smoke,
-  # under the ledger's cap. It checks that each completes and parses, never a score.
+  # rake conformance:live: each model-calling case and smoke call on each provider, under the cap; never a score.
   class Live
     extend Dry::Initializer
 
@@ -28,8 +27,7 @@ module Conformance
     # Set while a live run spends, so its cut and its check of rows touch no other evaluate in the process.
     SPENDING = :conformance_live_spending
 
-    # Fails an evaluate any of whose rows failed or did not parse: DSPy gives such a row an empty prediction
-    # (dspy/evaluate/evaluate.py:181) and goes on.
+    # Fails an evaluate with a failed or unparsed row, which DSPy passes over (dspy/evaluate/evaluate.py:181).
     module Rows
       def call(...)
         result = super
@@ -73,8 +71,7 @@ module Conformance
     option :out, default: proc { $stdout }, reader: :private
     option :failures, default: proc { [] }, reader: :private
 
-    # True when every case and every smoke call completed under the cap; refused before anything starts when a key, or
-    # a file a case reads, is missing.
+    # True when every case and smoke call completed under the cap; refused first if a key or a case's file is missing.
     def run
       keys = PROVIDERS.values.to_h { [_1, env[_1].to_s] }
 
@@ -108,8 +105,7 @@ module Conformance
       DSPyRb::Runtime::Registry.shutdown
     end
 
-    # Its block under the ledger, the keys and the run's own caches given to Python, the cut and the check of rows on:
-    # the ledger's reason to stop, or nil.
+    # Its block under the ledger, with the keys, caches and row check given: the ledger's reason to stop, or nil.
     def spending(keys, caches, &)
       Support.configure(env: keys.merge(Fixtures::HUGGING_FACE, "DSPY_CACHEDIR" => caches), threads: 8, logging: false)
       Fiber[SPENDING] = true
@@ -152,8 +148,7 @@ module Conformance
       end
     end
 
-    # Why a case failed, or nil: an error it does not expect, or one it expects, missing. A case expects only what
-    # DSPy's docs code raises on the stand-in too.
+    # Why a case failed, or nil: an error it does not expect, or one it expects, missing.
     def failure(kase, raised)
       error = raised.find { |block, each| unexpected?(kase, block, each) }&.last
 

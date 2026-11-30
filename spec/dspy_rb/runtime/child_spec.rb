@@ -4,8 +4,7 @@ require "rbconfig"
 require "tempfile"
 
 RSpec.describe DSPyRb::Runtime::Child, "stopped" do
-  # A process that says it is ready, then sleeps; with `stubborn`, it ignores TERM. It holds none of the spec's own
-  # outputs, so a stop that fails leaves the run able to end.
+  # Ready, then asleep, ignoring TERM when `stubborn`; it holds none of the spec's outputs, so the run can always end.
   def sleeper(stubborn:)
     reader, writer = IO.pipe
     body = "#{'trap("TERM") {}; ' if stubborn}$stdout.puts(:ready); $stdout.flush; sleep"

@@ -10,8 +10,7 @@ module Layers
 
   module_function
 
-  # Each file of the layers given, with the layers it names beyond those allowed; the error tree, Secrets and the
-  # version serve every layer, and name none.
+  # Each file of the layers given, with the layers it names beyond those allowed; errors, Secrets and version serve all.
   def stray(layers, allowed)
     Dir[File.join(LIB, "{#{layers.join(",")}}{.rb,/**/*.rb}")].filter_map do |file|
       beyond = named(file).uniq - allowed - [:shared]

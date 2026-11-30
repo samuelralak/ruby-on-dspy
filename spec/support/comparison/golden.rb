@@ -2,8 +2,7 @@
 
 # What both comparisons share: the parity harness and the conformance suite.
 module Comparison
-  # Each case's bodies as this DSPy version sends them, which `rake parity:golden` rewrites from Ruby's; DSPy's text in
-  # them is under its notice, LICENSE-DSPy.
+  # Each case's bodies as this DSPy sends them, rewritten by `rake parity:golden`; DSPy's text is under LICENSE-DSPy.
   module Golden
     class << self
       # The bodies as DSPy sent them, readable: the release note of a DSPy bump is their diff.

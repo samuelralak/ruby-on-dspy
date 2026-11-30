@@ -91,8 +91,7 @@ class Recorder:
     # Set as the reply is written: from then on, each call that ends is one Ruby follows, so it writes a line.
     _replied: bool = field(init=False, default=False)
 
-    # Held while a call is counted or written and while the reply is: each call is before the reply, or counted running
-    # in it.
+    # Held to count or write a call and to reply: each call is then before the reply, or running in it.
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
 
     @contextmanager
@@ -112,8 +111,7 @@ class Recorder:
         """Count a call as it goes out, raising Halted once its request has stopped; what it knows, else None."""
         start = _start()
 
-        # Under the reply's lock, after the reply marks its request answered: a call is counted running exactly when it
-        # can still go out.
+        # Under the reply's lock: a call is counted running exactly when it can still go out.
         with self._lock:
             if self.exchange.stopped():
                 raise traffic.Halted

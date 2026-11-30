@@ -4,8 +4,7 @@
 module Conformance
   Types = Dry.Types(default: :strict)
 
-  # A docs block both sides replace alike, never a line edited inside one: Python's code, and why it stands in. Ruby's
-  # is the translation's own method for the block, since Ruby code in a string would need eval.
+  # A docs block both sides replace whole: Python's code and why; Ruby's is the translation's method, needing no eval.
   class Swap < Dry::Struct
     schema schema.strict
 
@@ -14,8 +13,7 @@ module Conformance
     attribute :because, Types::String
   end
 
-  # What a fragment leaves undefined, given before its first block: Python's code, and why. The translation gives its
-  # own.
+  # What a fragment leaves undefined, given before its first block: Python's code, and why.
   class Given < Dry::Struct
     schema schema.strict
 
@@ -40,8 +38,7 @@ module Conformance
     attribute? :given, Given
     attribute :swaps, Types::Array.of(Swap).default([].freeze)
 
-    # The error's class each of its blocks raises by the block's id: DSPy's docs code raises it on the stand-in too, so
-    # conformance:live passes it and no other.
+    # Each raising block's error class, by its id: DSPy's docs code raises it on the stand-in too, so live passes it.
     attribute :raises, Types::Hash.map(Types::String, Types::String).default({}.freeze)
 
     # It makes model calls at once, on threads, which arrive in any order, so its requests are compared sorted.

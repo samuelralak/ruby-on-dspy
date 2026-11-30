@@ -69,8 +69,7 @@ module DSPyRb
         raise Error, reason
       end
 
-      # Each declared argument, and only those, a required keyword of `call`: the gem fills each default it declares,
-      # and DSPy gives no argument by its place.
+      # Each declared argument, and only those, a required keyword of `call`: the gem fills declared defaults.
       def declared_only?
         parameters = instance_method(:call).parameters
         taken = parameters.filter_map { |kind, name| name.to_s if kind == :keyreq }

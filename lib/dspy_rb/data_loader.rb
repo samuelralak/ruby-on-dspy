@@ -4,8 +4,7 @@ module DSPyRb
   # DSPy's DataLoader: its loaders and its sampling, run in Python by DSPy's own code.
   module DataLoader
     class << self
-      # A Hugging Face dataset's rows by split, or one list when split: names one; a local folder is named in full,
-      # since Python's working folder may not be Ruby's.
+      # Rows by split, or one split's list; a local folder goes in full, since Python's working folder may differ.
       def from_huggingface(dataset_name, *arguments, input_keys: nil, fields: nil, **options)
         dataset_name = File.expand_path(dataset_name) if dataset_name.is_a?(::String) && File.exist?(dataset_name)
         arguments = Wire::Json.value(arguments, "DataLoader.from_huggingface's arguments")

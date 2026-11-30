@@ -1,7 +1,9 @@
-"""Empty lines between and above steps, and no hand-written __init__: rules ruff cannot check."""
+"""Empty lines between steps, one-line comments, and no hand-written __init__: rules ruff cannot check."""
 
 import ast
+import io
 import itertools
+import tokenize
 from pathlib import Path
 from typing import Final
 
@@ -13,13 +15,19 @@ CHECKED = sorted(path for folder in ("dspy_rb", "tests") for path in (ROOT / fol
 SUPPORT = ROOT / "tests" / "support"
 
 # Host code, left as it is until the host redesign replaces it.
-HOSTS = [SUPPORT / name for name in ("fresh.py", "guarding_host.py", "stopping_host.py", "unreadable_host.py")]
+HOSTS = [
+    ROOT / "dspy_rb" / "server" / "calls.py",
+    ROOT / "dspy_rb" / "server" / "slots.py",
+    ROOT / "tests" / "dspy_rb" / "server" / "test_slots.py",
+    *(SUPPORT / name for name in ("fresh.py", "guarding_host.py", "stopping_host.py", "unreadable_host.py")),
+]
 BUILT = sorted([*(ROOT / "dspy_rb").rglob("*.py"), *(path for path in SUPPORT.rglob("*.py") if path not in HOSTS)])
 BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Match)
 BEFORE = "add an empty line before this block statement"
 AFTER = "add an empty line after this block statement"
 ASSIGNED = "add an empty line after these assignments"
 COMMENTED = "add an empty line above this statement's comment"
+LONG = "keep a comment to one short line"
 
 
 def offenses(source: str) -> list[tuple[int, str]]:
@@ -178,3 +186,46 @@ def test_the_check_finds_each_hand_written_init(source: str, *, programs: bool, 
 @pytest.mark.parametrize("path", BUILT, ids=lambda path: str(path.relative_to(ROOT)))
 def test_no_class_writes_its_own_init(path: Path) -> None:
     assert hand_written_inits(path.read_text(), programs=path.is_relative_to(SUPPORT)) == []
+
+
+def long_comments(source: str) -> list[str]:
+    """Each comment line under another, and each module's or class's docstring over one line."""
+    tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+    own = [each.start[0] for each in tokens if each.type == tokenize.COMMENT and each.line.lstrip().startswith("#")]
+    under = [line for above, line in itertools.pairwise(own) if line == above + 1]
+    docs = [
+        node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Module | ast.ClassDef) and not _told(node)
+    ]
+    long = [node.body[0].lineno for node in docs if "\n" in (ast.get_docstring(node) or "")]
+
+    return [f"line {line}: {LONG}" for line in [*under, *long]]
+
+
+# A Signature's docstring is no comment: it is the instructions DSPy sends.
+def _told(node: ast.Module | ast.ClassDef) -> bool:
+    return isinstance(node, ast.ClassDef) and any(ast.unparse(base) == "dspy.Signature" for base in node.bases)
+
+
+SIGNATURE: Final = 'class Answer(dspy.Signature):\n    """Answer.\n    - be brief"""\n'
+COMMENTS: list[tuple[str, list[str]]] = [
+    ("# Why it waits,\n# and more.\nwait()\n", [f"line 2: {LONG}"]),
+    ('"""A module.\n\nAnd more."""\n', [f"line 1: {LONG}"]),
+    ('class C:\n    """A class.\n\n    And more."""\n', [f"line 2: {LONG}"]),
+    ("# Why it waits.\nwait()  # until ready\n# Why it goes.\ngo()\n", []),
+    ('TEXT = """\n# not a comment\n# nor this\n"""\n', []),
+    (SIGNATURE, []),
+]
+
+
+@pytest.mark.parametrize(("source", "expected"), COMMENTS)
+def test_the_check_finds_each_long_comment(source: str, expected: list[str]) -> None:
+    assert long_comments(source) == expected
+
+
+@pytest.mark.parametrize(
+    "path",
+    [path for path in CHECKED if path not in HOSTS],
+    ids=lambda path: str(path.relative_to(ROOT)),
+)
+def test_every_comment_is_one_line(path: Path) -> None:
+    assert long_comments(path.read_text()) == []

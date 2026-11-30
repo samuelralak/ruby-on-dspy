@@ -3,8 +3,7 @@
 module Parity
   # A tool's traceback, as a case compares it: by its frames' functions and its last line, never its paths.
   module Traceback
-    # A frame, whether escaped as JSON inside a text or not: its path, line and source are the machine's and the file's
-    # (dspy/utils/exceptions.py:297-299).
+    # A frame, escaped in JSON or not, whose path, line and source vary by machine (dspy/utils/exceptions.py:297-299).
     FRAME = /  File (\\?)"[^"]*?\1", line \d+, in (\w+)(\\n|\n)(?:    .*?\3)*/
 
     # Each text in `value` with each frame by its function alone.

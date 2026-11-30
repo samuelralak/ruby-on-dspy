@@ -12,8 +12,7 @@ module Parity
     attribute? :texts, Types::Hash.map(Types::String, Types::String)
   end
 
-  # A mistake the harness must catch: the case's own data, with the reference or one setting changed, and the first way
-  # its run must differ from the case's, so a control broken some other way fails.
+  # A mistake the harness must catch: the case with one thing changed, and the first way its run must differ.
   class Control < Dry::Struct
     schema schema.strict
 
@@ -45,8 +44,7 @@ module Parity
     attribute :options, Types::Hash.default({ model_type: "chat" }.freeze)
     attribute? :api_key_env, Types::String
 
-    # A DummyLM's answers, in place of the model on the stand-in provider, `options` its own: it sends no request, so
-    # the case compares outcomes.
+    # A DummyLM's answers in place of the stand-in's model, `options` its own: it sends no request, so outcomes compare.
     attribute? :answers, Types::Array | Types::Hash
 
     # None leaves DSPy's implicit adapter.

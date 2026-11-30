@@ -10,8 +10,7 @@ module DSPyRb
       param :program, Wire::Types.Interface(:component_name).optional, default: proc {}, reader: :private
       option :context, default: proc { Context.current }, reader: :private
 
-      # Only a predictor's call needs an LM: an evaluate or a metric with none runs as DSPy runs it, on a host's own LM,
-      # else failing where a model is called.
+      # Only a predictor's call needs an LM; with none, an evaluate or a metric runs as in DSPy until it calls a model.
       def call(predictor, inputs, serve: nil)
         raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless in_force
 
@@ -20,8 +19,7 @@ module DSPyRb
         end
       end
 
-      # A direct call of `model` under the adapter in force; its prompt and options are refused before Python starts,
-      # naming `place`.
+      # A direct call of `model` under the adapter in force, a bad prompt or option refused here, naming `place`.
       def generate(model, prompt, options, place:)
         raise Error, "#{place} takes a prompt of text, not #{Error.class_of(prompt)}" unless prompt.is_a?(::String)
 
@@ -41,8 +39,7 @@ module DSPyRb
         Context.reply(Wire::DescribeTool, Wire::ToolDescribed, tool: description)
       end
 
-      # The block takes a reply of the kind asked for, and what the request spent; another reply's error is raised, or a
-      # stop thrown to the outermost program.
+      # The block takes the reply asked for and the spend; another reply raises its error, or throws a stop outward.
       def ask(shape, answer, serve: nil, model: in_force, **fields)
         collector = context.collector
 

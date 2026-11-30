@@ -146,8 +146,7 @@ end
 RSpec.describe DSPyRb::Evaluate, "on a host, with a Ruby metric wrapping one of DSPy's" do
   include Support::EvaluatingHost
 
-  # Each answers the description of DSPy's exact match, as a delegator, a decorator or a subclass of it does, and
-  # halves it.
+  # Each answers DSPy's exact match's description, as a delegator, a decorator or a subclass does, and halves it.
   let(:wrappers) do
     stub_const("Judges::Delegated", Class.new(SimpleDelegator) { define_method(:call) { |*| 0.5 } })
     stub_const("Judges::Subclassed", Class.new(DSPyRb::Metric) { define_method(:call) { |*| 0.5 } })

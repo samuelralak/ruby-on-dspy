@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 module Conformance
-  # A Ruby value as JSON, as python/tests/support/conformance/seen.py gives a Python one; a program as Python
-  # describes it.
+  # A Ruby value as JSON, as conformance/seen.py gives a Python one; a program as Python describes it.
   module Seen
     # Each kind of the gem's values the cases show, by the form both sides give it.
     FORMS = {

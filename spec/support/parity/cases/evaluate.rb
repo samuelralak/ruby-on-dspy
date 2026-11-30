@@ -16,8 +16,7 @@ module Parity
       -> { Programs::Evaluated.new(program.call, DSPyRb::Evaluate[devset: Programs::CAPITALS.first(2), metric:, **options]) }
     end
 
-    # Evaluate: a Ruby metric on DSPy's workers with DSPy's two sets of options, SemanticF1's judge, a raising metric,
-    # max_errors, a Prediction for a score, a Ruby judge whose calls count, a ReAct, and a Ruby Module called back.
+    # Evaluate on DSPy's workers: metrics, judges, options, errors, a ReAct, and a Ruby Module called back.
     EVALUATE = [
       evaluated(
         name: "a ChainOfThought evaluated with a Ruby metric, made with 8 workers and called with 4",

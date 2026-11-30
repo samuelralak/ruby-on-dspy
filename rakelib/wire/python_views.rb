@@ -95,8 +95,7 @@ module DSPyRb
           forms == NUMBER ? "float" : forms.map { type(_1) }.join(" | ")
         end
 
-        # On one line when it fits, else in parentheses on one line of its own, else one member a line, as ruff format
-        # writes it.
+        # On one line, else in parentheses on a line of its own, else one member a line, as ruff format writes it.
         def union(name, shapes)
           joined = shapes.join(" | ")
           line = "type #{name} = #{joined}"

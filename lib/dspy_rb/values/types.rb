@@ -7,8 +7,7 @@ module DSPyRb
       # Examples, as demos and a devset are given.
       Examples = Wire::Types::Strict::Array.constructor { |items| Types.examples(items) }
 
-      # One of DSPy's own metrics, or its description, or a Ruby one: a method, a Proc, or any object that takes `call`;
-      # or none.
+      # One of DSPy's metrics or its description, a Ruby one (anything that takes `call`), or none.
       Metric = Wire::Types::Any.constructor { |given| Types.metric(given) }
 
       class << self
@@ -32,8 +31,7 @@ module DSPyRb
           raise Error, "a metric takes call: #{Error.class_of(given)} does not"
         end
 
-        # Fields by name, each refused, by its name alone, when a reader of `owner` would answer for it instead; the
-        # remedy is the caller's, since rows a loader reads cannot be renamed.
+        # Each field refused, by name alone, when a reader of `owner` would hide it; the caller gives the remedy.
         def shown(fields, owner, noun, remedy: "name it otherwise")
           fields.each_key do |name|
             next unless owner.public_method_defined?(name)

@@ -3,8 +3,7 @@
 require "open-uri"
 
 module Conformance
-  # The files the cases read, downloaded once by conformance:fetch into a folder never committed, since several of the
-  # docs' datasets' licences forbid redistribution.
+  # The cases' files, fetched once by conformance:fetch into a folder never committed: some licences forbid sharing.
   module Fixtures
     FOLDER = ENV.fetch("DSPY_RB_CONFORMANCE_DATA", File.join(Support::ROOT, "tmp", "conformance"))
 

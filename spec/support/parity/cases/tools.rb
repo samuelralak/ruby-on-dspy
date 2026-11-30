@@ -45,8 +45,7 @@ module Parity
     # The two OpenAI shapes, Responses first, which DSPy picks for an OpenAI model as docs examples name it.
     SHAPES = [[{}, "Responses"], [{ model_type: "chat" }, "Chat Completions"]].freeze
 
-    # The five tools in ReAct, whole runs, by text under the chat adapter and natively under the JSON and implicit ones,
-    # on each shape; a tool read otherwise in each control.
+    # The five tools in whole ReAct runs, by text or natively by adapter, on each shape; controls read a tool otherwise.
     TOOLS = ADAPTED.product(SHAPES).map do |(adapter, by, native), (options, on)|
       Case.new(
         {

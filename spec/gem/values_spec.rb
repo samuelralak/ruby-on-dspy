@@ -3,8 +3,7 @@
 RSpec.describe DSPyRb::Values, "as the home of structs" do
   let(:structs) { ObjectSpace.each_object(Class).select { _1 < Dry::Struct && _1.name&.start_with?("DSPyRb::") } }
 
-  # Each module or class of the gem's giving `struct` a method written outside the value homes, by a mix or a
-  # reopening.
+  # Each of the gem's modules or classes giving `struct` a method from outside the value homes, mixed in or reopened.
   def mixed(struct)
     found = [struct, struct.singleton_class].flat_map { |holder| methods_of(holder) }
 

@@ -99,8 +99,7 @@ module Support
       quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
     end
 
-    # A call whose callback, after one model call, makes a call of its own: the thread asking it, its id, and the
-    # inner request's id.
+    # A call whose callback makes a call of its own after one model call: the asking thread, its id, the inner id.
     def nesting(subject)
       serve = ->(callback, _) { { value: callback.ask(DSPyRb::Wire::CallRequest, **CALL).id } }
       asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
@@ -112,8 +111,7 @@ module Support
       [asking, outer, requested["id"]]
     end
 
-    # A call whose callback makes a call of its own, whose model calls `report` takes: the thread asking the outer call,
-    # and its id.
+    # A call whose callback makes one of its own, whose model calls `report` takes: the asking thread and its id.
     def reporting_within(subject, report)
       serve = ->(callback, _) { { value: callback.ask(DSPyRb::Wire::CallRequest, report:, **CALL).id } }
       asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }

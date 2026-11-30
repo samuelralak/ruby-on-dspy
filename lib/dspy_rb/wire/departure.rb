@@ -16,8 +16,7 @@ module DSPyRb
           here(path) unless fits?(type, value)
         end
 
-        # `value` as `type` takes it, for a caller's arguments: one it refuses raises an Error naming `place` and where
-        # the value departs, never the value; an Error the type raises itself, saying why, stands.
+        # `value` as `type` takes it; a refusal names `place` and where it departs, never the value.
         def taken(type, value, place)
           # A key that is no name has no path to name it by, so it is refused by its class first.
           Json.keyed(value, place) if struct?(type) && value.is_a?(::Hash)

@@ -38,8 +38,7 @@ module DSPyRb
           lock.synchronize { losses.first }
         end
 
-        # Registers it, its window starting now, after waiting at most ADMISSION for a slot of Python's pool when it
-        # takes one.
+        # Registers it, its window starting now, after waiting at most ADMISSION for a pool slot when it takes one.
         def admit(exchange)
           lock.synchronize do
             room(exchange) if exchange.pooled

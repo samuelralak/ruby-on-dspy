@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 module Docs
-  # A docs example as the snippets its page imports: one for the file, or one for each part its markers cut, and one
-  # for what it prints.
+  # A docs example as its page's snippets: the file, or each part its markers cut, and what it prints.
   module Parts
     MARKER = /\A# part: (?<name>[\w-]+)\n?\z/
 

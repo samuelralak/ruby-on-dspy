@@ -295,8 +295,7 @@ class Server:
         # The LM put in force, which a Generate always names: building it again would give a DummyLM of its own.
         lm = cast("dspy.BaseLM", context["lm"])
 
-        # Options pass whole: DSPy's call takes cache and rollout_id as its own and refuses messages= itself
-        # (clients/base_lm.py:182-188, clients/execution.py:100-101).
+        # Options pass whole: DSPy takes cache and rollout_id and refuses messages= (clients/base_lm.py:182-188).
         with dspy.context(**context):
             outputs = lm(request.prompt, **request.options)
 
@@ -308,8 +307,7 @@ class Server:
     def _context(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
         context: dict[str, object] = {traffic.KEY: exchange, calls.KEY: recorder}
 
-        # Left as it is when none is named: a host's configured LM serves it, as in DSPy; else it runs with none, as a
-        # metric or a Ruby program that calls no model does.
+        # With none named, a configured LM serves it, as in DSPy, or none does, as for a metric that calls no model.
         if request.lm is not None:
             context["lm"] = self._lm(request.lm)
 
@@ -317,15 +315,13 @@ class Server:
         if exchange.parent is None:
             context["trace"] = []
 
-        # A kept LM's history holds the calls running at once, no fewer, as DSPy trims it unlocked (base_lm.py:28-30):
-        # the server's threads, or an evaluate's workers sharing a predictor; a host's own LMs are the host's.
+        # A kept LM's history holds every call running at once, as DSPy trims it unlocked (base_lm.py:28-30).
         if isinstance(request.lm, LM):
             workers = evaluation.threads(request) if isinstance(request, Evaluate) else 0
 
             context["max_history_size"] = max(self.threads, workers)
 
-        # Left out when absent: passing None would override a host's configured adapter with DSPy's implicit one. A
-        # direct call runs under it too, as DSPy's lm(prompt) does; only a DummyLM reads it (adapters/utils.py:24-29).
+        # Left out when absent, as None would override a configured one; a DummyLM reads it (adapters/utils.py:24-29).
         if request.adapter is not None:
             context["adapter"] = build.adapter(request.adapter)
 

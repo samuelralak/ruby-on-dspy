@@ -22,8 +22,7 @@ from dspy_rb.wire.shapes import JsonValue as Json
 
 
 def _beside(name: str) -> ModuleType:
-    # By its path beside this file, so no top-level `tests` package elsewhere on the path, as one in site-packages,
-    # stands in for the one this file is in.
+    # By its path, so no other top-level `tests` package on the path, as one in site-packages, stands in for it.
     spec = importlib.util.spec_from_file_location(f"dspy_rb_conformance_{name}", Path(__file__).with_name(f"{name}.py"))
 
     if spec is None or spec.loader is None:
@@ -45,8 +44,7 @@ described: Final = cast("Callable[[str], Json]", _SEEN.described)
 DOCS: Final = Path(__file__).parents[4] / "spec" / "fixtures" / "conformance" / "docs" / f"{dspy.__version__}.json"
 DSPY: Final = Path(dspy.__file__).parent
 
-# What a session shows its reader: the outcome that holds each value displayed, each one printed, and each error a
-# block raised.
+# What a session shows its reader: each value displayed or printed, and each error a block raised.
 SHOWN: Final = "shown"
 
 
@@ -92,8 +90,7 @@ def main() -> None:
         sys.stdout.flush()
 
 
-# Every dspy.LM, a docs block's own among them, takes the stand-in's address with DSPy's cache and retries off, none of
-# which reaches a body; lm15 reads no base URL from the environment.
+# Every dspy.LM, a block's own too, takes the stand-in's address, cache and retries off: none of these reaches a body.
 def _on_standin(standin: StandIn) -> None:
     made = dspy.LM.__init__
 
@@ -140,8 +137,7 @@ def _answer(case: Case, docs: dict[str, dict[str, str]]) -> dict[str, Json]:
     return {"outcomes": outcomes, "raised": raised}
 
 
-# Each top-level statement on its own, as a notebook, a doctest and the interactive interpreter run it: an
-# expression's value goes to the display hook, unless it is None.
+# Each top-level statement alone, as the interactive interpreter runs it: a value but None goes to the display hook.
 def _run(code: str, namespace: dict[str, object], display: Callable[[object], None]) -> None:
     sources = [each.source for each in doctest.DocTestParser().get_examples(code)] if ">>>" in code else [code]
     hook = sys.displayhook
@@ -158,8 +154,7 @@ def _run(code: str, namespace: dict[str, object], display: Callable[[object], No
         sys.displayhook = hook
 
 
-# An error by its block and class, with its message, as Ruby's side reads Python's, when it came out of DSPy's code:
-# the docs' own code raises a language's error, whose words are that language's.
+# An error by its block and class, and its message when DSPy's code raised it, since each language words its own.
 def _raised(block: str, error: Exception) -> dict[str, Json]:
     record: dict[str, Json] = {"block": block, "class": type(error).__name__}
 

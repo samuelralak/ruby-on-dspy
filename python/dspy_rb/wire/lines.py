@@ -249,8 +249,7 @@ def _view(name: str, value: JsonValue, path: str) -> object:
     return VIEWS[name](**loaded)
 
 
-# Each kind of descriptor's loader, by its type, after the loaders it names: a primitive's checks its type and its
-# constraints.
+# Each kind of descriptor's loader, by its type, after the loaders it names.
 LOADERS: Final[dict[str, Loader]] = {
     "tagged": _tagged,
     "shape": _shape,
