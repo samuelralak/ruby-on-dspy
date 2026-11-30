@@ -127,6 +127,20 @@ lm.call("Name a colour.", n: 2)   # => ["Teal", "Amber"]
 - No adapter formats the request. A `DummyLM`'s scripted answer is formatted by the adapter in force, as in DSPy.
 - The outputs carry no `spend`. Watch the calls with `on_call`, or make them inside a program, whose `spend` counts them and any it could not record.
 
+### Another answer to the same question
+
+To get a different answer to the same input, as for "suggest another reply", copy the LM in force with a new `rollout_id`:
+
+```ruby
+lm = DSPyRb.lm.copy(rollout_id: attempt, temperature: 1.0)
+DSPyRb.context(lm:) { Reply.new.call(ticket:) }
+```
+
+- `DSPyRb.lm` is the LM in force: the innermost context's, else `config.lm`, else `nil`.
+- The same `rollout_id` again is answered from DSPy's cache, with nothing billed, once the first call has finished. A new one is a new, billed call. Keep the temperature above 0.
+- Two identical requests at the same moment are both sent, so guard a double click in your app: disable the button while it runs, or give the job a unique key in your queue.
+- `copy` refuses `model:` and `api_key_env:`, so a key never goes to another provider. A `DummyLM` copy keeps its script.
+
 ## Examples and demos
 
 An `Example` is a row of data. Demos show the model worked examples.
