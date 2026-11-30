@@ -173,3 +173,22 @@ def test_a_loaded_file_a_ruby_program_cannot_hold_is_refused_as_loaded(ruby: Rub
 
     with pytest.raises(state.UnfitError, match=r"^a Ruby program cannot hold the loaded query's lm$"):
         state.loaded(LoadState(id=1, program=PROGRAM, path=str(path)), ruby)
+
+
+def test_a_load_reads_no_pickle_as_dspys_default_refuses_one(ruby: Ruby, tmp_path: Path) -> None:
+    # DSPy unpickles a file only given allow_pickle=True (dspy/primitives/base_module.py:251, 268-272).
+    with pytest.raises(ValueError, match=r"^Loading \.pkl files can run arbitrary code"):
+        state.loaded(LoadState(id=1, program=PROGRAM, path=str(tmp_path / "program.pkl")), ruby)
+
+
+def test_a_load_imports_no_lm_class_a_file_names_as_dspys_default_refuses_one(ruby: Ruby, tmp_path: Path) -> None:
+    path = tmp_path / "program.json"
+    program = _TwoStep()
+
+    _lm(program.query)
+    program.save(str(path))
+    path.write_text(path.read_text().replace('"dspy.clients.lm.LM"', '"nowhere.LM"'))
+
+    # DSPy imports a file's LM class only given allow_unsafe_lm_state=True (dspy/clients/base_lm.py:286-299).
+    with pytest.raises(ValueError, match=r"^Refusing to import custom serialized LM class `nowhere\.LM`"):
+        state.loaded(LoadState(id=1, program=PROGRAM, path=str(path)), ruby)
