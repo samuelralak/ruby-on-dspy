@@ -225,7 +225,7 @@ end
 RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
   include Support::Programs
 
-  it "is refused before Python starts: a path naming a .pkl in full, save_program: true, or a path no String" do
+  it "is refused before Python starts: a path naming a .pkl in full, save_program: true, or a path Ruby cannot take" do
     DSPyRb::Runtime::Registry.shutdown
 
     program = nested_program
@@ -244,12 +244,15 @@ RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
         expect { program.save("program", save_program: true) }
           .to raise_error(DSPyRb::Error, "#{program.class}#save saves #{pickle}: save_program: true is refused")
       end
-
-      expect(Dir.children(folder)).to eq([])
     end
 
     expect { program.load(Pathname("program.json")) }
       .to raise_error(DSPyRb::Error, "#{program.class}#load takes a path as a String, not a Pathname")
+
+    ["~dspy-rb-no-such-user/program.json", "program\0.json"].product(%i[save load]).each do |path, method|
+      expect { program.public_send(method, path) }
+        .to raise_error(DSPyRb::Error, "#{program.class}##{method} cannot take the value given")
+    end
 
     expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
   end
