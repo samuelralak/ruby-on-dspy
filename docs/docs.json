@@ -72,7 +72,8 @@
           "helpdesk/new-rails-app",
           "helpdesk/triage",
           "helpdesk/extraction",
-          "helpdesk/reasoning"
+          "helpdesk/reasoning",
+          "helpdesk/program"
         ]
       }
     ]

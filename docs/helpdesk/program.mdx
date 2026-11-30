@@ -1,0 +1,145 @@
+---
+title: "A program"
+description: "Run the whole job for a ticket as one program, and show what it cost"
+---
+
+import TicketDesk from "/snippets/examples/helpdesk/chapter-5/app/programs/ticket_desk.rb.mdx";
+import Ticket from "/snippets/examples/helpdesk/chapter-5/app/models/ticket.rb.mdx";
+import TicketPartial from "/snippets/examples/helpdesk/chapter-5/app/views/tickets/_ticket.html.erb.mdx";
+import TicketTest from "/snippets/examples/helpdesk/chapter-5/test/models/ticket_test.rb.mdx";
+import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-5/test/integration/ticket_submission_test.rb.mdx";
+
+After reading this guide, you will know:
+
+- what a program is, and how it runs its predictors;
+- what a program's spend records about each model call;
+- how to save and show what a ticket cost.
+
+Each new ticket now runs two predictors, set up and called one by one in `Ticket`. A support team also wants to know what that work cost.
+
+In this chapter, one program runs the whole job for a ticket, and the ticket's page shows its model calls, tokens and cost.
+
+## 1. A program that runs both predictors
+
+Triage and extraction are one job for each new ticket, and DSPy builds a job of several steps as a program. A program is a `DSPyRb::Module`: it holds predictors and calls them in `forward`.
+
+Create `app/programs/ticket_desk.rb`:
+
+<TicketDesk />
+
+`forward` must return a prediction, so it merges both predictors' outputs into one with `DSPyRb::Prediction[...]`.
+
+You run a program with `call`, as you do a predictor. `call` returns a prediction with the program's `spend`, a record of every model call it made.
+
+`app/programs` is a new folder, so restart any running server or console, as in chapter 2.
+
+## 2. Try it in the console
+
+Try the program on a new ticket, then count the model calls in its spend:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> subject = "Wrong size"
+=> "Wrong size"
+helpdesk(dev)> body = "Order 5521 came with a medium shirt, but I ordered a large."
+=> "Order 5521 came with a medium shirt, but I ordered a large."
+helpdesk(dev)> result = TicketDesk.new.call(subject:, body:); result.to_h
+=> {reasoning: "The customer received the wrong size shirt compared to what they ordered. This issue relates to the contents of the shipment and may require a return or replacement process.", category: "returns", urgent: true, order_numbers: ["5521"], products: ["shirt"]}
+helpdesk(dev)> result.spend.calls.size
+=> 2
+```
+
+One program call still makes two model calls, one for triage and one for the details. `result.spend.calls` holds both, each with its tokens and its cost in US dollars.
+
+A cost of `nil` means DSPy doesn't know the model's price, never that the call was free.
+
+## 3. Columns for the spend
+
+To show what a ticket cost, give tickets a column for each figure: its model calls, tokens and cost.
+
+```bash
+bin/rails generate migration AddSpendToTickets model_calls:integer tokens:integer 'cost:decimal{10,6}'
+bin/rails db:migrate
+```
+
+## 4. Run the program for each new ticket
+
+Now let the program do a new ticket's work. Replace `app/models/ticket.rb` with:
+
+<Ticket />
+
+`DESK` replaces chapter 4's two predictors, and `process` runs it before the save.
+
+dspy-rb reports each call; the app decides how to total them. `spent` turns the program's spend into the three figures:
+
+- `model_calls` counts every call the program made.
+- `tokens` and `cost` count only the calls that reached the model. A call DSPy answers from its cache still reports the cost of the call it repeats, though nothing was billed.
+- `cost` stays `nil` if any of those calls has no price, so an unknown cost never shows as free.
+
+## 5. Show the spend
+
+Show the three figures at the end of the ticket's page, with the cost to six decimal places, since a call costs a fraction of a cent. Replace `app/views/tickets/_ticket.html.erb` with:
+
+<TicketPartial />
+
+## 6. See it in the browser
+
+Start the server, and create a ticket at http://localhost:3000/tickets/new with the subject "Missing item" and the body "My order 6012 arrived without the charging cable."
+
+The ticket's page ends with its spend, such as "Model calls: 2", "Tokens: 628" and "Cost: $0.000381".
+
+Create the same ticket again, and it shows "Tokens: 0" and "Cost: $0.000000": DSPy answered both calls from its cache, so nothing was billed.
+
+## 7. Spend in the tests
+
+`DummyLM` records each of its calls with no tokens and no price. So in the tests, a new ticket shows 2 model calls, 0 tokens and an unknown cost.
+
+The answers fixture stays unchanged, since the program makes the same two calls, in the same order.
+
+Each test file gains a test for the spend. Replace `test/models/ticket_test.rb` with:
+
+<TicketTest />
+
+And replace `test/integration/ticket_submission_test.rb` with:
+
+<TicketSubmissionTest />
+
+## 8. Check your work
+
+```bash
+bin/rubocop
+bin/rails test
+```
+
+Both should pass, with no offenses and 8 tests.
+
+## If something goes wrong
+
+<Warning>
+If you see a `NameError` naming `TicketDesk`, the server or console started before `app/programs` existed. Restart it.
+
+If the cost shows "unknown", DSPy has no price for your model.
+</Warning>
+
+## Comparing with the tag
+
+The [`chapter-5` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-5) holds the app at the end of this chapter. To compare yours with it:
+
+```bash
+git fetch tutorial --tags
+git add --all
+git diff --cached chapter-5 --stat
+```
+
+Expect the same files to differ as in chapter 1.
+
+## Next
+
+That's the end of the tutorial. The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API.
+
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning and programs. Their code is Python, and its names map to Ruby like this:
+
+- `dspy.Predict` is `DSPyRb::Predict`
+- `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
+- `dspy.Module` is `DSPyRb::Module`
+- `rationale_field_type=str` is `reasoning: :written`
