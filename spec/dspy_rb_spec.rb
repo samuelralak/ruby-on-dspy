@@ -129,13 +129,14 @@ RSpec.describe DSPyRb, "given a context it cannot take" do
     end
   end
 
-  it "refuses a gate that takes no call as before_call alone, inside a context with a gate of its own too" do
-    refused = "DSPyRb.context cannot take before_call as given"
+  it "refuses a gate or an around hook that takes no call, inside a context with one of its own too" do
+    refused = ->(hook) { "DSPyRb.context cannot take #{hook} as given" }
 
-    expect { described_class.context(before_call: "budget") { nil } }.to raise_error(DSPyRb::Error, refused)
+    expect { described_class.context(before_call: "budget") { nil } }
+      .to raise_error(DSPyRb::Error, refused[:before_call])
 
-    described_class.context(before_call: ->(_) {}) do
-      expect { described_class.context(before_call: "budget") { nil } }.to raise_error(DSPyRb::Error, refused)
+    described_class.context(around: ->(&run) { run.call }) do
+      expect { described_class.context(around: "tenant") { nil } }.to raise_error(DSPyRb::Error, refused[:around])
     end
   end
 end

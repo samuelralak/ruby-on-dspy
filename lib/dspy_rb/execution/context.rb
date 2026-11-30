@@ -30,7 +30,7 @@ module DSPyRb
         def ask(shape, serve: nil, **fields)
           context = current
           gates = gates(context, shape)
-          report = ->(call, &stop) { listened(context, call, stop) }
+          report = reporting(context, gates)
 
           # Python asks a gated request's gates before each model call it makes.
           fields = { **fields, gated: true } if gates
@@ -47,7 +47,7 @@ module DSPyRb
           exchange.reply
         end
 
-        # A callback's Ruby code runs as asked: under its callback, outside any program, with the asker's fiber storage.
+        # A callback's Ruby code runs as asked: under its callback, outside any program, in the asker's state.
         def serving(handler, gating: false)
           asked = current
           storage = stored
@@ -55,11 +55,25 @@ module DSPyRb
           lambda do |callback, message|
             served = asked.new(callback:, collector: nil, gating:)
 
-            carried(storage) { within(served) { returned(handler.call(message)) } }
+            carried(storage) { within(served) { returned(Around.run(asked.around) { handler.call(message) }) } }
           end
         end
 
         private
+
+        # Listeners take a call as asked: on a thread of the gem's own, under the asker's around hooks and storage.
+        def reporting(context, gates)
+          asker = Thread.current
+
+          # A gated request's call never sent may be reported on a callback's thread; a late call's copies the storage.
+          storage = gates ? stored : {}
+
+          lambda do |call, &stop|
+            next listened(context, call, stop) if Thread.current == asker
+
+            carried(storage) { Around.run(context.around) { listened(context, call, stop) } }
+          end
+        end
 
         # The gates in force for a request that may call a model: its context's, else the default; nil when none.
         def gates(context, shape)

@@ -47,6 +47,7 @@ require_relative "dspy_rb/runtime/registry"
 require_relative "dspy_rb/types"
 require_relative "dspy_rb/signature"
 require_relative "dspy_rb/execution/collector"
+require_relative "dspy_rb/execution/around"
 require_relative "dspy_rb/execution/context"
 require_relative "dspy_rb/execution/step"
 require_relative "dspy_rb/execution/evaluation"
@@ -108,8 +109,8 @@ module DSPyRb
   Spend = Values::Spend
 
   class << self
-    def context(lm: nil, adapter: nil, on_call: nil, before_call: nil, &)
-      hooks = { on_call:, before_call: }
+    def context(lm: nil, adapter: nil, on_call: nil, before_call: nil, around: nil, &)
+      hooks = { on_call:, before_call:, around: }
 
       refuse_context(lm, hooks)
 
