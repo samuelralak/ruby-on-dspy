@@ -34,12 +34,12 @@ module DSPyRb
           given.map { _1.is_a?(::Symbol) ? _1.to_s : _1 }
         end
 
-        # `value` as JSON carries it, a refusal naming where it departs from `path`, the place it was given at.
-        def value(value, path = "value")
-          case value
-          when ::Array then value.each_with_index.map { |item, index| value(item, "#{path}[#{index}]") }
-          when ::Hash then value.to_h { |key, item| [key.to_s, value(item, "#{path}.#{key}")] }
-          else scalar(value, path)
+        # `given` as JSON carries it, a refusal naming where it departs from `path`, the place it was given at.
+        def value(given, path = "value")
+          case given
+          when ::Array then given.each_with_index.map { |item, index| value(item, "#{path}[#{index}]") }
+          when ::Hash then given.to_h { |key, item| [key.to_s, value(item, "#{path}.#{key}")] }
+          else scalar(given, path)
           end
         end
 
