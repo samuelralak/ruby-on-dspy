@@ -1,0 +1,66 @@
+/*
+ * The ruby header band, the site's one bold element.
+ * Every rule hangs off #navbar-transition, the layer Mintlify paints the header with, and reaches the band's contents
+ * by element type and the search parts Mintlify documents, not by its class names. If an update renames that layer,
+ * none of these rules match, and the header falls back to Mintlify's own readable look rather than white on white.
+ */
+#navbar-transition {
+  background-color: #8E1824;
+  border-bottom-color: transparent;
+}
+
+html.dark #navbar-transition {
+  background-color: #5C0F19;
+}
+
+/* The white logo, drawn over the default one, which stays in docs.json for the fallback. */
+#navbar-transition ~ div a[href="/"] {
+  background: url("/images/logo-band.svg") no-repeat left center / contain;
+}
+
+#navbar-transition ~ div a[href="/"] :is(img, svg) {
+  visibility: hidden;
+}
+
+#navbar-transition ~ div nav a {
+  color: #FFFFFF;
+}
+
+#navbar-transition ~ div nav a:hover {
+  color: #F7D9DC;
+}
+
+/* Mintlify draws a link's icon as a mask filled with its background colour. */
+#navbar-transition ~ div nav a svg {
+  background-color: currentColor;
+}
+
+/* The desktop search box holds a label; the phone's holds only its icon. */
+#navbar-transition ~ div [data-search-item="trigger"]:has([data-search-item="trigger-label"]) {
+  background-color: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24);
+}
+
+#navbar-transition ~ div [data-search-item="trigger"]:has([data-search-item="trigger-label"]):hover {
+  background-color: rgb(255 255 255 / 0.18);
+}
+
+#navbar-transition ~ div [data-search-item="trigger"]:has([data-search-item="trigger-label"]),
+#navbar-transition ~ div [data-search-item="trigger"] :is(
+  [data-search-item="trigger-icon"],
+  [data-search-item="trigger-label"],
+  [data-search-item="trigger-hint"]
+) {
+  color: rgb(255 255 255 / 0.82);
+}
+
+#navbar-transition ~ div button[aria-haspopup="menu"] {
+  color: rgb(255 255 255 / 0.8);
+}
+
+/* Below desktop width the band also holds the menu button and breadcrumbs; a menu inside it keeps its own colours. */
+@media (max-width: 1023px) {
+  #navbar-transition ~ div :is(a, button, button *):not(:is([role="menu"], [role="dialog"], [role="listbox"]) *) {
+    color: rgb(255 255 255 / 0.9);
+  }
+}

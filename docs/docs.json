@@ -2,33 +2,85 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Ruby on DSPy",
+  "description": "DSPy's API in Ruby, run by the real DSPy. Guides for building a product with it, step by step.",
   "colors": {
-    "primary": "#CC342D",
-    "light": "#F26D66",
-    "dark": "#A8231D"
+    "primary": "#A61B29",
+    "light": "#F06B74",
+    "dark": "#7C1420"
+  },
+  "favicon": "/images/favicon.svg",
+  "appearance": {
+    "default": "system"
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "styling": {
+    "codeblocks": {
+      "theme": {
+        "light": "github-light",
+        "dark": "github-dark"
+      }
+    }
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Get started",
+        "href": "/installation"
+      },
+      {
+        "label": "Tutorial",
+        "href": "/helpdesk/new-rails-app"
+      },
+      {
+        "label": "GitHub",
+        "icon": "github",
+        "href": "https://github.com/samuelralak/ruby-on-dspy"
+      }
+    ]
+  },
+  "search": {
+    "prompt": "Search the guides"
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude",
+      "cursor"
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/samuelralak/ruby-on-dspy"
+    }
+  },
+  "thumbnails": {
+    "preset": "headline"
   },
   "navigation": {
-    "tabs": [
+    "groups": [
       {
-        "tab": "Guides",
-        "groups": [
-          {
-            "group": "Start here",
-            "pages": [
-              "index",
-              "installation"
-            ]
-          },
-          {
-            "group": "Getting started",
-            "pages": [
-              "helpdesk/new-rails-app",
-              "helpdesk/triage",
-              "helpdesk/extraction"
-            ]
-          }
+        "group": "Start here",
+        "pages": [
+          "index",
+          "installation"
+        ]
+      },
+      {
+        "group": "Getting started",
+        "pages": [
+          "helpdesk/new-rails-app",
+          "helpdesk/triage",
+          "helpdesk/extraction"
         ]
       }
     ]
+  },
+  "logo": {
+    "light": "/images/logo-light.svg",
+    "dark": "/images/logo-dark.svg"
   }
 }
