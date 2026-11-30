@@ -67,7 +67,9 @@ export DSPY_RB_ENVIRONMENT=/opt/dspy-rb
 bundle exec dspy-rb setup
 ```
 
-In Docker, run `setup` while building the image.
+<Note>
+  Docker is optional: dspy-rb never needs it. If you do ship your app in a Docker image, run `bundle exec dspy-rb setup` while building the image, so the image carries DSPy.
+</Note>
 
 ## Configure a model and its key
 
