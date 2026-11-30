@@ -1,0 +1,136 @@
+# frozen_string_literal: true
+
+RSpec.shared_context "with a listener that raises" do
+  include Support::Programs
+
+  let(:seen) { [] }
+
+  let(:rows) { 6 }
+
+  let(:devset) { Array.new(rows) { DSPyRb::Example[question: "q#{_1}", answer: "Paris"].with_inputs(:question) } }
+
+  let(:anything) { ->(_example, _prediction) { true } }
+
+  # Takes each call, then raises at each whose count, from 1, `raises` picks.
+  def listener(raises = ->(_) { true })
+    lock = Mutex.new
+
+    ->(call) { raise "over budget" if raises.call(lock.synchronize { seen.push(call).size }) }
+  end
+
+  def evaluated(program, on_call: listener, threads: 2, metric: anything)
+    DSPyRb.context(on_call:) { DSPyRb::Evaluate[devset:, metric:, num_threads: threads].call(program) }
+  end
+
+  # What the block raised, and the provider's requests a moment on, so any sent after the raise count too.
+  def stopped
+    raised = begin
+      yield
+      nil
+    rescue StandardError => e
+      "#{e.class}: #{e.message}"
+    end
+
+    sleep 0.5
+
+    [raised, recorded.size]
+  end
+end
+
+RSpec.describe "An on_call listener that raises within a Module's forward", :python do
+  include_context "with a listener that raises"
+
+  before { script({ fields: { answer: "Paris" } }) }
+
+  it "stops an evaluate of it, which raises the listener's error, with no request after those in flight" do
+    answering = program do
+      def forward(question:)
+        @answer.call(question:)
+      end
+    end
+
+    expect(stopped { evaluated(answering) }).to match(["RuntimeError: over budget", a_value <= 2])
+  end
+
+  it "stops an evaluate though the forward rescues every error" do
+    rescuing = program do
+      def forward(question:)
+        @answer.call(question:)
+      rescue StandardError
+        DSPyRb::Prediction[answer: "Paris"]
+      end
+    end
+
+    expect(stopped { evaluated(rescuing) }).to match(["RuntimeError: over budget", a_value <= 2])
+  end
+end
+
+RSpec.describe "An on_call listener that raises within a metric", :python do
+  include_context "with a listener that raises"
+
+  it "stops an evaluate at the metric's judge, the call after the program's first" do
+    script({ match: "`verdict`", fields: { verdict: "yes" } }, { fields: { answer: "Paris" } })
+
+    judge = DSPyRb::Predict["answer -> verdict"]
+    metric = ->(_example, prediction) { judge.call(answer: prediction.answer).verdict == "yes" }
+    second = listener(->(count) { count == 2 })
+
+    expect(stopped { evaluated(DSPyRb::Predict["question -> answer"], on_call: second, threads: 1, metric:) })
+      .to eq(["RuntimeError: over budget", 2])
+  end
+end
+
+RSpec.describe "An on_call listener that raises within a ReAct's tool", :python do
+  include_context "with a listener that raises"
+
+  it "stops the ReAct at the tool's own predictor, though the tool's errors are shown to the model" do
+    turn = { next_thought: "Next.", tool_calls: { tool_calls: [{ name: "lookup", args: {} }] } }
+
+    script({ match: "`found`", fields: { found: "x" } }, { fields: turn })
+
+    agent = DSPyRb::ReAct["question -> answer", tools: [Support::Programs::Failing.new], max_iters: 3]
+    second = listener(->(count) { count == 2 })
+
+    expect(stopped { DSPyRb.context(on_call: second) { agent.call(question: "?") } })
+      .to eq(["RuntimeError: over budget", 2])
+  end
+end
+
+RSpec.describe "An on_call listener in force around a call a Timeout cancels", :python do
+  include_context "with a listener that raises"
+
+  let(:devset) { %w[slow fast].map { DSPyRb::Example[question: _1, answer: "Paris"].with_inputs(:question) } }
+
+  it "leaves the Timeout to cancel that call alone, so the evaluate goes on" do
+    script({ match: "slow", fields: { answer: "late" }, delay: 1.0 }, { fields: { answer: "Paris" } })
+
+    timing = program do
+      def forward(question:)
+        Timeout.timeout(0.3) { @answer.call(question:) }
+      rescue Timeout::Error
+        DSPyRb::Prediction[answer: "timed out"]
+      end
+    end
+
+    result = evaluated(timing, on_call: ->(call) { seen << call }, threads: 1)
+
+    expect(result.results.map { _2.answer }).to eq(["timed out", "Paris"])
+    expect(recorded.size).to eq(2)
+  end
+end
+
+RSpec.describe "An on_call listener that raises with calls in flight", :python do
+  include_context "with a listener that raises"
+
+  let(:rows) { 4 }
+
+  it "still gets each call sent before its raise, though it raises at each" do
+    script({ fields: { answer: "Paris" }, delay: 0.5 })
+
+    raised, = stopped { evaluated(DSPyRb::Predict["question -> answer"], threads: 4) }
+
+    expect(raised).to eq("RuntimeError: over budget")
+    expect { wait_until(5) { seen.size == 4 } }.not_to raise_error
+    expect(recorded.size).to eq(4)
+  end
+end
