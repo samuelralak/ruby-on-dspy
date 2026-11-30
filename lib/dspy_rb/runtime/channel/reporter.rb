@@ -24,6 +24,11 @@ module DSPyRb
           report&.call(call, root) if call
         end
 
+        # Whether calls let go are kept, yet to arrive or be reported unsent.
+        def keeping?
+          lock.synchronize { kept.any? }
+        end
+
         # Kept until it arrives, else reported at once, since a request that has ended sends nothing more.
         def admit(pending)
           held = lock.synchronize { kept[pending.id] = pending unless closed }

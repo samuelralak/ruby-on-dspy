@@ -80,12 +80,15 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request whose gates let calls go" do
   include_context "with calls its gates let go"
 
-  it "reports each that never arrived unsent once its reply ends it, and one let go after that at once" do
+  it "reports each that never arrived unsent, on a thread of its own, once its reply ends it, and one after at once" do
     %w[sent left].each { exchange.reporter.admit(pending(_1)) }
 
     arrived("sent")
     completed(exchange)
     settler.settle(exchange)
+
+    expect { wait_until(2) { traffic[7].nil? } }.not_to raise_error
+
     exchange.reporter.admit(pending("after"))
 
     expect(taken).to eq([%w[sent completed], %w[left unsent], %w[after unsent]])
@@ -117,6 +120,35 @@ RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request its caller
 
     expect { wait_until(2) { traffic[7].nil? } }.not_to raise_error
     expect(taken).to eq([%w[left unsent]])
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request as its caller's Timeout lands" do
+  include_context "with calls its gates let go"
+
+  # Takes each call slowly, so a Timeout around settling lands while the first is reported.
+  let(:exchange) do
+    slow = lambda do |call, _root|
+      seen << [call.id, call.outcome]
+      sleep 0.3
+    end
+
+    admitted(report: slow)
+  end
+
+  it "still reports each call its gates let go that never went, once" do
+    %w[a b c].each { exchange.reporter.admit(pending(_1)) }
+
+    completed(exchange)
+
+    begin
+      Timeout.timeout(0.1) { settler.settle(exchange) }
+    rescue Timeout::Error
+      nil
+    end
+
+    expect { wait_until(3) { seen.size == 3 } }.not_to raise_error
+    expect(taken).to eq([%w[a unsent], %w[b unsent], %w[c unsent]])
   end
 end
 
