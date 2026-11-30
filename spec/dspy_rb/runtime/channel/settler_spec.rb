@@ -126,29 +126,26 @@ end
 RSpec.describe DSPyRb::Runtime::Channel::Settler, "settling a request as its caller's Timeout lands" do
   include_context "with calls its gates let go"
 
-  # Takes each call slowly, so a Timeout around settling lands while the first is reported.
+  # Takes each call slowly, noting whether on the caller's thread, so a Timeout reaching the reports would land.
   let(:exchange) do
+    asker = Thread.current
+
     slow = lambda do |call, _root|
-      seen << [call.id, call.outcome]
+      seen << [call.id, call.outcome, Thread.current == asker]
       sleep 0.3
     end
 
     admitted(report: slow)
   end
 
-  it "still reports each call its gates let go that never went, once" do
+  it "returns at once, and reports each call its gates let go that never went once, off the caller's thread" do
     %w[a b c].each { exchange.reporter.admit(pending(_1)) }
 
     completed(exchange)
 
-    begin
-      Timeout.timeout(0.1) { settler.settle(exchange) }
-    rescue Timeout::Error
-      nil
-    end
-
+    expect { Timeout.timeout(0.1) { settler.settle(exchange) } }.not_to raise_error
     expect { wait_until(3) { seen.size == 3 } }.not_to raise_error
-    expect(taken).to eq([%w[a unsent], %w[b unsent], %w[c unsent]])
+    expect(taken).to eq([["a", "unsent", false], ["b", "unsent", false], ["c", "unsent", false]])
   end
 end
 
