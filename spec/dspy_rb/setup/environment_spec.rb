@@ -32,7 +32,8 @@ RSpec.describe DSPyRb::Setup::Environment, "for two gem folders on one version" 
   it "gives each an environment of its own, so setting one up never breaks the other" do
     Support::StandInUv.place(managed_uv)
 
-    folders = %w[/apps/one/python /apps/two/python]
+    # On disk, so neither environment is taken for stale.
+    folders = %w[one two].map { FileUtils.mkdir_p(File.join(root, "apps", _1, "python")).first }
 
     folders.each do |folder|
       stub_const("#{described_class}::PROJECT", folder)
@@ -80,6 +81,24 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup" do
 
     expect(Support::StandInUv.calls(uv).last).to start_with("sync --locked --no-default-groups --group data --compile")
     expect { described_class.setup(out:, groups: ["dev"]) }.to raise_error(DSPyRb::SetupError, /no group dev: data/)
+  end
+end
+
+RSpec.describe DSPyRb::Setup::Environment, ".setup, once its own environment is built" do
+  include Support::Setups
+
+  it "removes those whose gem folder is gone, keeping its own though its gem folder is gone too" do
+    out = StringIO.new
+    gone = File.join(root, "gone")
+    stale = planted("0.0.1/0123456789ab/venv", gone)
+
+    stub_const("#{described_class}::PROJECT", gone)
+    Support::StandInUv.place(managed_uv)
+
+    isolated { described_class.setup(out:) }
+
+    expect([File.exist?(stale), File.exist?(venv)]).to eq([false, true])
+    expect(out.string).to end_with("removed #{File.dirname(stale)}, whose gem folder #{gone} is gone, freeing 0 MB\n")
   end
 end
 

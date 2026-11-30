@@ -19,6 +19,15 @@ module Support
       isolated { DSPyRb::Setup::Environment.venv }
     end
 
+    # A venv at `path` under `under`, its dspy_rb.pth naming `served` unless nil.
+    def planted(path, served, under: root)
+      site = File.join(under, path, "lib", "python3.12", "site-packages")
+
+      FileUtils.mkdir_p(site)
+      File.write(File.join(site, "dspy_rb.pth"), "#{served}\n") if served
+      File.join(under, path)
+    end
+
     def with_path(*directories)
       saved = ENV.fetch("PATH")
 

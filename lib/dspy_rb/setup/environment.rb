@@ -56,6 +56,7 @@ module DSPyRb
           sync(uv, groups)
           File.write(File.join(site_packages, "dspy_rb.pth"), "#{PROJECT}\n")
           out.puts("dspy-rb setup: the environment is at #{venv}, serving dspy-rb from #{PROJECT}")
+          Stale.remove(root, built: venv, out:)
         end
 
         # Whether the environment holds each package `group` adds.
