@@ -5,12 +5,17 @@ description: "Run a ticket's whole job as one DSPy program, with a single call"
 
 import TicketDesk from "/snippets/examples/helpdesk/chapter-5/app/programs/ticket_desk.rb.mdx";
 import Ticket from "/snippets/examples/helpdesk/chapter-5/app/models/ticket.rb.mdx";
+import TestHelper from "/snippets/examples/helpdesk/chapter-5/test/test_helper.rb.mdx";
+import TicketDeskTest from "/snippets/examples/helpdesk/chapter-5/test/programs/ticket_desk_test.rb.mdx";
+import TicketTest from "/snippets/examples/helpdesk/chapter-5/test/models/ticket_test.rb.mdx";
+import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-5/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
 - what DSPy means by a module and a program;
 - how to write a program as a `DSPyRb::Module`;
-- how to run a ticket's whole job with one call.
+- how to run a ticket's whole job with one call;
+- how to test a program on its own.
 
 Each new ticket now runs two predictors inside `Ticket`'s callback, so the only way to run a ticket's whole job is to save a ticket. In this chapter, the two become one program, which you can run on its own. It returns every output in one prediction, and `Ticket` makes a single call to it.
 
@@ -56,14 +61,34 @@ Now let the program do each new ticket's work. Replace `app/models/ticket.rb` wi
 
 Nothing changes on the ticket's page, and chapter 4's tests still pass without a change.
 
-## 4. Check your work
+## 4. Test the desk on its own
+
+The desk became a program so that a ticket's whole job runs without saving a ticket. Its own test checks exactly that.
+
+Three test files now need the same scripted model, so it becomes a helper they all share. In `test/test_helper.rb`, add `scripted_model` under Rails' comment for helpers, so the file reads:
+
+<TestHelper />
+
+Create `test/programs/ticket_desk_test.rb`, which runs the desk with no ticket at all:
+
+<TicketDeskTest />
+
+The ticket tests now use the helper too. Replace `test/models/ticket_test.rb` with:
+
+<TicketTest />
+
+And replace `test/integration/ticket_submission_test.rb` with:
+
+<TicketSubmissionTest />
+
+## 5. Check your work
 
 ```bash
 bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 6 tests.
+Both should pass, with no offenses and 7 tests.
 
 ## If something goes wrong
 
