@@ -136,7 +136,9 @@ module DSPyRb
         lambda do |call|
           report.call(call)
         rescue StandardError => e
-          notify(Wire::Cancel.new(of: root.id)) if root.keep(e)
+          # Masked, as the settler's cancel is, so an interrupt cannot keep the error yet lose the cancel.
+          Thread.handle_interrupt(Object => :never) { notify(Wire::Cancel.new(of: root.id)) if root.keep(e) }
+
           raise
         end
       end

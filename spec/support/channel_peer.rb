@@ -112,6 +112,15 @@ module Support
       [asking, outer, requested["id"]]
     end
 
+    # A call whose callback makes a call of its own, whose model calls `report` takes: the thread asking the outer call,
+    # and its id.
+    def reporting_within(subject, report)
+      serve = ->(callback, _) { { value: callback.ask(DSPyRb::Wire::CallRequest, report:, **CALL).id } }
+      asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, serve:, **CALL) }
+
+      [asking, requested["id"]]
+    end
+
     # Python's lines for a nested request: one model call, then its reply with the counts given.
     def judged(nested, **counts)
       reply(progress(nested, model: "judge"))
