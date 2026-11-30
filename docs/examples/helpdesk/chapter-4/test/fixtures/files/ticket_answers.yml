@@ -1,0 +1,6 @@
+# The model's scripted answers for a new ticket, one for each call, in order.
+- reasoning: A double charge takes the customer's money, so it needs a reply today.
+  category: billing
+  urgent: true
+- order_numbers: [ "1234" ]
+  products: [ "coffee grinder" ]
