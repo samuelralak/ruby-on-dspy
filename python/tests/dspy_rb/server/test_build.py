@@ -25,6 +25,7 @@ from dspy_rb.wire.shapes import (
 )
 from tests.support.asking import REQUEST, asked
 from tests.support.peer import Peer
+from tests.support.programs import QA, Nested, part
 
 LISTED = DummyLM(answers=[{"category": "bug"}, {"category": "billing"}])
 
@@ -33,42 +34,6 @@ FIELDS = [
     Field(name="passages", role="input"),
     Field(name="answer", role="output", type="int", desc="how many passages hold it"),
 ]
-
-
-QA = [Field(name="question", role="input"), Field(name="answer", role="output")]
-
-
-def described(kind: Literal["predict", "chain_of_thought"]) -> Predictor:
-    """Describe a predictor of `kind` over FIELDS."""
-    return Predictor(kind=kind, fields=FIELDS)
-
-
-def part(
-    path: str,
-    kind: Literal["predict", "chain_of_thought", "react"] = "predict",
-    *,
-    compiled: bool = False,
-) -> Part:
-    """Describe a part at `path`: a predictor of `kind` over QA, marked compiled if said."""
-    return Part(path=path, predictor=Predictor(kind=kind, fields=QA, compiled=compiled or None))
-
-
-class _Inner(dspy.Module):
-    def __init__(self) -> None:
-        super().__init__()
-        self.answer = dspy.ChainOfThought("question -> answer")
-
-
-class _Nested(dspy.Module):
-    """Ruby's Nested as a Python user writes it, with a ReAct beside it."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.first = dspy.Predict("question -> answer")
-        self.inner = _Inner()
-        self.again = self.first
-        self.agent = dspy.ReAct("question -> answer", tools=[])
-
 
 NESTED = RubyProgram(
     ruby="Nested",
@@ -79,6 +44,11 @@ NESTED = RubyProgram(
         part("agent", "react"),
     ],
 )
+
+
+def described(kind: Literal["predict", "chain_of_thought"]) -> Predictor:
+    """Describe a predictor of `kind` over FIELDS."""
+    return Predictor(kind=kind, fields=FIELDS)
 
 
 def test_a_key_only_one_kind_takes_is_refused_on_any_other(ruby: Ruby) -> None:
@@ -163,7 +133,7 @@ def test_the_adapters_are_the_wires_own_kinds() -> None:
 
 def test_a_ruby_programs_stand_in_holds_its_parts_as_a_python_program_of_the_same_shape(ruby: Ruby) -> None:
     made = build.program(NESTED, ruby)
-    native = _Nested()
+    native = Nested()
 
     assert [name for name, _ in made.named_predictors()] == ["first", "inner.answer.predict", "agent.react"]
     assert [name for name, _ in made.named_predictors()] == [name for name, _ in native.named_predictors()]

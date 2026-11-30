@@ -8,10 +8,10 @@ import pytest
 
 from dspy_rb.server import build, conversion, state
 from dspy_rb.server.ruby import Ruby
-from dspy_rb.wire.shapes import Field, Part, Predictor, PredictorState, ProgramState, RubyProgram
+from dspy_rb.wire.shapes import Part, Predictor, PredictorState, ProgramState, RubyProgram
+from tests.support.programs import QA, part
 
-QA = [Field(name="question", role="input"), Field(name="answer", role="output")]
-QUERY = Part(path="query", predictor=Predictor(kind="predict", fields=QA))
+QUERY = part("query")
 ANSWER = Part(path="answer", predictor=Predictor(kind="chain_of_thought", fields=QA, instructions="Answer briefly."))
 PROGRAM = RubyProgram(ruby="TwoStep", parts=[QUERY, ANSWER])
 DEMO = dspy.Example(question="What is 2+2?", answer="4").with_inputs("question")
@@ -51,8 +51,7 @@ def test_a_lone_predictor_reads_back_by_dspys_name_marked_as_dspy_marked_it(ruby
 
 
 def test_a_compiled_sub_modules_predictors_are_not_read_back(ruby: Ruby) -> None:
-    frozen = Part(path="answer", predictor=Predictor(kind="chain_of_thought", fields=QA, compiled=True))
-    described = RubyProgram(ruby="TwoStep", parts=[QUERY, frozen])
+    described = RubyProgram(ruby="TwoStep", parts=[QUERY, part("answer", "chain_of_thought", compiled=True)])
 
     assert [each.name for each in state.read(build.program(described, ruby), described, ruby).predictors] == ["query"]
 

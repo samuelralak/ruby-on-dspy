@@ -1,7 +1,7 @@
-"""What a test asks a server to run: a predictor's description, and a program that asks Ruby first."""
+"""What a test asks a server to run: predictors and a program's parts described, and programs as users write them."""
 
 import threading
-from typing import Final
+from typing import Final, Literal
 
 import dspy
 import pytest
@@ -9,10 +9,13 @@ import pytest
 from dspy_rb.server import build
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
-from dspy_rb.wire.shapes import JsonValue, Predictor, ToolCall
+from dspy_rb.wire.shapes import Field, JsonValue, Part, Predictor, ToolCall
 
 # The instructions that mark a call for the program that asks Ruby.
 ASKS: Final = "Ask Ruby first."
+
+# A question in, an answer out.
+QA: Final = [Field(name="question", role="input"), Field(name="answer", role="output")]
 
 
 def predictor(
@@ -43,6 +46,37 @@ def predictor(
         description["reasoning"] = reasoning
 
     return description
+
+
+def part(
+    path: str,
+    kind: Literal["predict", "chain_of_thought", "react"] = "predict",
+    *,
+    compiled: bool = False,
+) -> Part:
+    """Describe a part of a Ruby program at `path`: a predictor of `kind` over QA, marked compiled if said."""
+    return Part(path=path, predictor=Predictor(kind=kind, fields=QA, compiled=compiled or None))
+
+
+class Inner(dspy.Module):
+    """Ruby's Inner as a Python user writes it: a ChainOfThought at `answer`."""
+
+    def __init__(self) -> None:
+        """Make the ChainOfThought."""
+        super().__init__()
+        self.answer = dspy.ChainOfThought("question -> answer")
+
+
+class Nested(dspy.Module):
+    """Ruby's Nested as a Python user writes it, with a ReAct beside it."""
+
+    def __init__(self) -> None:
+        """Make a Predict held at `first` and `again`, an Inner, and a ReAct."""
+        super().__init__()
+        self.first = dspy.Predict("question -> answer")
+        self.inner = Inner()
+        self.again = self.first
+        self.agent = dspy.ReAct("question -> answer", tools=[])
 
 
 class AsksRuby(dspy.Module):
