@@ -118,7 +118,7 @@ lm.call("Name a colour.", n: 2)   # => ["Teal", "Amber"]
 
 - Options go to DSPy as given (`temperature:`, `max_tokens:`, `n:`, `cache:`, `timeout:`, ...). Keys belong in `config.env`; `api_key:` is refused.
 - An output is text, or a Hash where DSPy returns one.
-- No adapter is applied.
+- No adapter formats the request. A `DummyLM`'s scripted answer is formatted by the adapter in force, as in DSPy.
 - The outputs carry no `spend`. Watch the calls with `on_call`, or make them inside a program, whose `spend` counts them and any it could not record.
 
 ## Examples and demos
@@ -277,6 +277,23 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 | `Refused` | DSPy refused the request; nothing ran. |
 | `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request); one the gem started is started again on the next call. Also raised when no thread comes free within an hour. |
 | `Cancelled` | A request made from a tool or metric after the request around it had stopped. |
+
+## Testing
+
+`DSPyRb::DummyLM` is DSPy's own test model. It answers from a script, with no key, no network and no cost:
+
+```ruby
+lm = DSPyRb::DummyLM[[{ category: "bug", urgent: true }]]
+
+DSPyRb.context(lm:) do
+  DSPyRb::Predict[TriageTicket].call(ticket: "The export button crashes the app.").category   # => "bug"
+end
+```
+
+- A list's answers are used in order, one per model call. Keyed by text, an answer goes to the call whose prompt holds its key, the first in the order given: `DSPyRb::DummyLM[{ "crashes" => { category: "bug", urgent: true } }]`. DSPy looks through the whole prompt, its own words included, so key by text only your input holds. Calls made on several threads take their answers by text.
+- An answer names the fields DSPy asks for. `ChainOfThought` reads its reasoning from `plan`, or from `reasoning` with `reasoning: :written`. Each `ReAct` turn is `next_thought` and `tool_calls`, the last calling `submit`.
+- Out of answers, DSPy answers `answer: "No more responses"`, and a predictor with other fields raises `DSPyRb::AdapterParseError`. A reply that fails to parse uses two answers.
+- `config.lm` and `DSPyRb.context(lm:)` take it as they take an `LM`. Its calls are in `spend`, with model `dummy`, no tokens and no cost.
 
 ## Good to know
 
