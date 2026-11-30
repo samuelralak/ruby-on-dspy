@@ -247,6 +247,15 @@ compiled.demos   # => { "answer.predict" => [...] }
 
 `compile` returns a copy; your program is unchanged. `sample: false` takes the first `k` instead of DSPy's fixed draw of `k`.
 
+Save what a compile gave as DSPy's own JSON file, and load it into a fresh program later:
+
+```ruby
+compiled.save("answer.json")
+Answer.new.load("answer.json")   # in place, as in DSPy; it returns the program
+```
+
+A predictor's `load` returns a copy. Pickles are never read or written.
+
 ## Usage and cost
 
 Every prediction carries its `spend`, and so does every error from a request that made model calls, except your listener's own:
@@ -318,7 +327,7 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 | `SetupError` | The install is missing or doesn't match the gem. Run `dspy-rb setup`. |
 | `DSPyError` | DSPy or the provider raised. Subclasses keep DSPy's names (`LMRateLimitError`, `LMAuthError`, `ContextWindowExceededError`, ...); `retryable` says whether a retry may help. |
 | `Refused` | DSPy refused the request; nothing ran. |
-| `StateError` | DSPy gave state your program can't hold, such as a compile's result. Nothing is applied; `spend` says what the compile cost. |
+| `StateError` | DSPy gave state your program can't hold, from a compile or a saved file. Nothing is applied; `spend` says what a compile cost. |
 | `Unavailable` | DSPy's process was lost, or froze (wrote nothing for 30 s during a request); it is started again on the next call. Also raised when no thread comes free within an hour. |
 | `Cancelled` | A request made from a tool or metric after the request around it had stopped. |
 
