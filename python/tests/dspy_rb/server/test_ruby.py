@@ -32,7 +32,7 @@ from dspy_rb.wire.shapes import (
     Welcome,
 )
 from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import Engine, Lms, Meter, lm, text
+from tests.support.engine import Engine, Lms, lm, text
 from tests.support.peer import Peer, Start, shut
 from tests.support.programs import ASKS, asking, predictor
 
@@ -330,7 +330,7 @@ def test_the_end_of_input_wakes_the_waiting_thread_writes_nothing_and_serving_re
 
     asking(monkeypatch, server)
 
-    # As a host's serve runs it: read until the end of input, wait for the calls in flight, then close.
+    # Read until the end of input, wait for the calls in flight, then close.
     def serving() -> None:
         server.run()
         server.drain()
@@ -584,37 +584,6 @@ def test_a_nested_call_is_written_once_under_its_own_request_and_joins_the_outer
     assert isinstance(peer.reply(), Completed)
     assert [len(peer.calls(1)), len(peer.calls(2))] == [1, 1]
     assert [inputs for _, inputs, _ in program.traces[0]] == [{"question": "the inner question"}]
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_call_its_frame_refuses_leaves_no_host_callback_open(
-    peer: Peer,
-    lms: Lms,
-    running: Start,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    gate = threading.Event()
-    slow = Engine(gate=gate, raw="no fields at all")
-    meter = Meter()
-
-    lms(standin=lm(Engine()), slow=lm(slow))
-    server = Server(peer.channel)
-
-    dspy.configure(callbacks=[meter])
-    asking(monkeypatch, server)
-    running(server)
-    peer.send_json(call(1))
-    peer.reply()
-    peer.send_json(nested(2, 1, lm={"model": "slow", "options": {}}))
-    wait_until(lambda: slow.requests)
-    peer.send_json({"kind": "cancel", "of": 1})
-
-    assert isinstance(peer.ask(HELLO), Welcome)
-
-    gate.set()
-
-    assert [peer.reply(), peer.reply()] == [CancelledReply(id=2), CancelledReply(id=1)]
-    assert (len(meter.starts), meter.starts) == (1, meter.ends)
 
 
 def test_an_answer_for_a_request_that_has_answered_is_cancelled_not_raised_into_dspy(peer: Peer) -> None:

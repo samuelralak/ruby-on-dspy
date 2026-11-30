@@ -66,7 +66,7 @@ class Escape(BaseException):
     pass
 
 def escape(description, ruby):
-    raise Escape("not a stop")
+    raise Escape("escaped")
 
 build.predictor = escape
 sys.argv = ["python -m dspy_rb", "--threads", "2"]
@@ -101,7 +101,7 @@ def child() -> Iterator[Child]:
 
 @pytest.fixture
 def escaping_child() -> Iterator[Child]:
-    """Spawn the entry whose every call raises a BaseException that is no stop."""
+    """Spawn the entry whose every call raises a BaseException."""
     yield from spawned("-c", ESCAPING)
 
 
@@ -301,7 +301,7 @@ def test_spawned_python_exits_at_once_at_the_end_of_input_with_a_call_in_flight(
     silent.close()
 
 
-def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_what_is_no_stop(escaping_child: Child) -> None:
+def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_a_base_exception(escaping_child: Child) -> None:
     started = time.monotonic()
 
     escaping_child.send(
@@ -320,7 +320,7 @@ def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_what_is_n
 
     assert escaping_child.process.stderr is not None
     assert escaping_child.process.returncode == 1
-    assert escaping_child.process.stderr.read().decode().splitlines() == ["dspy-rb: Escape: not a stop"]
+    assert escaping_child.process.stderr.read().decode().splitlines() == ["dspy-rb: Escape: escaped"]
     assert time.monotonic() - started < AT_ONCE
 
 

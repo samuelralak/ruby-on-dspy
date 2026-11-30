@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 module Support
-  # The stopping and completing hosts the spec plays in Ruby, which a group's Python attaches to. Neither runs a Python
-  # script: PythonHost's stopping host is python/tests/support/stopping_host.py, a real one.
+  # The stopping and completing hosts the spec plays in Ruby.
   module PlayedHosts
     STOP = { python_class: "pilot.Cap", attributes: { code: 75 } }.freeze
 

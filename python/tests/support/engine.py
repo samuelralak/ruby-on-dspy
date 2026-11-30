@@ -1,4 +1,4 @@
-"""A stand-in model in DSPy's chat format, paced or not, its LM, the text a request sends, and a host's callbacks."""
+"""A stand-in model in DSPy's chat format, paced or not, its LM, the LMs a server builds, and a request's text."""
 
 import asyncio
 import contextlib
@@ -11,7 +11,6 @@ from typing import Final, Protocol
 
 import dspy
 from dspy.lm15 import Message, Request, Response, TextPart, Usage, response_to_events
-from dspy.utils.callback import BaseCallback
 
 from tests.support.bounds import WAIT
 
@@ -158,45 +157,3 @@ def lm(engine: Engine, **options: object) -> dspy.LM:
 def text(request: Request) -> str:
     """All the text `request` sends."""
     return "".join(part.text for message in request.messages for part in message.parts if isinstance(part, TextPart))
-
-
-@dataclass
-class Meter(BaseCallback):
-    """A host's callback that counts the model calls it saw start and end."""
-
-    starts: list[str] = field(default_factory=list[str])
-    ends: list[str] = field(default_factory=list[str])
-
-    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Note the call's start."""
-        del instance, inputs
-        self.starts.append(call_id)
-
-    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-        """Note the call's end."""
-        del outputs, exception
-        self.ends.append(call_id)
-
-
-@dataclass
-class Ledger(BaseCallback):
-    """A host's ledger as an LM's own callback: admits each call as it starts, settles it as it ends."""
-
-    most: int = 0
-    _admitted: int = 0
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Admit the call, noting the most admitted at once."""
-        del call_id, instance, inputs
-
-        with self._lock:
-            self._admitted += 1
-            self.most = max(self.most, self._admitted)
-
-    def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-        """Settle the call."""
-        del call_id, outputs, exception
-
-        with self._lock:
-            self._admitted -= 1

@@ -55,7 +55,7 @@ class _Program(dspy.Module):
 
 
 def program(name: str, ruby: Ruby) -> dspy.Module:
-    """Give a module that calls Ruby's program back, its class named as the Ruby class, which a host's callbacks see."""
+    """Give a module that calls Ruby's program back, its class named as the Ruby class."""
     return cast("type[_Program]", type(name, (_Program,), {}))(ruby)
 
 

@@ -1,24 +1,20 @@
-"""The server: every request kind, every outcome, a host's own setup, concurrency, and the end of serving."""
+"""The server: every request kind, every outcome, concurrency, and DSPy's history."""
 
 import json
 import threading
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
 from typing import Final, cast
 
 import dspy
 import pytest
 from dspy.clients import base_lm
-from dspy.lm15 import RateLimitError, Request, Response
+from dspy.lm15 import RateLimitError
 from dspy.utils import dummies
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb import current_component, serve
 from dspy_rb.__main__ import keep_history
 from dspy_rb.server import build, conversion, facts, traffic
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
-from dspy_rb.values import Hosting
 from dspy_rb.wire.shapes import (
     LM,
     PROTOCOL,
@@ -32,65 +28,13 @@ from dspy_rb.wire.shapes import (
     NextCall,
     Permuted,
     Refused,
-    Stopped,
     Usage,
     Welcome,
 )
-from tests.support.bounds import WAIT, wait_until
-from tests.support.engine import Engine, Lms, lm, text
+from tests.support.bounds import wait_until
+from tests.support.engine import Engine, Lms, lm
 from tests.support.peer import Peer, Start
 from tests.support.programs import predictor
-
-THREADS = 8
-
-# A host's deadline short enough that a test waits it out at once.
-KEPT = 0.2
-
-
-class Escape(BaseException):
-    """A BaseException the host did not declare a stop."""
-
-
-class Stop(BaseException):
-    """A host's stop, a BaseException as the pilot's RunStop is."""
-
-    def __init__(self, reason: str, code: int) -> None:
-        """Carry the stop's reason and code."""
-        super().__init__(reason)
-        self.reason = reason
-        self.code = code
-
-
-@dataclass
-class Booming(Engine):
-    """An engine that raises what is no stop for a question holding "boom", and answers the rest."""
-
-    asked: list[str] = field(default_factory=list[str])
-
-    def complete(self, request: Request) -> Response:
-        """Note the question, then raise or answer."""
-        self.asked.append(text(request))
-
-        if "boom" in text(request):
-            message = "not a stop"
-
-            raise Escape(message)
-
-        return super().complete(request)
-
-
-# The host's own LM, by its name.
-HOSTED: Final[dict[str, JsonValue]] = {"host": "standin"}
-
-
-def hosted(engine: Engine, *, client_lms: bool = True) -> Hosting:
-    """Host `engine`'s LM as "standin", with Stop as its stop."""
-    return Hosting(lms={"standin": lm(engine)}, stops=(Stop,), client_lms=client_lms, deadline=WAIT)
-
-
-def test_a_host_runs_only_its_own_lms_unless_it_says_otherwise() -> None:
-    """A host that says nothing of client LMs refuses them, since it holds the money."""
-    assert Hosting(lms={}, deadline=WAIT).client_lms is False
 
 
 def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
@@ -127,17 +71,6 @@ def test_hello_welcomes_with_versions_and_no_host(peer: Peer, running: Start) ->
     assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, PROTOCOL, "0.1.0", "3.5.0")
     assert reply.python.startswith("3.12.")
     assert reply.host is None
-
-
-def test_hello_in_attach_mode_names_the_hosts_lms_and_threads(peer: Peer, running: Start) -> None:
-    """An attached server's welcome gives Ruby the host's LMs and threads."""
-    running(Server(peer.channel, threads=THREADS, hosting=hosted(Engine())))
-
-    reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
-
-    assert isinstance(reply, Welcome)
-    assert reply.host is not None
-    assert (reply.host.lms, reply.host.threads) == (["standin"], THREADS)
 
 
 def test_describe_is_answered_while_every_pool_thread_is_busy(peer: Peer, lms: Lms, running: Start) -> None:
@@ -331,36 +264,21 @@ def test_a_call_that_raises_fails_with_its_ancestry_and_keeps_its_spend(peer: Pe
     assert made.error.ancestry[0] == "LMRateLimitError"
 
 
-def test_a_hosts_stop_is_stopped_with_its_class_and_attributes(peer: Peer, running: Start) -> None:
-    """A declared stop comes back as stopped, never failed, with the calls made before it."""
-    running(Server(peer.channel, hosting=hosted(Engine(error=Stop("the cap is reached", 75)))))
-
-    reply = peer.ask(call(5, lm=HOSTED))
-
-    assert isinstance(reply, Stopped)
-    assert reply.stop.python_class == "Stop"
-    assert reply.stop.attributes == {"reason": "the cap is reached", "code": 75}
-    assert [made.outcome for made in peer.calls(5)] == ["failed"]
-
-
 @pytest.mark.parametrize(
-    ("hosting", "changes", "reason"),
+    ("changes", "reason"),
     [
-        (None, {"lm": {"host": "standin"}}, "no host LM named standin"),
-        (hosted(Engine(), client_lms=False), {"lm": {"model": "openai/m", "options": {}}}, "only its own LMs"),
-        (hosted(Engine(), client_lms=False), {"lm": {"answers": []}}, "only its own LMs"),
-        (None, {"lm": {"model": "openai/m", "options": {"api_key": "a secret"}}}, "lm.options: holds api_key"),
+        ({"lm": {"host": "standin"}}, "no host LM named standin"),
+        ({"lm": {"model": "openai/m", "options": {"api_key": "a secret"}}}, "lm.options: holds api_key"),
     ],
 )
 def test_a_request_the_server_will_not_run_is_refused(
     peer: Peer,
     running: Start,
-    hosting: Hosting | None,
     changes: dict[str, JsonValue],
     reason: str,
 ) -> None:
-    """A host LM it lacks, a client LM a host refuses, or a key in a request is refused, and nothing runs."""
-    running(Server(peer.channel, hosting=hosting))
+    """A host LM, or a key in a request, is refused, and nothing runs."""
+    running(Server(peer.channel))
 
     request_id = 6
     reply = peer.ask(call(request_id, **changes))
@@ -398,42 +316,6 @@ def test_a_line_that_is_no_request_is_refused_without_quoting_it(
     assert reason in reply.reason
     assert "secret" not in reply.reason
     assert isinstance(peer.ask({"id": 12, "kind": "hello", "protocol": 1}), Welcome)
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_hosts_callbacks_keep_firing_and_read_the_component(peer: Peer, running: Start) -> None:
-    """A host's configured callbacks still see each call, and its component through current_component."""
-    seen: list[tuple[str | None, bool, BaseException | None]] = []
-
-    class HostCallback(BaseCallback):
-        """A host's own callback."""
-
-        def on_lm_end(self, call_id: str, outputs: object, exception: BaseException | None = None) -> None:
-            """Note the call's component, whether it gave outputs, and its error."""
-            seen.append((current_component(), bool(call_id) and outputs is not None, exception))
-
-    dspy.configure(callbacks=[HostCallback()])
-    running(Server(peer.channel, hosting=hosted(Engine())))
-
-    reply = peer.ask(call(13, lm=HOSTED))
-
-    assert isinstance(reply, Completed)
-    assert seen == [("answer", True, None)]
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_call_without_an_adapter_leaves_the_hosts_own(peer: Peer, running: Start) -> None:
-    """A call naming no adapter runs under the host's configured one, not DSPy's implicit XML adapter."""
-    dspy.configure(adapter=dspy.ChatAdapter())
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
-    request = call(14, lm=HOSTED)
-
-    del request["adapter"]
-
-    reply = peer.ask(request)
-
-    assert isinstance(reply, Completed)
-    assert reply.outputs == {"answer": "Paris"}
 
 
 def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, lms: Lms, running: Start) -> None:
@@ -564,76 +446,7 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     assert (len(kept.history), len(base_lm.GLOBAL_HISTORY)) == (threads, threads)
 
 
-def test_serve_returns_once_the_calls_in_flight_have_replied(peer: Peer) -> None:
-    """At the end of input, a host's serve waits for the calls in flight to reply, then returns."""
-    gate = threading.Event()
-    engine = Engine(gate=gate)
-    serving = threading.Thread(target=serve, args=(peer.channel, hosted(engine)), daemon=True)
-
-    serving.start()
-    peer.send_json(call(16, lm=HOSTED))
-
-    wait_until(lambda: engine.requests)
-
-    peer.end()
-    serving.join(0.5)
-    assert serving.is_alive()
-    gate.set()
-    serving.join(5)
-
-    assert not serving.is_alive()
-    assert isinstance(peer.reply(), Completed)
-
-
-def test_a_base_exception_that_is_no_stop_ends_serve_and_reaches_the_host_at_once(peer: Peer) -> None:
-    """A BaseException the host did not declare a stop ends serve at once and is raised to the host."""
-    with ThreadPoolExecutor(1) as host:
-        hosting = host.submit(serve, peer.channel, hosted(Engine(error=Escape("not a stop"))))
-
-        peer.send_json(call(17, lm=HOSTED))
-
-        try:
-            escaped = hosting.exception(timeout=5)
-        except TimeoutError:
-            # A server still serving would keep this test waiting: it is stopped, so the test fails instead.
-            peer.channel.stop()
-            raise
-
-        assert isinstance(escaped, Escape)
-
-
-def test_a_failing_serve_waits_for_the_call_running_starts_none_queued_and_writes_nothing_after(peer: Peer) -> None:
-    """A fault ends serve once the call running has replied; a queued call never starts, nor is anything written."""
-    gate = threading.Event()
-    engine = Booming(gate=gate)
-
-    with ThreadPoolExecutor(1) as host:
-        serving = host.submit(serve, peer.channel, hosted(engine), threads=2)
-
-        try:
-            peer.send_json(call(1, lm=HOSTED, inputs={"question": "slow"}))
-
-            wait_until(lambda: engine.asked)
-
-            peer.send_json(call(2, lm=HOSTED, inputs={"question": "boom"}))
-            peer.send_json(call(3, lm=HOSTED, inputs={"question": "queued"}))
-
-            with pytest.raises(TimeoutError):
-                serving.exception(timeout=0.5)
-
-            gate.set()
-
-            assert isinstance(serving.exception(timeout=5), Escape)
-        finally:
-            # A server still serving would keep this test waiting: its input ends, so the test fails instead.
-            gate.set()
-            peer.end()
-
-    assert [reply.id for reply in peer.rest()] == [1]
-    assert [("slow" in asked, "boom" in asked) for asked in engine.asked] == [(True, False), (False, True)]
-
-
-@pytest.mark.usefixtures("host_config")
+@pytest.mark.usefixtures("configured")
 def test_a_request_is_marked_answered_before_its_reply_is_written(
     peer: Peer,
     lms: Lms,
@@ -645,7 +458,7 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
     write = peer.channel.write
 
     class Grab(BaseCallback):
-        """A host's callback that keeps the exchange of each call's request."""
+        """A callback that keeps the exchange of each call's request."""
 
         def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
             """Keep the exchange."""
@@ -665,223 +478,3 @@ def test_a_request_is_marked_answered_before_its_reply_is_written(
 
     assert isinstance(peer.ask(call(23)), Completed)
     assert finished_at_reply == [True]
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_host_start_hook_raising_its_stop_leaks_no_slot(peer: Peer, running: Start) -> None:
-    """A stop a host raises as a call starts gives back the slot its frame took for that call, so later calls run."""
-    stopped: list[str] = []
-
-    class Stopping(BaseCallback):
-        """A host's callback that stops the first call it sees start, as a ledger stops one past its cap."""
-
-        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-            """Stop the first call."""
-            del instance, inputs
-
-            if not stopped:
-                stopped.append(call_id)
-                reason = "the cap is reached"
-
-                raise Stop(reason, 75)
-
-    # One slot: a leaked one would leave the second call waiting for good.
-    dspy.configure(callbacks=[Stopping()])
-    running(Server(peer.channel, threads=1, hosting=hosted(Engine(answers={"answer": "Paris"}))))
-
-    assert isinstance(peer.ask(call(24, lm=HOSTED)), Stopped)
-    assert isinstance(peer.ask(call(25, lm=HOSTED)), Completed)
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_stop_an_lms_own_callback_raises_keeps_no_slot(peer: Peer, running: Start) -> None:
-    """A call's frame holds its slot from before its first hook, so a stop any hook raises gives it back."""
-    stopped: list[str] = []
-
-    class Stopping(BaseCallback):
-        """An LM's own callback that stops the first call it sees start, as a ledger stops one past its cap."""
-
-        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-            """Stop the first call."""
-            del instance, inputs
-
-            if not stopped:
-                stopped.append(call_id)
-                reason = "the cap is reached"
-
-                raise Stop(reason, 75)
-
-    # One slot: one a stop kept would fail the next call once the host's deadline has passed.
-    model = lm(Engine(answers={"answer": "Paris"}), callbacks=[Stopping()])
-    hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=KEPT)
-
-    running(Server(peer.channel, threads=1, hosting=hosting))
-
-    stopped_reply = peer.ask(call(32, lm=HOSTED))
-
-    assert isinstance(stopped_reply, Stopped)
-    assert (stopped_reply.unrecorded, stopped_reply.running) == (0, 0)
-    assert isinstance(peer.ask(call(33, lm=HOSTED)), Completed)
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_host_start_hook_raising_an_error_leaves_its_call_holding_its_slot(peer: Peer, running: Start) -> None:
-    """DSPy logs a host's error as a call starts and makes the call, which holds its slot to its end."""
-    gate = threading.Event()
-    engine = Engine(gate=gate, answers={"answer": "Paris"})
-
-    class Raising(BaseCallback):
-        """A host's callback whose start fails, as a buggy meter's would."""
-
-        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-            """Fail."""
-            del call_id, instance, inputs
-            message = "a meter's own fault"
-
-            raise ValueError(message)
-
-    dspy.configure(callbacks=[Raising()])
-    server = Server(peer.channel, threads=1, hosting=hosted(engine))
-    slots = server.slots
-
-    running(server)
-    peer.send_json(call(27, lm=HOSTED))
-    wait_until(lambda: engine.requests)
-
-    assert slots is not None
-
-    held = slots.free == 0
-
-    gate.set()
-
-    assert (held, isinstance(peer.reply(), Completed)) == (True, True)
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_hosts_callback_finds_and_removes_itself_by_equality_while_a_request_runs(peer: Peer, running: Start) -> None:
-    """A host's callback is in DSPy's list as itself while a request runs, so a host finds it there by equality."""
-    seen: list[tuple[bool, bool]] = []
-
-    class Finding(BaseCallback):
-        """A host's callback that looks for itself among the callbacks in force, as a host's own code may."""
-
-        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-            """Note whether it is in the callbacks, hashed as itself, and whether a copy of them can drop it."""
-            del call_id, instance, inputs
-            callbacks = list(dspy.settings.callbacks)
-            found = [each for each in callbacks if each == self]
-            hashed = [hash(each) == hash(self) for each in found]
-
-            callbacks.remove(self)
-            seen.append((self in found and hashed == [True], self not in callbacks))
-
-    host = Finding()
-
-    dspy.configure(callbacks=[host])
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
-
-    assert isinstance(peer.ask(call(28, lm=HOSTED)), Completed)
-    assert seen == [(True, True)]
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_hosts_change_to_the_callbacks_in_force_outlives_its_request(peer: Peer, running: Start) -> None:
-    """A host's callback that takes itself off DSPy's list and puts another on: the change lasts, as on DSPy's own."""
-    starts: list[str] = []
-
-    class Added(BaseCallback):
-        """A host's callback another puts on the list."""
-
-        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-            """Note the start."""
-            del call_id, instance, inputs
-            starts.append("added")
-
-    class Swapping(BaseCallback):
-        """A host's callback that, as a call starts, takes itself off the callbacks in force and puts another on."""
-
-        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-            """Note the start, then swap."""
-            del call_id, instance, inputs
-            starts.append("swapping")
-            dspy.settings.callbacks.remove(self)
-            dspy.settings.callbacks.append(added)
-
-    added = Added()
-
-    dspy.configure(callbacks=[Swapping()])
-    running(Server(peer.channel, hosting=hosted(Engine(answers={"answer": "Paris"}))))
-
-    assert isinstance(peer.ask(call(34, lm=HOSTED)), Completed)
-    assert isinstance(peer.ask(call(35, lm=HOSTED)), Completed)
-    assert (starts, dspy.settings.callbacks) == (["swapping", "added"], [added])
-
-
-@dataclass
-class Failing(Engine):
-    """An engine that fails a question holding "boom", once `ready` is set, and answers the rest."""
-
-    ready: threading.Event = field(default_factory=threading.Event)
-
-    def complete(self, request: Request) -> Response:
-        """Fail a booming question after waiting, within a bound, for `ready`; answer any other."""
-        if "boom" not in text(request):
-            return super().complete(request)
-
-        self.ready.wait(WAIT)
-        message = "the model failed"
-
-        raise ValueError(message)
-
-
-@pytest.mark.usefixtures("host_config")
-def test_a_slot_is_held_to_its_calls_end_though_its_request_answers_first(peer: Peer, running: Start) -> None:
-    """An evaluate's leftover call, in a host's start hook as the evaluate answers, keeps its slot to its end."""
-    engine = Failing(answers={"answer": "Paris"})
-    hold = threading.Event()
-
-    class Holding(BaseCallback):
-        """A host's callback that holds the call for one question in its start, as a slow ledger would."""
-
-        def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-            """Hold the call for "held", saying it is held."""
-            del call_id, instance
-            prompt = inputs.get("prompt")
-
-            if isinstance(prompt, Request) and "held" in text(prompt):
-                engine.ready.set()
-                hold.wait(WAIT)
-
-    dspy.configure(callbacks=[Holding()])
-    server = Server(peer.channel, threads=2, hosting=hosted(engine))
-    slots = server.slots
-
-    running(server)
-
-    # The booming row fails once the held row has its slot, and max_errors ends the evaluate.
-    peer.send_json(
-        {
-            "id": 26,
-            "kind": "evaluate",
-            "program": predictor(),
-            "devset": [
-                {"record": {"question": "held?", "answer": "Paris"}, "input_keys": ["question"]},
-                {"record": {"question": "boom?", "answer": "Paris"}, "input_keys": ["question"]},
-            ],
-            "metric": {"name": "answer_exact_match"},
-            "lm": {"host": "standin"},
-            "adapter": {"kind": "chat", "options": {"use_json_adapter_fallback": False}},
-            "options": {"num_threads": 2, "max_errors": 1},
-            "overrides": {},
-        },
-    )
-
-    assert isinstance(peer.reply(), Failed)
-    assert slots is not None
-
-    free = slots.free
-
-    hold.set()
-    wait_until(lambda: slots.free == server.threads)
-
-    assert free == 1

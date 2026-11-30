@@ -1,6 +1,7 @@
 """Values as JSON, as a conformance case's two sides give them: DSPy's own, and Ruby's program as the gem builds it."""
 
 import functools
+import os
 from typing import cast
 
 import dspy
@@ -91,7 +92,7 @@ def _field(field: FieldInfo) -> Json:
 # What the gem's tool stand-ins hold: reading a program never asks it.
 @functools.cache
 def _unasked() -> Ruby:
-    return Ruby(Channel.for_child(), Traffic(), serve=_unserved)
+    return Ruby(Channel.opened(*os.pipe()), Traffic(), serve=_unserved)
 
 
 def _unserved(request: Pooled, exchange: Exchange) -> BaseException | None:

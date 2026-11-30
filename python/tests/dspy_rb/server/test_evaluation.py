@@ -1,8 +1,6 @@
 """DSPy's Evaluate and metrics served: nested requests, workers and history, and DSPy's own metrics built."""
 
 import importlib.util
-import threading
-import time
 from importlib.machinery import ModuleSpec
 from typing import get_args, get_type_hints
 
@@ -15,11 +13,9 @@ from dspy.utils.callback import BaseCallback
 from dspy_rb.__main__ import keep_history
 from dspy_rb.server import build, evaluation
 from dspy_rb.server.serve import Server
-from dspy_rb.values import Hosting
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
     LM,
-    Cancelled,
     Completed,
     Evaluate,
     Evaluated,
@@ -30,9 +26,7 @@ from dspy_rb.wire.shapes import (
     MetricCall,
     RubyMetric,
     RubyProgram,
-    Welcome,
 )
-from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, Lms, lm
 from tests.support.peer import Peer, Start
 from tests.support.programs import predictor
@@ -60,11 +54,6 @@ def evaluate(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
         "overrides": {},
         **changes,
     }
-
-
-def hosting(engine: Engine) -> Hosting:
-    """Host `engine`'s LM as "standin"."""
-    return Hosting(lms={"standin": lm(engine)}, deadline=WAIT)
 
 
 @pytest.fixture
@@ -104,7 +93,7 @@ def test_a_request_made_within_the_metric_is_served_on_its_waiting_worker_and_re
     assert (len(peer.calls(4)), len(peer.calls(5)), served.threads[1]) == (1, 1, served.threads[0])
 
 
-def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_callbacks(
+def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_dspys_callbacks(
     peer: Peer,
     lms: Lms,
     running: Start,
@@ -135,20 +124,6 @@ def test_dspy_applies_the_calls_overrides_and_hands_its_metadata_to_a_hosts_call
         assert seen == [{"run": "nightly"}]
     finally:
         dspy.configure(callbacks=[])
-
-
-@pytest.mark.usefixtures("host_config")
-def test_an_evaluate_naming_no_lm_runs_on_the_lm_its_host_configured(peer: Peer, running: Start) -> None:
-    configured = Engine(answers={"answer": "Paris"})
-
-    dspy.configure(lm=lm(configured))
-    running(Server(peer.channel, hosting=hosting(Engine())))
-
-    scored = evaluate(14, devset=DEVSET[:1], metric={"name": "answer_exact_match"})
-    reply = peer.ask({key: value for key, value in scored.items() if key != "lm"})
-
-    assert isinstance(reply, Evaluated)
-    assert (reply.score, len(configured.requests)) == (100.0, 1)
 
 
 def test_a_kept_lms_history_holds_as_many_calls_as_the_evaluate_has_workers(
@@ -245,26 +220,6 @@ def test_a_metric_modules_judges_are_named_by_its_class_and_dspys_path() -> None
         "CompleteAndGrounded.groundedness_module.predict",
     ]
     assert evaluation.judges(evaluation.builtin(Metric(name="gsm8k_metric"))) == ()
-
-
-def test_a_cancel_while_a_call_waits_for_a_slot_sends_no_model_call(peer: Peer, running: Start) -> None:
-    gate = threading.Event()
-    engine = Engine(gate=gate, answers={"answer": "Paris"})
-
-    # One slot for the evaluate's two workers: the first call holds it, the second waits for it.
-    running(Server(peer.channel, threads=1, hosting=hosting(engine)))
-    peer.send_json(evaluate(1, lm={"host": "standin"}))
-    wait_until(lambda: engine.requests)
-    time.sleep(0.2)
-    peer.send_json({"kind": "cancel", "of": 1})
-
-    # Lines are taken in order, so once hello is answered the cancel has been taken.
-    assert isinstance(peer.ask({"id": 99, "kind": "hello", "protocol": 2}), Welcome)
-
-    gate.set()
-
-    assert peer.reply() == Cancelled(id=1)
-    assert len(engine.requests) == 1
 
 
 def test_the_metrics_are_the_wires_own_names() -> None:

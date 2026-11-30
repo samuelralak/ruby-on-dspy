@@ -12,9 +12,8 @@ import dspy
 from dspy_rb.server import build, calls, conversion, data, evaluation, facts, standins, traffic
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
-from dspy_rb.server.slots import NoPermit, Slots
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
-from dspy_rb.values import Hosting, Malformed, Mismatch
+from dspy_rb.values import Malformed, Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import (
@@ -37,7 +36,6 @@ from dspy_rb.wire.shapes import (
     Generate,
     Generated,
     Hello,
-    Host,
     HostLM,
     Load,
     Measure,
@@ -49,7 +47,6 @@ from dspy_rb.wire.shapes import (
     Reply,
     Request,
     Returned,
-    Stopped,
     ToolDescribed,
     Welcome,
 )
@@ -64,13 +61,6 @@ ANSWERS: Final = ("returned", "raised")
 type Called = CallRequest | Evaluate | Measure | Generate
 
 
-def current_component() -> str | None:
-    """Name the component of the call running on this thread, for a host's own callbacks."""
-    exchange = traffic.current()
-
-    return None if exchange is None else exchange.component
-
-
 @dataclass
 class Server:
     """Answers one channel's requests until the end of its input."""
@@ -78,7 +68,6 @@ class Server:
     channel: Channel
     _: KW_ONLY
     threads: int = DEFAULT_THREADS
-    hosting: Hosting | None = None
     _lms: build.LMTable = field(init=False, default_factory=build.LMTable)
     _traffic: Traffic = field(init=False, default_factory=Traffic)
     _fatal: BaseException | None = field(init=False, default=None)
@@ -91,15 +80,6 @@ class Server:
         return ThreadPoolExecutor(self.threads, thread_name_prefix="dspy_rb")
 
     @cached_property
-    def slots(self) -> Slots | None:
-        """In attach mode, the host's slots, each held by a model call's frame, which lends its hooks' calls a turn."""
-        # The host's ledger holds for at most its threads' worth of model calls at once.
-        if self.hosting is None:
-            return None
-
-        return Slots(self.threads, self.hosting.deadline)
-
-    @cached_property
     def _pulse(self) -> Pulse:
         return Pulse.started(self.channel, self._traffic)
 
@@ -108,12 +88,8 @@ class Server:
         """The Ruby side, as DSPy's code calls back to it: each nested request served on the thread that waits."""
         return Ruby(self.channel, self._traffic, serve=self._respond)
 
-    @property
-    def _stops(self) -> tuple[type[BaseException], ...]:
-        return () if self.hosting is None else self.hosting.stops
-
     def run(self) -> None:
-        """Answer each request until the end of input, raising a BaseException that is no declared stop."""
+        """Answer each request until the end of input, raising a BaseException a call raised."""
         calls.install()
 
         # Started before the first line, and stopped at the end of input, when Ruby waits for nothing more.
@@ -175,13 +151,13 @@ class Server:
 
         try:
             self._respond(request, exchange)
-        except BaseException as fatal:  # noqa: BLE001 - not a declared stop, so it ends the server; run raises it.
+        except BaseException as fatal:  # noqa: BLE001 - it ends the server, and run raises it.
             self._fatal = self._fatal or fatal
             self._closing = True
             self.channel.stop()
 
     def _respond(self, request: Request, exchange: Exchange) -> BaseException | None:
-        recorder = facts.Recorder(self.channel, exchange, pulse=self._pulse, slots=self.slots)
+        recorder = facts.Recorder(self.channel, exchange, pulse=self._pulse)
         reply, raised = self._reply(request, exchange, recorder)
 
         # Answered before its reply is written: from then on nothing more starts for it.
@@ -206,11 +182,9 @@ class Server:
             return None, lost
         except Halted as halted:
             return Cancelled(id=request.id), halted
-        except self._stops as stop:
-            return Stopped(id=request.id, stop=facts.stop(stop)), stop
         except lines.RefusedError as refusal:
             return Refused(id=request.id, reason=str(refusal)), refusal
-        except (RubyAbort, NoPermit, Exception) as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
+        except (RubyAbort, Exception) as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
             return Failed(id=request.id, error=facts.failure(error)), error
 
     def _handle(self, request: Request, exchange: Exchange, recorder: facts.Recorder) -> Reply:
@@ -248,14 +222,7 @@ class Server:
             package=PACKAGE,
             dspy=dspy.__version__,
             python=platform.python_version(),
-            host=self._host(),
         )
-
-    def _host(self) -> Host | None:
-        if self.hosting is None:
-            return None
-
-        return Host(lms=sorted(self.hosting.lms), threads=self.threads)
 
     def _tool(self, request: DescribeTool) -> ToolDescribed:
         described = standins.tool(request.tool, self.ruby)
@@ -328,33 +295,18 @@ class Server:
         return context
 
     def _lm(self, description: LM | HostLM | DummyLM) -> dspy.BaseLM:
-        hosting = self.hosting
-
         match description:
             case HostLM(host=name):
-                if hosting is None or name not in hosting.lms:
-                    reason = f"no host LM named {name}"
+                reason = f"no host LM named {name}"
 
-                    raise lines.RefusedError(reason)
-
-                return hosting.lms[name]
+                raise lines.RefusedError(reason)
             case LM():
-                self._refuse_client_lms()
-
                 return self._lms.get(description)
             case DummyLM():
-                self._refuse_client_lms()
-
                 # It opens no connection, the reason the table keeps an LM, so each request builds its own.
                 return build.dummy_lm(description, self.ruby)
 
         assert_never(description)
-
-    def _refuse_client_lms(self) -> None:
-        if self.hosting is not None and not self.hosting.client_lms:
-            reason = "this host runs only its own LMs"
-
-            raise lines.RefusedError(reason)
 
 
 def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
@@ -371,20 +323,3 @@ def _line(request: int, reply: Reply, unrecorded: int, running: int) -> str:
 
     # A reply Ruby would refuse fails only its own request, naming where it broke.
     return lines.line_or_raise(Failed(id=request, error=facts.broken(written), unrecorded=unrecorded, running=running))
-
-
-def serve(channel: Channel, hosting: Hosting, *, threads: int = DEFAULT_THREADS) -> None:
-    """Serve the Ruby process a host started until its requests end, then wait for the calls in flight."""
-    channel.close_child_ends()
-    server = Server(channel, threads=threads, hosting=hosting)
-
-    try:
-        server.run()
-    except BaseException:
-        # A fault stops the taking of requests, but no call is left running, and spending, once serve returns.
-        server.drain(cancel=True)
-        raise
-    else:
-        server.drain()
-    finally:
-        channel.close()

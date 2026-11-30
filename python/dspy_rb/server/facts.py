@@ -18,12 +18,11 @@ from dspy.lm15 import Request
 
 from dspy_rb.server import traffic
 from dspy_rb.server.pulse import Pulse
-from dspy_rb.server.slots import Slots
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Mismatch
 from dspy_rb.wire import lines
 from dspy_rb.wire.channel import Channel
-from dspy_rb.wire.shapes import CUT_AT, KEY_LIKE, Call, Failure, JsonValue, Message, Progress, Settings, Stop, Usage
+from dspy_rb.wire.shapes import CUT_AT, KEY_LIKE, Call, Failure, JsonValue, Message, Progress, Settings, Usage
 
 MESSAGE_LIMIT: Final = 500
 LOGGER: Final = logging.getLogger(__name__)
@@ -79,9 +78,6 @@ class Recorder:
 
     # Watches its calls while they run, so Python writes Ruby the alive line while Ruby waits for their progress.
     pulse: Pulse | None = None
-
-    # In attach mode, the host's slots its calls hold.
-    slots: Slots | None = None
 
     # The process it was made in, whose calls alone it records.
     pid: int = field(init=False, default_factory=os.getpid)
@@ -200,17 +196,6 @@ def failure(error: BaseException) -> Failure:
 def broken(mismatch: Mismatch) -> Failure:
     """Describe a reply that breaks the definition, named for the Mismatch: where, and how; never retryable."""
     return Failure(ancestry=[type(mismatch).__name__], message=scrub(str(mismatch)), retryable=False)
-
-
-def stop(error: BaseException) -> Stop:
-    """Describe a host's stop: its class, and its public attributes JSON can carry, for Ruby to map."""
-    attributes: dict[str, JsonValue] = {}
-
-    for name, value in vars(error).items():
-        if not name.startswith("_") and isinstance(value, str | int | float | bool | None):
-            attributes[name] = scrub(value) if isinstance(value, str) else value
-
-    return Stop(python_class=type(error).__name__, attributes=attributes)
 
 
 def scrub(text: str) -> str:

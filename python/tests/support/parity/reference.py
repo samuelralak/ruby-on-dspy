@@ -24,7 +24,7 @@ from dspy.evaluate import SemanticF1
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
 from dspy.utils.dummies import DummyLM
 
-from dspy_rb import RubyError
+from dspy_rb.server.ruby import RubyError
 
 type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
 type Texts = dict[str, str]

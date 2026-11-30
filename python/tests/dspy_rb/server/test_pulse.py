@@ -2,20 +2,15 @@
 
 import threading
 import time
-from dataclasses import dataclass, field
 from typing import Final
 
-import dspy
 import pytest
-from dspy.utils.callback import BaseCallback
 
-from dspy_rb import serve
 from dspy_rb.server import pulse
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Traffic
-from dspy_rb.values import Hosting
-from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue, Progress, Stopped
+from dspy_rb.wire.shapes import PROTOCOL, Completed, Hello, JsonValue
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, Lms, lm
 from tests.support.peer import Peer, Start
@@ -124,113 +119,3 @@ def test_a_server_beats_while_a_call_waits_on_its_model_then_replies(peer: Peer,
     gate.set()
 
     assert isinstance(peer.reply(), Completed)
-
-
-class Stop(BaseException):
-    """A host's stop, a BaseException as a host's own is."""
-
-
-class Stopping(BaseCallback):
-    """An LM's own callback that stops every call as it starts."""
-
-    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Stop the call."""
-        del call_id, instance, inputs
-        reason = "the cap is reached"
-
-        raise Stop(reason)
-
-
-def test_a_call_a_stop_ends_as_it_starts_is_never_counted_and_lets_the_pulse_go(
-    peer: Peer,
-    running: Start,
-) -> None:
-    model = lm(Engine(answers={"answer": "Paris"}), callbacks=[Stopping()])
-    hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=WAIT)
-    call: dict[str, JsonValue] = {
-        "id": 4,
-        "kind": "call",
-        "predictor": predictor(),
-        "lm": {"host": "standin"},
-        "adapter": {"kind": "chat", "options": {}},
-        "inputs": {"question": "Capital of France?"},
-    }
-
-    running(Server(peer.channel, hosting=hosting))
-    reply = peer.ask(call)
-    quiet = settled(peer)
-
-    assert isinstance(reply, Stopped)
-    assert (reply.unrecorded, reply.running) == (0, 0)
-    assert settled(peer) == quiet
-
-
-@dataclass
-class StopsFirst(BaseCallback):
-    """An LM's own callback that stops only the first call it sees start, as a ledger stops one past its cap."""
-
-    stopped: threading.Event = field(default_factory=threading.Event)
-
-    def on_lm_start(self, call_id: str, instance: dspy.BaseLM, inputs: dict[str, object]) -> None:
-        """Stop the first call."""
-        del call_id, instance, inputs
-
-        if not self.stopped.is_set():
-            self.stopped.set()
-            reason = "the cap is reached"
-
-            raise Stop(reason)
-
-
-def test_a_stop_on_an_evaluates_worker_thread_counts_its_stragglers_running_and_the_pulse_falls_silent(
-    peer: Peer,
-    running: Start,
-) -> None:
-    engine = Engine(answers={"answer": "Paris"})
-    model = lm(engine, callbacks=[StopsFirst()])
-    hosting = Hosting(lms={"standin": model}, stops=(Stop,), deadline=WAIT)
-    rows: list[JsonValue] = [
-        {"record": {"question": f"Q{each}?", "answer": "Paris"}, "input_keys": ["question"]} for each in range(2)
-    ]
-    evaluate: dict[str, JsonValue] = {
-        "id": 5,
-        "kind": "evaluate",
-        "program": predictor(),
-        "devset": rows,
-        "metric": {"name": "answer_exact_match"},
-        "lm": {"host": "standin"},
-        "adapter": {"kind": "chat", "options": {}},
-        "options": {"num_threads": 2},
-        "overrides": {},
-    }
-
-    running(Server(peer.channel, threads=4, hosting=hosting))
-    reply = peer.ask(evaluate)
-
-    assert isinstance(reply, Stopped)
-
-    late = [peer.line() for _ in range(reply.running)]
-    quiet = settled(peer)
-
-    assert (reply.unrecorded, len(peer.calls(5)) + reply.running) == (0, len(engine.requests))
-    assert all(isinstance(each, Progress) for each in late)
-    assert settled(peer) == quiet
-
-
-def test_a_hosts_serve_stops_its_pulse_as_it_returns(peer: Peer) -> None:
-    before = pulses()
-    hosting = Hosting(lms={"standin": lm(Engine())}, deadline=WAIT)
-    serving = threading.Thread(target=serve, args=(peer.channel, hosting), daemon=True)
-
-    serving.start()
-    wait_until(lambda: pulses() > before)
-    peer.end()
-    serving.join(WAIT)
-    wait_until(lambda: pulses() == before)
-
-    assert not serving.is_alive()
-
-
-def pulses() -> int:
-    """Count the pulse threads alive."""
-    return sum(thread.name == "dspy_rb-pulse" for thread in threading.enumerate())

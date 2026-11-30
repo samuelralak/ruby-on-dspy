@@ -1,24 +1,9 @@
 """The Python side's values: data, immutable, beside the wire's generated views."""
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
-import dspy
-
 from dspy_rb.wire.shapes import Refused
-
-
-@dataclass(frozen=True, kw_only=True)
-class Hosting:
-    """A host's side of attach mode: its LMs, its stops, the longest a call waits for a slot, and client LMs' say."""
-
-    lms: Mapping[str, dspy.BaseLM]
-    deadline: float
-    stops: tuple[type[BaseException], ...] = ()
-
-    # A host holds the money, so a client's own LM runs only when the host says so.
-    client_lms: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)

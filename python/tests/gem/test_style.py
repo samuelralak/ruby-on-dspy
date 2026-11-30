@@ -13,15 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECKED = sorted(path for folder in ("dspy_rb", "tests") for path in (ROOT / folder).rglob("*.py"))
 
 SUPPORT = ROOT / "tests" / "support"
-
-# Host code, left as it is until the host redesign replaces it.
-HOSTS = [
-    ROOT / "dspy_rb" / "server" / "calls.py",
-    ROOT / "dspy_rb" / "server" / "slots.py",
-    ROOT / "tests" / "dspy_rb" / "server" / "test_slots.py",
-    *(SUPPORT / name for name in ("fresh.py", "guarding_host.py", "stopping_host.py", "unreadable_host.py")),
-]
-BUILT = sorted([*(ROOT / "dspy_rb").rglob("*.py"), *(path for path in SUPPORT.rglob("*.py") if path not in HOSTS)])
+BUILT = sorted([*(ROOT / "dspy_rb").rglob("*.py"), *SUPPORT.rglob("*.py")])
 BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Match)
 BEFORE = "add an empty line before this block statement"
 AFTER = "add an empty line after this block statement"
@@ -222,10 +214,6 @@ def test_the_check_finds_each_long_comment(source: str, expected: list[str]) -> 
     assert long_comments(source) == expected
 
 
-@pytest.mark.parametrize(
-    "path",
-    [path for path in CHECKED if path not in HOSTS],
-    ids=lambda path: str(path.relative_to(ROOT)),
-)
+@pytest.mark.parametrize("path", CHECKED, ids=lambda path: str(path.relative_to(ROOT)))
 def test_every_comment_is_one_line(path: Path) -> None:
     assert long_comments(path.read_text()) == []

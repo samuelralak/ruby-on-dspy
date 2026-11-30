@@ -154,12 +154,11 @@ def unserved(request: Pooled, exchange: Exchange) -> None:
 
 
 def shut(server: Server) -> None:
-    """End a server's pool within a bound: nothing queued starts, and a call waiting for a slot ends at its deadline."""
+    """End a server's pool within a bound: nothing queued starts."""
     draining = threading.Thread(target=server.drain, kwargs={"cancel": True}, daemon=True)
-    bound = WAIT + (0 if server.slots is None else server.slots.deadline)
 
     server.ruby.lose()
     draining.start()
-    draining.join(bound)
+    draining.join(WAIT)
 
-    assert not draining.is_alive(), f"the server's pool did not end within {bound} s"
+    assert not draining.is_alive(), f"the server's pool did not end within {WAIT} s"

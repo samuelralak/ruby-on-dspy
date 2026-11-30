@@ -1,4 +1,4 @@
-"""What DSPy tells Ruby, checked on its own: scrubbing, stops, failures, the raw instruction, each call's facts."""
+"""What DSPy tells Ruby, checked on its own: scrubbing, failures, the raw instruction, each call's facts."""
 
 import contextlib
 import threading
@@ -20,30 +20,11 @@ from tests.support.peer import Peer
 from tests.support.recording import recorder, replied, serving
 
 
-class Stop(BaseException):
-    """A host's stop, with public and private attributes."""
-
-    def __init__(self) -> None:
-        """Carry a code, a reason holding a key, something JSON cannot carry, and a private value."""
-        super().__init__("stopped")
-        self.code = 75
-        self.reason = "the cap; Authorization: Bearer sk-live-0123456789abcdef"
-        self.ledger = object()
-        self._private = "kept back"
-
-
 def test_scrub_keeps_the_first_line_cut_where_a_key_may_start_and_short() -> None:
     assert facts.scrub("bad request\ntraceback") == "bad request"
     assert facts.scrub("refused, x-api-key: sk-0123456789abcdef") == "refused, [cut]"
     assert facts.scrub("token AIza0123456789abcdef0123456789") == "token [redacted]"
     assert len(facts.scrub("a " * 1000)) == facts.MESSAGE_LIMIT
-
-
-def test_a_stop_gives_its_class_and_its_public_attributes_json_can_carry_scrubbed() -> None:
-    stop = facts.stop(Stop())
-
-    assert stop.python_class == "Stop"
-    assert stop.attributes == {"code": 75, "reason": "the cap; [cut]"}
 
 
 def test_a_failure_gives_the_class_then_its_bases_and_dspys_retryable_verdict() -> None:

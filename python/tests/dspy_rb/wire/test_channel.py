@@ -1,4 +1,4 @@
-"""The two pipes: whole lines, a stop from any thread, a gone reader, and a host's child ends."""
+"""The two pipes: whole lines, a stop from any thread, and a gone reader."""
 
 import os
 import resource
@@ -10,7 +10,7 @@ import pytest
 
 from dspy_rb.wire.channel import Channel
 
-# select() takes no file descriptor numbered past 1,023, and a busy host can hand one out.
+# select() takes no file descriptor numbered past 1,023, and a busy process can hand one out.
 PAST_SELECT = 1_100
 LONG_LINE = 32_000_000
 
@@ -117,20 +117,3 @@ def test_a_closed_channel_writes_nothing_and_stops_nothing(pipes: tuple[Channel,
     os.close(writer)
 
     assert os.read(reader, 100) == b""
-
-
-def test_a_hosts_channel_names_the_childs_ends_and_closes_its_copies() -> None:
-    channel = Channel.for_child()
-
-    args = channel.child_args()
-    reads, writes = args["pass_fds"]
-
-    channel.close_child_ends()
-
-    assert args["env"]["DSPY_RB_ATTACH"] == f"{reads},{writes}"
-
-    for end in (reads, writes):
-        with pytest.raises(OSError, match="Bad file descriptor"):
-            os.fstat(end)
-
-    channel.close()

@@ -74,8 +74,8 @@ def running(peer: Peer) -> Iterator[Start]:
 
 
 @pytest.fixture
-def host_config() -> Iterator[None]:
-    """Clear what a test configured as a host, after it."""
+def configured() -> Iterator[None]:
+    """Clear what a test configured in DSPy, after it."""
     yield
     dspy.configure(lm=None, adapter=None, callbacks=[])
 

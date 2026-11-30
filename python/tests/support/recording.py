@@ -6,16 +6,15 @@ from contextlib import contextmanager
 import dspy
 
 from dspy_rb.server import calls, facts, traffic
-from dspy_rb.server.slots import Slots
 from dspy_rb.server.traffic import Exchange, Traffic
 from tests.support.peer import Peer
 
 
-def recorder(peer: Peer, request: int, slots: Slots | None = None) -> facts.Recorder:
-    """Give the recorder of request `request` on the peer's channel, with any host's slots, DSPy's seams wrapped."""
+def recorder(peer: Peer, request: int) -> facts.Recorder:
+    """Give the recorder of request `request` on the peer's channel, DSPy's send points marked."""
     calls.install()
 
-    return facts.Recorder(peer.channel, Exchange(request), slots=slots)
+    return facts.Recorder(peer.channel, Exchange(request))
 
 
 @contextmanager

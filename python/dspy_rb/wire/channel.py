@@ -7,18 +7,11 @@ import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from io import FileIO
-from typing import Final, Self, TextIO, TypedDict
+from typing import Final, Self, TextIO
 
-from dspy_rb.wire.shapes import ATTACH, REPLIES_FD, REQUESTS_FD
+from dspy_rb.wire.shapes import REPLIES_FD, REQUESTS_FD
 
 READ_SIZE: Final = 65_536
-
-
-class ChildArgs(TypedDict):
-    """What subprocess.Popen takes to pass a child its two ends."""
-
-    pass_fds: tuple[int, int]
-    env: dict[str, str]
 
 
 @dataclass
@@ -27,17 +20,16 @@ class Channel:
 
     requests: FileIO
     replies: TextIO
-    child: tuple[int, int] | None = None
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
     _wake_pipe: tuple[int, int] = field(init=False, default_factory=os.pipe)
 
-    # Once closed, its numbers may belong to a host's own files, so nothing writes to them.
+    # Once closed, its numbers may belong to files opened since, so nothing writes to them.
     _closed: bool = field(init=False, default=False)
 
     @classmethod
-    def opened(cls, requests: int, replies: int, child: tuple[int, int] | None = None) -> Self:
+    def opened(cls, requests: int, replies: int) -> Self:
         """Open a channel reading requests from the `requests` end and writing replies to the `replies` end."""
-        return cls(os.fdopen(requests, "rb", buffering=0), os.fdopen(replies, "w", encoding="utf-8"), child)
+        return cls(os.fdopen(requests, "rb", buffering=0), os.fdopen(replies, "w", encoding="utf-8"))
 
     @classmethod
     def spawned(cls) -> Self:
@@ -46,39 +38,6 @@ class Channel:
         os.set_blocking(REPLIES_FD, True)
 
         return cls.opened(REQUESTS_FD, REPLIES_FD)
-
-    @classmethod
-    def for_child(cls) -> Self:
-        """Two new pipes for a host, whose child's ends go to a Ruby process through child_args()."""
-        requests, child_requests = os.pipe()
-        child_replies, replies = os.pipe()
-
-        return cls.opened(requests, replies, child=(child_replies, child_requests))
-
-    def child_args(self) -> ChildArgs:
-        """subprocess.Popen's pass_fds and env, which name the child's two ends."""
-        if self.child is None:
-            message = "this channel has no child's ends: make it with Channel.for_child()"
-
-            raise ValueError(message)
-
-        reads, writes = self.child
-
-        return {
-            "pass_fds": (reads, writes),
-            "env": {
-                **os.environ,
-                ATTACH: f"{reads},{writes}",
-            },
-        }
-
-    def close_child_ends(self) -> None:
-        """Close this process's copies of the child's ends, so the child's exit reads as the end of input."""
-        if self.child is not None:
-            for end in self.child:
-                os.close(end)
-
-            self.child = None
 
     def lines(self) -> Iterator[bytes]:
         """Each request line, until the end of input or until stop() is called."""
