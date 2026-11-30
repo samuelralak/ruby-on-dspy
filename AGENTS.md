@@ -12,6 +12,7 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 - **Use what exists.** Prefer an established gem or the stack's own tools (dry-rb; Faraday for HTTP) to hand-built code.
 - **No leftovers.** Code from a rejected attempt is deleted, not carried into the next.
 - **Nothing app-specific.** The gem knows DSPy only; a tuner's or an app's driver lives in that app.
+- **Plain Ruby for integrations.** No dependency on a framework, job queue, server, tracing vendor or LLM library, and the same guarantees under every worker model.
 
 ## Architecture and organisation
 
@@ -46,7 +47,6 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 - **Never write `initialize` or override `new`;** the `DSPyRb/HandWrittenInitialize` cop refuses `initialize` outside an exception class, which keeps it only to set its message. Construction logic beyond declared defaults means a class's responsibilities are wrong: split it. A later write to an option a caller passed carries a one-line reason; an option that is the object's own state needs none.
 - **Values** are `Dry::Struct` with a strict schema, so an unknown or missing key raises, and live in `values/` or `wire/`.
 - **Programs** (`Predict`, `ChainOfThought`) are objects, not structs: each holds the wire value Python builds it from, and does nothing but delegate a call to `execution/`. Their `Type[...]` builder declares each option as a Ruby keyword (`Predict[signature, instructions: ...]`), so a misspelled option raises, which dry-initializer alone would ignore (its `builders/signature.rb` ends every signature in `*, **options`). `LM` and `Metric` are too: `LM["openai/gpt-4.1-mini", temperature: 1.0]` and `Metric.semantic_f1` each hold their wire value, the LM's a strict struct over DSPy's open option set.
-- **Control flow that user code must not rescue** (a host's stop) is `throw` and `catch`, converted to an ordinary error at the outermost program call; never an `Exception` subclass.
 - **Errors** are `DSPyRb::Error` subclasses with plain messages assigned before raising; DSPy's own errors keep DSPy's names. The whole error tree lives in `errors.rb`. An error carries its facts as one typed value (a strict struct, such as what a failed call spent), set in the one `initialize` Ruby needs for the message: no mixins, no helpers setting instance variables.
 - **An expected outcome is a value, never an exception used to carry data:** a malformed line from Python is a `Values::Fault` the reader routes to its request; only the waiting caller is raised an error.
 - **Methods in long form,** never endless (`def x = ...`): `def x` / body / `end`, even for one line (`Style/EndlessMethod: disallow`).
@@ -57,7 +57,7 @@ The standards every change keeps to, for people and AI agents alike. `bundle exe
 
 - **The same rules:** one concern per module, dataclasses for values and objects alike, full type hints. No class writes `__init__` outside an exception: state is a field with a default factory, and opening a resource is a named class method (`tests/gem/test_style.py` checks it).
 - **ruff format, and ruff with every rule; mypy and pyright strict.** DSPy's missing types go in `python/typings/`, checked with stubtest.
-- **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: D203 and D213, the halves of pairs ruff cannot enforce together; for the tests and their helpers, S101 (pytest's `assert` is how a test checks) and S603 (the tests start their own children); for the tests alone, D1 (a test is named by its name); but never for the code the Ruby specs run as DSPy (the references, the stand-in provider); in `typings/`, the library's own names and the `Any` DSPy returns.
+- **ruff leaves out only what no code can satisfy,** each with its reason in `pyproject.toml`: two docstring layout rules that contradict others ruff enforces (D203, D213); for the tests and their helpers, the bare-assert check, since pytest's `assert` is how a test checks (S101), and the subprocess check, since the tests start their own children (S603); for the tests alone, the missing-docstring check, since a test is named by its name (D1); but never for the code the Ruby specs run as DSPy (the references, the stand-in provider); in `typings/`, the library's own names and the `Any` DSPy returns.
 - **COM812 runs in a step of its own** before formatting, since `ruff format` warns while it is selected: `uv run ruff check --select COM812 --fix . && uv run ruff format .`.
 - **The wire's definition is generated** from the Ruby structs: change a struct, then run `bundle exec rake wire`; never edit the generated files.
 
@@ -101,7 +101,7 @@ Mintlify builds the site from `docs/`, and a page changes in the same commit as 
 - **Every folder holds one kind of file:** specs, helpers or data, never two. In `spec/` and `python/tests/` alike, helpers are in `support/`, data in `fixtures/`, and every other folder holds only specs (`*_spec.rb`, `test_*.py`). The files a tool needs in a folder are not a kind: `spec_helper.rb`, pytest's `conftest.py`, a package's `__init__.py`, a `.rubocop.yml`.
 - **Data both sides read is in `spec/fixtures/`.** Saved request bodies are in `spec/fixtures/golden/<comparison>/<DSPy version>/`.
 - **A spec sits at its subject's path:** `lib/dspy_rb/wire/facts.rb` is specced in `spec/dspy_rb/wire/facts_spec.rb`, `rakelib/wire/manifest.rb` in `spec/rakelib/wire/manifest_spec.rb`, and `python/dspy_rb/server/facts.py` in `python/tests/dspy_rb/server/test_facts.py`. A helper's own spec has the helper's path without `support/`: `spec/support/conformance/live.rb` is specced in `spec/conformance/live_spec.rb`.
-- **One subject a spec file,** named by its top `describe`. Checks on the gem as a whole (its gemspec, its layers, where values live, the run's caches) are in `spec/gem/` (its Python's style in `python/tests/gem/`), and specs that follow several parts working together (a Python's life, a host's calls) in `spec/integration/`, named for what they follow.
+- **One subject a spec file,** named by its top `describe`. Checks on the gem as a whole (its gemspec, its layers, where values live, the run's caches) are in `spec/gem/` (its Python's style in `python/tests/gem/`), and specs that follow several parts working together (a Python's life, a key in the app's environment) in `spec/integration/`, named for what they follow.
 - **One helper a job,** kept once, in the folder of what shares it: what both comparisons use is in `spec/support/comparison/`.
 - **DSPy's code, where a test copies it** (a docs block, a translation, a saved request), points to the one copy of DSPy's notice, `LICENSE-DSPy` at the root.
 
