@@ -50,6 +50,11 @@ module DSPyRb
       rebuilt(program.predictor.new(compiled:))
     end
 
+    # By its class, so a predictor of the user's with a forward of its own is still a predictor.
+    def module?(value)
+      value.is_a?(Module)
+    end
+
     private
 
     # A predictor of the program's own kind from its description, a ReAct keeping its tools.

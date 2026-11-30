@@ -7,11 +7,11 @@ module DSPyRb
       extend Dry::Initializer
 
       # The parts of a predictor of any kind, or of a Module, as DSPy sees them.
-      param :parts, Wire::Types.Interface(:program, :walk, :marked), reader: :private
+      param :parts, Wire::Types.Interface(:program, :walk, :marked, :module?), reader: :private
 
       # What Python builds: a predictor's own description, else the program's parts by path and its compiled modules.
       def description
-        return program.predictor unless module?(program)
+        return program.predictor unless parts.module?(program)
 
         Wire::RubyProgram.new(ruby: name, compiled: program.compiled?, **held)
       end
@@ -20,7 +20,7 @@ module DSPyRb
       def applied(state)
         copy = parts.marked(state.compiled)
 
-        module?(copy) ? module_copy(copy, state.predictors) : predictor_copy(copy, state.predictors.first)
+        parts.module?(copy) ? module_copy(copy, state.predictors) : predictor_copy(copy, state.predictors.first)
       end
 
       private
@@ -35,7 +35,7 @@ module DSPyRb
         held = { parts: [], compiled_modules: [] }
 
         parts.walk do |path, part|
-          if module?(part)
+          if parts.module?(part)
             held[:compiled_modules] << path if part.compiled?
           else
             held[:parts] << part(path, part, first)
@@ -72,11 +72,6 @@ module DSPyRb
 
       def examples(state)
         state.demos.map { Values::Example.of(_1) }
-      end
-
-      # A Module, which alone has a forward.
-      def module?(program)
-        program.respond_to?(:forward)
       end
     end
   end

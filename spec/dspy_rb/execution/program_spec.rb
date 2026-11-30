@@ -24,6 +24,22 @@ RSpec.describe DSPyRb::Execution::Program, "described for a compile" do
   end
 end
 
+RSpec.describe DSPyRb::Execution::Program, "for a predictor of the user's own" do
+  include Support::Programs
+
+  it "keeps one with a forward of its own a predictor, by its class" do
+    custom = Class.new(DSPyRb::Predict) do
+      def forward(**)
+        nil
+      end
+    end
+
+    predictor = custom["question -> answer"]
+
+    expect(described_class.new(parts_of(predictor)).description).to eq(predictor.predictor)
+  end
+end
+
 RSpec.describe DSPyRb::Execution::Program, "given a state read back" do
   include Support::Programs
 
