@@ -139,7 +139,7 @@ DSPyRb.context(lm:) { Reply.new.call(ticket:) }
 - `DSPyRb.lm` is the LM in force: the innermost context's, else `config.lm`, else `nil`.
 - The same `rollout_id` again is answered from DSPy's cache, with nothing billed, once the first call has finished, on the same machine. A new one is a new, billed call. Keep the temperature above 0.
 - Two identical requests at the same moment are both sent, so guard a double click in your app: disable the button while it runs, or give the job a unique key in your queue.
-- `copy` refuses `model:` and `api_key_env:`, so a key never goes to another provider. A `DummyLM` copy keeps its script.
+- `copy` refuses `model:`, `api_key_env:`, `kwargs:` and every setting that changes the host or provider (`api_base:`, `custom_llm_provider:`, ...), so your key never goes anywhere else: for another model or host, make a new `DSPyRb::LM`. A `DummyLM` copy keeps its script, and a `DummyLM` never caches.
 
 ## Examples and demos
 
