@@ -24,7 +24,7 @@ RSpec.describe DSPyRb::Execution::Program, "described for a compile" do
   end
 
   it "names its compiled modules by path, the program itself as self, and a compiled predictor in its own" do
-    described = described_class.new(compiled_parts.with_compiled(true)).description
+    described = described_class.new(compiled(compiled_parts)).description
 
     expect([described.ruby, described.compiled]).to eq(["Holding", %w[self inner]])
     expect(described.parts.map { _1.predictor.compiled }).to eq([nil, true, true])
@@ -55,13 +55,13 @@ RSpec.describe DSPyRb::Execution::Program, "given a state read back" do
     expect([program.compiled?, program.demos.values]).to eq([false, [[], []]])
   end
 
-  it "applies a lone predictor's to a copy of its own kind" do
+  it "applies a lone predictor's to a copy of its own kind, marked as DSPy marked the result" do
     predictor = DSPyRb::ChainOfThought["question -> answer", instructions: "Given."]
-    kept = described_class.new(predictor).applied(state(read("predict")))
+    kept = described_class.new(predictor).applied(state(read("predict"), compiled: true))
     sent = described_class.new(predictor).applied(state(read("predict", "New.")))
 
-    expect([kept.class, kept.given_instruction, kept.demos, kept.compiled?])
-      .to eq([DSPyRb::ChainOfThought, "Given.", [demo], false])
-    expect(sent.given_instruction).to eq("New.")
+    expect([kept.class, kept.given_instruction, kept.demos, kept.compiled?, predictor.compiled?])
+      .to eq([DSPyRb::ChainOfThought, "Given.", [demo], true, false])
+    expect([sent.given_instruction, sent.compiled?]).to eq(["New.", false])
   end
 end

@@ -41,11 +41,7 @@ module DSPyRb
       @compiled == true
     end
 
-    def with_compiled(compiled)
-      flag = Wire::Departure.taken(Wire::Types::Strict::Bool, compiled, "#{self.class}#with_compiled")
-
-      dup.tap { _1.instance_variable_set(:@compiled, flag) }
-    end
+    protected
 
     # Each module and predictor it holds by its path, a module before its own; unless `frozen`, no compiled one's.
     def walk(prefix = nil, frozen: true, &visit)
@@ -58,8 +54,6 @@ module DSPyRb
         part.walk(path, frozen:, &visit) if part.is_a?(Module)
       end
     end
-
-    protected
 
     def substitute(replacements)
       copy = dup
@@ -74,6 +68,11 @@ module DSPyRb
     end
 
     private
+
+    # A copy marked as an optimizer marks the program it gives.
+    def with_compiled(compiled)
+      dup.tap { _1.instance_variable_set(:@compiled, compiled) }
+    end
 
     # A copy with each predictor named here replaced by what the block makes of it and the value given for it.
     def replaced(by_name)

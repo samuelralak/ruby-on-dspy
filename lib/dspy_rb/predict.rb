@@ -55,12 +55,6 @@ module DSPyRb
       predictor.compiled == true
     end
 
-    def with_compiled(compiled)
-      changed = { **predictor.attributes, compiled: }
-
-      rebuilt(Wire::Departure.taken(Wire::Predictor, changed, "#{self.class}#with_compiled"))
-    end
-
     # The Examples DSPy shows the model before the inputs.
     def demos
       (predictor.demos || []).map { Values::Example.of(_1) }
@@ -81,6 +75,11 @@ module DSPyRb
     end
 
     private
+
+    # A copy marked as an optimizer marks the program it gives.
+    def with_compiled(compiled)
+      rebuilt(predictor.new(compiled:))
+    end
 
     def rebuilt(predictor)
       self.class.new(predictor)

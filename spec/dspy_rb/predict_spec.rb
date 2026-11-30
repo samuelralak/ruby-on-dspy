@@ -184,18 +184,12 @@ RSpec.describe DSPyRb::Predict, "given model calls Python could not record" do
   end
 end
 
-RSpec.describe DSPyRb::Predict, "compiled" do
-  it "is not, until a copy is marked, which keeps the rest and leaves the predictor as it was" do
-    predictor = DSPyRb::ChainOfThought["question -> answer", instructions: "Answer."]
-    copy = predictor.with_compiled(true)
+RSpec.describe DSPyRb::Predict, "its public methods" do
+  it "are DSPy's API alone, how it is marked compiled kept to the gem" do
+    approved = %i[predictor call with_instructions with_demos demos given_instruction instruction component_name]
 
-    expect([predictor.compiled?, copy.compiled?, copy.class, copy.given_instruction])
-      .to eq([false, true, DSPyRb::ChainOfThought, "Answer."])
-  end
-
-  it "refuses a mark that is no Boolean, naming the call" do
-    expect { described_class["q -> a"].with_compiled("yes") }
-      .to raise_error(DSPyRb::Error, "DSPyRb::Predict#with_compiled cannot take compiled as given")
+    expect(described_class.public_instance_methods - Object.public_instance_methods)
+      .to match_array([*approved, :compiled?])
   end
 end
 

@@ -133,11 +133,14 @@ module Support
 
     # A compiled Module at `inner`, a compiled ChainOfThought at `thought` and a compiled Predict at `plain`.
     def compiled_parts
-      Holding.new(
-        Inner.new.with_compiled(true),
-        DSPyRb::ChainOfThought["question -> answer"].with_compiled(true),
-        DSPyRb::Predict["question -> answer"].with_compiled(true)
-      )
+      parts = [Inner.new, DSPyRb::ChainOfThought["question -> answer"], DSPyRb::Predict["question -> answer"]]
+
+      Holding.new(*parts.map { compiled(_1) })
+    end
+
+    # Marked as the gem marks what an optimizer gives, a mark it keeps from users.
+    def compiled(program)
+      program.__send__(:with_compiled, true)
     end
 
     def seen_by_on_call(&)

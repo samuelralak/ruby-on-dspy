@@ -140,34 +140,12 @@ RSpec.describe DSPyRb::Module, "holding compiled parts" do
 
     expect(calls.map(&:component)).to eq(%w[inner.answer.predict thought.predict plain])
   end
-
-  it "walks every part by its path, a module before its own, or only those DSPy's optimizers see" do
-    every = []
-    seen = []
-
-    compiled_parts.walk { |path, part| every << [path, part.compiled?] }
-
-    compiled_parts.walk(frozen: false) { |path, _| seen << path }
-
-    expect(every).to eq([["inner", true], ["inner.answer", false], ["thought", true], ["plain", true]])
-    expect(seen).to eq(%w[plain])
-  end
 end
 
-RSpec.describe DSPyRb::Module, "compiled" do
-  include Support::Programs
-
-  it "is not, until a copy is marked, which leaves the program as it was" do
-    program = nested_program
-    copy = program.with_compiled(true)
-
-    expect([program.compiled?, copy.compiled?, copy.with_compiled(false).compiled?]).to eq([false, true, false])
-    expect(copy.named_predictors.map(&:first)).to eq(%w[first inner.answer.predict])
-  end
-
-  it "refuses a mark that is no Boolean" do
-    expect { nested_program.with_compiled("yes") }
-      .to raise_error(DSPyRb::Error, "Support::Programs::Nested#with_compiled cannot take the value given")
+RSpec.describe DSPyRb::Module, "its public methods" do
+  it "are DSPy's API alone, how it walks and marks its parts kept to the gem" do
+    expect(described_class.public_instance_methods - Object.public_instance_methods)
+      .to match_array(%i[call forward named_predictors instructions with_instructions demos with_demos compiled?])
   end
 end
 

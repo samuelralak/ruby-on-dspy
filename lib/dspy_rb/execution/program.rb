@@ -9,21 +9,21 @@ module DSPyRb
       # DSPy's own name for a program itself, as the paths of its compiled modules name it.
       ROOT = "self"
 
-      # A predictor of any kind, or a Module, which walks its parts.
-      param :program, Wire::Types.Interface(:compiled?, :with_compiled), reader: :private
+      # A predictor of any kind, or a Module; their walk and mark are the gem's own, private to users.
+      param :program, Wire::Types.Interface(:compiled?), reader: :private
 
       # What Python builds: a predictor's own description, else the program's parts by path and its compiled modules.
       def description
-        return program.predictor unless program.respond_to?(:walk)
+        return program.predictor unless walks?(program)
 
         Wire::RubyProgram.new(ruby: name, **held)
       end
 
       # A copy holding each predictor's instructions and demos by name, marked compiled as DSPy marked the result.
       def applied(state)
-        copy = program.respond_to?(:walk) ? module_copy(state.predictors) : predictor_copy(state.predictors.first)
+        copy = walks?(program) ? module_copy(state.predictors) : predictor_copy(state.predictors.first)
 
-        copy.compiled? == state.compiled ? copy : copy.with_compiled(state.compiled)
+        copy.compiled? == state.compiled ? copy : copy.__send__(:with_compiled, state.compiled)
       end
 
       private
@@ -33,8 +33,8 @@ module DSPyRb
         first = {}.compare_by_identity
         held = { parts: [], compiled: program.compiled? ? [ROOT] : [] }
 
-        program.walk do |path, part|
-          if part.respond_to?(:walk)
+        program.__send__(:walk) do |path, part|
+          if walks?(part)
             held[:compiled] << path if part.compiled?
           else
             held[:parts] << part(path, part, first)
@@ -71,6 +71,11 @@ module DSPyRb
 
       def examples(state)
         state.demos.map { Values::Example.of(_1) }
+      end
+
+      # A Module, which alone walks its parts.
+      def walks?(program)
+        program.respond_to?(:walk, true)
       end
     end
   end
