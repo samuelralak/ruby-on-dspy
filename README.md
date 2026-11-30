@@ -23,7 +23,7 @@ bundle exec dspy-rb doctor    # checks the install, without calling a model
 ```
 
 - Add `--with data` to `setup` for DSPy's datasets.
-- The install lives in `~/.cache/dspy-rb`, one environment for each installed copy of the gem. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs.
+- The install lives in `~/.cache/dspy-rb`, one environment for each installed copy of the gem. `setup` removes environments whose gem copy is gone. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs.
 - Docker is optional: dspy-rb never needs it. In a Docker image, run `setup` while building, with `DSPY_RB_ENVIRONMENT` set to a folder the final image keeps.
 
 ## Configure
