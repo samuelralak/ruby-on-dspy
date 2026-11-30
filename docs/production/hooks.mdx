@@ -15,7 +15,7 @@ import ConsoleOutput from "/snippets/examples/hooks/console.output.mdx";
 import TracedCalls from "/snippets/examples/hooks/traced_calls.listener.mdx";
 import TracedCallsUse from "/snippets/examples/hooks/traced_calls.use.mdx";
 import Current from "/snippets/examples/hooks/current.mdx";
-import OrderStatus from "/snippets/examples/hooks/order_status.mdx";
+import SearchArticles from "/snippets/examples/hooks/search_articles.mdx";
 import Request from "/snippets/examples/hooks/request_state.mdx";
 import RequestOutput from "/snippets/examples/hooks/request_state.output.mdx";
 
@@ -49,7 +49,7 @@ The budget below keeps a **reservation** for each call its gate lets go: an esti
 
 - `reserve` is the gate. It refuses a call whose estimate is more than what's left, and otherwise reserves the estimate, once for each candidate the call asks for (`pending.n`).
 - `settle` is the listener. It replaces the call's reservation with a charge: the call's `cost`, or the estimate when the cost is `nil`. A `nil` cost means DSPy doesn't know the model's price, so it's never charged as free.
-- A call DSPy answered from its cache was never billed, so the budget charges it nothing, as [What a ticket cost](/helpdesk/cost) counts only billed calls.
+- A call DSPy answered from its cache keeps the cost of the call it repeats, though nothing was billed, so the budget charges it nothing, as [What a ticket cost](/helpdesk/cost) counts only billed calls.
 - A call a gate let go but that was never sent, because a later gate refused it or the work stopped first, reaches the listener with `outcome` `"unsent"`. Its reservation is released.
 - The gate and the listener run on different threads, so the budget keeps its figures under a lock. They're `BigDecimal`, in US dollars, the currency of DSPy's costs.
 
@@ -162,27 +162,27 @@ A call still running when its work replied reaches the listener later, on the ge
 
 ## Give a tool your request's state
 
-Some of your code runs on the gem's own threads: tools, gates, and listeners called off your thread. Those threads see your `Fiber[]` values, but not your thread's own variables, where Rails keeps its `Current` attributes and OpenTelemetry its current span.
+Some of your code runs on the gem's own threads: tools, gates, and listeners called off your thread. Those threads see your `Fiber[]` values, but not your thread's own state, where Rails keeps its `Current` attributes and OpenTelemetry its current span.
 
 A tool is made before the requests it serves, like the tutorial's `SearchArticles`, and it runs on one of those threads. So it can't read the request's account. `around:` in `DSPyRb.context` gives it that state: a hook takes a block, sets your state around it, and runs it once.
 
-This app keeps the current account on the request's thread, as web frameworks keep a request's state:
+Say each account has help center articles of its own, and `Current` holds the request's account:
 
 <Current />
 
-A tool reads it, to look up only that account's orders:
+The tool searches the current account's articles, as the tutorial's `SearchArticles` searches them all:
 
-<OrderStatus />
+<SearchArticles />
 
 The context's hook takes the account when the context opens, and sets it around the code the gem runs on its own threads:
 
 <Request />
 
-It prints the result of the agent's first tool call:
+It prints the agent's answer:
 
 <RequestOutput />
 
-The tool ran on a thread of the gem's own, inside the hook, so it found the account's order. Without `around:`, `Current.account` there is `nil`, and the agent sees the tool's `KeyError` instead.
+The tool ran on a thread of the gem's own, inside the hook, so it searched Acme's articles. Without `around:`, `Current.account` there is `nil`, and the agent sees the tool's `NoMethodError` instead.
 
 <Note>
 - **A hook runs its block exactly once.** One that doesn't fails the code it wraps with a `DSPyRb::Error`. Whatever a hook rescues, a gate's refusal still refuses its call, and a listener's raise still stops the work.

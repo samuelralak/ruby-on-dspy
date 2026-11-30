@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
-require_relative "active_job"
-require_relative "open_telemetry"
+require_relative "stand_ins"
 
 module Docs
   # A docs example run as a reader runs it, offline: each model it names answers from the run's script, all of it.
@@ -29,9 +28,6 @@ module Docs
     option :prompts, default: proc { Thread::Queue.new }, reader: :private
 
     EXAMPLES = File.join(Support::ROOT, "docs", "examples")
-
-    # The frameworks and services a page shows that this repo holds none of, by the names a page's code uses.
-    STAND_INS = { ActiveJob: Docs::ActiveJob, OpenTelemetry: Docs::OpenTelemetry }.freeze
 
     # The examples under `folder` to run, by their paths in it: not the Helpdesk app's copies, its own tests' to prove.
     def self.examples(folder = EXAMPLES)
@@ -73,7 +69,7 @@ module Docs
     def loaded
       wrap = Module.new
 
-      STAND_INS.each { |name, stand_in| wrap.const_set(name, stand_in) }
+      Docs::STAND_INS.each { |name, stand_in| wrap.const_set(name, stand_in) }
 
       [*loads, file].each { load(_1, wrap) }
     end

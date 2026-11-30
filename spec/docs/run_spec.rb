@@ -81,6 +81,10 @@ RSpec.describe Docs::Run, "as it runs an example" do
 
     expect(Object.const_defined?(:Planted)).to be(false)
   end
+end
+
+RSpec.describe Docs::Run, "as it loads an example" do
+  include_context "with an example to run"
 
   it "loads the files the example builds on first, in its own module, as an app's files see each other's classes" do
     base = written("base.rb", "Greeting = \"Paris\"\n")
@@ -89,11 +93,12 @@ RSpec.describe Docs::Run, "as it runs an example" do
     expect(Object.const_defined?(:Greeting)).to be(false)
   end
 
-  it "names the stand-ins for the frameworks a page shows in the example, and nowhere else" do
-    printed = run("puts ActiveJob::Base.name, OpenTelemetry.name\n", {}).printed
+  it "names the stand-ins for what a page's code uses in the example, and nowhere else" do
+    names = Docs::STAND_INS.keys
+    printed = run("puts #{names.join(", ")}\n", {}).printed
 
-    expect(printed).to eq("Docs::ActiveJob::Base\nDocs::OpenTelemetry\n")
-    expect([Object.const_defined?(:ActiveJob), Object.const_defined?(:OpenTelemetry)]).to eq([false, false])
+    expect(printed.lines(chomp: true)).to eq(Docs::STAND_INS.values.map(&:name))
+    expect(names.select { Object.const_defined?(_1) }).to be_empty
   end
 end
 
