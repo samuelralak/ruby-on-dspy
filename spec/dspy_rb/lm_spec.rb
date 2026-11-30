@@ -67,6 +67,13 @@ RSpec.describe DSPyRb::LM, "given a key" do
       .to refused
   end
 
+  it "refuses api_key_env: in a call's options, which DSPy would send to the provider" do
+    expect { described_class["openai/gpt-4.1-mini"].call("Hi", api_key_env: "TASK_KEY") }.to raise_error(
+      DSPyRb::Error,
+      "api_key_env: is refused here: name the key's variable as the LM is made, in DSPyRb::LM[model, api_key_env:]"
+    )
+  end
+
   it "carries the refusal into wire.json, for Python's reader" do
     require_relative "../../rakelib/wire/manifest"
 

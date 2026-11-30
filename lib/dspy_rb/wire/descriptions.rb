@@ -122,8 +122,13 @@ module DSPyRb
       REFUSED = "api_key: is refused: set the key in DSPyRb.config.env, under the provider's own variable or the " \
                 "one api_key_env: names"
 
+      # DSPy would send it to the provider as an option of the call.
+      NAMED = "api_key_env: is refused here: name the key's variable as the LM is made, in " \
+              "DSPyRb::LM[model, api_key_env:]"
+
       # Refused here, never repeating the key; the constraint carries the same rule into wire.json for Python.
       Options = Types::Values.constructor { |options| options.key?(:api_key) ? raise(Error, REFUSED) : options }
+                             .constructor { |options| options.key?(:api_key_env) ? raise(Error, NAMED) : options }
                              .constrained(excludes: :api_key)
 
       attribute :model, Types::Name
