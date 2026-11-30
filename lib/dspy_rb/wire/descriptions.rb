@@ -40,6 +40,9 @@ module DSPyRb
       attribute? :tools, Types::Strict::Array.of(Tool)
       attribute? :max_iters, Types::Count
       attribute? :task, Types::Text
+
+      # Marked by an optimizer, as DSPy marks the program it gives: a compiled module's predictors stay as they are.
+      attribute? :compiled, Types::Strict::Bool
     end
 
     # One of DSPy's own metrics by its name and DSPy's options for it: DSPyRb::Metric's description.

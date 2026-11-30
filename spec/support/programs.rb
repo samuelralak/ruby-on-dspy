@@ -48,6 +48,22 @@ module Support
       end
     end
 
+    # The parts given, held at `inner`, `thought` and `plain`, each called on the question in turn.
+    class Holding < DSPyRb::Module
+      def initialize(inner, thought, plain)
+        super()
+        @inner = inner
+        @thought = thought
+        @plain = plain
+      end
+
+      def forward(question:)
+        @inner.call(question:)
+        @thought.call(question:)
+        @plain.call(question:)
+      end
+    end
+
     # A query for the question at `query`, then a ChainOfThought's answer from both at `answer`.
     class Querying < DSPyRb::Module
       def initialize
@@ -113,6 +129,15 @@ module Support
 
     def nested_program
       Nested.new
+    end
+
+    # A compiled Module at `inner`, a compiled ChainOfThought at `thought` and a compiled Predict at `plain`.
+    def compiled_parts
+      Holding.new(
+        Inner.new.with_compiled(true),
+        DSPyRb::ChainOfThought["question -> answer"].with_compiled(true),
+        DSPyRb::Predict["question -> answer"].with_compiled(true)
+      )
     end
 
     def seen_by_on_call(&)

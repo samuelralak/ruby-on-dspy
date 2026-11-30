@@ -2054,6 +2054,12 @@
         "value": {
           "type": "string"
         }
+      },
+      "compiled": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
       }
     },
     "ProgramCall": {

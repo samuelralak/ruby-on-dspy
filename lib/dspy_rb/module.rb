@@ -15,8 +15,9 @@ module DSPyRb
       raise Error, "#{self.class} defines no forward"
     end
 
+    # A compiled sub-module's are left out, as DSPy keeps one from its optimizers.
     def named_predictors
-      names.map { |predictor, name| [name, predictor] }
+      names(frozen: false).map { |predictor, name| [name, predictor] }
     end
 
     def instructions
@@ -35,15 +36,30 @@ module DSPyRb
       replaced(demos, &:with_demos)
     end
 
-    protected
+    # Whether DSPy marks it compiled, as an optimizer marks the program it gives.
+    def compiled?
+      @compiled == true
+    end
 
-    def walk(prefix, &visit)
+    def with_compiled(compiled)
+      flag = Wire::Departure.taken(Wire::Types::Strict::Bool, compiled, "#{self.class}#with_compiled")
+
+      dup.tap { _1.instance_variable_set(:@compiled, flag) }
+    end
+
+    # Each module and predictor it holds by its path, a module before its own; unless `frozen`, no compiled one's.
+    def walk(prefix = nil, frozen: true, &visit)
       parts.each do |variable, part|
-        name = [prefix, variable.to_s.delete_prefix("@")].compact.join(".")
+        path = [prefix, variable.to_s.delete_prefix("@")].compact.join(".")
 
-        part.is_a?(Module) ? part.walk(name, &visit) : visit.call(name, part)
+        next unless frozen || !kept?(part)
+
+        visit.call(path, part)
+        part.walk(path, frozen:, &visit) if part.is_a?(Module)
       end
     end
+
+    protected
 
     def substitute(replacements)
       copy = dup
@@ -64,15 +80,14 @@ module DSPyRb
       refuse_unnamed(by_name)
 
       named = named_predictors.to_h
-      replacements = {}.compare_by_identity
 
-      by_name.each do |name, given|
+      replacements = by_name.to_h do |name, given|
         predictor = named.fetch(name.to_s) { raise Error, "#{self.class} has no predictor named #{name}" }
 
-        replacements[predictor] = yield(predictor, given)
+        [predictor, yield(predictor, given)]
       end
 
-      substitute(replacements)
+      substitute(replacements.compare_by_identity)
     end
 
     # Texts or demos given otherwise than by each predictor's name are refused by their class alone.
@@ -83,16 +98,19 @@ module DSPyRb
             "#{self.class} takes its predictors' texts and demos by name, as a Hash, not #{Error.class_of(by_name)}"
     end
 
-    # The first name a predictor is held at wins (dspy/primitives/base_module.py:81).
-    def names
-      found = {}.compare_by_identity
-
-      walk(nil) { |name, predictor| found[predictor] ||= predictor.component_name(name) }
-
-      found
+    # The first name a predictor is held at wins (dspy/primitives/base_module.py:37-39).
+    def names(frozen: true)
+      {}.compare_by_identity.tap do |found|
+        walk(frozen:) { |path, part| found[part] ||= part.component_name(path) unless part.is_a?(Module) }
+      end
     end
 
-    # DSPy would name one in an Array or a Hash `hops[0]`, which no tuner takes.
+    # A compiled module DSPy keeps frozen, though a Predict is a parameter, never kept (base_module.py:36-58).
+    def kept?(part)
+      part.compiled? && (part.is_a?(Module) || part.predictor.kind != "predict")
+    end
+
+    # DSPy names one in an Array or a Hash `hops[0]` (base_module.py:60-66); the gem takes each in its own variable.
     def parts
       instance_variables.filter_map do |variable|
         value = instance_variable_get(variable)

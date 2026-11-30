@@ -464,6 +464,7 @@ class Predictor:
     tools: list[Tool] | None = None
     max_iters: int | None = None
     task: str | None = None
+    compiled: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

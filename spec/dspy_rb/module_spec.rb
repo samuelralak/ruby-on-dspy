@@ -119,6 +119,58 @@ RSpec.describe DSPyRb::Module, "its demos" do
   end
 end
 
+RSpec.describe DSPyRb::Module, "holding compiled parts" do
+  include Support::Programs
+  include Support::PlayedHosts
+
+  around { |example| on_completing_host(example) }
+
+  it "leaves a compiled module's predictors out of its readers, as DSPy does, but not a compiled Predict" do
+    holding = compiled_parts
+
+    expect([holding.named_predictors.map(&:first), holding.demos.keys, holding.instructions.keys])
+      .to eq([%w[plain], %w[plain], %w[plain]])
+
+    expect { holding.with_demos("thought.predict" => []) }
+      .to raise_error(DSPyRb::Error, "Support::Programs::Holding has no predictor named thought.predict")
+  end
+
+  it "still names each of their model calls in its spend" do
+    calls = compiled_parts.call(question: "?").spend.calls
+
+    expect(calls.map(&:component)).to eq(%w[inner.answer.predict thought.predict plain])
+  end
+
+  it "walks every part by its path, a module before its own, or only those DSPy's optimizers see" do
+    every = []
+    seen = []
+
+    compiled_parts.walk { |path, part| every << [path, part.compiled?] }
+
+    compiled_parts.walk(frozen: false) { |path, _| seen << path }
+
+    expect(every).to eq([["inner", true], ["inner.answer", false], ["thought", true], ["plain", true]])
+    expect(seen).to eq(%w[plain])
+  end
+end
+
+RSpec.describe DSPyRb::Module, "compiled" do
+  include Support::Programs
+
+  it "is not, until a copy is marked, which leaves the program as it was" do
+    program = nested_program
+    copy = program.with_compiled(true)
+
+    expect([program.compiled?, copy.compiled?, copy.with_compiled(false).compiled?]).to eq([false, true, false])
+    expect(copy.named_predictors.map(&:first)).to eq(%w[first inner.answer.predict])
+  end
+
+  it "refuses a mark that is no Boolean" do
+    expect { nested_program.with_compiled("yes") }
+      .to raise_error(DSPyRb::Error, "Support::Programs::Nested#with_compiled cannot take the value given")
+  end
+end
+
 RSpec.describe DSPyRb::Module, "beside other failures" do
   include Support::Programs
   include Support::PlayedHosts
