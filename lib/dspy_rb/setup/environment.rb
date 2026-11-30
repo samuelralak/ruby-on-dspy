@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module DSPyRb
   module Setup
     # The locked Python environment, and `dspy-rb setup`.
@@ -18,8 +20,9 @@ module DSPyRb
           File.join(root, "python")
         end
 
+        # One per gem folder too: Bundler checks out each git commit of the gem to a folder of its own.
         def venv
-          File.join(root, VERSION, "venv")
+          File.join(root, VERSION, Digest::SHA256.hexdigest(PROJECT)[0, 12], "venv")
         end
 
         # A uv placed here beforehand serves offline.
@@ -50,7 +53,7 @@ module DSPyRb
           run(uv, "python", "install", "--no-bin", PYTHON_VERSION)
           sync(uv, groups)
           File.write(File.join(site_packages, "dspy_rb.pth"), "#{PROJECT}\n")
-          out.puts("dspy-rb setup: the environment is at #{venv}")
+          out.puts("dspy-rb setup: the environment is at #{venv}, serving dspy-rb from #{PROJECT}")
         end
 
         # Whether the environment holds each package `group` adds.
@@ -98,7 +101,7 @@ module DSPyRb
             raise(SetupError, "uv made no site-packages under #{venv}")
         end
 
-        # The gem folder the environment's dspy_rb.pth names, which moves when the gem runs from another path.
+        # The gem folder the environment's dspy_rb.pth names, a guard on the folder the venv's path is keyed by.
         def served
           pth = File.join(site_packages, "dspy_rb.pth")
 

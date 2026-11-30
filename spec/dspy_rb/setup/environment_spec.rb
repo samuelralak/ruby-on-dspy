@@ -3,18 +3,49 @@
 RSpec.describe DSPyRb::Setup::Environment, "its folders" do
   include Support::Setups
 
-  it "lays the environment out under its root: a shared CPython, a venv per gem version, a managed uv" do
+  it "lays the environment out under its root: a shared CPython, a venv per gem version and folder, a managed uv" do
+    stub_const("#{described_class}::PROJECT", "/apps/one/python")
+
     isolated do
       expect(described_class.python_folder).to eq(File.join(root, "python"))
-      expect(described_class.venv).to eq(File.join(root, DSPyRb::VERSION, "venv"))
+
+      # The folder's SHA-256, by shasum, so the path is the same in every process.
+      expect(described_class.venv).to eq(File.join(root, DSPyRb::VERSION, "da04d161636d", "venv"))
       expect(described_class.uv_path).to eq(managed_uv)
     end
   end
 
-  it "never builds the environment at runtime, naming setup instead" do
+  it "never builds the environment at runtime, naming the venv it looked for and setup" do
     isolated do
-      expect { described_class.python }.to raise_error(DSPyRb::SetupError, /no dspy-rb environment .* `dspy-rb setup`/)
+      expect { described_class.python }.to raise_error(
+        DSPyRb::SetupError,
+        "no dspy-rb environment at #{venv}: run `dspy-rb setup` (DSPY_RB_ENVIRONMENT says where)"
+      )
     end
+  end
+end
+
+RSpec.describe DSPyRb::Setup::Environment, "for two gem folders on one version" do
+  include Support::Setups
+
+  it "gives each an environment of its own, so setting one up never breaks the other" do
+    Support::StandInUv.place(managed_uv)
+
+    folders = %w[/apps/one/python /apps/two/python]
+
+    folders.each do |folder|
+      stub_const("#{described_class}::PROJECT", folder)
+
+      isolated { described_class.setup(out: StringIO.new) }
+    end
+
+    pythons = folders.map do |folder|
+      stub_const("#{described_class}::PROJECT", folder)
+
+      isolated { described_class.python }
+    end
+
+    expect(pythons.uniq.size).to eq(2)
   end
 end
 
@@ -28,9 +59,9 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup" do
 
     isolated { described_class.setup(out:) }
 
-    venv = File.join(root, DSPyRb::VERSION, "venv")
     settings = "#{venv} | #{File.join(root, "python")} | only-managed"
     pth = File.join(venv, "lib", "python3.12", "site-packages", "dspy_rb.pth")
+    done = "dspy-rb setup: the environment is at #{venv}, serving dspy-rb from #{described_class::PROJECT}\n"
 
     expect(Support::StandInUv.calls(uv)).to eq(
       [
@@ -38,7 +69,7 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup" do
         "sync --locked --no-default-groups --compile-bytecode --project #{described_class::PROJECT} | #{settings}"
       ]
     )
-    expect([File.read(pth), out.string]).to match(["#{described_class::PROJECT}\n", /the environment is at #{venv}/])
+    expect([File.read(pth), out.string]).to match(["#{described_class::PROJECT}\n", a_string_ending_with(done)])
   end
 
   it "installs an optional group only when it is asked for, and refuses one the lock does not hold" do
@@ -68,7 +99,7 @@ RSpec.describe DSPyRb::Setup::Environment, ".installed?" do
 
   # The venv's record of each package given, as an install leaves it.
   def holding(*packages)
-    site = File.join(root, DSPyRb::VERSION, "venv", "lib", "python3.12", "site-packages")
+    site = File.join(venv, "lib", "python3.12", "site-packages")
 
     packages.each { FileUtils.mkdir_p(File.join(site, "#{_1}-1.0.dist-info")) }
   end
@@ -114,12 +145,12 @@ RSpec.describe DSPyRb::Setup::Environment, ".python" do
 
   # A venv whose Python runs, and whose dspy_rb.pth names `served`.
   def built(served)
-    venv = File.join(root, DSPyRb::VERSION, "venv")
+    python = File.join(venv, "bin", "python")
     site = File.join(venv, "lib", "python3.12", "site-packages")
 
-    FileUtils.mkdir_p([File.join(venv, "bin"), site])
-    File.write(File.join(venv, "bin", "python"), "#!/bin/sh\n")
-    File.chmod(0o755, File.join(venv, "bin", "python"))
+    FileUtils.mkdir_p([File.dirname(python), site])
+    File.write(python, "#!/bin/sh\n")
+    File.chmod(0o755, python)
     File.write(File.join(site, "dspy_rb.pth"), "#{served}\n")
   end
 
@@ -135,6 +166,6 @@ RSpec.describe DSPyRb::Setup::Environment, ".python" do
   it "gives the Python of one that serves this gem's own folder" do
     built(described_class::PROJECT)
 
-    isolated { expect(described_class.python).to eq(File.join(root, DSPyRb::VERSION, "venv", "bin", "python")) }
+    isolated { expect(described_class.python).to eq(File.join(venv, "bin", "python")) }
   end
 end

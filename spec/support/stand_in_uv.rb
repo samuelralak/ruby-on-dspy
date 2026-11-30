@@ -11,14 +11,17 @@ module Support
   module StandInUv
     module_function
 
-    # Records each call with the environment setup passes, and builds the site-packages sync would.
+    # Records each call with the environment setup passes, and builds the site-packages and Python sync would.
     def script(version = DSPyRb::Setup::Uv::RELEASE)
       <<~SH
         #!/bin/sh
         if [ "$1" = "--version" ]; then echo "uv #{version} (stand-in)"; exit 0; fi
         echo "$* | $UV_PROJECT_ENVIRONMENT | $UV_PYTHON_INSTALL_DIR | $UV_PYTHON_PREFERENCE" >> "$(dirname "$0")/calls.log"
         if [ -n "$STAND_IN_UV_FAILS" ]; then exit 1; fi
-        if [ "$1" = "sync" ]; then mkdir -p "$UV_PROJECT_ENVIRONMENT/lib/python3.12/site-packages"; fi
+        if [ "$1" = "sync" ]; then
+          mkdir -p "$UV_PROJECT_ENVIRONMENT/lib/python3.12/site-packages" "$UV_PROJECT_ENVIRONMENT/bin"
+          ln -sf /bin/sh "$UV_PROJECT_ENVIRONMENT/bin/python"
+        fi
       SH
     end
 

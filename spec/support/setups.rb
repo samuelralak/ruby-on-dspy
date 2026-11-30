@@ -15,6 +15,10 @@ module Support
       File.join(root, "releases")
     end
 
+    def venv
+      isolated { DSPyRb::Setup::Environment.venv }
+    end
+
     def with_path(*directories)
       saved = ENV.fetch("PATH")
 
