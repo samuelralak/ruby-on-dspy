@@ -29,9 +29,9 @@ import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-7/test/int
 
 After reading this guide, you will know:
 
-- what DSPy's ReAct agent is, and how it uses tools;
-- how to write a tool as a `DSPyRb::Tool`;
+- what DSPy's ReAct agent is, and how to give it a tool as a `DSPyRb::Tool`;
 - how to see what an agent did, in its history;
+- how to change the model a call goes to, for one block of code;
 - how a rollout ID gets a fresh reply past DSPy's cache;
 - how to test an agent on scripted turns.
 
@@ -139,7 +139,33 @@ Like chapter 5's desk, the agent goes in a program: its signature, tool and turn
 
 <ReplyWriter />
 
-## 7. Another reply to the same ticket
+## 7. The model a call goes to
+
+A fresh reply needs the agent to call the model with other settings, for that one suggestion only. Since chapter 2, the tests have swapped the model for one block, running it on a `DummyLM` with `DSPyRb.context`. Now the app needs the same, for a copy of its own model.
+
+`DSPyRb.lm` is the model a call goes to: the innermost `DSPyRb.context`'s model, else `config.lm`, as DSPy's `dspy.settings.lm` is. Its `kwargs`, DSPy's own `lm.kwargs`, are the options DSPy calls it with by default.
+
+`copy(**options)` returns a new model with those options changed, and leaves the original untouched. It's DSPy's [`lm.copy`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py).
+
+`DSPyRb.context(lm: ...)` puts a model in place for its block only, as DSPy's `dspy.context` does. After the block, calls go back to the model they went to before.
+
+Try it in the console. Nothing here calls the model, so nothing is billed. `rollout_id` and `temperature` are only options for now; the next step explains them.
+
+```irb
+$ bin/rails console
+helpdesk(dev)> DSPyRb.lm.kwargs
+=> {temperature: nil, max_tokens: nil}
+helpdesk(dev)> DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0).kwargs
+=> {temperature: 1.0, max_tokens: nil, rollout_id: 1}
+helpdesk(dev)> DSPyRb.lm.kwargs
+=> {temperature: nil, max_tokens: nil}
+helpdesk(dev)> DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)) { DSPyRb.lm.kwargs }
+=> {temperature: 1.0, max_tokens: nil, rollout_id: 1}
+helpdesk(dev)> DSPyRb.lm.kwargs
+=> {temperature: nil, max_tokens: nil}
+```
+
+## 8. Another reply to the same ticket
 
 A support agent who doesn't like a suggestion will want another. But DSPy's cache answers a repeated call, so asking again for the same ticket brings back the same reply, at once, with nothing billed.
 
@@ -147,11 +173,9 @@ A rollout ID, DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5
 
 Unlike Installation's [`cache: false`](/installation#make-a-first-call), which skips the cache altogether, each rollout's reply is still cached.
 
-`DSPyRb.lm` is the model that calls go to. Its `copy(rollout_id:, temperature:)` makes a copy with those settings, and `DSPyRb.context(lm: ...)` puts the copy in place.
+Temperature sets how much a model's replies vary from one call to the next. A rollout ID changes the reply only when temperature isn't 0, so set `temperature: 1.0` with it, as DSPy's own [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py) of `copy` does.
 
-Temperature sets how much a model's replies vary from one call to the next. A rollout ID changes the reply only when temperature isn't 0, so the copy sets `temperature: 1.0` with it, as DSPy's own [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py) of `copy` does.
-
-Try the same rollout ID twice on one ticket, then a new rollout ID:
+Make a copy of the model for each rollout ID, and run the program inside `DSPyRb.context` with it. Try the same rollout ID twice on one ticket, then a new rollout ID:
 
 ```irb
 $ bin/rails console
@@ -159,19 +183,23 @@ helpdesk(dev)> subject = "Charged twice"
 => "Charged twice"
 helpdesk(dev)> body = "I was charged twice for order 4417."
 => "I was charged twice for order 4417."
-helpdesk(dev)> first = DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)) { ReplyWriter.new.call(subject:, body:) }; first.reply
+helpdesk(dev)> first_try = DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0); first_try.kwargs
+=> {temperature: 1.0, max_tokens: nil, rollout_id: 1}
+helpdesk(dev)> first = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) }; first.reply
 => "We apologize for the inconvenience of being charged twice for your order #4417. According to our policy, the extra charge will be refunded to your card within 5 business days. If you do not see the refund by then, please contact us again for further assistance."
-helpdesk(dev)> again = DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)) { ReplyWriter.new.call(subject:, body:) }; again.reply == first.reply
+helpdesk(dev)> again = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) }; again.reply == first.reply
 => true
 helpdesk(dev)> again.spend.calls.map(&:cache_hit)
 => [true, true]
-helpdesk(dev)> another = DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0)) { ReplyWriter.new.call(subject:, body:) }; another.reply
+helpdesk(dev)> second_try = DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0); second_try.kwargs
+=> {temperature: 1.0, max_tokens: nil, rollout_id: 2}
+helpdesk(dev)> another = DSPyRb.context(lm: second_try) { ReplyWriter.new.call(subject:, body:) }; another.reply
 => "We understand that you were charged twice for order 4417. If you were charged twice for one order, we refund the extra charge to your card within 5 business days. Please check your bank statement after this period, and let us know if the refund has not appeared.\n\nThank you for your patience."
 helpdesk(dev)> another.spend.calls.map(&:cache_hit)
 => [false, false]
 ```
 
-## 8. Where a suggestion lives
+## 9. Where a suggestion lives
 
 Each suggestion belongs to a ticket, with the articles it's based on. Generate a model for them:
 
@@ -188,11 +216,11 @@ Then give each ticket its suggestions. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-Each suggestion's rollout ID is the count of suggestions the ticket already has, so a ticket never gets back one of its own earlier suggestions.
+`model_for_next_suggestion` is the ticket's next copy of the model, and `suggest_reply` runs the program inside `DSPyRb.context` with it, as the console did. Its rollout ID is the count of suggestions the ticket already has, so a ticket never gets back one of its own earlier suggestions.
 
 A suggestion's model calls aren't added to the ticket's model calls, tokens and cost. Those still cover only its triage and details.
 
-## 9. The button
+## 10. The button
 
 A support agent asks for a suggestion from the ticket's page. Nest a route for it in the tickets' resources, so `config/routes.rb` reads:
 
@@ -216,7 +244,7 @@ Create `app/views/suggested_replies/_suggested_reply.html.erb`:
 
 <SuggestedReplyPartial />
 
-## 10. See it in the browser
+## 11. See it in the browser
 
 Start the server, and open a ticket, such as chapter 6's "Missing item". Click "Suggest a reply". The button reads "Suggesting a reply..." while the agent works, then the page shows the suggestion, such as:
 
@@ -230,7 +258,7 @@ The button now reads "Suggest another reply". Click it, and a fresh reply appear
 
 > We are sorry to hear that your order 6012 arrived without the charging cable. Please confirm the missing item, and we will send it to you within 2 business days.
 
-## 11. Scripted turns for the tests
+## 12. Scripted turns for the tests
 
 In the tests, the agent runs on `DummyLM`, which takes one scripted answer for each turn: the model's `next_thought`, and the `tool_calls` it asks for. Create `test/fixtures/files/reply_answers.yml`:
 
@@ -252,7 +280,7 @@ The tests now use two answer files, so `scripted_model` takes the file's name. I
 
 <TestHelper />
 
-## 12. Test the new pieces
+## 13. Test the new pieces
 
 Test the search, the tool and the program each on their own, so a failing test points at the piece that broke. Replace the generated `test/models/article_test.rb` with:
 
@@ -270,7 +298,7 @@ Replace the generated `test/models/suggested_reply_test.rb` with:
 
 <SuggestedReplyTest />
 
-One of the ticket's tests checks that a suggestion asks with its own rollout ID. `DSPyRb.context`'s `on_call:` takes a callable, here a lambda, that runs for each of the suggestion's model calls, one per turn. Meanwhile `DSPyRb.lm`, the model that calls go to, is the suggestion's copy, and its `kwargs`, DSPy's own `lm.kwargs`, are the options DSPy calls it with by default, `rollout_id` and `temperature` among them.
+One of the ticket's tests checks that a suggestion asks with its own rollout ID. `DSPyRb.context`'s `on_call:` takes a callable, here a lambda, that runs for each of the suggestion's model calls, one per turn. Meanwhile `DSPyRb.lm`, the model a call goes to, is the suggestion's copy, so its `kwargs` hold the rollout ID and temperature that suggestion asks with.
 
 Replace `test/models/ticket_test.rb` with:
 
@@ -280,7 +308,7 @@ Then test the button as a support agent uses it. Replace `test/integration/ticke
 
 <TicketSubmissionTest />
 
-## 13. Check your work
+## 14. Check your work
 
 ```bash
 bin/rubocop
@@ -320,7 +348,7 @@ The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest 
 - `dspy.LM(...)` is `DSPyRb::LM[...]`
 - `dspy.configure(lm=...)` is `DSPyRb.configure do |config| config.lm = ... end`
 - `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
-- `dspy.settings.lm` is `DSPyRb.lm`
+- `dspy.settings.lm`, the model a call goes to, is `DSPyRb.lm`
 - `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
 - `lm.kwargs["rollout_id"]` is `lm.kwargs[:rollout_id]`
 - `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
