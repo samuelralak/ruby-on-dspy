@@ -11,7 +11,7 @@ After reading this guide, you will know:
 - how to give DSPy a model and your key;
 - how to make a first prediction in the console.
 
-In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, explains its triage, and records what each ticket cost.
+In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, explains its triage, records what each ticket cost, and suggests replies from the help center when a support agent asks.
 
 In this chapter, you create the app, add dspy-rb and make a first prediction in the console.
 
@@ -49,7 +49,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "bf441ce"
+gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "fa97cf5"
 ```
 
 Then install it:

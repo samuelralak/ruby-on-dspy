@@ -66,8 +66,6 @@ Now run the predictor whenever a ticket is created. Replace `app/models/ticket.r
 
 <Ticket />
 
-`TRIAGE` is made once, when the class loads. It holds no state, so every request can share it.
-
 `process` runs the ticket through each step, then saves it once. For now `triage` is the only step; chapter 3 adds a second.
 
 The model call runs inline, in the request, so creating a ticket now waits for the model.

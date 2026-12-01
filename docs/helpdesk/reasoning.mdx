@@ -60,7 +60,7 @@ Now triage every new ticket with `ChainOfThought`. Replace `app/models/ticket.rb
 
 <Ticket />
 
-`TRIAGE` becomes a `ChainOfThought`, and `triage` now saves `reasoning` beside `category` and `urgent`.
+`triage` now uses `ChainOfThought`, and saves `reasoning` beside `category` and `urgent`.
 
 Triage's reply is now longer, so creating a ticket takes a little longer.
 
@@ -106,7 +106,7 @@ Both should pass, with no offenses and 6 tests.
 ## If something goes wrong
 
 <Warning>
-If a test fails with `DSPyRb::AdapterParseError`, check that the first answer in `ticket_answers.yml` has a `reasoning`, and that `TRIAGE` has `reasoning: :written`. Without the option, DSPy asks for a `plan` field, so a scripted `reasoning` doesn't fit.
+If a test fails with `DSPyRb::AdapterParseError`, check that the first answer in `ticket_answers.yml` has a `reasoning`, and that `triage`'s `ChainOfThought` has `reasoning: :written`. Without the option, DSPy asks for a `plan` field, so a scripted `reasoning` doesn't fit.
 </Warning>
 
 ## Comparing with the tag
