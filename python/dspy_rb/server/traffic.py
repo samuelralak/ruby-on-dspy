@@ -36,6 +36,9 @@ class Exchange:
 
     named: Judges = ()
 
+    # The program copy whose callback it was made within, whose own parts serve its calls.
+    program: dspy.Module | None = None
+
     def component_of(self, leaf: dspy.Predict | None) -> str | None:
         """Give the component a call `leaf` makes goes by: its own when named apart, else its request's."""
         return next((name for each, name in self.named if each is leaf), self.component)
@@ -59,10 +62,10 @@ class Traffic:
     _open: dict[int, Exchange] = field(init=False, default_factory=dict[int, Exchange])
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
 
-    def open(self, request: Request, parent: Exchange | None = None) -> Exchange:
+    def open(self, request: Request, parent: Exchange | None = None, program: dspy.Module | None = None) -> Exchange:
         """Open `request`'s exchange as its line is read, so a cancel read after it always finds it."""
         component = request.component if isinstance(request, CallRequest | Evaluate) else None
-        exchange = Exchange(request.id, component, parent)
+        exchange = Exchange(request.id, component, parent, program=program)
 
         with self._lock:
             self._open[request.id] = exchange

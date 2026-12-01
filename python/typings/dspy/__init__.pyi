@@ -102,6 +102,7 @@ class ChainOfThought(Module):
     ) -> None: ...
 
 class LabeledFewShot(Teleprompter): ...
+class BootstrapFewShot(Teleprompter): ...
 
 class Evaluate:
     def __init__(
@@ -159,6 +160,12 @@ class ReAct(Module):
 
 class Adapter:
     def __init__(self, **options: object) -> None: ...
+    def format(
+        self,
+        signature: type[Signature],
+        demos: list[Example],
+        inputs: dict[str, object],
+    ) -> list[dict[str, Any]]: ...
 
 class ChatAdapter(Adapter):
     use_json_adapter_fallback: bool

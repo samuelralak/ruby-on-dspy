@@ -136,7 +136,7 @@ lm = DSPyRb.lm.copy(rollout_id: attempt, temperature: 1.0)
 DSPyRb.context(lm:) { Reply.new.call(ticket:) }
 ```
 
-- `DSPyRb.lm` is the LM in force: the innermost context's, else `config.lm`, else `nil`.
+- `DSPyRb.lm` is the LM in force: the innermost context's, else `config.lm`, else `nil`. In code DSPy calls back, such as a `forward` under a compile, it's the LM DSPy has in force there.
 - `DSPyRb.lm.kwargs` gives its default call options, as DSPy's `lm.kwargs`. Read `DSPyRb.lm.kwargs[:rollout_id]` in a listener to tell attempts apart. It never reads the key, and a value that looks like one shows as `"[hidden]"`.
 - The same `rollout_id` again is answered from DSPy's cache, with nothing billed, once the first call has finished, on the same machine. A new one is a new, billed call. Keep the temperature above 0.
 - Two identical requests at the same moment are both sent, so guard a double click in your app: disable the button while it runs, or give the job a unique key in your queue.
@@ -264,6 +264,19 @@ compiled.demos   # => { "answer.predict" => [...] }
 
 `compile` returns a copy; your program is unchanged. `sample: false` takes the first `k` instead of DSPy's fixed draw of `k`.
 
+`BootstrapFewShot` runs a teacher over the trainset and keeps the runs your metric passes as demos:
+
+```ruby
+def exact(example, prediction, trace = nil)
+  example.answer == prediction.answer
+end
+
+optimizer = DSPyRb::BootstrapFewShot[metric: method(:exact), max_rounds: 2]
+compiled = optimizer.compile(Answer.new, trainset:, teacher: Answer.new)
+```
+
+The teacher is the program itself unless you give one. DSPy passes the metric a `trace` while it bootstraps, so give it `trace = nil`. Every call the compile makes reaches your gates and listeners.
+
 Save what a compile gave as DSPy's own JSON file, and load it into a fresh program later:
 
 ```ruby
@@ -302,7 +315,7 @@ DSPyRb.context(on_call: ->(call) { puts call.usage }) do
 end
 ```
 
-Listeners can run on several threads at once. Each takes every call, outermost first. One that raises stops the whole call it was made under at once, an evaluate included; once every listener has taken that call, that call raises the first error.
+Listeners can run on several threads at once. Each takes every call, outermost first. One that raises stops the whole call it was made under at once, an evaluate or a compile included; once every listener has taken that call, that call raises the first error.
 
 ### Budgets: gates
 

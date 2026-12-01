@@ -84,6 +84,25 @@ RSpec.describe "An on_call listener that raises within a Module's forward", :pyt
   end
 end
 
+RSpec.describe "An on_call listener that raises within a compile's teacher", :python do
+  include_context "with a listener that raises"
+
+  before { script({ fields: { answer: "Paris" } }) }
+
+  it "stops the whole compile at once, every round of every row, and the compile raises the listener's error" do
+    answering = program do
+      def forward(question:)
+        @answer.call(question:)
+      end
+    end
+
+    optimizer = DSPyRb::BootstrapFewShot[metric: ->(_example, _prediction, _trace) { false }, max_rounds: 2]
+
+    expect(stopped { DSPyRb.context(on_call: listener) { optimizer.compile(answering, trainset: devset) } })
+      .to eq(["RuntimeError: over budget", 1])
+  end
+end
+
 RSpec.describe "An on_call listener that raises within a metric", :python do
   include_context "with a listener that raises"
 

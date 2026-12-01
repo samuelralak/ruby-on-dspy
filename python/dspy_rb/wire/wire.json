@@ -170,6 +170,107 @@
         "default": "alive"
       }
     },
+    "BootstrapFewShotCompile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "bootstrap_few_shot"
+          ]
+        },
+        "default": "bootstrap_few_shot"
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      }
+    },
+    "BootstrapFewShotOptions": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "bootstrap_few_shot"
+          ]
+        },
+        "default": "bootstrap_few_shot"
+      },
+      "metric": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
+        }
+      },
+      "metric_threshold": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "teacher_settings": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "TeacherSettings"
+        }
+      },
+      "max_bootstrapped_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_labeled_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_rounds": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_errors": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
     "Call": {
       "id": {
         "required": true,
@@ -328,7 +429,7 @@
         }
       },
       "lm": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "union",
           "of": [
@@ -457,15 +558,33 @@
       "optimizer": {
         "required": true,
         "value": {
-          "type": "shape",
-          "name": "LabeledFewShotOptions"
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LabeledFewShotOptions"
+            },
+            {
+              "type": "shape",
+              "name": "BootstrapFewShotOptions"
+            }
+          ]
         }
       },
       "compiling": {
         "required": false,
         "value": {
-          "type": "shape",
-          "name": "LabeledFewShotCompile"
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LabeledFewShotCompile"
+            },
+            {
+              "type": "shape",
+              "name": "BootstrapFewShotCompile"
+            }
+          ]
         }
       },
       "student": {
@@ -1410,6 +1529,13 @@
           "type": "shape",
           "name": "PendingCall"
         }
+      },
+      "in_force": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "InForce"
+        }
       }
     },
     "Generate": {
@@ -1610,6 +1736,30 @@
               "min_size": 1
             }
           }
+        }
+      }
+    },
+    "InForce": {
+      "lm": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "changes": {
+        "required": true,
+        "value": {
+          "type": "values"
         }
       }
     },
@@ -2109,6 +2259,15 @@
           }
         }
       },
+      "given": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 0
+          }
+        }
+      },
       "example": {
         "required": true,
         "value": {
@@ -2117,9 +2276,26 @@
         }
       },
       "prediction": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "values"
+        }
+      },
+      "trace": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "TraceStep"
+          }
+        }
+      },
+      "in_force": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "InForce"
         }
       }
     },
@@ -2150,6 +2326,31 @@
           "constraints": {
             "gteq": 1
           }
+        }
+      }
+    },
+    "Parameter": {
+      "name": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "req",
+            "opt",
+            "rest",
+            "keyreq",
+            "key",
+            "keyrest"
+          ]
         }
       }
     },
@@ -2435,6 +2636,12 @@
         "value": {
           "type": "boolean"
         }
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
       }
     },
     "PredictorState": {
@@ -2497,6 +2704,19 @@
         "required": true,
         "value": {
           "type": "values"
+        }
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "in_force": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "InForce"
         }
       }
     },
@@ -2690,6 +2910,16 @@
             "min_size": 1
           }
         }
+      },
+      "parameters": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Parameter"
+          }
+        }
       }
     },
     "RubyProgram": {
@@ -2728,6 +2958,12 @@
               "min_size": 1
             }
           }
+        }
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "boolean"
         }
       }
     },
@@ -2917,6 +3153,24 @@
         "default": "state_saved"
       }
     },
+    "TeacherSettings": {
+      "lm": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      }
+    },
     "Tool": {
       "name": {
         "required": true,
@@ -3025,6 +3279,19 @@
         "value": {
           "type": "values"
         }
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "in_force": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "InForce"
+        }
       }
     },
     "ToolDescribed": {
@@ -3057,6 +3324,29 @@
         "required": true,
         "value": {
           "type": "string"
+        }
+      }
+    },
+    "TraceStep": {
+      "predictor": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "inputs": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "outputs": {
+        "required": true,
+        "value": {
+          "type": "values"
         }
       }
     },

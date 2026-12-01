@@ -2,30 +2,52 @@
 
 module DSPyRb
   module Wire
-    # A Ruby tool DSPy calls while serving a request, by its name, with the arguments DSPy parsed.
+    # The LM DSPy has in force where it calls Ruby back: Ruby's description it was built from, and DSPy's changes since.
+    class InForce < Shape
+      attribute :lm, LM | DummyLM
+      attribute :changes, Types::Values
+    end
+
+    # A Ruby tool DSPy calls while serving a request, by its name, with the arguments DSPy parsed; a teacher's says so.
     class ToolCall < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("tool")
       attribute :request, Types::Id
       attribute :tool, Types::Name
       attribute :args, Types::Values
+      attribute? :teacher, Types::Strict::Bool
+      attribute? :in_force, InForce
     end
 
-    # A Ruby metric DSPy calls while serving a request, with an example and the outputs the program gave for it.
+    # A step of DSPy's trace: the predictor by the name DSPy gives it, if any, with its inputs and its outputs.
+    class TraceStep < Shape
+      attribute? :predictor, Types::Name
+      attribute :inputs, Types::Values
+      attribute :outputs, Types::Values
+    end
+
+    # A Ruby metric DSPy calls while serving a request, with how many arguments DSPy passed, and what they were.
     class MetricCall < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("metric")
       attribute :request, Types::Id
+      attribute :given, Types::Count
       attribute :example, Example
-      attribute :prediction, Types::Values
+
+      # Each left out for DSPy's None: SIMBA passes no prediction for a program that raised (simba_utils.py:37-49).
+      attribute? :prediction, Types::Values
+      attribute? :trace, Types::Strict::Array.of(TraceStep)
+      attribute? :in_force, InForce
     end
 
-    # A Ruby program DSPy calls while serving a request, with one example's inputs.
+    # A Ruby program DSPy calls while serving a request, with one example's inputs; a compile's teacher says so.
     class ProgramCall < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("program")
       attribute :request, Types::Id
       attribute :inputs, Types::Values
+      attribute? :teacher, Types::Strict::Bool
+      attribute? :in_force, InForce
     end
 
     # DSPy's DummyLM asking for the answer its next call gives, which Ruby names by its index in the list.
@@ -41,6 +63,7 @@ module DSPyRb
       attribute :kind, kind_type("gate")
       attribute :request, Types::Id
       attribute :pending, PendingCall
+      attribute? :in_force, InForce
     end
 
     # One model call of a request, written as DSPy ends it; it may follow the request's reply.

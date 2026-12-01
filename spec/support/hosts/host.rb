@@ -95,8 +95,11 @@ module Support
     end
   end
 
+  # Its tool callback names the LM DSPy has in force there, the asker's.
   def asking(request)
-    { id: request + 100, kind: "tool", request:, tool: "lookup", args: {} }
+    in_force = { lm: Host::TASK.description.to_h, changes: {} }
+
+    { id: request + 100, kind: "tool", request:, tool: "lookup", args: {}, in_force: }
   end
 
   # A host asking Ruby for its DummyLM's next answer by callback id + 100, then a ReAct's `lookup` by id + 200.

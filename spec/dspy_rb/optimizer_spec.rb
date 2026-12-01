@@ -72,7 +72,7 @@ RSpec.describe DSPyRb::Optimizer, "and the wire" do
     optimizers = described_class.subclasses
 
     expect([DSPyRb::Wire::OPTIMIZER_OPTIONS, DSPyRb::Wire::COMPILE_OPTIONS])
-      .to eq([optimizers.map { _1::OPTIONS }, optimizers.map { _1::COMPILING }])
+      .to match([match_array(optimizers.map { _1::OPTIONS }), match_array(optimizers.map { _1::COMPILING })])
   end
 end
 
@@ -128,6 +128,6 @@ RSpec.describe DSPyRb::Optimizer, "given nil for an option" do
 
     none = have_attributes(to_h: { name: "labeled_few_shot", none: ["seed"] })
 
-    expect(DSPyRb::Execution::Optimization).to have_received(:new).with(none, none)
+    expect(DSPyRb::Execution::Optimization).to have_received(:new).with(none, none, any_args)
   end
 end

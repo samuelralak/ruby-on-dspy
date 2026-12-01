@@ -30,8 +30,10 @@ from dspy_rb.wire.shapes import (
     Loaded,
     NextCall,
     Permuted,
+    ProgramCall,
     ProgramState,
     Refused,
+    RubyProgram,
     Unfit,
     Usage,
     Welcome,
@@ -39,7 +41,7 @@ from dspy_rb.wire.shapes import (
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, Lms, lm
 from tests.support.peer import Peer, Start, shut
-from tests.support.programs import predictor
+from tests.support.programs import part, predictor
 
 
 def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
@@ -224,8 +226,8 @@ def test_a_dummy_lm_is_built_once_for_each_request_a_direct_calls_too(
     built: list[dummies.DummyLM] = []
     building = build.dummy_lm
 
-    def counted(description: DummyLM, ruby: Ruby) -> dummies.DummyLM:
-        built.append(building(description, ruby))
+    def counted(description: DummyLM, ruby: Ruby, request: int) -> dummies.DummyLM:
+        built.append(building(description, ruby, request))
         return built[-1]
 
     monkeypatch.setattr(build, "dummy_lm", counted)
@@ -254,6 +256,38 @@ def test_a_dummy_lms_call_is_dspys_own_unpriced_and_free_of_tokens(peer: Peer, r
         None,
         {"kind": "unknown", "reason": "custom engine has no pricing provider"},
     )
+
+
+def test_a_call_made_in_a_program_copys_callback_runs_that_copys_own_part_and_any_other_is_built_anew(
+    peer: Peer,
+    lms: Lms,
+    running: Start,
+) -> None:
+    server = Server(peer.channel)
+    copy = build.program(RubyProgram(ruby="P", parts=[part("answer", "predict")], teacher=True), server.ruby).deepcopy()
+    trace: list[tuple[object, ...]] = []
+
+    lms(standin=lm(Engine(answers={"answer": "Paris"})))
+    running(server)
+
+    def run() -> None:
+        with dspy.context(**{traffic.KEY: traffic.Exchange(7)}, trace=trace):
+            copy(question="?")
+
+    thread = threading.Thread(target=run, daemon=True)
+
+    thread.start()
+    callback = peer.reply()
+
+    assert isinstance(callback, ProgramCall)
+    assert callback.teacher is True
+    assert isinstance(peer.ask(call(9, within=callback.id)), Completed)
+    assert isinstance(peer.ask(call(10, component="other", within=callback.id)), Completed)
+
+    peer.send_json({"id": callback.id, "kind": "returned", "value": "ok"})
+    thread.join(WAIT)
+
+    assert [step[0] is vars(copy)["answer"] for step in trace] == [True, False]
 
 
 def test_a_dummy_lms_list_asks_ruby_for_its_requests_next_answer(peer: Peer, running: Start) -> None:

@@ -51,7 +51,7 @@ module Support
         answers[:evaluate] = request
 
         asked = devset.each_with_index.map do |example, index|
-          { id: 101 + index, kind: "metric", request: id, example:, prediction: OK }
+          { id: 101 + index, kind: "metric", request: id, given: 2, example:, prediction: OK }
         end
 
         [{ id:, kind: "progress", call: Support.model_call(request) }, *asked]

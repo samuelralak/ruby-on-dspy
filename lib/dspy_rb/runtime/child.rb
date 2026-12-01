@@ -26,7 +26,9 @@ module DSPyRb
         requests.nonblock = false
         replies.nonblock = false
         flags = ["--threads", threads.to_s, logging ? "--logging" : "--no-logging"]
-        command = [Setup::Environment.python, "-I", "-m", "dspy_rb", *flags]
+
+        # Unbuffered, so a line DSPy prints reaches the app's stderr as it does, the wire's own pipes untouched.
+        command = [Setup::Environment.python, "-I", "-u", "-m", "dspy_rb", *flags]
         ends = { Wire::REQUESTS_FD => requests, Wire::REPLIES_FD => replies, in: File::NULL, out: :err }
 
         new(::Process.spawn(env.variables, *command, ends))

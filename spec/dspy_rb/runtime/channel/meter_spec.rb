@@ -5,12 +5,16 @@ RSpec.describe DSPyRb::Runtime::Channel::Meter do
     DSPyRb::Wire::Call.new(Support.model_call({}).merge(model:))
   end
 
-  it "gives its own calls, then the nested requests', counting with Python's counts the calls it could not read" do
+  it "gives its own calls, then the nested requests' kept in place, counting with Python's those it couldn't read" do
     meter = described_class.new
+    nested = DSPyRb::Spend.new(calls: [made("judge")], unrecorded: 1, running: 1)
 
+    allow(DSPyRb::Spend).to receive(:new).and_call_original
     meter.add(made("program"))
     meter.miss
-    meter.nest(DSPyRb::Spend.new(calls: [made("judge")], unrecorded: 1, running: 1))
+    meter.nest(nested)
+
+    expect(DSPyRb::Spend).not_to have_received(:new)
 
     spend = meter.spend(2, 1)
 
@@ -28,19 +32,5 @@ RSpec.describe DSPyRb::Runtime::Channel::Meter do
     meter.nest(DSPyRb::Spend.new(calls: [made("judge")], unrecorded: 1))
 
     expect(meter.spend(0, 0)).to eq(DSPyRb::Spend.new(calls: [program]))
-  end
-end
-
-RSpec.describe DSPyRb::Runtime::Channel::Meter, "nesting a long compile's requests" do
-  it "keeps each nested spend in place, making no Spend until its own is asked, so nesting takes linear time" do
-    meter = described_class.new
-    nested = DSPyRb::Spend.new(calls: [DSPyRb::Wire::Call.new(Support.model_call({}))])
-
-    allow(DSPyRb::Spend).to receive(:new).and_call_original
-
-    3.times { meter.nest(nested) }
-
-    expect(DSPyRb::Spend).not_to have_received(:new)
-    expect(meter.spend(0, 0).calls.size).to eq(3)
   end
 end

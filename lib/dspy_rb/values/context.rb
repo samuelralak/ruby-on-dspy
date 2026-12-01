@@ -20,6 +20,10 @@ module DSPyRb
       # Set while gates run, so a model call made in one is refused.
       attribute :gating, Wire::Types::Strict::Bool
 
+      # In a callback, the LM DSPy has in force there, and the models the askers hold, which DummyLM's resolves to.
+      attribute :in_force, Wire::InForce.optional
+      attribute :held, Wire::Types::Strict::Array.of(Wire::Types.Interface(:description))
+
       NONE = new(
         lm: nil,
         adapter: nil,
@@ -28,8 +32,15 @@ module DSPyRb
         around: [],
         collector: nil,
         callback: nil,
-        gating: false
+        gating: false,
+        in_force: nil,
+        held: []
       )
+
+      # Code a callback runs under: outside any program, DSPy's LM and adapter in force, as for a Python program's.
+      def serving(callback, gating, in_force)
+        new(callback:, gating:, in_force:, collector: nil, lm: nil, adapter: nil, held: [lm, *held].compact)
+      end
     end
   end
 end

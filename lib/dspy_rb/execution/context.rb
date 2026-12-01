@@ -53,7 +53,7 @@ module DSPyRb
           storage = stored
 
           lambda do |callback, message|
-            served = asked.new(callback:, collector: nil, gating:)
+            served = asked.serving(callback, gating, (message.in_force if message.respond_to?(:in_force)))
 
             carried(storage) { within(served) { returned(hooked(asked.around, gating) { handler.call(message) }) } }
           end

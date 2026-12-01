@@ -404,13 +404,27 @@ module Parity
 
       param :program
       param :optimizer, reader: :private
+      option :compiling, default: proc { {} }, reader: :private
 
       def call(**inputs)
-        compiled = optimizer.compile(program, trainset: LABELED)
+        compiled = optimizer.compile(program, trainset: LABELED, **compiling)
         demos = compiled.demos.transform_values { |held| held.map(&:to_h) }
 
         DSPyRb::Prediction[**compiled.call(**inputs).to_h, demos:, compiled: compiled.compiled?]
       end
+    end
+
+    # TwoStep bootstrapped on LABELED over two rounds, from a TwoStep of its own as the teacher, on an LM of its own.
+    def self.bootstrapped
+      taught = { lm: DSPyRb.config.lm.copy(temperature: 0.5) }
+      optimizer = DSPyRb::BootstrapFewShot[metric: method(:traced), max_rounds: 2, teacher_settings: taught]
+
+      Compiled.new(TwoStep.new, optimizer, compiling: { teacher: TwoStep.new })
+    end
+
+    # 1 for the right answer with DSPy's trace of both of TwoStep's steps in hand, else 0.
+    def self.traced(example, prediction, trace = nil)
+      !trace.nil? && trace.size == 2 && example[:answer] == prediction.answer ? 1 : 0
     end
 
     # A program loaded from a file DSPy saved, then called: its outputs, the file's text, and its mark.

@@ -7,7 +7,7 @@ from typing import Literal, get_args, get_type_hints
 import dspy
 import pytest
 
-from dspy_rb.server import build
+from dspy_rb.server import build, conversion
 from dspy_rb.server.ruby import Ruby, RubyAbort
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
@@ -116,14 +116,14 @@ def called(lm: dspy.BaseLM, ruby: Ruby, peer: Peer, answer: Returned | Raised) -
 
 
 def test_a_dummy_lms_list_asks_ruby_for_each_answer_none_left_giving_dspys_default(peer: Peer, ruby: Ruby) -> None:
-    lm = build.dummy_lm(LISTED, ruby)
+    lm = build.dummy_lm(LISTED, ruby, REQUEST)
 
     assert called(lm, ruby, peer, Returned(id=1, value=1)) == ["<category>\nbilling\n</category>"]
     assert called(lm, ruby, peer, Returned(id=2, value=None)) == ["<answer>\nNo more responses\n</answer>"]
 
 
 def test_a_dummy_lms_ruby_error_is_dspys_unexpected_one_and_what_ends_a_request_passes(peer: Peer, ruby: Ruby) -> None:
-    lm = build.dummy_lm(LISTED, ruby)
+    lm = build.dummy_lm(LISTED, ruby, REQUEST)
     failure = RubyFailure(ruby_class="ArgumentError", message="no", fatal=False)
     failed = called(lm, ruby, peer, Raised(id=1, error=failure))
     aborted = called(lm, ruby, peer, Raised(id=2, error=dataclasses.replace(failure, fatal=True)))
@@ -144,6 +144,14 @@ def test_a_ruby_programs_stand_in_holds_its_parts_as_a_python_program_of_the_sam
     assert [name for name, _ in made.named_predictors()] == [name for name, _ in native.named_predictors()]
     assert made.dump_state() == native.dump_state()
     assert vars(made)["again"] is vars(made)["first"]
+
+
+def test_each_leaf_built_carries_the_name_dspy_gives_it_into_a_copy_for_a_trace_to_name(ruby: Ruby) -> None:
+    copied = build.program(NESTED, ruby).deepcopy()
+    lone = build.program(Predictor(kind="chain_of_thought", fields=FIELDS), ruby)
+    leaves = [*copied.named_predictors(), *lone.named_predictors()]
+
+    assert [getattr(leaf, conversion.NAMED) for _, leaf in leaves] == [name for name, _ in leaves]
 
 
 def test_compiled_marks_keep_a_module_or_a_chain_of_thought_frozen_but_never_a_predict(ruby: Ruby) -> None:

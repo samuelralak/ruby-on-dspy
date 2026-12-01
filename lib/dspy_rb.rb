@@ -50,6 +50,7 @@ require_relative "dspy_rb/execution/collector"
 require_relative "dspy_rb/execution/around"
 require_relative "dspy_rb/execution/context"
 require_relative "dspy_rb/execution/step"
+require_relative "dspy_rb/execution/scorer"
 require_relative "dspy_rb/execution/evaluation"
 require_relative "dspy_rb/execution/toolbox"
 require_relative "dspy_rb/execution/program"
@@ -66,6 +67,7 @@ require_relative "dspy_rb/parts"
 require_relative "dspy_rb/evaluate"
 require_relative "dspy_rb/optimizer"
 require_relative "dspy_rb/labeled_few_shot"
+require_relative "dspy_rb/bootstrap_few_shot"
 require_relative "dspy_rb/metric"
 require_relative "dspy_rb/dataset"
 require_relative "dspy_rb/data_loader"
@@ -129,9 +131,9 @@ module DSPyRb
       Execution::Context.within(inner, &)
     end
 
-    # The LM calls made here go to, as dspy.settings.lm: the innermost context's, else config.lm; nil when none is.
+    # The LM calls made here go to, as dspy.settings.lm: the context's, else config.lm, else DSPy's in a callback.
     def lm
-      Execution::Step.new.in_force
+      Execution::Step.new.own_lm || in_force(Execution::Context.current)
     end
 
     # A reused pool thread would otherwise keep the first caller's context.
@@ -148,6 +150,25 @@ module DSPyRb
     end
 
     private
+
+    # DSPy's LM in force where it called back, its changes since as a copy; a DummyLM the one holding its answers.
+    def in_force(context)
+      given = context.in_force
+
+      # A change no copy can make leaves it unknown rather than wrong.
+      return if given.nil? || given.changes.keys.intersect?(Wire::LM::KEPT)
+
+      lm = built(given.lm, context)
+
+      given.changes.empty? || lm.nil? ? lm : lm.copy(**given.changes)
+    end
+
+    # A new LM from its description; a DummyLM the one an asker holds, which holds its answers.
+    def built(described, context)
+      return LM.new(described) if described.is_a?(Wire::LM)
+
+      [*context.held, config.lm].grep(DummyLM).find { _1.description == described }
+    end
 
     # Refused before the context is built, so a refusal names what was given, an LM by its class as config.lm does.
     def refuse_context(lm, hooks)

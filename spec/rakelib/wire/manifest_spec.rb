@@ -25,7 +25,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
       "kind" => true,
       "predictor" => true,
       "component" => false,
-      "lm" => true,
+      "lm" => false,
       "adapter" => false,
       "inputs" => true,
       "within" => false,

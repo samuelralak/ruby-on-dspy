@@ -1,6 +1,7 @@
 """Stand-ins: Python callables for Ruby's, so DSPy reads each with its own code, and each call asks Ruby."""
 
 import inspect
+import keyword
 import threading
 import types
 from collections.abc import Callable
@@ -12,41 +13,87 @@ import dspy
 from dspy_rb.server import conversion
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.shapes import (
+    LM,
+    DummyLM,
     GateCall,
+    InForce,
     MetricCall,
     NextCall,
+    Parameter,
     PendingCall,
     ProgramCall,
     Returned,
+    RubyMetric,
     Tool,
     ToolArg,
     ToolCall,
     Values,
 )
 
-type Metric = Callable[[dspy.Example, dspy.Prediction], object]
+type Metric = Callable[..., object]
 type Gate = Callable[[PendingCall], None]
 
+# The attribute each LM built for Ruby holds: the description it was built from, and its options then.
+BUILT: Final = "dspy_rb_built"
 
-def metric(name: str, ruby: Ruby) -> Metric:
-    """Give a metric function that asks Ruby's metric for each score, named as Python would name its counterpart."""
+# Ruby's kinds of parameter as Python's; an optional one defaults to None, which Ruby reads as nil.
+KINDS: Final = {
+    "req": inspect.Parameter.POSITIONAL_OR_KEYWORD,
+    "opt": inspect.Parameter.POSITIONAL_OR_KEYWORD,
+    "rest": inspect.Parameter.VAR_POSITIONAL,
+    "keyreq": inspect.Parameter.KEYWORD_ONLY,
+    "key": inspect.Parameter.KEYWORD_ONLY,
+    "keyrest": inspect.Parameter.VAR_KEYWORD,
+}
 
-    def standin(example: dspy.Example, prediction: dspy.Prediction) -> object:
+
+def metric(description: RubyMetric, ruby: Ruby) -> Metric:
+    """Give a function taking the Ruby metric's parameters, which asks it for each score with what DSPy passed."""
+    signature = inspect.Signature([_parameter(each, index) for index, each in enumerate(description.parameters)])
+
+    def standin(*given: object) -> object:
+        # Bound as a hand-written function's call is, so a count the metric cannot take raises Python's TypeError.
+        signature.bind(*given)
+
+        example, prediction, trace = (*given, None, None, None)[:3]
+
         def asked(callback: int, request: int) -> MetricCall:
             return MetricCall(
                 id=callback,
                 request=request,
-                example=conversion.wire_example(example),
-                prediction=conversion.outputs(prediction),
+                given=len(given),
+                example=conversion.wire_example(cast("dspy.Example", example)),
+                prediction=None if prediction is None else conversion.outputs(cast("dspy.Prediction", prediction)),
+                trace=None if trace is None else conversion.trace(cast("conversion.Trace", trace)),
+                in_force=in_force(),
             )
 
         return returned(ruby.ask(asked))
 
     # DSPy names a table's column and a saved file's key after a function's own name (evaluate/evaluate.py:190, 199).
-    standin.__name__ = name
-    standin.__qualname__ = name
+    standin.__name__ = description.ruby
+    standin.__qualname__ = description.ruby
+    setattr(standin, "__signature__", signature)  # noqa: B010 - functions declare no such attribute.
 
     return standin
+
+
+def in_force() -> InForce | None:
+    """Describe dspy.settings.lm as Ruby described it, with DSPy's changes since; None where that can't be told."""
+    built = cast("tuple[LM | DummyLM, dict[str, object]] | None", getattr(dspy.settings.lm, BUILT, None))
+
+    if built is None:
+        return None
+
+    described, options = built
+    now = cast("dspy.BaseLM", dspy.settings.lm).kwargs
+    changes = {name: value for name, value in now.items() if name not in options or options[name] != value}
+
+    # An option removed is no change a copy can make, and a key never crosses.
+    if "api_key" in changes or any(name not in now for name in options):
+        return None
+
+    return InForce(lm=described, changes={name: conversion.value(value, name) for name, value in changes.items()})
 
 
 def gate(ruby: Ruby) -> Gate:
@@ -54,7 +101,7 @@ def gate(ruby: Ruby) -> Gate:
 
     def standin(pending: PendingCall) -> None:
         def asked(callback: int, request: int) -> GateCall:
-            return GateCall(id=callback, request=request, pending=pending)
+            return GateCall(id=callback, request=request, pending=pending, in_force=in_force())
 
         returned(ruby.ask(asked))
 
@@ -67,20 +114,35 @@ class _Program(dspy.Module):
 
     ruby: Ruby
 
+    # A compile's teacher, whose calls ask the teacher's Ruby program.
+    _teacher: bool | None = None
+
     def forward(self, **inputs: object) -> object:
-        """Ask Ruby's program for its prediction on `inputs`."""
+        """Ask Ruby's program for its prediction on `inputs`, the calls of its parts served by this copy's own."""
 
         def asked(callback: int, request: int) -> ProgramCall:
             values = {name: conversion.value(item, name) for name, item in inputs.items()}
 
-            return ProgramCall(id=callback, request=request, inputs=values)
+            return ProgramCall(id=callback, request=request, inputs=values, teacher=self._teacher, in_force=in_force())
 
-        return returned(self.ruby.ask(asked))
+        return returned(self.ruby.ask(asked, self))
 
 
-def program(name: str, ruby: Ruby) -> dspy.Module:
+def program(name: str, ruby: Ruby, *, teacher: bool | None) -> dspy.Module:
     """Give a module that calls Ruby's program back, its class named as the Ruby class."""
-    return cast("type[_Program]", type(name, (_Program,), {}))(ruby)
+    return cast("type[_Program]", type(name, (_Program,), {}))(ruby, teacher)
+
+
+def part(program: dspy.Module | None, component: str | None) -> dspy.Module | None:
+    """Give the predictor a program's stand-in holds where a call's component names it; None where it holds none."""
+    held: object = program
+    names = [] if component is None else component.split(".")
+
+    # By attributes, not named_predictors, so a frozen module's calls run its own (base_module.py:41-45).
+    while names and held is not None and (held is program or type(held) is dspy.Module):
+        held = vars(held).get(names.pop(0))
+
+    return held if isinstance(held, dspy.Module) and type(held) is not dspy.Module else None
 
 
 # The default of a tool stand-in's optional argument: DSPy's call left it out, and Ruby fills the one it declares.
@@ -93,6 +155,9 @@ class _Answers(threading.local):
 
     name: str
     ruby: Ruby
+
+    # A compile's teacher's, whose calls ask the teacher's Ruby tool.
+    teacher: bool | None
     _answer: Returned | BaseException | None = field(init=False, default=None)
 
     def standin(self) -> object:
@@ -110,7 +175,14 @@ class _Answers(threading.local):
         def asked(callback: int, request: int) -> ToolCall:
             values = {key: conversion.value(item, key) for key, item in given.items()}
 
-            return ToolCall(id=callback, request=request, tool=self.name, args=values)
+            return ToolCall(
+                id=callback,
+                request=request,
+                tool=self.name,
+                args=values,
+                teacher=self.teacher,
+                in_force=in_force(),
+            )
 
         self._answer = self.ruby.ask(asked)
 
@@ -132,7 +204,7 @@ class _Answers(threading.local):
         return self
 
 
-def tool(description: Tool, ruby: Ruby) -> dspy.Tool:
+def tool(description: Tool, ruby: Ruby, *, teacher: bool | None = None) -> dspy.Tool:
     """Give DSPy's Tool for a Ruby tool: a function DSPy reads and calls as a Python user's, each call asking Ruby."""
     name = description.name
     names = [each.name for each in description.args]
@@ -167,7 +239,7 @@ def tool(description: Tool, ruby: Ruby) -> dspy.Tool:
     } or None
     setattr(function, "__signature__", _signature(receiver, description.args, positional, hints))  # noqa: B010 - functions declare no such attribute.
 
-    return dspy.Tool(types.MethodType(function, _Answers(name, ruby)), arg_desc=described or None)
+    return dspy.Tool(types.MethodType(function, _Answers(name, ruby, teacher)), arg_desc=described or None)
 
 
 @dataclass(frozen=True)
@@ -177,6 +249,9 @@ class Remaining:
     answers: list[Values]
     ruby: Ruby
 
+    # The request that named the DummyLM, whose Ruby side answers, though a nested request inheriting it calls.
+    request: int
+
     def __iter__(self) -> Self:
         """Give itself, as an iterator does."""
         return self
@@ -185,8 +260,8 @@ class Remaining:
     def __next__(self) -> dict[str, object]:
         """Ask Ruby for the index of the next answer not yet used, and give that answer; none left ends the list."""
 
-        def asked(callback: int, request: int) -> NextCall:
-            return NextCall(id=callback, request=request)
+        def asked(callback: int, _: int) -> NextCall:
+            return NextCall(id=callback, request=self.request)
 
         index = returned(self.ruby.ask(asked))
 
@@ -208,6 +283,15 @@ def returned(outcome: Returned | BaseException) -> object:
         raise outcome
 
     return outcome.value if outcome.prediction is None else dspy.Prediction(**outcome.prediction)
+
+
+# A name Python cannot take, as a Ruby one may be (`from`, an anonymous `*`), goes by its place.
+def _parameter(described: Parameter, index: int) -> inspect.Parameter:
+    name = described.name or ""
+    taken = name if name.isidentifier() and not keyword.iskeyword(name) else f"_{index}"
+    default = None if described.kind in {"opt", "key"} else inspect.Parameter.empty
+
+    return inspect.Parameter(taken, KINDS[described.kind], default=default)
 
 
 # Python takes no required positional parameter after a default one, so from there arguments are keyword-only.

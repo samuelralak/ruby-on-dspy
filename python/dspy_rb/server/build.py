@@ -62,9 +62,19 @@ def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
     """DSPy's own predictor for a description, or the stand-in that calls a Ruby program back, holding its parts."""
     match description:
         case Predictor():
-            return predictor(description, ruby).module
+            built = predictor(description, ruby).module
         case RubyProgram():
-            return _holding(standins.program(description.ruby, ruby), description, ruby)
+            built = _holding(
+                standins.program(description.ruby, ruby, teacher=description.teacher),
+                description,
+                ruby,
+            )
+
+    # Each leaf named as DSPy names it, which a step of DSPy's trace then carries to a Ruby metric.
+    for name, leaf in built.named_predictors():
+        setattr(leaf, conversion.NAMED, name)
+
+    return built
 
 
 def adapter(description: Adapter) -> dspy.Adapter:
@@ -72,18 +82,18 @@ def adapter(description: Adapter) -> dspy.Adapter:
     return ADAPTERS[description.kind](**description.options)
 
 
-def dummy_lm(description: DummyLM, ruby: Ruby) -> dummies.DummyLM:
-    """DSPy's own DummyLM for `description`, with the options given: a list's answers each asked of Ruby in turn."""
+def dummy_lm(description: DummyLM, ruby: Ruby, request: int) -> dummies.DummyLM:
+    """DSPy's own DummyLM for `description`, named by `request`: a list's answers each asked of Ruby in turn."""
     flags = {"follow_examples": description.follow_examples, "reasoning": description.reasoning}
     given = {name: flag for name, flag in flags.items() if flag is not None}
 
     built = dummies.DummyLM(
-        _answers(description.answers, ruby),
+        _answers(description.answers, ruby, request),
         adapter=None if description.adapter is None else adapter(description.adapter),
         **given,
     )
 
-    return _copied(built, description.copies)
+    return _copied(built, description)
 
 
 def lm(description: LM) -> dspy.LM:
@@ -100,13 +110,15 @@ def lm(description: LM) -> dspy.LM:
 
         options["api_key"] = key
 
-    return _copied(dspy.LM(description.model, **options), description.copies)
+    return _copied(dspy.LM(description.model, **options), description)
 
 
-def kwargs(description: LM | DummyLM, ruby: Ruby) -> Values:
+def kwargs(description: LM | DummyLM, ruby: Ruby, request: int) -> Values:
     """DSPy's own lm.kwargs of the LM a call builds from `description`, as JSON; an LM's key is never read for it."""
     built = (
-        dummy_lm(description, ruby) if isinstance(description, DummyLM) else lm(replace(description, api_key_env=None))
+        dummy_lm(description, ruby, request)
+        if isinstance(description, DummyLM)
+        else lm(replace(description, api_key_env=None))
     )
 
     return {name: conversion.value(item, f"kwargs.{name}") for name, item in built.kwargs.items()}
@@ -137,10 +149,12 @@ class LMTable:
             return kept
 
 
-# Each copy Ruby made, in order, by DSPy's own copy: a build with the options merged differs (base_lm.py:317-370).
-def _copied[Model: dspy.BaseLM](built: Model, copies: list[Values] | None) -> Model:
-    for options in copies or []:
+# Each copy Ruby made, by DSPy's own copy (base_lm.py:317-370), tagged as built; DSPy's copies keep the tag.
+def _copied[Model: dspy.BaseLM](built: Model, description: LM | DummyLM) -> Model:
+    for options in description.copies or []:
         built = built.copy(**options)
+
+    setattr(built, standins.BUILT, (description, dict(built.kwargs)))
 
     return built
 
@@ -212,7 +226,7 @@ def _kind(description: Predictor, signature: type[dspy.Signature], ruby: Ruby) -
         case "react":
             # The signature's own text goes in first, since ReAct writes it into its own (predict/react.py:127-135).
             task = signature if description.task is None else signature.with_instructions(description.task)
-            tools = [standins.tool(each, ruby) for each in description.tools or []]
+            tools = [standins.tool(each, ruby, teacher=description.teacher) for each in description.tools or []]
             turns = {} if description.max_iters is None else {"max_iters": description.max_iters}
             react = dspy.ReAct(task, tools=tools, **turns)
 
@@ -241,10 +255,11 @@ def _refuse_strays(description: Predictor) -> None:
 def _answers(
     answers: list[Values] | dict[str, Values],
     ruby: Ruby,
+    request: int,
 ) -> list[dict[str, object]] | dict[str, dict[str, object]]:
     if isinstance(answers, list):
         # DSPy declares a list but reads answers with next (utils/dummies.py:80-82), so an iterator may stand in.
-        return cast("list[dict[str, object]]", standins.Remaining(answers, ruby))
+        return cast("list[dict[str, object]]", standins.Remaining(answers, ruby, request))
 
     return {text: dict(fields) for text, fields in answers.items()}
 

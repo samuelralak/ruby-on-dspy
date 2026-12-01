@@ -18,6 +18,7 @@ module Parity
         DSPyRb::Runtime::Registry.shutdown
         Support.configure(env: VARIABLES, threads: 8)
         @reference = IO.popen(VARIABLES, [DSPyRb::Setup::Environment.python, "-I", REFERENCE], "r+")
+        Support.started_unheard
       end
 
       def stop

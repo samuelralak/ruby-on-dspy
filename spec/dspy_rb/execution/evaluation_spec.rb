@@ -3,19 +3,13 @@
 RSpec.describe DSPyRb::Execution::Evaluation, "on a host" do
   include Support::EvaluatingHost
 
-  it "names each Ruby metric as Python names its counterpart, an object of a class with no name by that class" do
-    anonymous = Class.new do
-      def call(*)
-        1
-      end
-    end.new
+  it "sends a Ruby metric by its name and parameters, for Python's stand-in to take what the metric takes" do
     options = DSPyRb::Wire::EvaluateOptions.new({})
     overrides = DSPyRb::Wire::EvaluateOverrides.new({})
 
-    [method(:scored), ->(*) { 1 }, anonymous].each do |metric|
-      described_class.new(metric, devset:).evaluate(predict, predict.predictor, options, overrides)
-    end
+    described_class.new(method(:scored), devset:).evaluate(predict, predict.predictor, options, overrides)
 
-    expect(asked("evaluate").map { _1[:metric][:ruby] }).to eq(["scored", "<lambda>", anonymous.class.inspect])
+    expect(asked("evaluate").first[:metric])
+      .to eq(ruby: "scored", parameters: [{ kind: "req", name: "example" }, { kind: "req", name: "prediction" }])
   end
 end

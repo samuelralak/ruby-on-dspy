@@ -47,7 +47,7 @@ def evaluate(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
         "kind": "evaluate",
         "program": predictor(),
         "devset": DEVSET,
-        "metric": {"ruby": "exact"},
+        "metric": {"ruby": "exact", "parameters": [{"kind": "req"}, {"kind": "req"}]},
         "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "options": {"num_threads": 2},
@@ -168,7 +168,7 @@ def test_an_evaluates_workers_are_counted_as_dspy_counts_them() -> None:
             id=1,
             program=RubyProgram(ruby="Answering"),
             devset=[],
-            metric=RubyMetric(ruby="exact"),
+            metric=RubyMetric(ruby="exact", parameters=[]),
             options=EvaluateOptions(num_threads=made),
             overrides=EvaluateOverrides(num_threads=called),
         )

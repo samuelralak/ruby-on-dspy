@@ -10,12 +10,43 @@ module DSPyRb
       param :optimizer, Wire::OPTIMIZER_OPTIONS.map { Wire::Types.Instance(_1) }.reduce(:|), reader: :private
       param :compiling, Wire::COMPILE_OPTIONS.map { Wire::Types.Instance(_1) }.reduce(:|), reader: :private
 
+      # What the options name that DSPy calls back: the metric, the teacher, and DummyLMs, whose answers Ruby keeps.
+      option :metric, Values::Types::Metric, default: proc {}, reader: :private
+      option :teacher, Wire::Types.Interface(:call).optional, default: proc {}, reader: :private
+      option :models, Wire::Types::Strict::Array, default: proc { [] }, reader: :private
+
       # DSPy's compile of the student's parts on the trainset's Examples, under the gates and listeners in force.
       def compile(student, trainset)
         program = Program.new(student)
+        serve = ->(message) { served(student.program, message) }
         fields = { optimizer:, compiling:, student: program.description, trainset: trainset.map(&:wire) }
 
-        Step.new.ask(Wire::Compile, Wire::Compiled, **fields) { |reply, _| program.applied(reply.state) }
+        holding do
+          Step.new.ask(Wire::Compile, Wire::Compiled, serve:, **fields) { |reply, _| program.applied(reply.state) }
+        end
+      end
+
+      private
+
+      # The DummyLMs held for code DSPy calls back, whose LM in force may be one of them.
+      def holding(&)
+        Context.within(Context.current.new(held: [*Context.current.held, *models]), &)
+      end
+
+      # The program on a row's inputs, the teacher's when its callback says so; the metric; a tool; a DummyLM's answer.
+      def served(student, message)
+        case message
+        when Wire::ProgramCall then whose(message, student).call(**message.inputs)
+        when Wire::MetricCall then Scorer.new(metric).call(message)
+        when Wire::ToolCall then Toolbox.new(whose(message, student).tools).call(message)
+        when Wire::NextCall then models.find { Step.scripted?(_1) }.next_index
+        else raise Error, "a compile takes no #{message.kind} callback"
+        end
+      end
+
+      # The teacher's program or tools when its callback says so, else the student's.
+      def whose(message, student)
+        message.teacher ? teacher : student
       end
     end
   end

@@ -17,7 +17,7 @@ module DSPyRb
 
         serve = ->(message) { served(program, message) }
         scored = predictor || Wire::RubyProgram.new(ruby: name(program))
-        fields = { program: scored, devset: sent_devset(predictor), metric: sent_metric, options:, overrides: }
+        fields = { program: scored, devset: sent_devset(predictor), metric: scorer.description, options:, overrides: }
 
         Step.new(predictor && program).ask(Wire::Evaluate, Wire::Evaluated, serve:, **fields) do |reply, spend|
           Values::EvaluationResult.new(score: reply.score, results: results(reply.results), spend:)
@@ -52,17 +52,13 @@ module DSPyRb
         end
       end
 
-      def sent_metric
-        metric.is_a?(Wire::Metric) ? metric : Wire::RubyMetric.new(ruby: name(metric))
+      def scorer
+        Scorer.new(metric)
       end
 
-      # Python's name for a Ruby callable, which DSPy names a metric's column by (dspy/evaluate/evaluate.py:190).
-      def name(callable)
-        case callable
-        when ::Method then callable.name.to_s
-        when ::Proc then "<lambda>"
-        else callable.class.name&.split("::")&.last || callable.class.inspect
-        end
+      # Python's name for the Ruby program's class.
+      def name(program)
+        program.class.name&.split("::")&.last || program.class.inspect
       end
 
       # The program on an example's inputs, or the metric with no trace, as Evaluate calls them (evaluate.py:174-175).
@@ -72,13 +68,9 @@ module DSPyRb
 
         case message
         when Wire::ProgramCall then program.call(**message.inputs)
-        when Wire::MetricCall then scored(message)
+        when Wire::MetricCall then scorer.call(message)
         else raise Error, "an evaluate takes no #{message.kind} callback"
         end
-      end
-
-      def scored(message)
-        metric.call(Values::Example.of(message.example), Values::Prediction[**message.prediction])
       end
 
       # Each example given, with the outputs and score of its result, results coming in devset order.

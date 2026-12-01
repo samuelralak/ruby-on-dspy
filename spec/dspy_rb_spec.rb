@@ -94,16 +94,74 @@ RSpec.describe DSPyRb, ".lm" do
     expect([within, described_class.lm, without_lm { described_class.lm }]).to eq([inner, Support::Host::TASK, nil])
   end
 
-  it "is the asker's in a tool DSPy calls back, on the gem's own thread" do
+  it "is DSPy's own in a tool DSPy calls back, as DSPy names it, or the tool's own where it sets one" do
     seen = []
-    other = DSPyRb::LM["openai/other"]
+    own = DSPyRb::LM["openai/own"]
     tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
 
-    tool.define_method(:call) { |key:| key.tap { seen << [DSPyRb.lm, Thread.current] } }
+    tool.define_method(:call) { |key:| key.tap { seen << [DSPyRb.lm, DSPyRb.context(lm: own) { DSPyRb.lm }] } }
 
-    described_class.context(lm: other) { DSPyRb::ReAct["question -> answer", tools: [tool.new]].call(question: "?") }
+    DSPyRb::ReAct["question -> answer", tools: [tool.new]].call(question: "?")
 
-    expect(seen.map { |lm, thread| [lm, thread == Thread.current] }).to eq([[other, false]])
+    expect(seen.map { |dspy, set| [dspy.description, set] }).to eq([[Support::Host::TASK.description, own]])
+  end
+end
+
+RSpec.describe DSPyRb, ".lm in code DSPy calls back", :one_python, :quiet do
+  # Answers on a copy of the LM in force, as a retry does, noting each copy's copies.
+  let(:rolling) do
+    Class.new(Support::Programs::Logged) do
+      def forward(question:)
+        lm = DSPyRb.lm.copy(rollout_id: 1)
+
+        log << lm.description.copies
+
+        DSPyRb.context(lm:) { @answer.call(question:) }
+      end
+    end.new
+  end
+
+  let(:rows) { %w[First Second].map { DSPyRb::Example[question: "#{_1}?", answer: _1].with_inputs(:question) } }
+
+  let(:exact) { ->(example, prediction, _trace = nil) { example[:answer] == prediction.answer } }
+
+  it "is an evaluate's, whose copy goes on with a DummyLM's list, in a gate and a metric too" do
+    seen = []
+    lm = DSPyRb::DummyLM[[{ answer: "First" }, { answer: "Second" }]]
+    metric = ->(example, prediction) { exact[example, prediction].tap { seen << DSPyRb.lm.description.copies } }
+    gate = ->(_) { seen << DSPyRb.lm.kwargs[:rollout_id] }
+    result = DSPyRb.context(lm:, before_call: gate) { DSPyRb::Evaluate[devset: rows, metric:, num_threads: 1].call(rolling) }
+
+    expect([result.score, rolling.log, seen]).to eq([100.0, [[{ rollout_id: 1 }]] * 2, [1, nil] * 2])
+  end
+
+  it "is a compile's teacher's, as DSPy copies it for a new round" do
+    lm = DSPyRb::DummyLM[[{ answer: "No" }, { answer: "First" }]]
+    options = { metric: exact, teacher_settings: { lm: }, max_rounds: 2, max_labeled_demos: 0 }
+
+    DSPyRb::BootstrapFewShot[**options].compile(rolling, trainset: rows.first(1))
+
+    expect(rolling.log).to eq([[{ rollout_id: 1 }], [{ temperature: 1.0, rollout_id: 1 }, { rollout_id: 1 }]])
+  end
+end
+
+RSpec.describe DSPyRb, ".lm read by a listener in code DSPy calls back", :one_python, :quiet do
+  # One Python thread, so a read queued behind the call in flight would never be answered.
+  before(:context) { DSPyRb.config.threads = 1 }
+
+  it "gives the kwargs of DSPy's LM there, as a compile's new round copies it" do
+    read = []
+    rows = [DSPyRb::Example[question: "q", answer: "a"].with_inputs(:question)]
+    options = { metric: ->(example, prediction, _trace) { example[:answer] == prediction.answer }, max_rounds: 2 }
+    compile = -> { DSPyRb::BootstrapFewShot[**options].compile(Support::Programs::Answering.new, trainset: rows) }
+
+    listener = ->(_) { read << DSPyRb.lm.kwargs[:rollout_id] }
+
+    DSPyRb.context(lm: DSPyRb::DummyLM[[{ answer: "no" }, { answer: "a" }]], on_call: listener) do
+      Support.quietly(&compile).value
+    end
+
+    expect(read).to eq([nil, 1])
   end
 end
 

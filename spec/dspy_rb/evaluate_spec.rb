@@ -92,10 +92,10 @@ RSpec.describe DSPyRb::Evaluate, "on a host" do
 
     evaluate.call(predict, num_threads: 2, save_as_csv: "out.csv", callback_metadata: { run: "nightly" })
 
-    expect(asked("evaluate").first.slice(:program, :devset, :metric, :options, :overrides, :component)).to eq(
+    expect(asked("evaluate").first.slice(:program, :devset, :metric, :options, :overrides, :component)).to match(
       program: { kind: "predict", fields: [{ name: "question", role: "input" }, { name: "answer", role: "output" }] },
       devset: devset.map { _1.wire.to_h },
-      metric: { ruby: "scored" },
+      metric: include(ruby: "scored"),
       options: { num_threads: 8, save_as_json: File.expand_path("out.json") },
       overrides: { num_threads: 2, save_as_csv: File.expand_path("out.csv"), callback_metadata: { run: "nightly" } }
     )
@@ -189,7 +189,7 @@ RSpec.describe DSPyRb::Evaluate, "on a host, called with its own devset, metric 
 
     sent = asked("evaluate").first
 
-    expect(sent.slice(:devset, :metric)).to eq(devset: [other[0].wire.to_h], metric: { ruby: "scored" })
+    expect(sent.slice(:devset, :metric)).to match(devset: [other[0].wire.to_h], metric: include(ruby: "scored"))
     expect(result.results.map { |example, _, score| [example, score] }).to eq([[other[0], 1]])
   end
 

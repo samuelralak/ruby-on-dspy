@@ -26,7 +26,7 @@ RSpec.describe DSPyRb::Execution::Toolbox do
   end
 
   it "takes no callback but a tool's" do
-    metric = DSPyRb::Wire::MetricCall.new(id: 1, request: 2, example: { record: {} }, prediction: {})
+    metric = DSPyRb::Wire::MetricCall.new(id: 1, request: 2, given: 2, example: { record: {} }, prediction: {})
 
     expect { described_class.new([]).call(metric) }.to raise_error(DSPyRb::Error, "a ReAct takes no metric callback")
   end

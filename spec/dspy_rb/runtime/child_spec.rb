@@ -43,7 +43,7 @@ RSpec.describe DSPyRb::Runtime::Child, "spawned" do
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's logging" do
+RSpec.shared_context "with a spawned Python's stderr" do
   # What the spawned Python wrote to stderr while the block ran, its own exit included.
   def logged
     saved = $stderr.dup
@@ -58,6 +58,10 @@ RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's logging" do
   ensure
     $stderr.reopen(saved)
   end
+end
+
+RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's logging" do
+  include_context "with a spawned Python's stderr"
 
   def evaluated
     script({ fields: { answer: "Paris" } })
@@ -74,5 +78,18 @@ RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's logging" do
 
   it "silences DSPy's logs when the setting is off" do
     expect(fresh_python(lm: Support.openai, logging: false) { logged { evaluated } }).to eq("")
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Child, "spawned unbuffered" do
+  include_context "with a spawned Python's stderr"
+
+  it "shows a line DSPy prints as it runs, as a compile's bootstrapping, with its logs off too" do
+    trainset = [DSPyRb::Example[question: "Capital of France?", answer: "Paris"].with_inputs(:question)]
+    compile = -> { DSPyRb::BootstrapFewShot[].compile(DSPyRb::Predict["question -> answer"], trainset:) }
+
+    expect { fresh_python(lm: DSPyRb::DummyLM[[{ answer: "Paris" }]], logging: false, &compile) }
+      .to output("Bootstrapped 1 full traces after 0 examples for up to 1 rounds, amounting to 1 attempts.\n")
+      .to_stderr_from_any_process
   end
 end

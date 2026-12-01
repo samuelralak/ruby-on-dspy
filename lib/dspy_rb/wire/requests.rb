@@ -36,7 +36,9 @@ module DSPyRb
       attribute :kind, kind_type("call")
       attribute :predictor, Predictor
       attribute? :component, Types::Name
-      attribute :lm, LM | DummyLM
+
+      # Left out in a callback with none set in it: the call runs under DSPy's settings there, as a Python program's.
+      attribute? :lm, LM | DummyLM
       attribute? :adapter, Adapter
       attribute :inputs, Types::Values
       attribute? :within, Types::Id

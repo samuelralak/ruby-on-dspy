@@ -19,12 +19,14 @@ from dspy_rb.server.ruby import (
 )
 from dspy_rb.server.serve import Server
 from dspy_rb.server.traffic import Exchange
-from dspy_rb.wire.shapes import Cancelled as CancelledReply
 from dspy_rb.wire.shapes import (
+    CallRequest,
     Completed,
     Failed,
     Generated,
     JsonValue,
+    Pooled,
+    Predictor,
     Raised,
     Refused,
     Returned,
@@ -32,10 +34,11 @@ from dspy_rb.wire.shapes import (
     ToolCall,
     Welcome,
 )
+from dspy_rb.wire.shapes import Cancelled as CancelledReply
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, Lms, lm, text
 from tests.support.peer import Peer, Start, shut
-from tests.support.programs import ASKS, asking, predictor
+from tests.support.programs import ASKS, QA, asking, predictor
 
 HELLO: dict[str, JsonValue] = {"id": 99, "kind": "hello", "protocol": 2}
 
@@ -615,3 +618,30 @@ def test_an_answer_for_a_request_that_has_answered_is_cancelled_not_raised_into_
 
 def test_a_deep_copy_of_the_ruby_side_is_itself(ruby: ruby_module.Ruby) -> None:
     assert copy.deepcopy({"ruby": ruby})["ruby"] is ruby
+
+
+def test_a_request_nested_in_a_callback_asked_with_no_program_has_none_though_its_parents_has_one(peer: Peer) -> None:
+    opened: list[dspy.Module | None] = []
+
+    def serve(request: Pooled, exchange: Exchange) -> None:
+        del request
+        opened.append(exchange.program)
+
+    ruby = ruby_module.Ruby(peer.channel, traffic.Traffic(), serve=serve)
+
+    def ask() -> None:
+        with dspy.context(**{traffic.KEY: Exchange(7, program=dspy.Module())}):
+            ruby.ask(lambda callback, request: ToolCall(id=callback, request=request, tool="t", args={}))
+
+    asking = threading.Thread(target=ask, daemon=True)
+
+    asking.start()
+    callback = peer.reply()
+
+    assert isinstance(callback, ToolCall)
+
+    ruby.nest(callback.id, CallRequest(id=8, predictor=Predictor(kind="predict", fields=QA), inputs={}))
+    ruby.deliver(callback.id, Returned(id=callback.id, value=None))
+    asking.join(WAIT)
+
+    assert opened == [None]

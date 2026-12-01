@@ -18,6 +18,25 @@ module Parity
           Control.new(name: "the first two rows taken, not drawn", reference: "optimizers.labeled_few_shot.first"),
           Control.new(name: "no demos drawn", reference: "optimizers.labeled_few_shot.none")
         ]
+      ),
+      Case.new(
+        name: "BootstrapFewShot from a teacher, two rounds and a metric reading the trace, then a call",
+        gated: true,
+        reference: "optimizers.bootstrap_few_shot",
+        program: -> { Programs.bootstrapped },
+        runs: [Run.new(inputs: QUESTION)],
+        script: [
+          { match: "passages", fields: { reasoning: "A guess.", answer: "The Sun" }, once: true },
+          { match: "passages", fields: { reasoning: "The passages say so.", answer: "The Moon" } },
+          { fields: { query: "tides" } }
+        ],
+        controls: [
+          Control.new(name: "no trace given to the metric", reference: "optimizers.bootstrap_few_shot.untraced"),
+          Control.new(
+            name: "the teacher marked compiled, given no demos",
+            reference: "optimizers.bootstrap_few_shot.marked"
+          )
+        ]
       )
     ].freeze
   end

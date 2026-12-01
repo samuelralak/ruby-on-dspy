@@ -35,4 +35,7 @@ RSpec.configure do |config|
   config.before(:context, :one_python) { @replaced = Support.start_python(lm: Support.openai) }
 
   config.after(:context, :one_python) { Support.stop_python(@replaced) }
+
+  # A compile prints DSPy's lines, which the run must not show; runtime/child_spec.rb reads one.
+  config.before(:each, :quiet) { Support.started_unheard }
 end

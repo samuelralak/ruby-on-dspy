@@ -10,10 +10,17 @@ module DSPyRb
       param :program, Wire::Types.Interface(:component_name).optional, default: proc {}, reader: :private
       option :context, default: proc { Context.current }, reader: :private
 
+      # Whether `model` is a DummyLM of a list, which asks Ruby for each next answer; one by text asks nothing.
+      def self.scripted?(model)
+        description = model&.description
+
+        description.is_a?(Wire::DummyLM) && description.answers.is_a?(::Array)
+      end
+
       # Only a predictor's call needs an LM; with none, an evaluate or a metric runs as in DSPy until it calls a model.
       def call(predictor, inputs, serve: nil)
         Values::Types.refuse_reserved(inputs, "#{program.class.name}#call", predictor.kind)
-        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless in_force
+        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
 
         ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:) do |reply, spend|
           Values::Prediction.of(reply.outputs, spend)
@@ -47,13 +54,13 @@ module DSPyRb
         Values::Types.frozen(Secrets.hidden(read))
       end
 
-      # The LM a call made here goes to: its context's own, else the configured one; nil when neither is set.
-      def in_force
-        context.lm || DSPyRb.config.lm
+      # Ruby's own LM a call made here names: its context's, else the configured one outside a callback; else nil.
+      def own_lm
+        context.lm || configured(:lm)
       end
 
       # The block takes the reply asked for and the spend; another reply raises its error.
-      def ask(shape, answer, serve: nil, model: in_force, **fields)
+      def ask(shape, answer, serve: nil, model: own_lm, **fields)
         collector = context.collector
 
         collector&.stop_if_stopped
@@ -74,15 +81,20 @@ module DSPyRb
         settings = {
           component: program && context.collector&.name(program),
           lm: model&.description,
-          adapter: context.adapter || DSPyRb.config.adapter
+          adapter: context.adapter || configured(:adapter)
         }
 
         settings.slice(*shape.attribute_names).merge(fields).compact
       end
 
-      # A DummyLM, told by its description, answers its own next callback; any other is `serve`'s.
+      # In a callback none: DSPy's own settings are in force there, which its optimizers set.
+      def configured(setting)
+        DSPyRb.config[setting] unless context.callback
+      end
+
+      # A DummyLM of a list, told by its description, answers its own next callback; any other is `serve`'s.
       def served(model, serve)
-        return serve unless model&.description.is_a?(Wire::DummyLM)
+        return serve unless Step.scripted?(model)
 
         lambda do |message|
           return model.next_index if message.is_a?(Wire::NextCall)

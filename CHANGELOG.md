@@ -17,9 +17,11 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Hold rows of data as `DSPyRb::Example`, and give predictors demos.
 - Read and replace each predictor's instructions and demos by name.
 - Compile a program with DSPy's `DSPyRb::LabeledFewShot`, which gives each predictor demos from your trainset: `DSPyRb::LabeledFewShot[k: 4].compile(program, trainset:)`. It returns a copy and leaves your program as it was.
+- Compile with DSPy's `DSPyRb::BootstrapFewShot`, which keeps as demos the runs your metric passes: `DSPyRb::BootstrapFewShot[metric: method(:exact), max_rounds: 2].compile(program, trainset:, teacher:)`. A teacher program of your own and `teacher_settings: { lm: }` work as in DSPy.
+- A metric gets what DSPy passes it. While bootstrapping, that is a third argument, the trace, as `[name, inputs, outputs]` steps, so give your metric an optional `trace = nil`. DSPy sees your metric's own parameters, so one that takes too few fails as a Python one would; a proc takes any number.
 - Save a program's instructions and demos to DSPy's own JSON file with `program.save("program.json")`, and load them back with `load`. A Module loads in place and returns itself, as in DSPy; a predictor's `load` returns a copy. Python's DSPy reads the files the gem writes, and the gem reads DSPy's.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
-- Read the LM in force with `DSPyRb.lm`, as DSPy's `dspy.settings.lm`: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`.
+- Read the LM in force with `DSPyRb.lm`, as DSPy's `dspy.settings.lm`: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`. In code DSPy calls back (a `forward`, a tool, a metric) with none set there, it's DSPy's own, such as a teacher's LM or a new round's copy.
 - Ask for another answer with a copy of the LM in force, as DSPy's own retries do: `DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0)) { ... }`. It works for a predictor, a `ReAct` and your own `Module`.
 - Read an LM's default call options with `kwargs`, as DSPy's `lm.kwargs`: `DSPyRb.lm.kwargs[:rollout_id]`. It never reads the LM's key, and shows a value that looks like a key as `"[hidden]"`.
 - Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
@@ -32,7 +34,8 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Every error from a request that made model calls carries its `spend` too, except an error your listener raised.
 - A program's `spend` adds up every model call made inside it.
 - `on_call` listeners see each model call as it finishes. Every listener takes every call, outermost first.
-- A listener that raises stops the whole call it was made under at once, an evaluate included. The first error is raised once every listener has taken that call.
+- A listener that raises stops the whole call it was made under at once, an evaluate or a compile included. The first error is raised once every listener has taken that call.
+- Every model call a compile makes, its teacher's and each round's included, reaches your gates and listeners.
 - Each model call has an `id`, unique across processes, the same in its gate and in its listeners.
 - A gate can refuse a call before it's sent, by raising any error. Nothing is sent, the whole call stops, and it raises the gate's own error. Gates are asked outermost first, and one that refuses ends the asking.
 - Every call a gate saw reaches your listeners once: as the call, or with outcome `"unsent"` when it was never sent, at no cost and in no `spend`. A few cases leave a call unreported, so give each reservation an expiry longer than your slowest call:
@@ -48,7 +51,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Error messages are plain. Every error the gem raises is a `DSPyRb::Error`, and a wrong argument is named, never its value: `DSPyRb::Evaluate takes no num_thread`.
 - DSPy's errors keep DSPy's names, and `retryable` says whether a retry may help.
 - A missing key's error says which variable to set, and where.
-- Ruby code DSPy calls back (tools, metrics, gates, a program's `forward` under `Evaluate`) sees the caller's `Fiber[]` storage.
+- Ruby code DSPy calls back (tools, metrics, gates, a program's `forward` under `Evaluate` or a compile) sees the caller's `Fiber[]` storage.
 
 ### Setup and requirements
 
@@ -76,14 +79,17 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A listener that counts billed calls skips those with outcome `"unsent"`.
 - The same `rollout_id` again is answered from DSPy's cache, with `cache_hit` true and nothing billed, once the first call has finished and on the same machine. A new `rollout_id` is a new, billed call, even at temperature 0. Two identical calls at once are both sent and billed, so guard a double click in your app.
 - A copy keeps its LM's model, host and key: `copy` refuses `model:`, `kwargs:`, `api_key_env:` and DSPy's connection settings, such as `api_base:` and `custom_llm_provider:`. For another model, host or provider, make a new `DSPyRb::LM`. A `DummyLM`'s copy goes on with its script, and a `DummyLM` never caches, so a repeated `rollout_id` takes its next answer.
+- Code DSPy calls back (a `forward`, a tool, a metric) runs its calls on the LM and adapter DSPy has in force there, unless it sets its own with `DSPyRb.context`; with none in force, DSPy's own error says so.
+- A compile can't tell two `DummyLM`s' lists of answers apart, a copy and its original included, so one in force beside another in `teacher_settings` is refused: use the same `DummyLM` in both, or give the other its answers by text.
+- Lines DSPy prints as it runs, such as `BootstrapFewShot`'s count of the traces it kept, show on your app's stderr.
 - A compile or a load whose state your program can't hold, such as a model of its own for one predictor, raises `DSPyRb::StateError`. Nothing is applied. A compile's error says what it spent.
 - Saving and loading use DSPy's JSON file only, never a pickle: a path not ending in `.json`, or `save_program: true`, raises `DSPyRb::Error`.
 - A Module loads in place, so a load that would change a frozen part of it raises `DSPyRb::Error` and changes nothing.
-- Input names DSPy keeps for itself are refused before anything is sent: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct also `max_iters` and `history`. They're refused in a signature, at a call, and in an example's inputs under `Evaluate`; under `Evaluate` of a Module, that example fails at its predictor's call. Rename the input. A `Predict` can still take an input named `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
+- Input names DSPy keeps for itself are refused before anything is sent: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct also `max_iters` and `history`. They're refused in a signature, at a call, and in an example's inputs under `Evaluate` or a compile that calls a predictor; for a Module, that example fails at its predictor's call. Rename the input. A `Predict` can still take an input named `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
 - An around hook must run the block it's given exactly once; one that doesn't, or runs it again, fails that code with a `DSPyRb::Error`. A hook can't hide a gate's refusal or a listener's raise: the call is still refused or stopped, whatever the hook rescues. Around tools, metrics and `forward`, a hook is plain Ruby, so it may rescue an error and return a fallback.
 
 ### Not supported yet
 
-- DSPy's optimizers other than `LabeledFewShot`. You can tune a program yourself by reading and replacing its instructions and demos.
+- DSPy's optimizers other than `LabeledFewShot` and `BootstrapFewShot`. You can tune a program yourself by reading and replacing its instructions and demos.
 - Field types other than `String`, `Integer`, `Float`, `Types::Boolean`, and lists, dicts, optionals and literals of them.
 - Counting calls to an embedding model in `spend`.

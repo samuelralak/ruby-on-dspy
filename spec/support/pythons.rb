@@ -6,6 +6,16 @@ require "open3"
 module Support
   module_function
 
+  # Starts the Python the settings name now, its output going nowhere: DSPy's optimizers print as they run.
+  def started_unheard
+    saved = $stderr.dup
+
+    $stderr.reopen(File::NULL)
+    DSPyRb.start
+  ensure
+    $stderr.reopen(saved)
+  end
+
   def fresh_python(**settings)
     saved = start_python(**settings)
 

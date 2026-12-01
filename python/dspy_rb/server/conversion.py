@@ -2,12 +2,18 @@
 
 import json
 import math
-from typing import Any, cast
+from typing import Any, Final, cast
 
 import dspy
 import pydantic
 
-from dspy_rb.wire.shapes import Example, JsonValue, Score
+from dspy_rb.wire.shapes import Example, JsonValue, Score, TraceStep
+
+# The attribute naming each leaf the gem builds as DSPy's named_predictors does; DSPy's deepcopy keeps it.
+NAMED: Final = "dspy_rb_name"
+
+# DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
+type Trace = list[tuple[dspy.Predict, dict[object, object], dspy.Prediction]]
 
 
 def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
@@ -64,6 +70,14 @@ def wire_example(example: dspy.Example | dict[str, object]) -> Example:
     keys = example._input_keys  # noqa: SLF001 - the one place they are held.
 
     return Example(record=record, input_keys=None if keys is None else sorted(keys))
+
+
+def trace(steps: Trace) -> list[TraceStep]:
+    """Give DSPy's trace as it crosses: each step's predictor by the name the gem gave it, its inputs and outputs."""
+    return [
+        TraceStep(predictor=getattr(leaf, NAMED, None), inputs=_fields(inputs, "trace"), outputs=outputs(made))
+        for leaf, inputs, made in steps
+    ]
 
 
 def score(item: object) -> Score:

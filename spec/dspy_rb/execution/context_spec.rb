@@ -11,23 +11,41 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
 
-  it "runs the Ruby code under the context its request was asked in, under that callback, outside any program" do
+  it "runs the Ruby code under its request's hooks, under that callback, outside any program, with DSPy's settings" do
     seen = []
+    listener = ->(_) {}
     program = described_class.current.new(collector: DSPyRb::Execution::Collector.new({}))
     serve = ->(_) { "Paris".tap { seen << described_class.current } }
+    settings = { lm: DSPyRb::LM["openai/special"], adapter: DSPyRb::Adapter.json, on_call: listener }
 
-    exchange = described_class.within(program) { DSPyRb.context(lm: DSPyRb::LM["openai/special"]) { asked(serve) } }
+    expect(described_class.within(program) { DSPyRb.context(**settings) { asked(serve) } }.reply.outputs)
+      .to eq(answer: "Paris")
+    expect(seen.first.to_h.slice(:lm, :adapter, :on_call, :collector, :callback).compact)
+      .to match(on_call: [listener], callback: an_instance_of(DSPyRb::Runtime::Channel::Callback))
+  end
+end
 
-    expect(exchange.reply.outputs).to eq(answer: "Paris")
-    expect([seen.first.lm.description.model, seen.first.callback.class, seen.first.collector])
-      .to eq(["openai/special", DSPyRb::Runtime::Channel::Callback, nil])
+RSpec.describe DSPyRb::Execution::Context, "serving a callback that calls a predictor" do
+  let(:host) { Support.calling_back_host }
+
+  around { |example| played(host, example) }
+
+  def asked(serve)
+    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
+
+    described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
 
-  it "sends a predictor called in the Ruby code on its callback's channel, naming the callback" do
-    serve = ->(_) { DSPyRb::Predict["question -> answer"].call(question: "inner").answer }
+  it "sends it on the callback's channel, naming the callback, and an LM or adapter only if the Ruby code set one" do
+    serve = lambda do |_|
+      DSPyRb::Predict["question -> answer"].call(question: "inherits")
 
-    expect(asked(serve).reply.outputs).to eq(answer: "ok")
-    expect(Support.calls_asked(host).map { _1[:within] }).to eq([nil, 102])
+      DSPyRb.context(lm: DSPyRb::LM["openai/inner"]) { DSPyRb::Predict["question -> answer"].call(question: "own").answer }
+    end
+
+    expect(DSPyRb.context(adapter: DSPyRb::Adapter.chat) { asked(serve) }.reply.outputs).to eq(answer: "ok")
+    expect(Support.calls_asked(host).map { [_1[:within], _1.dig(:lm, :model), _1.dig(:adapter, :kind)] })
+      .to eq([[nil, "openai/task", nil], [102, nil, nil], [102, "openai/inner", nil]])
   end
 end
 

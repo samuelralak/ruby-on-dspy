@@ -1,10 +1,12 @@
 """Every rule for a value crossing the wire, checked on its own: outputs to JSON, Examples into DSPy's."""
 
 import re
+from typing import cast
 
 import dspy
 import pydantic
 import pytest
+from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
 from dspy_rb.wire.shapes import Example, Score
@@ -91,3 +93,31 @@ def test_a_score_crosses_as_a_value_or_a_predictions_fields() -> None:
 
     with pytest.raises(ValueError, match=r"^score is a bytes, which JSON cannot carry$"):
         conversion.score(b"raw")
+
+
+def search(query: str) -> str:
+    """Search the docs."""
+    return f"result for {query}"
+
+
+def test_a_react_demo_dspy_bootstraps_crosses_intact_its_prompt_dspys_own_under_the_chat_and_json_adapters() -> None:
+    react = dspy.ReAct("question -> answer", tools=[search], max_iters=2)
+    look: dict[str, object] = {
+        "next_thought": "Look.",
+        "tool_calls": {"tool_calls": [{"name": "search", "args": {"query": "x"}}]},
+    }
+    done: dict[str, object] = {
+        "next_thought": "Done.",
+        "tool_calls": {"tool_calls": [{"name": "submit", "args": {"answer": "Paris"}}]},
+    }
+    trainset = [dspy.Example(question="?", answer="Paris").with_inputs("question")]
+
+    with dspy.context(lm=DummyLM([look, done], adapter=dspy.JSONAdapter()), adapter=dspy.JSONAdapter()):
+        leaf = dspy.BootstrapFewShot(max_labeled_demos=0).compile(react, trainset=trainset).named_predictors()[0][1]
+
+    demo = cast("dspy.Example", leaf.demos[0])
+    crossed = conversion.example(conversion.wire_example(demo))
+    inputs: dict[str, object] = {name: getattr(demo, name) for name in ["question", "history", "tools", "turn_budget"]}
+
+    for adapter in [dspy.JSONAdapter(), dspy.ChatAdapter()]:
+        assert adapter.format(leaf.signature, [crossed], inputs) == adapter.format(leaf.signature, [demo], inputs)

@@ -7,6 +7,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Final, Self
 
+import dspy
+
 from dspy_rb.server import traffic
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
 from dspy_rb.values import Broken, Gone, Wake
@@ -52,6 +54,9 @@ class _Waiter:
     """The thread waiting on one callback: its exchange, what Ruby sends it, and its nested requests' exceptions."""
 
     exchange: Exchange
+
+    # The program copy whose forward asked, whose own parts serve the calls made within it.
+    program: dspy.Module | None = None
     inbox: queue.SimpleQueue[Inbound] = field(default_factory=queue.SimpleQueue[Inbound])
     kept: dict[int, BaseException] = field(default_factory=dict[int, BaseException])
 
@@ -68,7 +73,7 @@ class Ruby:
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
     _lost: bool = field(init=False, default=False)
 
-    def ask(self, make: Make) -> Returned | BaseException:
+    def ask(self, make: Make, program: dspy.Module | None = None) -> Returned | BaseException:
         """Write the callback `make` builds from its id and request, and wait: the answer, or what to raise."""
         exchange = traffic.current()
 
@@ -86,7 +91,7 @@ class Ruby:
                 return Lost()
 
             callback = next(self._ids)
-            waiter = _Waiter(exchange)
+            waiter = _Waiter(exchange, program)
 
             self._waiting[callback] = waiter
 
@@ -114,7 +119,10 @@ class Ruby:
 
     def nest(self, callback: int, request: Pooled) -> bool:
         """Give a request made within `callback`, its exchange opened now, to the thread waiting; whether one waits."""
-        return self._put(callback, lambda waiter: _Nested(request, self.traffic.open(request, waiter.exchange)))
+        return self._put(
+            callback,
+            lambda waiter: _Nested(request, self.traffic.open(request, waiter.exchange, waiter.program)),
+        )
 
     def fail(self, callback: int, reason: str) -> None:
         """End the wait on `callback`, whose answer could not be read."""

@@ -1,6 +1,8 @@
 """DSPy written by hand for each parity case, a case a line on stdin, its outcomes and warnings a line on stdout."""
 
+import contextlib
 import inspect
+import io
 import json
 import logging
 import os
@@ -9,7 +11,7 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import partial
@@ -21,6 +23,7 @@ import dspy
 import pydantic
 from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
+from dspy.teleprompt import Teleprompter
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
 from dspy.utils.dummies import DummyLM
 
@@ -335,7 +338,7 @@ class _Compiled(dspy.Module):
     """DSPy's compile of a program on LABELED, then a call of what it gave, as the Ruby case gives them."""
 
     program: dspy.Module
-    optimizer: dspy.LabeledFewShot
+    optimizer: Teleprompter
     compiling: dict[str, object] = field(default_factory=dict[str, object])
 
     def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
@@ -344,7 +347,10 @@ class _Compiled(dspy.Module):
 
     def forward(self, **inputs: object) -> dspy.Prediction:
         """Compile the program, then call what it gave, with each predictor's demos and the program's mark."""
-        compiled = self.optimizer.compile(self.program, trainset=LABELED, **self.compiling)
+        # What DSPy prints as it bootstraps is dropped, apart from the answers this script writes.
+        with contextlib.redirect_stdout(io.StringIO()):
+            compiled = self.optimizer.compile(self.program, trainset=LABELED, **self.compiling)
+
         demos = {
             name: [dict(cast("dspy.Example", demo).items(include_dspy=True)) for demo in leaf.demos]
             for name, leaf in compiled.named_predictors()
@@ -355,6 +361,47 @@ class _Compiled(dspy.Module):
             demos=demos,
             compiled=compiled._compiled,  # noqa: SLF001 - DSPy's own mark, as the Ruby case reads it.
         )
+
+
+def _traced(example: dspy.Example, prediction: dspy.Prediction, trace: list[object] | None = None) -> int:
+    steps = len(_TwoStep().named_predictors())
+
+    return 1 if trace is not None and len(trace) == steps and example.answer == prediction.answer else 0
+
+
+def _untraced(example: dspy.Example, prediction: dspy.Prediction, trace: list[object] | None = None) -> int:
+    del trace
+
+    return _traced(example, prediction)
+
+
+class _Taught(Mapping[str, object]):
+    """Teacher settings whose LM, read as DSPy runs the teacher, is a copy of the one in force, as the Ruby case has."""
+
+    def __getitem__(self, key: str) -> object:
+        """Give the copy for `lm`, the one key."""
+        if key != "lm":
+            raise KeyError(key)
+
+        return cast("dspy.BaseLM", dspy.settings.lm).copy(temperature=0.5)
+
+    def __iter__(self) -> Iterator[str]:
+        """Give the one key."""
+        return iter(["lm"])
+
+    def __len__(self) -> int:
+        """Count the one key."""
+        return 1
+
+
+# TwoStep bootstrapped on LABELED over two rounds, from a TwoStep of its own as the teacher, marked compiled if said.
+def _bootstrapped(metric: Callable[..., int], *, marked: bool = False) -> dspy.Module:
+    teacher = _TwoStep()
+    optimizer = dspy.BootstrapFewShot(metric=metric, max_rounds=2, teacher_settings=_Taught())
+
+    teacher._compiled = marked  # noqa: SLF001 - DSPy's own mark, which a control sets.
+
+    return _Compiled(_TwoStep(), optimizer, {"teacher": teacher})
 
 
 @dataclass(eq=False)
@@ -891,6 +938,9 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.labeled_few_shot": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=2)),
     "optimizers.labeled_few_shot.first": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=2), {"sample": False}),
     "optimizers.labeled_few_shot.none": lambda _: _Compiled(_TwoStep(), dspy.LabeledFewShot(k=0)),
+    "optimizers.bootstrap_few_shot": lambda _: _bootstrapped(_traced),
+    "optimizers.bootstrap_few_shot.untraced": lambda _: _bootstrapped(_untraced),
+    "optimizers.bootstrap_few_shot.marked": lambda _: _bootstrapped(_traced, marked=True),
     "state.saved": lambda _: _saved(),
     "state.saved.prefix": lambda _: _saved(prefix=True),
     "state.saved.unloaded": lambda _: _saved(loads=False),

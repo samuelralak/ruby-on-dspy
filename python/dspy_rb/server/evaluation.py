@@ -41,8 +41,8 @@ MODULES: Final[dict[str, type[dspy.Module]]] = {
 def metric(description: Metric | RubyMetric, ruby: Ruby) -> Callable[..., object]:
     """Give one of DSPy's own metrics, or the stand-in that asks Ruby's."""
     match description:
-        case RubyMetric(ruby=name):
-            return standins.metric(name, ruby)
+        case RubyMetric():
+            return standins.metric(description, ruby)
         case Metric():
             return builtin(description)
 

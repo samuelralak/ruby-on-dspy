@@ -36,6 +36,28 @@ class Alive:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class BootstrapFewShotCompile:
+    """The wire's BootstrapFewShotCompile, as the struct DSPyRb::Wire::BootstrapFewShotCompile defines it."""
+
+    name: Literal["bootstrap_few_shot"] = "bootstrap_few_shot"
+    teacher: Predictor | RubyProgram | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class BootstrapFewShotOptions:
+    """The wire's BootstrapFewShotOptions, as the struct DSPyRb::Wire::BootstrapFewShotOptions defines it."""
+
+    name: Literal["bootstrap_few_shot"] = "bootstrap_few_shot"
+    metric: Metric | RubyMetric | None = None
+    metric_threshold: float | None = None
+    teacher_settings: TeacherSettings | None = None
+    max_bootstrapped_demos: int | None = None
+    max_labeled_demos: int | None = None
+    max_rounds: int | None = None
+    max_errors: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Call:
     """The wire's Call, as the struct DSPyRb::Wire::Call defines it."""
 
@@ -63,7 +85,7 @@ class CallRequest:
     kind: Literal["call"] = "call"
     predictor: Predictor
     component: str | None = None
-    lm: LM | DummyLM
+    lm: LM | DummyLM | None = None
     adapter: Adapter | None = None
     inputs: Values
     within: int | None = None
@@ -94,8 +116,8 @@ class Compile:
 
     id: int
     kind: Literal["compile"] = "compile"
-    optimizer: LabeledFewShotOptions
-    compiling: LabeledFewShotCompile | None = None
+    optimizer: LabeledFewShotOptions | BootstrapFewShotOptions
+    compiling: LabeledFewShotCompile | BootstrapFewShotCompile | None = None
     student: Predictor | RubyProgram
     trainset: list[Example]
     lm: LM | DummyLM | None = None
@@ -303,6 +325,7 @@ class GateCall:
     kind: Literal["gate"] = "gate"
     request: int
     pending: PendingCall
+    in_force: InForce | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -348,6 +371,14 @@ class HubDataset:
     options: Values
     fields: list[str] | None = None
     input_keys: list[str] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class InForce:
+    """The wire's InForce, as the struct DSPyRb::Wire::InForce defines it."""
+
+    lm: LM | DummyLM
+    changes: Values
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -477,8 +508,11 @@ class MetricCall:
     id: int
     kind: Literal["metric"] = "metric"
     request: int
+    given: int
     example: Example
-    prediction: Values
+    prediction: Values | None = None
+    trace: list[TraceStep] | None = None
+    in_force: InForce | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -488,6 +522,14 @@ class NextCall:
     id: int
     kind: Literal["next"] = "next"
     request: int
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Parameter:
+    """The wire's Parameter, as the struct DSPyRb::Wire::Parameter defines it."""
+
+    name: str | None = None
+    kind: Literal["req", "opt", "rest", "keyreq", "key", "keyrest"]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -548,6 +590,7 @@ class Predictor:
     max_iters: int | None = None
     task: str | None = None
     compiled: bool | None = None
+    teacher: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -567,6 +610,8 @@ class ProgramCall:
     kind: Literal["program"] = "program"
     request: int
     inputs: Values
+    teacher: bool | None = None
+    in_force: InForce | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -637,6 +682,7 @@ class RubyMetric:
     """The wire's RubyMetric, as the struct DSPyRb::Wire::RubyMetric defines it."""
 
     ruby: str
+    parameters: list[Parameter]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -647,6 +693,7 @@ class RubyProgram:
     parts: list[Part] | None = None
     compiled: bool | None = None
     compiled_modules: list[str] | None = None
+    teacher: bool | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -705,6 +752,13 @@ class StateSaved:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class TeacherSettings:
+    """The wire's TeacherSettings, as the struct DSPyRb::Wire::TeacherSettings defines it."""
+
+    lm: LM | DummyLM | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Tool:
     """The wire's Tool, as the struct DSPyRb::Wire::Tool defines it."""
 
@@ -733,6 +787,8 @@ class ToolCall:
     request: int
     tool: str
     args: Values
+    teacher: bool | None = None
+    in_force: InForce | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -743,6 +799,15 @@ class ToolDescribed:
     kind: Literal["tool_described"] = "tool_described"
     args: Values
     text: str
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class TraceStep:
+    """The wire's TraceStep, as the struct DSPyRb::Wire::TraceStep defines it."""
+
+    predictor: str | None = None
+    inputs: Values
+    outputs: Values
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -867,6 +932,8 @@ CALLED: Final = (CallRequest, Evaluate, Measure, Generate, Compile)
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Adapter": Adapter,
     "Alive": Alive,
+    "BootstrapFewShotCompile": BootstrapFewShotCompile,
+    "BootstrapFewShotOptions": BootstrapFewShotOptions,
     "Call": Call,
     "CallRequest": CallRequest,
     "Cancel": Cancel,
@@ -894,6 +961,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Generated": Generated,
     "Hello": Hello,
     "HubDataset": HubDataset,
+    "InForce": InForce,
     "LM": LM,
     "LMDescribed": LMDescribed,
     "LabeledFewShotCompile": LabeledFewShotCompile,
@@ -907,6 +975,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Metric": Metric,
     "MetricCall": MetricCall,
     "NextCall": NextCall,
+    "Parameter": Parameter,
     "Part": Part,
     "PendingCall": PendingCall,
     "Permute": Permute,
@@ -929,10 +998,12 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Split": Split,
     "StateLoaded": StateLoaded,
     "StateSaved": StateSaved,
+    "TeacherSettings": TeacherSettings,
     "Tool": Tool,
     "ToolArg": ToolArg,
     "ToolCall": ToolCall,
     "ToolDescribed": ToolDescribed,
+    "TraceStep": TraceStep,
     "Unfit": Unfit,
     "Usage": Usage,
     "Welcome": Welcome,

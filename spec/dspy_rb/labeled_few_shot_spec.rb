@@ -17,10 +17,11 @@ RSpec.describe DSPyRb::LabeledFewShot, "compiling, by DSPy", :one_python do
     expect(asked(first).values).to eq([["Question 0?", "Question 1?"]] * 2)
   end
 
-  it "keeps each demo whole, its input keys included, and takes DSPy's default of 16" do
-    compiled = described_class[].compile(DSPyRb::Predict["question -> answer"], trainset:)
+  it "keeps each demo whole, its input keys included, one DSPy reserves for a call too, and takes DSPy's 16" do
+    rows = [*trainset, DSPyRb::Example[question: "Reserved?", lm: "x", answer: "y"].with_inputs(:lm, :question)]
+    compiled = described_class[].compile(DSPyRb::Predict["question -> answer"], trainset: rows)
 
-    expect(compiled.demos.sort_by { _1[:question] }).to eq(trainset)
-    expect(compiled.demos.map(&:input_keys).uniq).to eq([[:question]])
+    expect(compiled.demos.sort_by { _1[:question] }).to eq(rows.sort_by { _1[:question] })
+    expect(compiled.demos.map(&:input_keys).uniq).to contain_exactly([:question], %i[lm question])
   end
 end

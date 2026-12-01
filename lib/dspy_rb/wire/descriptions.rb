@@ -43,6 +43,9 @@ module DSPyRb
 
       # Marked by an optimizer, as DSPy marks the program it gives: a compiled module's predictors stay as they are.
       attribute? :compiled, Types::Strict::Bool
+
+      # A compile's teacher, whose tools' callbacks say so, for Ruby to call the teacher's tools.
+      attribute? :teacher, Types::Strict::Bool
     end
 
     # One of DSPy's own metrics by its name and DSPy's options for it: DSPyRb::Metric's description.
@@ -94,9 +97,16 @@ module DSPyRb
       attribute? :input_keys, Types::Strict::Array.of(Types::Name)
     end
 
-    # A Ruby metric, by the name DSPy shows for it.
+    # One parameter of a Ruby metric, as Ruby reports it, so Python's stand-in takes what the metric takes.
+    class Parameter < Shape
+      attribute? :name, Types::Name
+      attribute :kind, Types::Strict::String.enum("req", "opt", "rest", "keyreq", "key", "keyrest")
+    end
+
+    # A Ruby metric, by the name DSPy shows for it, and its parameters.
     class RubyMetric < Shape
       attribute :ruby, Types::Name
+      attribute :parameters, Types::Strict::Array.of(Parameter)
     end
 
     # A predictor of a Ruby program at the path of instance variables it is held at, else the earlier path holding it.
@@ -114,6 +124,9 @@ module DSPyRb
       # Its own mark, as a predictor's is, apart from the paths of its compiled modules, which any variable may name.
       attribute? :compiled, Types::Strict::Bool
       attribute? :compiled_modules, Types::Strict::Array.of(Types::Name)
+
+      # A compile's teacher, whose program callbacks say so, for Ruby to call the teacher's forward.
+      attribute? :teacher, Types::Strict::Bool
     end
 
     # A model, DSPy's open option set, and the variable naming its key: DSPyRb::LM's description.
@@ -191,7 +204,10 @@ module DSPyRb
 
     # DSPy's own test model's answers and options (dspy/utils/dummies.py:16): DSPyRb::DummyLM's description.
     class DummyLM < Shape
-      attribute :answers, Types::Strict::Array.of(Types::Values) | Types::Strict::Hash.map(Types::Text, Types::Values)
+      # Each text a String, though Ruby's reader gives a Symbol for a key Python writes back.
+      Text = Types::Text.constructor(->(text) { text.is_a?(::Symbol) ? text.to_s : text })
+
+      attribute :answers, Types::Strict::Array.of(Types::Values) | Types::Strict::Hash.map(Text, Types::Values)
       attribute? :follow_examples, Types::Strict::Bool
       attribute? :reasoning, Types::Strict::Bool
       attribute? :adapter, Adapter

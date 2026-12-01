@@ -211,7 +211,7 @@ class Server:
             case DescribeTool():
                 reply = self._tool(request)
             case DescribeLM():
-                reply = LMDescribed(id=request.id, kwargs=build.kwargs(request.lm, self.ruby))
+                reply = LMDescribed(id=request.id, kwargs=build.kwargs(request.lm, self.ruby, request.id))
             case CallRequest() | Evaluate() | Measure() | Generate() | Compile():
                 reply = self._called(request, exchange, recorder)
             case SaveState():
@@ -259,10 +259,12 @@ class Server:
         return ToolDescribed(id=request.id, args=args, text=str(described))
 
     def _complete(self, request: CallRequest, exchange: Exchange, recorder: facts.Recorder) -> Completed:
-        built = build.predictor(request.predictor, self.ruby)
+        # A part of the program copy whose callback asked runs as itself, its demos, text and trace the copy's own.
+        routed = standins.part(exchange.program, request.component)
+        module = routed or build.predictor(request.predictor, self.ruby).module
 
         with dspy.context(**self._context(request, exchange, recorder)):
-            prediction = built.module(**request.inputs)
+            prediction = module(**request.inputs)
 
         return Completed(id=request.id, outputs=conversion.outputs(prediction))
 
@@ -335,7 +337,7 @@ class Server:
                 return self._lms.get(description)
             case DummyLM():
                 # It opens no connection, the reason the table keeps an LM, so each request builds its own.
-                return build.dummy_lm(description, self.ruby)
+                return build.dummy_lm(description, self.ruby, request.id)
 
         assert_never(description)
 

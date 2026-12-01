@@ -1,5 +1,6 @@
 """Stand-ins for Ruby's callables: a metric, a program and a tool DSPy reads with its own code, each asking Ruby."""
 
+import inspect
 import logging
 import traceback
 import types
@@ -9,42 +10,84 @@ from typing import Any, Literal, Optional
 import dspy
 import pytest
 
-from dspy_rb.server import standins
+from dspy_rb.server import build, conversion, standins
 from dspy_rb.server.ruby import Ruby, RubyError
 from dspy_rb.server.traffic import Traffic
 from dspy_rb.wire.shapes import (
+    LM,
     Callback,
     Example,
+    InForce,
     JsonValue,
     MetricCall,
     NextCall,
+    Parameter,
     ProgramCall,
     Raised,
     Returned,
     RubyFailure,
+    RubyMetric,
+    RubyProgram,
     Tool,
     ToolArg,
     ToolCall,
+    TraceStep,
 )
-from tests.support.asking import asked
+from tests.support.asking import REQUEST, asked
 from tests.support.peer import Peer, unserved
+from tests.support.programs import part
 
 EXAMPLE = dspy.Example(question="?", answer="Paris").with_inputs("question")
+
+
+# A Ruby metric taking an example and a prediction, as `def exact(example, prediction)`.
+EXACT = RubyMetric(
+    ruby="exact",
+    parameters=[Parameter(name="example", kind="req"), Parameter(name="prediction", kind="req")],
+)
 
 
 def scored(peer: Peer, answer: Returned | Raised) -> tuple[Callback, object]:
     """Score EXAMPLE through a metric stand-in named `exact`, Ruby answering `answer`."""
     ruby = Ruby(peer.channel, Traffic(), serve=unserved)
-    metric = standins.metric("exact", ruby)
+    metric = standins.metric(EXACT, ruby)
 
     return asked(ruby, peer, lambda: metric(EXAMPLE, dspy.Prediction(answer="Paris")), answer)
 
 
 def test_a_metric_is_a_function_named_as_ruby_names_it(peer: Peer) -> None:
-    metric = standins.metric("<lambda>", Ruby(peer.channel, Traffic(), serve=unserved))
+    metric = standins.metric(RubyMetric(ruby="<lambda>", parameters=[]), Ruby(peer.channel, Traffic(), serve=unserved))
 
     assert isinstance(metric, types.FunctionType)
     assert (metric.__name__, metric.__qualname__) == ("<lambda>", "<lambda>")
+
+
+def test_a_metric_takes_the_ruby_metrics_parameters_so_dspys_checks_bind_what_ruby_would(peer: Peer) -> None:
+    every = RubyMetric(
+        ruby="m",
+        parameters=[
+            Parameter(name="example", kind="req"),
+            Parameter(name="from", kind="opt"),
+            Parameter(name="*", kind="rest"),
+            Parameter(name="strict", kind="keyreq"),
+            Parameter(name="by", kind="key"),
+            Parameter(name="options", kind="keyrest"),
+        ],
+    )
+    ruby = Ruby(peer.channel, Traffic(), serve=unserved)
+    exact = standins.metric(EXACT, ruby)
+
+    assert str(inspect.signature(standins.metric(every, ruby))) == "(example, _1=None, *_2, strict, by=None, **options)"
+    assert inspect.signature(standins.metric(RubyMetric(ruby="m", parameters=every.parameters[2:3]), ruby)).bind(
+        *[None] * 5,
+    )
+
+    # GEPA's own check (dspy/teleprompt/gepa/gepa.py:435), and Python's own error for a call made with three.
+    with pytest.raises(TypeError, match="too many positional arguments"):
+        inspect.signature(exact).bind(*[None] * 5)
+
+    with pytest.raises(TypeError, match="too many positional arguments"):
+        exact(EXAMPLE, dspy.Prediction(), None)
 
 
 def test_a_metric_asks_ruby_with_the_example_and_the_outputs_and_gives_its_value(peer: Peer) -> None:
@@ -53,10 +96,32 @@ def test_a_metric_asks_ruby_with_the_example_and_the_outputs_and_gives_its_value
     assert callback == MetricCall(
         id=1,
         request=7,
+        given=2,
         example=Example(record={"question": "?", "answer": "Paris"}, input_keys=["question"]),
         prediction={"answer": "Paris"},
     )
     assert outcome is True
+
+
+def test_a_metric_passes_dspys_count_the_trace_by_named_steps_and_none_for_a_prediction(peer: Peer) -> None:
+    ruby = Ruby(peer.channel, Traffic(), serve=unserved)
+    named, unnamed = dspy.Predict("question -> answer"), dspy.Predict("question -> answer")
+    rest = RubyMetric(ruby="m", parameters=[Parameter(name="arguments", kind="rest")])
+    steps = [
+        (named, {"question": "?"}, dspy.Prediction(answer="Paris")),
+        (unnamed, {"question": "!"}, dspy.Prediction()),
+    ]
+
+    setattr(named, conversion.NAMED, "answer")
+
+    callback, _ = asked(ruby, peer, lambda: standins.metric(rest, ruby)(EXAMPLE, None, steps), Returned(id=1, value=1))
+
+    assert isinstance(callback, MetricCall)
+    assert (callback.given, callback.prediction) == (3, None)
+    assert callback.trace == [
+        TraceStep(predictor="answer", inputs={"question": "?"}, outputs={"answer": "Paris"}),
+        TraceStep(inputs={"question": "!"}, outputs={}),
+    ]
 
 
 def test_a_metric_gives_rubys_prediction_as_dspys_and_raises_rubys_error(peer: Peer) -> None:
@@ -72,14 +137,14 @@ def test_a_metric_gives_rubys_prediction_as_dspys_and_raises_rubys_error(peer: P
 
 
 def test_a_metric_asked_outside_a_request_raises(peer: Peer) -> None:
-    metric = standins.metric("exact", Ruby(peer.channel, Traffic(), serve=unserved))
+    metric = standins.metric(EXACT, Ruby(peer.channel, Traffic(), serve=unserved))
 
     with pytest.raises(RuntimeError, match="only while a request is served"):
         metric(EXAMPLE, dspy.Prediction(answer="x"))
 
 
 def test_a_program_is_a_module_of_a_class_named_as_rubys(peer: Peer) -> None:
-    program = standins.program("Answering", Ruby(peer.channel, Traffic(), serve=unserved))
+    program = standins.program("Answering", Ruby(peer.channel, Traffic(), serve=unserved), teacher=None)
 
     assert isinstance(program, dspy.Module)
     assert type(program).__name__ == "Answering"
@@ -87,7 +152,7 @@ def test_a_program_is_a_module_of_a_class_named_as_rubys(peer: Peer) -> None:
 
 def test_a_program_asks_ruby_with_an_examples_inputs_and_gives_its_prediction(peer: Peer) -> None:
     ruby = Ruby(peer.channel, Traffic(), serve=unserved)
-    program = standins.program("Answering", ruby)
+    program = standins.program("Answering", ruby, teacher=None)
     callback, predicted = asked(ruby, peer, lambda: program(question="?"), Returned(id=1, prediction={"a": 1}))
 
     assert callback == ProgramCall(id=1, request=7, inputs={"question": "?"})
@@ -289,21 +354,52 @@ def test_a_tool_called_without_an_argument_fails_with_pythons_own_error_as_its_f
     )
 
 
+def test_a_programs_part_is_found_by_a_calls_component_through_its_modules_a_frozen_ones_too(ruby: Ruby) -> None:
+    parts = [part("inner.answer", "chain_of_thought"), part("first", "predict")]
+    made = build.program(RubyProgram(ruby="P", parts=parts, compiled_modules=["inner"]), ruby)
+    found = [standins.part(made, component) for component in ["inner.answer.predict", "first", "inner", "ruby", "no.x"]]
+
+    assert found == [vars(vars(made)["inner"])["answer"], vars(made)["first"], None, None, None]
+    assert standins.part(None, "first") is None
+
+
 ANSWERS: list[dict[str, JsonValue]] = [{"category": "bug"}, {"category": "billing"}]
 
 
-def test_a_dummy_lms_answers_are_each_the_one_at_the_index_ruby_gives_none_ending_them(peer: Peer, ruby: Ruby) -> None:
-    remaining = standins.Remaining(ANSWERS, ruby)
+def test_a_dummy_lms_answers_are_each_the_one_at_the_index_ruby_gives_asked_by_the_request_that_named_it(
+    peer: Peer,
+    ruby: Ruby,
+) -> None:
+    remaining = standins.Remaining(ANSWERS, ruby, 3)
     callback, answer = asked(ruby, peer, lambda: next(remaining), Returned(id=1, value=1))
     _, ended = asked(ruby, peer, lambda: next(remaining, "none left"), Returned(id=2, value=None))
 
-    assert callback == NextCall(id=1, request=7)
+    assert callback == NextCall(id=1, request=3)
     assert (answer, ended) == ({"category": "billing"}, "none left")
 
 
 @pytest.mark.parametrize("index", [True, -1, 2])
 def test_a_dummy_lms_answers_refuse_what_is_no_index_of_theirs(peer: Peer, ruby: Ruby, index: JsonValue) -> None:
-    _, refused = asked(ruby, peer, lambda: next(standins.Remaining(ANSWERS, ruby)), Returned(id=1, value=index))
+    remaining = standins.Remaining(ANSWERS, ruby, REQUEST)
+    _, refused = asked(ruby, peer, lambda: next(remaining), Returned(id=1, value=index))
 
     assert isinstance(refused, IndexError)
     assert str(refused) == f"Ruby gave {index!r}, which is no index of the 2 answers"
+
+
+def test_dspys_lm_in_force_is_described_as_ruby_built_it_with_dspys_changes_since_and_never_its_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SPEC_KEY", "sk-spec-only-key")
+    described = LM(model="openai/gpt-4.1-mini", options={"temperature": 0.0}, api_key_env="SPEC_KEY")
+    built = build.lm(described)
+
+    def seen(lm: dspy.BaseLM) -> InForce | None:
+        with dspy.context(lm=lm):
+            return standins.in_force()
+
+    copied = seen(built.copy(rollout_id=1, temperature=1.0))
+
+    assert copied == InForce(lm=described, changes={"temperature": 1.0, "rollout_id": 1})
+    assert [seen(built.copy(temperature=None)), seen(dspy.LM("openai/gpt-4.1-mini"))] == [None, None]
+    assert seen(built.copy(api_key="sk-spec-other-key")) is None

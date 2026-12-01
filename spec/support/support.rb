@@ -15,11 +15,12 @@ module Support
   # The run's own folder for every cache it makes, which the run removes, so nothing is written to the home folder.
   CACHES = File.join(Dir.tmpdir, "dspy-rb-specs-#{Process.pid}")
 
-  # Hugging Face's datasets offline, to a cache of the run's own, and drawing no progress bars.
+  # Hugging Face's datasets offline, to a cache of the run's own, and drawing no progress bars, nor DSPy's own.
   HUGGING_FACE = {
     "HF_HOME" => File.join(CACHES, "huggingface"),
     "HF_HUB_OFFLINE" => "1",
-    "HF_DATASETS_DISABLE_PROGRESS_BARS" => "1"
+    "HF_DATASETS_DISABLE_PROGRESS_BARS" => "1",
+    "TQDM_DISABLE" => "1"
   }.freeze
 
   module_function
