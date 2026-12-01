@@ -38,13 +38,13 @@ end
 |---|---|
 | `lm` | The model, as `provider/model`, with DSPy's LM options (`temperature`, `max_tokens`, `timeout`, ...). |
 | `adapter` | How prompts are formatted: `DSPyRb::Adapter.chat`, `.json` or `.xml`. Unset, DSPy's default. |
-| `env` | Keys and other variables for DSPy beyond the app's own environment, read when it starts. Keys never travel with a call. |
+| `env` | Keys and other variables for DSPy beyond the app's own environment, read when it starts. A key here or in the environment never travels with a call. |
 | `threads` | How many calls run at once. Default 8. |
 | `grace` | Seconds that running calls get to finish at shutdown. Default 30. |
 | `logging` | `false` silences DSPy's logs, which are on by default. |
 | `before_call` | A gate for model calls made where no context sets one, such as in a console or a rake task. Unset, none. |
 
-A key under a variable of your own naming: `DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "TEAM_OPENAI_KEY"]`, with that variable in `env`.
+A key under a variable of your own naming: `DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "TEAM_OPENAI_KEY"]`, with that variable in `env`. A credential passed as an LM option, such as `aws_secret_access_key:` or an `Authorization` header, travels with the LM's settings, so keep credentials in the environment.
 
 A key in the app's environment, such as `OPENAI_API_KEY`, reaches DSPy as it is. `env` is for keys kept elsewhere, such as an app's encrypted credentials.
 

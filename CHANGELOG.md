@@ -47,7 +47,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A gate that gives no answer within 60 s has its call refused with a `DSPyRb::Error`. Its own code is never cut short.
 - A gate can't make model calls, and with no gate set nothing is asked.
 - Keys come from the app's environment, such as `OPENAI_API_KEY`, or from `config.env` for keys kept elsewhere, such as encrypted credentials.
-- Keys never travel with a call. `config.env` prints variable names only, and `inspect` and error messages hide key-like text.
+- A key in the app's environment or `config.env` never travels with a call: DSPy reads it itself, which is why `api_key:` is refused. A credential you pass as an LM option, such as `aws_secret_access_key:` or an `Authorization` header, travels with the LM's settings, so keep it in the environment instead. `config.env` prints variable names only, and `inspect` and error messages hide key-like text.
 - Error messages are plain. Every error the gem raises is a `DSPyRb::Error`, and a wrong argument is named, never its value: `DSPyRb::Evaluate takes no num_thread`.
 - DSPy's errors keep DSPy's names, and `retryable` says whether a retry may help.
 - A missing key's error says which variable to set, and where.
