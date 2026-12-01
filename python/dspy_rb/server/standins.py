@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Final, Self, cast
 
 import dspy
+from dspy.propose import utils
 
 from dspy_rb.server import conversion
 from dspy_rb.server.ruby import Ruby
@@ -120,6 +121,9 @@ class _Program(dspy.Module):
     # A compile's teacher, whose calls ask the teacher's Ruby program.
     _teacher: bool | None = None
 
+    # The program's Ruby source, which MIPROv2's program-aware proposer reads in place of a Python class's.
+    ruby_source: str | None = None
+
     def forward(self, **inputs: object) -> object:
         """Ask Ruby's program for its prediction on `inputs`, the calls of its parts served by this copy's own."""
 
@@ -131,9 +135,16 @@ class _Program(dspy.Module):
         return returned(self.ruby.ask(asked, self))
 
 
-def program(name: str, ruby: Ruby, *, teacher: bool | None) -> dspy.Module:
+def program(name: str, ruby: Ruby, *, teacher: bool | None, source: str | None) -> dspy.Module:
     """Give a module that calls Ruby's program back, its class named as the Ruby class."""
-    return cast("type[_Program]", type(name, (_Program,), {}))(ruby, teacher)
+    return cast("type[_Program]", type(name, (_Program,), {}))(ruby, teacher, source)
+
+
+def source_code(module: dspy.Module) -> str:
+    """Give the Ruby source a program's stand-in holds, else DSPy's own reading of a module's Python source."""
+    held = module.ruby_source if isinstance(module, _Program) else None
+
+    return utils.get_dspy_source_code(module) if held is None else held
 
 
 def part(program: dspy.Module | None, component: str | None) -> dspy.Module | None:

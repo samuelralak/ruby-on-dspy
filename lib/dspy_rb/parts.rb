@@ -82,9 +82,11 @@ module DSPyRb
 
     private
 
-    # A predictor of the program's own kind from its description, a ReAct keeping its tools.
+    # A predictor of the program's own kind from its description, keeping its signature, and a ReAct its tools.
     def rebuilt(described)
-      program.is_a?(ReAct) ? program.class.new(described, tools: program.tools) : program.class.new(described)
+      kept = { tools: (program.tools if program.is_a?(ReAct)), signature: program.instance_variable_get(:@signature) }
+
+      program.class.new(described, **kept.compact)
     end
 
     # A compiled module DSPy keeps frozen, though a Predict is a parameter, never frozen (base_module.py:36-58).

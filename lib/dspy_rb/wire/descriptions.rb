@@ -127,6 +127,9 @@ module DSPyRb
 
       # A compile's teacher, whose program callbacks say so, for Ruby to call the teacher's forward.
       attribute? :teacher, Types::Strict::Bool
+
+      # Its Ruby source, which MIPROv2's program-aware proposer reads as it reads a Python program's.
+      attribute? :source, Types::Strict::String
     end
 
     # A model, DSPy's open option set, and the variable naming its key: DSPyRb::LM's description.

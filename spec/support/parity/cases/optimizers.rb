@@ -55,9 +55,10 @@ module Parity
         controls: [Control.new(name: "another seed", reference: "optimizers.gepa.seeded")]
       ),
       Case.new(
-        name: "MIPROv2 with its budgets set by hand and the program's source unread, then a call",
+        name: "MIPROv2 with its budgets set by hand, reading the program's Ruby source, then a call",
         gated: true,
         reference: "optimizers.mipro_v2",
+        source: DSPyRb.const_get(:Source).text(Programs::TwoStep.new),
         program: lambda do
           optimizer = DSPyRb::MIPROv2[metric: Programs.method(:feedback), auto: nil, num_candidates: 3]
           compiling = { valset: Programs::LABELED.first(2), num_trials: 1, minibatch: false }
@@ -74,7 +75,15 @@ module Parity
         at_once: true,
 
         # What DSPy logs as MIPROv2's proposer passes inputs its signature lacks (propose/grounded_proposer.py:231).
-        warns: ["Input contains fields not in signature."] * 6
+        warns: ["Input contains fields not in signature."] * 12,
+        controls: [
+          Control.new(
+            name: "the program-aware proposer off",
+            reference: "optimizers.mipro_v2.unaware",
+            differs: "made 26 requests, not 38",
+            warns: ["Input contains fields not in signature."] * 6
+          )
+        ]
       ),
       Case.new(
         name: "BootstrapFewShotWithOptuna picking each predictor's bootstrapped demo in a trial, then a call",

@@ -27,8 +27,8 @@ module Parity
     attribute? :answers, Types::Array | Types::Hash
     attribute? :runs, Types::Array.of(Run)
 
-    # The start of the warning DSPy logs running its reference, which it checks; none is logged otherwise.
-    attribute? :warns, Types::String
+    # The start of each warning DSPy logs running its reference, which it checks; none is logged otherwise.
+    attribute :warns, Types::Array.of(Types::String).default([].freeze)
   end
 
   # A Ruby program, the name of its reference in python/tests/support/parity/reference.py, and how to run both.
@@ -65,6 +65,9 @@ module Parity
 
     # Its bodies and outcomes show a tool's traceback, compared by its frames' functions and its last line alone.
     attribute :tracebacks, Types::Bool.default(false)
+
+    # The Ruby source the reference's program is read as, where MIPROv2's program-aware proposer reads one.
+    attribute? :source, Types::String
 
     # Run in Ruby under a gate that lets each call go, so its requests prove a gate changes none of them.
     attribute :gated, Types::Bool.default(false)

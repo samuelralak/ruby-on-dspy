@@ -9,6 +9,7 @@ from typing import Any, Literal, Optional
 
 import dspy
 import pytest
+from dspy.propose import utils
 
 from dspy_rb.server import build, conversion, standins
 from dspy_rb.server.ruby import Ruby, RubyError
@@ -144,7 +145,7 @@ def test_a_metric_asked_outside_a_request_raises(peer: Peer) -> None:
 
 
 def test_a_program_is_a_module_of_a_class_named_as_rubys_shown_by_its_predictors(peer: Peer) -> None:
-    program = standins.program("Answering", Ruby(peer.channel, Traffic(), serve=unserved), teacher=None)
+    program = standins.program("Answering", Ruby(peer.channel, Traffic(), serve=unserved), teacher=None, source=None)
     answer = dspy.Predict("question -> answer")
 
     # A part at its name, as the stand-in holds each of Ruby's.
@@ -159,12 +160,26 @@ def test_a_program_is_a_module_of_a_class_named_as_rubys_shown_by_its_predictors
 
 def test_a_program_asks_ruby_with_an_examples_inputs_and_gives_its_prediction(peer: Peer) -> None:
     ruby = Ruby(peer.channel, Traffic(), serve=unserved)
-    program = standins.program("Answering", ruby, teacher=None)
+    program = standins.program("Answering", ruby, teacher=None, source=None)
     callback, predicted = asked(ruby, peer, lambda: program(question="?"), Returned(id=1, prediction={"a": 1}))
 
     assert callback == ProgramCall(id=1, request=7, inputs={"question": "?"})
     assert isinstance(predicted, dspy.Prediction)
     assert predicted.a == 1
+
+
+def test_a_programs_source_is_the_ruby_it_holds_else_dspys_own_reading(peer: Peer) -> None:
+    ruby = Ruby(peer.channel, Traffic(), serve=unserved)
+    held = standins.program("Answering", ruby, teacher=None, source="class Answering")
+    unheld = standins.program("Answering", ruby, teacher=None, source=None)
+    plain = dspy.Predict("question -> answer")
+
+    assert standins.source_code(held) == "class Answering"
+    assert standins.source_code(plain) == utils.get_dspy_source_code(plain)
+
+    # Python can't read a class made at run time, so DSPy's proposer goes on without it (grounded_proposer.py:284-291).
+    with pytest.raises(OSError, match="could not find class definition"):
+        standins.source_code(unheld)
 
 
 def get_weather(city: str) -> str:

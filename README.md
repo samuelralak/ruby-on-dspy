@@ -300,7 +300,7 @@ compiled = DSPyRb::MIPROv2[metric: method(:exact), auto: "light"].compile(Answer
 picked = DSPyRb::BootstrapFewShotWithOptuna[metric: method(:exact)].compile(Answer.new, trainset:, max_demos: 2)
 ```
 
-To set MIPROv2's budgets yourself, give `auto: nil` and `num_candidates:`, and `num_trials:` to `compile`. MIPROv2 shows its proposer a description of your program made from its Python source. A `DSPyRb::Module` has none, so MIPROv2 proposes without one, as DSPy does, and prints why on your app's stderr; `program_aware_proposer: false` skips the attempt.
+To set MIPROv2's budgets yourself, give `auto: nil` and `num_candidates:`, and `num_trials:` to `compile`. MIPROv2 sends your program's Ruby source to the model that proposes instructions, as DSPy sends a Python program's: your `DSPyRb::Module` classes and the signature classes they use. A string given to a name such as `api_key`, and text that starts like a key, such as `sk-`, show as `[hidden]`; any other key is sent as written, so keep keys out of your source. `program_aware_proposer: false` keeps the source out.
 
 Save what a compile gave as DSPy's own JSON file, and load it into a fresh program later:
 
@@ -415,7 +415,7 @@ end
 
 ## Requirements
 
-- Ruby 3.2 or later
+- Ruby 3.3.1 or later
 - macOS or Linux, on arm64 or x86_64
 
 ## Contributing

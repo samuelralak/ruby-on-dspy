@@ -110,13 +110,14 @@ module Parity
         control&.attributes&.key?(:adapter) ? control.adapter : kase.adapter
       end
 
-      # One line for reference.py: the reference to build, and the same LM, adapter and runs Ruby's side had.
+      # One line for reference.py: the reference to build, and the same LM, adapter, runs and source Ruby's side had.
       def line(kase, control, runs)
         {
           reference: control&.reference || kase.reference,
           lm: lm(kase, control).description.to_h,
           adapter: adapter(kase, control)&.to_h,
-          runs: runs.map(&:to_h)
+          runs: runs.map(&:to_h),
+          source: kase.source
         }
       end
 

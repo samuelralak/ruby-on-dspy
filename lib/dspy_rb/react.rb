@@ -17,7 +17,7 @@ module DSPyRb
         task: signature.instructions
       }
 
-      new(Wire::Departure.taken(Wire::Predictor, described.compact, name), tools:)
+      new(Wire::Departure.taken(Wire::Predictor, described.compact, name), tools:, signature:)
     end
 
     # Refused by place and class alone.
@@ -69,7 +69,7 @@ module DSPyRb
     private
 
     def rebuilt(predictor)
-      self.class.new(predictor, tools:)
+      self.class.new(predictor, tools:, signature:)
     end
 
     # As `new` is refused without tools, advising its builder.

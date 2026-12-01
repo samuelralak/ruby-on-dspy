@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
                      "#{DSPyRb::DSPY_VERSION} runs them, in a Python process the gem installs and manages."
   spec.license = "MIT"
   spec.homepage = "https://github.com/samuelralak/ruby-on-dspy"
-  spec.required_ruby_version = ">= 3.2"
+  spec.required_ruby_version = ">= 3.3.1"
   spec.metadata["source_code_uri"] = spec.homepage
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
@@ -27,6 +27,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "dry-struct", "~> 1.8"
   spec.add_dependency "dry-types", "~> 1.8"
 
-  # Ruby 3.2's bundled json 2.7.2 ignores allow_duplicate_key: false.
+  # Ruby 3.3's bundled json 2.7 ignores allow_duplicate_key: false.
   spec.add_dependency "json", ">= 2.13"
 end

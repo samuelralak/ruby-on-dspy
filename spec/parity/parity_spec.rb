@@ -31,7 +31,7 @@ RSpec.describe "Parity with DSPy written by hand" do
           python = Parity::Harness.python(kase, control)
 
           expect(Parity::Verdict.difference(ruby, python)).to eq(control.differs)
-          expect(python[:warnings]).to match(control.warns ? [start_with(control.warns)] : [])
+          expect(python[:warnings]).to match(control.warns.map { start_with(_1) })
         end
       end
     end

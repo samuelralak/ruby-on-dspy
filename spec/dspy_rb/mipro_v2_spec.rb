@@ -71,3 +71,17 @@ RSpec.describe DSPyRb::MIPROv2, "given nil for seed" do
     expect(DSPyRb::Execution::Optimization).to have_received(:new).with(have_attributes(none: ["seed"]), any_args)
   end
 end
+
+RSpec.describe DSPyRb::MIPROv2, "given program_aware_proposer: false" do
+  it "keeps the program's source out of the compile, which carries it otherwise, as DSPy's proposer reads it" do
+    optimizer = described_class[metric: ->(*) { 1.0 }]
+
+    allow(DSPyRb::Execution::Optimization).to receive(:new).and_return(spy)
+
+    [true, false].each { optimizer.compile(Support::Programs::Echoing.new, trainset: [], program_aware_proposer: _1) }
+
+    expect(DSPyRb::Execution::Optimization).to have_received(:new)
+      .with(any_args, hash_including(source: include("class Echoing"))).ordered
+    expect(DSPyRb::Execution::Optimization).to have_received(:new).with(any_args, hash_including(source: nil)).ordered
+  end
+end

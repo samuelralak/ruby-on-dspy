@@ -8,6 +8,7 @@ from functools import cached_property
 from typing import Final, assert_never, cast
 
 import dspy
+from dspy.propose import grounded_proposer
 
 from dspy_rb.server import build, calls, conversion, data, evaluation, facts, optimization, standins, state, traffic
 from dspy_rb.server.pulse import Pulse
@@ -100,6 +101,9 @@ class Server:
     def run(self) -> None:
         """Answer each request until the end of input, raising a BaseException a call raised."""
         calls.install()
+
+        # Where MIPROv2's program-aware proposer reads a program's source (dspy/propose/grounded_proposer.py:286).
+        setattr(grounded_proposer, "get_dspy_source_code", standins.source_code)  # noqa: B010 - a module's function.
 
         # Started before the first line, and stopped at the end of input, when Ruby waits for nothing more.
         pulse = self._pulse

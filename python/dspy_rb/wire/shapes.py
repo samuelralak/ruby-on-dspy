@@ -819,6 +819,7 @@ class RubyProgram:
     compiled: bool | None = None
     compiled_modules: list[str] | None = None
     teacher: bool | None = None
+    source: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

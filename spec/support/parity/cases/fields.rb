@@ -53,7 +53,11 @@ module Parity
         ],
         script: [{ fields: { label: "bug", confidence: 0.9 } }],
         controls: [
-          Control.new(name: "a count typed as text", reference: "types.loose", warns: "Type mismatch for field 'count'")
+          Control.new(
+            name: "a count typed as text",
+            reference: "types.loose",
+            warns: ["Type mismatch for field 'count'"]
+          )
         ]
       ),
       Case.new(
@@ -66,7 +70,7 @@ module Parity
           Control.new(
             name: "a whole number for a float",
             runs: [Run.new(inputs: VALUES.merge(ratio: 1))],
-            warns: "Type mismatch for field 'ratio'"
+            warns: ["Type mismatch for field 'ratio'"]
           )
         ]
       )

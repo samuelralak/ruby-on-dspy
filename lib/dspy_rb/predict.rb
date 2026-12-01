@@ -8,6 +8,9 @@ module DSPyRb
     # What Python builds it from: its kind, fields, demos, and the text given here, else in the signature.
     param :predictor, proc { |given, program| described(given, program.class) }
 
+    # The named Signature class it was built from, whose source MIPROv2 reads; an anonymous one can't be Marshal'd.
+    option :signature, proc { _1 if _1&.name }, default: proc {}, reader: :private
+
     def self.[](signature, instructions: nil, demos: nil)
       built(signature, kind: "predict", instructions:, demos:)
     end
@@ -20,7 +23,7 @@ module DSPyRb
 
       described = { fields: signature.fields, instructions:, demos:, **form }
 
-      new(Wire::Departure.taken(Wire::Predictor, described.compact, name))
+      new(Wire::Departure.taken(Wire::Predictor, described.compact, name), signature:)
     end
 
     # The description `new` takes for `kind`; anything else refused, naming its builder, as ReAct[signature, tools:].
@@ -92,7 +95,7 @@ module DSPyRb
     private
 
     def rebuilt(predictor)
-      self.class.new(predictor)
+      self.class.new(predictor, signature:)
     end
   end
 end

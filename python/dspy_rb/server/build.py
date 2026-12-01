@@ -65,7 +65,7 @@ def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
             built = predictor(description, ruby).module
         case RubyProgram():
             built = _holding(
-                standins.program(description.ruby, ruby, teacher=description.teacher),
+                standins.program(description.ruby, ruby, teacher=description.teacher, source=description.source),
                 description,
                 ruby,
             )

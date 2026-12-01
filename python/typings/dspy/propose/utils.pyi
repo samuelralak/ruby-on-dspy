@@ -1,0 +1,3 @@
+from dspy import Module
+
+def get_dspy_source_code(module: Module) -> str: ...

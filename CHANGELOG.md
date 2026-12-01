@@ -60,7 +60,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 
 ### Setup and requirements
 
-- Ruby 3.2 or later, on macOS or Linux, arm64 or x86_64.
+- Ruby 3.3.1 or later, on macOS or Linux, arm64 or x86_64.
 - Add `gem "dspy-rb"`, then run `bundle exec dspy-rb setup`. It installs Python 3.12 and DSPy 3.5.0, every package pinned, in a folder of their own. You need no Python or uv of your own.
 - `bundle exec dspy-rb doctor` checks the install without calling a model.
 - Most dataset loaders, and `Metric.math_metric`, need `setup --with data`. Without it they raise `DSPyRb::Refused`.
@@ -94,7 +94,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - GEPA's `instruction_proposer` and `code_proposer`, and its Weights & Biases and MLflow options, are refused.
 - GEPA's `log_dir` holds a pickle GEPA reads back to resume, so give it a folder only your app writes.
 - DSPy checks an optimizer's options itself, such as GEPA's need for exactly one budget and a `reflection_lm`, when you compile, not when you make the optimizer.
-- MIPROv2 describes a program from its Python source to the model that proposes instructions. A `DSPyRb::Module` has none, so MIPROv2 proposes without that description, as DSPy does when it can't read a source, and prints why on your app's stderr.
+- MIPROv2 sends your program's Ruby source to the model that proposes instructions, as DSPy sends a Python program's: your `DSPyRb::Module` classes and the signature classes their predictors use. Some keys in it show as `[hidden]`: a string given to a name such as `api_key` or `password`, and text in a string or comment that starts like a key, such as `sk-` or `AIza`. Any other key is sent as written, so keep keys out of your source. Pass `program_aware_proposer: false` to `compile` to keep the source out. A Module whose class has no source file, such as one made with `Class.new`, is proposed for without it, as in DSPy, which prints why on your app's stderr.
 - Input names DSPy keeps for itself are refused before anything is sent: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct also `max_iters` and `history`. They're refused in a signature, at a call, and in an example's inputs under `Evaluate` or a compile that calls a predictor, a valset's too; for a Module, that example fails at its predictor's call. Rename the input. A `Predict` can still take an input named `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
 - An around hook must run the block it's given exactly once; one that doesn't, or runs it again, fails that code with a `DSPyRb::Error`. A hook can't hide a gate's refusal or a listener's raise: the call is still refused or stopped, whatever the hook rescues. Around tools, metrics and `forward`, a hook is plain Ruby, so it may rescue an error and return a fallback.
 

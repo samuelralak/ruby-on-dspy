@@ -24,6 +24,7 @@ import dspy
 import pydantic
 from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
+from dspy.propose import grounded_proposer, utils
 from dspy.teleprompt import Teleprompter
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
 from dspy.utils.dummies import DummyLM
@@ -86,12 +87,13 @@ class Run(TypedDict):
 
 
 class Case(TypedDict):
-    """One line on stdin: the reference to build, and how to run it."""
+    """One line on stdin: the reference to build, how to run it, and the source DSPy's proposer reads, as Ruby's."""
 
     reference: str
     lm: LMCase | DummyLMCase
     adapter: AdapterCase | None
     runs: list[Run]
+    source: str | None
 
 
 class _Order(dspy.Signature):
@@ -429,14 +431,18 @@ def _evolved(seed: int = 0) -> dspy.Module:
 
 
 # TwoStep given MIPROv2's instructions and demos on LABELED, its first two rows the valset, in one trial.
-def _proposed() -> dspy.Module:
+def _proposed(*, aware: bool = True) -> dspy.Module:
     def made() -> Teleprompter:
         return dspy.MIPROv2(metric=_by_predictor, auto=None, num_candidates=3)
 
-    # The program-aware proposer off, as DSPy turns it off where it can't read a source (grounded_proposer.py:283-291).
     compiling: dict[str, object] = {"valset": LABELED[:2], "num_trials": 1, "minibatch": False}
 
-    return _Compiled(_TwoStep(), made, {**compiling, "program_aware_proposer": False})
+    return _Compiled(_TwoStep(), made, {**compiling, "program_aware_proposer": aware})
+
+
+# The case's source where it gives one, as the gem gives a Ruby program's, else DSPy's own reading of a module's.
+def _source(given: str | None, module: dspy.Module) -> str:
+    return utils.get_dspy_source_code(module) if given is None else given
 
 
 # TwoStep given BootstrapFewShotWithOptuna's pick, in one trial, of the one demo bootstrapped for each predictor.
@@ -815,6 +821,9 @@ def main() -> None:
 
         logged.flush()
 
+        # Where MIPROv2's program-aware proposer reads a program's source (dspy/propose/grounded_proposer.py:286).
+        setattr(grounded_proposer, "get_dspy_source_code", partial(_source, case["source"]))  # noqa: B010 - a function.
+
         with ThreadPoolExecutor(THREADS) as pool:
             outcomes = list(pool.map(partial(_outcome, case), case["runs"]))
 
@@ -1000,6 +1009,7 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.gepa": lambda _: _evolved(),
     "optimizers.gepa.seeded": lambda _: _evolved(seed=1),
     "optimizers.mipro_v2": lambda _: _proposed(),
+    "optimizers.mipro_v2.unaware": lambda _: _proposed(aware=False),
     "optimizers.bootstrap_few_shot_with_optuna": lambda _: _picked(),
     "state.saved": lambda _: _saved(),
     "state.saved.prefix": lambda _: _saved(prefix=True),

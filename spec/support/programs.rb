@@ -77,6 +77,28 @@ module Support
       end
     end
 
+    # A signature with a key pasted into its instructions.
+    class Brief < DSPyRb::Signature
+      instructions "Answer in key-value pairs, with sk-live-0123456789 in mind"
+      input :question
+      output :answer
+    end
+
+    # A Predict of Brief at `brief`, and a search service's keys its author pasted in.
+    class Briefing < DSPyRb::Module
+      def initialize
+        super
+        @brief = DSPyRb::Predict[Brief]
+      end
+
+      # The old keys, sk-live-0123456789 and AIzaSy0123456789, are revoked.
+      def key_facts_from_the_search_service
+        api_key = "plain0123456789"
+
+        { api_key: }
+      end
+    end
+
     # Answers with the question, making no model call.
     class Echoing < DSPyRb::Module
       def forward(question:)
