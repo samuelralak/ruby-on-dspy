@@ -232,7 +232,7 @@ RSpec.describe DSPyRb::Predict, "loading DSPy's state", :one_python do
     plain = DSPyRb::ChainOfThought["question -> answer"]
 
     loaded = Dir.mktmpdir do |folder|
-      path = File.join(folder, "predictor.json")
+      path = Pathname(folder).join("predictor.json")
 
       DSPyRb::ChainOfThought["question -> answer", instructions: "Answer.", demos: [demo]].save(path)
       [plain.load(path), compiled(plain).load(path)]

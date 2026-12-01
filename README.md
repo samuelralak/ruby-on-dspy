@@ -324,7 +324,7 @@ compiled.save("answer.json")
 Answer.new.load("answer.json")   # in place, as in DSPy; it returns the program
 ```
 
-A predictor's `load` returns a copy. The path ends in `.json`; pickles are never read or written.
+A predictor's `load` returns a copy. The path, a String or a Pathname, ends in `.json` in a folder that exists; pickles are never read or written.
 
 ## Usage and cost
 

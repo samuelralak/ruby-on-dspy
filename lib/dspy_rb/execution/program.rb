@@ -29,7 +29,13 @@ module DSPyRb
 
         raise Error, "#{place} saves DSPy's JSON state, never a pickle: save_program: true is refused" if save_program
 
-        Context.reply(Wire::SaveState, Wire::StateSaved, program: description, path: json_file(path, place, "writes"))
+        file = json_file(path, place, "writes")
+        folder = File.dirname(file)
+
+        # DSPy doesn't make the folder, and its error then suggests a pickle (base_module.py:228-239).
+        raise Error, "#{place} finds no folder for the path: create it first" unless File.directory?(folder)
+
+        Context.reply(Wire::SaveState, Wire::StateSaved, program: description, path: file)
 
         nil
       end
@@ -108,14 +114,16 @@ module DSPyRb
 
       # The file at `path` in full, as the wire takes it; only .json, which DSPy reads as JSON, so never a pickle.
       def json_file(path, place, verb)
-        raise Error, "#{place} takes a path as a String, not #{Error.class_of(path)}" unless path.is_a?(::String)
+        unless path.respond_to?(:to_path) || path.respond_to?(:to_str)
+          raise Error, "#{place} takes a path as a String or a Pathname, not #{Error.class_of(path)}"
+        end
 
-        file = Wire::Types::Path[path]
+        file = Wire::Types::Path[File.path(path)]
 
         return file if File.extname(file) == ".json"
 
         raise Error, "#{place} #{verb} DSPy's JSON state: the path must end in .json"
-      rescue Dry::Types::CoercionError
+      rescue ArgumentError, Dry::Types::CoercionError
         why = "it starts with a ~ that can't be expanded, or holds a null byte"
 
         # No cause: Ruby's error quotes the path, which can hold a user's name.

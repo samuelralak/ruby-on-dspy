@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `save` and `load` take a `Pathname`, such as `Rails.root.join("answer.json")`, as well as a String. Saving into a folder that doesn't exist raises `DSPyRb::Error`; create the folder first.
+
 ## 0.1.0 (2026-12-01)
 
 The first release, under active development. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 3.5.0 runs it.

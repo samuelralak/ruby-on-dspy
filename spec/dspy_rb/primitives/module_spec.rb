@@ -173,8 +173,10 @@ RSpec.describe DSPyRb::Module, "loading DSPy's state", :one_python do
     copy = program.with_demos("first" => [])
 
     loaded = Dir.mktmpdir do |folder|
-      taught_program.save(File.join(folder, "program.json"))
-      program.load(File.join(folder, "program.json"))
+      path = Pathname(folder).join("program.json")
+
+      taught_program.save(path)
+      program.load(path)
     end
 
     expect(loaded).to equal(program)
@@ -218,7 +220,7 @@ RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
 
     Dir.mktmpdir do |folder|
       Dir.chdir(folder) do
-        ["program.pkl", "program.pkl/.", "./program.pkl", "program.pkl/a/..", "program.PKL"].each do |path|
+        ["program.pkl", "program.pkl/.", "./program.pkl", Pathname("program.pkl/a/.."), "program.PKL"].each do |path|
           expect { program.save(path) }.to raise_error(DSPyRb::Error, "#{program.class}#save writes #{json}")
           expect { program.load(path) }.to raise_error(DSPyRb::Error, "#{program.class}#load reads #{json}")
         end
@@ -230,12 +232,33 @@ RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
       end
     end
 
-    expect { program.load(Pathname("program.json")) }
-      .to raise_error(DSPyRb::Error, "#{program.class}#load takes a path as a String, not a Pathname")
+    expect { program.load(:"program.json") }
+      .to raise_error(DSPyRb::Error, "#{program.class}#load takes a path as a String or a Pathname, not a Symbol")
 
     ["~ruby-on-dspy-no-such-user/program.json", "program\0.json"].product(%i[save load]).each do |path, method|
       expect { program.public_send(method, path) }
         .to raise_error(DSPyRb::Error, /\A#{program.class}##{method} can't use this path: .+, or holds a null byte\z/)
+    end
+
+    expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
+  end
+end
+
+RSpec.describe DSPyRb::Module, "saving to a folder that isn't there" do
+  include Support::Programs
+
+  it "is refused before Python starts, never naming the path, and nothing is written" do
+    DSPyRb::Runtime::Registry.shutdown
+
+    program = nested_program
+
+    Dir.mktmpdir do |folder|
+      missing = File.join(folder, "state")
+
+      expect { program.save(Pathname(missing).join("program.json")) }
+        .to raise_error(DSPyRb::Error, "#{program.class}#save finds no folder for the path: create it first")
+
+      expect(Dir.children(folder)).to eq([])
     end
 
     expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
