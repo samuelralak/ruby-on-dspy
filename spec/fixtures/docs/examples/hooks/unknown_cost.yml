@@ -1,5 +1,0 @@
-loads:
-  - hooks/plain_budget.rb
-answers: {}
-prints: |
-  $0.050000 left

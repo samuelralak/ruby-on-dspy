@@ -1,5 +1,0 @@
-loads:
-  - hooks/plain_budget.rb
-  - hooks/charge.rb
-answers: {}
-prints: ""

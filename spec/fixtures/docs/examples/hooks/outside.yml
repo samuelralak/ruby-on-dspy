@@ -1,6 +1,0 @@
-loads:
-  - hooks/model.rb
-answers:
-  openai/gpt-4.1-mini: []
-prints: |
-  model calls run only inside a budget

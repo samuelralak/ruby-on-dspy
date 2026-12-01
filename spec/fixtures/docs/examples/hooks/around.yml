@@ -1,8 +1,0 @@
-loads:
-  - hooks/model.rb
-  - hooks/request_account.rb
-answers:
-  openai/gpt-4.1-mini:
-    - summary: Customer asks where order 3310 is.
-prints: |
-  "Acme"
