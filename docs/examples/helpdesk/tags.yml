@@ -91,7 +91,6 @@ chapter-9:
   - app/views/ledger_entries/_ledger_entry.html.erb
   - app/views/tickets/show.html.erb
   - app/views/tickets/_ticket.html.erb
-  - db/migrate/20261201093059_remove_spend_from_tickets.rb
   - test/fixtures/ledger_entries.yml
   - test/models/ledger_entry_test.rb
   - test/models/ticket_test.rb
