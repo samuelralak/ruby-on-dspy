@@ -67,7 +67,7 @@ So the budget's gate, `reserve`, holds an estimate for each call it lets through
 
 <PlainBudget />
 
-The gate and the listener run on different threads, outside any fiber scheduler, so the budget keeps its figures under a lock. Its money is `BigDecimal`, which adds exactly.
+The gate runs on a thread of the gem's, outside any fiber scheduler, so the budget keeps its figures under a lock. Its money is `BigDecimal`, which adds exactly.
 
 A worker opens a context around each job, with that job's budget:
 
@@ -77,17 +77,17 @@ A worker opens a context around each job, with that job's budget:
 
 The first job's reservation of $0.01 was swapped for the call's cost, $0.0001012. The second job's limit is less than one estimate, so its gate refused its first call, and nothing was sent.
 
-A call can ask for `pending.n` candidates, each billed, so `reserve` holds the estimate once for each:
+A call can ask DSPy for several answers at once, `pending.n` candidates, each billed, so `reserve` holds the estimate once for each:
 
 <Candidates />
 
-A call of unknown cost, on a `DummyLM` whose calls have no price, leaves the plain budget untouched:
+A call of unknown cost, on a `DummyLM` whose calls have no price, leaves the plain budget untouched, since `nil.to_d` is 0:
 
 <UnknownCost />
 
 <UnknownCostOutput />
 
-`nil` means [unknown](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost): a model DSPy has no price for, or a call that failed. So charge it the reservation:
+`nil` means [unknown, never free](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost): a model DSPy has no price for, or a call that failed. So charge it the reservation:
 
 <Charge />
 
@@ -95,7 +95,7 @@ A cached repeat's `cost` is that of the call it repeats, though nothing was bill
 
 <CachedRepeat />
 
-An unsent call comes with `cost` `0.0`, so `settle` already releases its reservation at no charge.
+A call a gate refused still reaches the listener, with `outcome` `"unsent"` and `cost` `0.0`, so `settle` already releases its reservation at no charge.
 
 The budget lasts as long as its job, and keeps no record. To keep what each piece of work cost, write it to a ledger, as [A ledger of model work](/helpdesk/ledger) does.
 
@@ -109,11 +109,11 @@ The budget lasts as long as its job, and keeps no record. To keep what each piec
 <Warning>
 A budget that outlives its job, kept in your database for example, can refuse a job and let your queue retry it later. It needs each reservation to expire, since a few calls never reach their listener, such as those running when DSPy's process is lost.
 
-Expire a reservation an hour after its job's work returns: the gem follows a call still running then for [up to an hour](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost), and reports nothing after. If the work raised while a call was running, the hour starts when DSPy replies, once that call ends.
+Expire a reservation an hour after its job's work returns: the gem follows a call still running then for [up to an hour](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost), and reports nothing after. If the work raised while a call was running, add the longest a call can take.
 
 To keep calls short of that, set the model's `timeout:` and `num_retries:`, which bound each wait for the provider and the number of tries.
 
-An unsent report can reach the listener a moment after the job's call raises. A budget's figures are final once it holds no reservations.
+A refused call can reach the listener a moment after the work raises. A budget's figures are final once it holds no reservations.
 </Warning>
 
 ## Open the context where the work starts

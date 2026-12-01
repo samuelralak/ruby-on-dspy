@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "yaml"
+require_relative "../support/docs/output"
 require_relative "../support/docs/run"
 
 RSpec.describe "docs/examples" do
@@ -15,7 +16,7 @@ RSpec.describe "docs/examples" do
       usage = fixture["usage"]
       run = Docs::Run.new(File.join(examples, path), fixture.fetch("answers"), priced:, usage:, loads:)
 
-      expect(run.printed).to eq(fixture.fetch("prints"))
+      expect(Docs::Output.masked(run.printed)).to eq(Docs::Output.masked(fixture.fetch("prints")))
     end
   end
 
