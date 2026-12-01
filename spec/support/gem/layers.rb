@@ -8,6 +8,12 @@ module Layers
   LAYERS = %w[wire values setup runtime execution].freeze
   SHARED = %w[errors secrets version].freeze
 
+  # The API's folders, named for DSPy's packages; their files' names are flat in DSPyRb, as DSPy exports them.
+  API = %w[predict teleprompt clients evaluate datasets signatures primitives].freeze
+
+  # The command, which reads every layer, and API files whose DSPy package (propose, adapters/types) holds no other.
+  TOP = %w[cli source tool].freeze
+
   module_function
 
   # Each file of the layers given, with the layers it names beyond those allowed; errors, Secrets and version serve all.
@@ -19,15 +25,40 @@ module Layers
     end
   end
 
-  # A layer's directory and its entry file, the shared files, a directory no layer has by its own name, else the API.
+  # A layer's directory and entry file, the shared files, the API's folders, a folder named for no layer, else the API.
   def layer(file)
     relative = file.delete_prefix("#{LIB}/")
     head = relative.split("/").first.delete_suffix(".rb")
 
     return :shared if SHARED.include?(head)
+    return :api if API.include?(head)
     return head.to_sym if LAYERS.include?(head) || relative.include?("/")
 
     :api
+  end
+
+  # Each file at the top that is not shared, a layer's entry or one of TOP.
+  def loose
+    Dir[File.join(LIB, "*.rb")].map { File.basename(_1, ".rb") } - SHARED - LAYERS - TOP
+  end
+
+  # Each API folder's file defining its folder's name in DSPyRb, as a namespace would, but predict/predict.rb's Predict.
+  def nested
+    Dir[File.join(LIB, "{#{API.join(",")}}", "**", "*.rb")].filter_map do |file|
+      relative = file.delete_prefix("#{LIB}/")
+      folder = relative.split("/").first
+      named = tops(file).select { _1.downcase == folder }
+
+      relative if named.any? && relative != "#{folder}/#{folder}.rb"
+    end
+  end
+
+  # The name each class or module directly in `module DSPyRb` takes there: `module DSPyRb; class GEPA` takes GEPA.
+  def tops(file)
+    outer = Prism.parse_file(file).value.statements.body.grep(Prism::ModuleNode)
+    inner = outer.flat_map { _1.body&.body.to_a }
+
+    [*inner.grep(Prism::ClassNode), *inner.grep(Prism::ModuleNode)].map { _1.constant_path.slice.split("::").first }
   end
 
   def named(file)

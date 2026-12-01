@@ -56,7 +56,7 @@ RSpec.describe Docs::Run, "as an example names its models" do
     files = chain.map { _1.source_location.first }
 
     expect(files.grep(%r{/spec/support/docs/})).to be_empty
-    expect(files.last).to eq(File.join(Support::ROOT, "lib", "dspy_rb", "lm.rb"))
+    expect(files.last).to eq(File.join(Support::ROOT, "lib", "dspy_rb", "clients", "lm.rb"))
   end
 end
 

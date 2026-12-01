@@ -37,10 +37,10 @@ model on real providers, with keys from the environment, under a $1 cap; it cost
 
 1. Pin the new version in `python/pyproject.toml` and `DSPyRb::DSPY_VERSION`, and relock.
 2. Run `bundle exec rake parity:golden`, read the diff, then `bundle exec rake`.
-3. Run `bundle exec rspec spec/dspy_rb/optimizer_spec.rb`. It checks each optimizer's options and its compile's against
-   DSPy's own signatures, naming any option added, removed or renamed, newly required, given a new default, or taken in
-   a way Python can't pass by name. Read DSPy's diff of `dspy/teleprompt/` for each optimizer the gem has, then retype,
-   add or drop what changed, and record each new default in its struct.
+3. Run `bundle exec rspec spec/dspy_rb/teleprompt/optimizer_spec.rb`. It checks each optimizer's options and its
+   compile's against DSPy's own signatures, naming any option added, removed or renamed, newly required, given a new
+   default, or taken in a way Python can't pass by name. Read DSPy's diff of `dspy/teleprompt/` for each optimizer the
+   gem has, then retype, add or drop what changed, and record each new default in its struct.
 4. Check each DSPy 3.5.0 and LiteLLM 1.111.0 internal the Python side reads against DSPy's upgrade guide (stubtest
    covers `python/typings/`):
    - caller_modules' innermost Predict (primitives/module.py:92-101), the same as a call is sent as when it starts,

@@ -75,7 +75,7 @@ RSpec.describe DSPyRb::LM, "given a key" do
   end
 
   it "carries the refusal into wire.json, for Python's reader" do
-    require_relative "../../rakelib/wire/manifest"
+    require_relative "../../../rakelib/wire/manifest"
 
     expect(DSPyRb::Wire::Manifest.to_h.dig("shapes", "LM", "options", "value"))
       .to eq("type" => "values", "constraints" => { "excludes" => "api_key" })
