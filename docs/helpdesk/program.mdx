@@ -29,7 +29,7 @@ In Ruby, a program is a `DSPyRb::Module`, DSPy's `dspy.Module`: it holds its pre
 
 <TicketDesk />
 
-The desk builds its predictors once, in `initialize`, as a DSPy program holds its modules. They're chapter 4's, unchanged, so triage still writes out its reasoning.
+The desk builds its predictors in `initialize`, as a DSPy program holds its modules. They're chapter 4's, unchanged, so triage still writes out its reasoning.
 
 In dspy-rb, `forward` must return a prediction, so it builds one with `DSPyRb::Prediction[...]`, naming each output it takes from the two predictors. You run a program with `call`, as you do a predictor: `call` runs `forward` and returns its prediction.
 
@@ -103,7 +103,7 @@ If you see a `NameError` naming `TicketDesk`, the server or console started befo
 The [`chapter-5` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-5) holds the app at the end of this chapter. To compare yours with it:
 
 ```bash
-git fetch tutorial --tags
+git fetch tutorial --tags --force
 git add --all
 git diff --cached chapter-5 --stat
 ```

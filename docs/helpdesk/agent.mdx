@@ -41,11 +41,11 @@ From here on, "agent" means DSPy's agent, and "support agent" means the person.
 
 ## 1. DSPy's ReAct agent
 
-Writing a reply takes more than one step: the model searches the articles, reads what it finds, and may search again before it answers.
+Chapter 5's program is a workflow: well-scoped steps, run in the order its code gives. A reply can't be planned like that, since the model has to choose its own steps: what to search for, and whether to search again before it answers. That calls for an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md).
 
-DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) is an agent for that kind of task: it works toward a signature's outputs in turns, using tools. It's one of DSPy's built-in modules, like chapter 5's `Predict` and `ChainOfThought`, which is why a program can hold it.
+This chapter uses DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md), an agent that works toward a signature's outputs. It's one of DSPy's built-in modules, like `Predict` and `ChainOfThought`, which is why a program can hold it.
 
-The agent works in turns:
+An agent acts through tools. A tool is a function the model can ask DSPy to run, such as a search. ReAct works in turns:
 
 - Each turn, the model asks for one or more tool calls, and DSPy runs them, one after another.
 - DSPy adds a `submit` tool, whose arguments are the signature's outputs. The model calls it with its outputs when it's done.
@@ -80,7 +80,7 @@ A `LIKE` is enough for a few articles. A large help center would want full-text 
 
 ## 3. A tool for the search
 
-The model can't query the database itself. A [tool](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) is a function the model can ask DSPy to run, here a search, so the reply rests on the articles rather than a guess.
+The model can't query the database itself. A search tool lets it look the articles up, so the reply rests on them rather than a guess.
 
 In DSPy, a tool is a Python function with typed parameters and a docstring. In dspy-rb, it's a `DSPyRb::Tool` subclass: `desc` tells the model what the tool does, each `arg` declares a typed argument, and `call` does the work.
 
@@ -94,7 +94,7 @@ The model asks for the tool by its class name in snake case, `search_articles`. 
 
 ## 4. A signature for the reply
 
-Create `app/signatures/suggest_reply.rb`:
+The agent works toward a signature's outputs: here, the reply and the articles it rests on. Create `app/signatures/suggest_reply.rb`:
 
 <SuggestReply />
 
@@ -102,7 +102,7 @@ Create `app/signatures/suggest_reply.rb`:
 
 ## 5. Try the agent in the console
 
-Ask the agent for a reply to a new ticket:
+Ask the agent for a reply to a new ticket, with five turns at most: room for a few searches and a reply, and a cap on what one suggestion can cost.
 
 ```irb
 $ bin/rails console
@@ -116,6 +116,8 @@ helpdesk(dev)> result.article_ids
 => [1]
 helpdesk(dev)> result.termination_reason
 => "submit"
+helpdesk(dev)> result.history["messages"].size
+=> 2
 helpdesk(dev)> event = result.history["messages"].first; event.dig("tool_calls", "tool_calls")
 => [{"id" => "call_gBOrsabs5VWfKJ1LoK2Oup08", "name" => "search_articles", "args" => {"word" => "charged"}}]
 helpdesk(dev)> event.dig("tool_calls", "tool_call_results", "tool_call_results")
@@ -125,29 +127,31 @@ helpdesk(dev)> event.dig("tool_calls", "tool_call_results", "tool_call_results")
 Besides the signature's outputs, the prediction carries two more:
 
 - `termination_reason`: `"submit"` when the model submitted, and `"forced_submit"` when DSPy had to make the final call that asks for `submit`.
-- `history`: one event for each turn, with the model's thought, the tool calls it asked for, and their results. Here the agent took two turns: a search, then `submit`.
+- `history`: one event for each turn, with the model's thought, the tool calls it asked for, and their results.
 
-Each event's `"tool_calls"` is DSPy's `ToolCalls`: its own `"tool_calls"` list, with the `"tool_call_results"` DSPy attached after running them.
+Each event's `"tool_calls"` is DSPy's `ToolCalls`: its own `"tool_calls"` list, with the `"tool_call_results"` DSPy attached after running them, whose own list is `"tool_call_results"` too.
 
 When the agent does something surprising, its [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) is the first place to look. It's there for you, to see what the agent did; the app doesn't read it.
 
 ## 6. A program that holds the agent
 
-The app runs the agent from a ticket, so it holds the agent in a program, as chapter 5's desk holds its predictors. Create `app/programs/reply_writer.rb`:
+Like chapter 5's desk, the agent goes in a program: its signature, tool and turn cap are set in one place, and it runs, and is tested, without a ticket. Create `app/programs/reply_writer.rb`:
 
 <ReplyWriter />
 
-`forward` returns the agent's own prediction, so a suggestion shows the articles the agent cites.
-
 ## 7. Another reply to the same ticket
 
-A support agent who doesn't like a suggestion will want another. But DSPy's cache answers a repeat of the same request, so asking again for the same ticket brings back the same reply, at once, with nothing billed.
+A support agent who doesn't like a suggestion will want another. But DSPy's cache answers a repeated call, so asking again for the same ticket brings back the same reply, at once, with nothing billed.
 
-A rollout number makes a request new. DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py) tells otherwise identical requests apart in its [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md), so a new number reaches the model and gets a fresh reply. The same number again is answered from the cache, with nothing billed.
+A rollout number makes a call new. DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py) is part of each call's key in its [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md), so a new number reaches the model, while the same number again is answered from the cache, with nothing billed.
 
-`rollout_id` only matters when `temperature` isn't zero, so set both. `DSPyRb.lm` is the model that calls go to, and its `copy(rollout_id:, temperature:)` makes a copy with those settings, which `DSPyRb.context(lm: ...)` puts in place.
+That's why a rollout number beats Installation's [`cache: false`](/installation#make-a-first-call): each rollout's reply is still cached, so repeating it is free.
 
-Try the same rollout twice on one ticket, then a new one:
+Temperature sets how much a model's replies vary from one call to the next. At temperature 0, a new rollout number is still a new, billed call, but its reply comes out the same. So the copy sets `temperature: 1.0`, as DSPy's own [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py) of `copy` does.
+
+`DSPyRb.lm` is the model that calls go to. Its `copy(rollout_id:, temperature:)` makes a copy with those settings, and `DSPyRb.context(lm: ...)` puts the copy in place.
+
+Try the same rollout number twice on one ticket, then a new number:
 
 ```irb
 $ bin/rails console
@@ -184,7 +188,7 @@ Then give each ticket its suggestions. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-Each suggestion's rollout number is the count of suggestions the ticket already has, so every new one is a fresh request.
+Each suggestion's rollout number is the count of suggestions the ticket already has, so each new suggestion for a ticket reaches the model.
 
 A suggestion's model calls aren't added to the ticket's model calls, tokens and cost. Those still cover only its triage and details.
 
@@ -206,7 +210,7 @@ The button and the suggestions go on the ticket's own page, not in `_ticket`, wh
 
 <TicketShow />
 
-Rails' Turbo disables the button while its form submits, and `data-turbo-submits-with` shows "Suggesting a reply..." meanwhile. That matters, since two identical requests sent at the same moment are both billed: the cache can only answer once the first call has finished.
+`data-turbo-submits-with` shows "Suggesting a reply..." while the agent works, and Turbo keeps the button disabled meanwhile. That matters: DSPy's cache answers a repeated call only after the first one finishes, so a double click would save two suggestions under the same rollout number, both billed.
 
 Create `app/views/suggested_replies/_suggested_reply.html.erb`:
 
@@ -290,7 +294,7 @@ If you see a `NameError` naming `SearchArticles`, the server or console started 
 
 If no suggestion ever has a "Based on:" line, check that `bin/rails db:seed` ran.
 
-If a suggestion fails, Rails shows its error page, and no suggestion is saved.
+If a suggestion fails, Rails shows its error page and saves no suggestion. The page names the error: `DSPyRb::LMNotConfiguredError`, for one, means no key reached DSPy, as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key).
 </Warning>
 
 ## Comparing with the tag
@@ -298,7 +302,7 @@ If a suggestion fails, Rails shows its error page, and no suggestion is saved.
 The [`chapter-7` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-7) holds the app at the end of this chapter. To compare yours with it:
 
 ```bash
-git fetch tutorial --tags
+git fetch tutorial --tags --force
 git add --all
 git diff --cached chapter-7 --stat
 ```
@@ -314,6 +318,7 @@ The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest 
 - `dspy.LM(...)` is `DSPyRb::LM[...]`
 - `dspy.configure(lm=...)` is `DSPyRb.configure do |config| config.lm = ... end`
 - `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
+- `dspy.settings.lm` is `DSPyRb.lm`
 - `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
 - `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
 - `dspy.Predict` is `DSPyRb::Predict`
@@ -322,6 +327,5 @@ The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest 
 - `dspy.Module`, the class your programs subclass, is `DSPyRb::Module`
 - `dspy.Prediction` is `DSPyRb::Prediction`
 - `dspy.ReAct(signature, tools=[...], max_iters=...)` is `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]`
-- a DSPy tool function is a `DSPyRb::Tool` subclass: its docstring is `desc`, each parameter an `arg`, and its body `call`
 - `result.history.messages` is `result.history["messages"]`
 - `dspy.utils.DummyLM` is `DSPyRb::DummyLM`

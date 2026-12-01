@@ -43,7 +43,7 @@ The first call is triage's, and the second the details'.
 
 ## 2. The cache in the spend
 
-[DSPy caches answers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md) in `~/.dspy_cache`, so the same call returns the same answer at once, without calling the model, as [Installation](/installation#make-a-first-call) notes. Run the same ticket again:
+As [Installation](/installation#make-a-first-call) notes, DSPy answers a repeated call from its [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md). Run the same ticket again:
 
 ```irb
 helpdesk(dev)> result = TicketDesk.new.call(subject:, body:); result.spend.calls.map(&:cache_hit)
@@ -120,7 +120,7 @@ If the cost shows "unknown" with a real model, DSPy's price list has none for it
 The [`chapter-6` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-6) holds the app at the end of this chapter. To compare yours with it:
 
 ```bash
-git fetch tutorial --tags
+git fetch tutorial --tags --force
 git add --all
 git diff --cached chapter-6 --stat
 ```
