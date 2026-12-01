@@ -40,4 +40,12 @@ RSpec.describe Docs::ActiveJob::Base do
   it "gives what perform gives, whatever a callback returns" do
     expect(job.perform_now("paris")).to eq("PARIS")
   end
+
+  it "ends a job whose error it discards, giving the error, and raises any other" do
+    discarding = Class.new(job) { discard_on ArgumentError }
+    failing = ->(error) { Class.new(discarding) { define_method(:perform) { |_text| raise error } } }
+
+    expect(failing.call(ArgumentError.new("refused")).perform_now("paris")).to be_a(ArgumentError)
+    expect { failing.call(IOError.new("lost")).perform_now("paris") }.to raise_error(IOError)
+  end
 end

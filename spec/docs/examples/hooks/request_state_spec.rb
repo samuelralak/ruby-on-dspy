@@ -13,6 +13,6 @@ RSpec.describe "docs/examples/hooks/request_state.rb" do
 
     Docs::Run.new(File.join(Docs::Run::EXAMPLES, "hooks", "request_state.rb"), fixture.fetch("answers"), loads:).printed
 
-    expect(Docs::Records.searches).to eq([%w[Acme refund]])
+    expect(Docs::Records.searches).to eq([%w[Acme charged]])
   end
 end

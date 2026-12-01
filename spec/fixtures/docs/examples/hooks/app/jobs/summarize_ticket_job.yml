@@ -1,0 +1,5 @@
+loads:
+  - hooks/app/models/job_budget.rb
+  - hooks/app/jobs/application_job.rb
+answers: {}
+prints: ""

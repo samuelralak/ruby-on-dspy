@@ -17,6 +17,8 @@ AllCops:
     - "vendor/**/*"
     # The Helpdesk app's files, copied from its tags: its own code, linted by the app in Rails' default style.
     - "docs/examples/helpdesk/**/*"
+    # The hooks page's Rails files, at their app paths: written in Rails' default style, as the Helpdesk app's are.
+    - "docs/examples/hooks/{app,config}/**/*"
 
 # The one file named for the gem, which Bundler.require loads by that name: the owner's exception.
 Naming/FileName:

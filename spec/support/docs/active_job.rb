@@ -19,6 +19,17 @@ module Docs
           new.tap { _1.arguments = arguments }.perform_now
         end
 
+        # An error of these classes ends the job, which gives the error (exceptions.rb:109-117, rescuable.rb:93-95).
+        def discard_on(*errors)
+          own_discards.concat(errors)
+        end
+
+        def discards
+          inherited = superclass.respond_to?(:discards) ? superclass.discards : []
+
+          inherited + own_discards
+        end
+
         # A base class's callbacks before a subclass's, so they run outermost.
         def callbacks
           inherited = superclass.respond_to?(:callbacks) ? superclass.callbacks : []
@@ -30,6 +41,10 @@ module Docs
 
         def own_callbacks
           @own_callbacks ||= []
+        end
+
+        def own_discards
+          @own_discards ||= []
         end
       end
 
@@ -44,6 +59,8 @@ module Docs
         chain.call
 
         performed
+      rescue *self.class.discards => e
+        e
       end
     end
   end

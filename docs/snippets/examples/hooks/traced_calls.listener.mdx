@@ -3,39 +3,39 @@
 ```ruby
 # frozen_string_literal: true
 
-# Records each model call as a span, under the span that was current when the listener was made.
+# Records each model call as a span, under the span current when the listener was made.
 class TracedCalls
   def initialize(tracer)
     @tracer = tracer
     @parent = OpenTelemetry::Context.current
   end
 
-  def call(call)
-    return if call.outcome == "unsent"
+  def call(model_call)
+    return if model_call.outcome == "unsent"
 
-    span = span_for(call)
+    span = span_for(model_call)
 
-    span.status = OpenTelemetry::Trace::Status.error(call.error.message) if call.outcome == "failed"
-    span.finish
+    span.status = OpenTelemetry::Trace::Status.error(model_call.error.message) if model_call.outcome == "failed"
   rescue StandardError => e
     OpenTelemetry.handle_error(exception: e, message: "a model call's span")
+  ensure
+    span&.finish
   end
 
   private
 
-  def span_for(call)
+  def span_for(model_call)
     @tracer.start_span(
       "model call",
       with_parent: @parent,
       kind: :client,
-      start_timestamp: started_at(call),
-      attributes: { "dspy_rb.model" => call.model }
+      start_timestamp: started_at(model_call),
+      attributes: { "dspy_rb.model" => model_call.model }
     )
   end
 
-  # A listener takes each call as it ends.
-  def started_at(call)
-    Time.now - (call.duration_ms / 1000.0)
+  def started_at(model_call)
+    Time.now - (model_call.duration_ms / 1000.0)
   end
 end
 ```

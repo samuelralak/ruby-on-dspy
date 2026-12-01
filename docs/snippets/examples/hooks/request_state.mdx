@@ -3,12 +3,19 @@
 ```ruby
 # frozen_string_literal: true
 
-agent = DSPyRb::ReAct["question -> answer", tools: [SearchArticles.new], max_iters: 3]
 account = Account.find_by!(name: "Acme")
+set_account = ->(&run) { Current.set(account:, &run) }
 
-Current.set(account:) do
-  DSPyRb.context(around: ->(&run) { Current.set(account:, &run) }) do
-    agent.call(question: "Can I get my money back for a double charge?")
+result = Current.set(account:) do
+  DSPyRb.context(around: set_account) do
+    ReplyWriter.new.call(subject: "Charged twice", body: "I was charged twice for order 4417.")
   end
+end
+
+turn = result.history["messages"].first
+search = turn.dig("tool_calls", "tool_call_results", "tool_call_results").first
+
+search["value"].each do |article|
+  puts article["title"]
 end
 ```

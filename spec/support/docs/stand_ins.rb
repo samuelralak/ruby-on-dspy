@@ -3,6 +3,7 @@
 require_relative "active_job"
 require_relative "active_support"
 require_relative "open_telemetry"
+require_relative "rails"
 require_relative "records"
 
 module Docs
@@ -11,6 +12,7 @@ module Docs
     ActiveJob: Docs::ActiveJob,
     ActiveSupport: Docs::ActiveSupport,
     OpenTelemetry: Docs::OpenTelemetry,
+    Rails: Docs::Rails,
     Account: Docs::Records::Account
   }.freeze
 end

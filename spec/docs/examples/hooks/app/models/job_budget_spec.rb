@@ -1,21 +1,21 @@
 # frozen_string_literal: true
 
 require "securerandom"
-require_relative "../../../support/docs/run"
+require_relative "../../../../../support/docs/run"
 
-RSpec.describe "docs/examples/hooks/job_budget.rb", :python do
+RSpec.describe "docs/examples/hooks/app/models/job_budget.rb", :python do
   # The page's budget class, loaded in a module of its own.
   let(:job_budget) do
     wrap = Module.new
 
-    load(File.join(Docs::Run::EXAMPLES, "hooks", "job_budget.rb"), wrap)
+    load(File.join(Docs::Run::EXAMPLES, "hooks", "app", "models", "job_budget.rb"), wrap)
     wrap::JobBudget
   end
 
   before { script({ fields: { answer: "Paris" } }) }
 
   it "leaves what is left unchanged by a cached repeat, though DSPy gives it the cost of the call it repeats" do
-    budget = job_budget.new(BigDecimal("0.05"))
+    budget = job_budget.new(limit: BigDecimal("0.05"))
     cached = DSPyRb::LM["openai/gpt-4.1-mini", api_base: "#{Support.provider}/v1", model_type: "chat", num_retries: 0]
     question = "Capital of #{SecureRandom.uuid}?"
 

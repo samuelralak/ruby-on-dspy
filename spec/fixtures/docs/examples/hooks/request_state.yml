@@ -1,20 +1,25 @@
 loads:
   - hooks/model.rb
-  - hooks/current.rb
-  - hooks/search_articles.rb
+  - hooks/app/models/current.rb
+  - hooks/app/tools/search_articles.rb
+  - helpdesk/chapter-7/app/signatures/suggest_reply.rb
+  - helpdesk/chapter-7/app/programs/reply_writer.rb
+# The word is the one the model chose for this ticket, tool and signature in chapter 7's run.
 answers:
   openai/gpt-4.1-mini:
-    - next_thought: Search the help center for refunds.
+    - next_thought: Search the help center for double charges.
       tool_calls:
         tool_calls:
           - name: search_articles
             args:
-              word: refund
-    - next_thought: The refunds article answers the question.
+              word: charged
+    - next_thought: The articles answer the ticket.
       tool_calls:
         tool_calls:
           - name: submit
             args:
-              answer: Yes. We refund the extra charge to your card within 5 business days.
+              reply: We refund the extra charge the same day.
+              article_ids: [3]
 prints: |
-  Searching Acme's articles for refund
+  Refunds for double charges
+  Acme's double charges

@@ -12,7 +12,7 @@ jobs = [
 summarize = DSPyRb::Predict["ticket -> summary"]
 
 jobs.each do |job|
-  budget = JobBudget.new(job.limit)
+  budget = JobBudget.new(limit: job.limit)
 
   DSPyRb.context(before_call: budget.method(:reserve), on_call: budget.method(:settle)) do
     puts summarize.call(ticket: job.ticket).summary
