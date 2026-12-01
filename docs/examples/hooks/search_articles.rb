@@ -6,6 +6,8 @@ class SearchArticles < DSPyRb::Tool
   arg :word, String, desc: "One word the customer's question is about, such as refund"
 
   def call(word:)
+    puts "Searching #{Current.account.name}'s articles for #{word}"
+
     Current.account.articles.mentioning(word).limit(3).as_json(only: %i[id title body])
   end
 end

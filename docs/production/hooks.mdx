@@ -170,7 +170,7 @@ A tool often needs the request it serves, such as the account it's for. In Rails
 
 <Current />
 
-This tool searches the current account's articles, as the tutorial's `SearchArticles` searches them all:
+This tool searches the current account's articles, as the tutorial's `SearchArticles` searches them all, and prints which account it searched:
 
 <SearchArticles />
 
@@ -187,8 +187,6 @@ Gates, and listeners called off your thread, run on the gem's threads too. They 
 <Request />
 
 <RequestOutput />
-
-The tool ran inside the hook, so it searched Acme's articles.
 
 <Note>
 - **A hook runs its block exactly once.** One that doesn't fails the code it wraps with a `DSPyRb::Error`. Whatever a hook rescues, a gate's refusal still refuses its call, and a listener's raise still stops the work.
