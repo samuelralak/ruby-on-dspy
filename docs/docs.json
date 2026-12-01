@@ -75,7 +75,8 @@
           "helpdesk/reasoning",
           "helpdesk/program",
           "helpdesk/cost",
-          "helpdesk/agent"
+          "helpdesk/agent",
+          "helpdesk/another-reply"
         ]
       }
     ]
