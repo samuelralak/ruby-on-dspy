@@ -207,7 +207,7 @@ def test_maths_metric_is_refused_without_the_data_group(monkeypatch: pytest.Monk
 
     monkeypatch.setattr(importlib.util, "find_spec", missing)
 
-    with pytest.raises(RefusedError, match=r"^the data group is not installed: run `dspy-rb setup --with data`$"):
+    with pytest.raises(RefusedError, match=r"^the data group is not installed: run `ruby-on-dspy setup --with data`$"):
         evaluation.builtin(Metric(name="math_metric"))
 
 

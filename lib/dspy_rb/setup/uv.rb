@@ -61,7 +61,10 @@ module DSPyRb
         end
 
         def fetch(releases, into:, checksums: CHECKSUMS)
-          pinned = checksums.fetch(target) { raise SetupError, "dspy-rb pins no uv #{RELEASE} binary for #{target}" }
+          pinned = checksums.fetch(target) do
+            raise SetupError, "ruby-on-dspy pins no uv #{RELEASE} binary for #{target}"
+          end
+
           archive = "#{releases}/#{RELEASE}/uv-#{target}.tar.gz"
           tarball = download(archive)
 
@@ -80,7 +83,7 @@ module DSPyRb
           case RbConfig::CONFIG["host_os"]
           when /darwin/ then "#{cpu}-apple-darwin"
           when /linux/ then "#{cpu}-unknown-linux-#{Dir.glob("/lib/ld-musl-*").empty? ? "gnu" : "musl"}"
-          else raise SetupError, "uv publishes no binary dspy-rb can use on #{RbConfig::CONFIG["host_os"]}"
+          else raise SetupError, "uv publishes no binary ruby-on-dspy can use on #{RbConfig::CONFIG["host_os"]}"
           end
         end
 

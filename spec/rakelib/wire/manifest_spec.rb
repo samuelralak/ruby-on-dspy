@@ -8,7 +8,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its files" do
   end
 
   it "ships every file it writes" do
-    gem = Gem::Specification.load(File.join(Support::ROOT, "dspy-rb.gemspec"))
+    gem = Gem::Specification.load(File.join(Support::ROOT, "ruby-on-dspy.gemspec"))
     written = described_class.files.keys.map { _1.delete_prefix("#{Support::ROOT}/") }
 
     expect(gem.files).to include(*written)

@@ -1,19 +1,19 @@
 ---
 title: "A new Rails app"
-description: "Create Helpdesk, add dspy-rb and make a first prediction in the console"
+description: "Create Helpdesk, add Ruby on DSPy and make a first prediction in the console"
 ---
 
 import Initializer from "/snippets/examples/helpdesk/chapter-1/config/initializers/dspy_rb.rb.mdx";
 
 After reading this guide, you will know:
 
-- how to add dspy-rb to a Rails app and install DSPy;
+- how to add Ruby on DSPy to a Rails app and install DSPy;
 - how to give DSPy a model and your key;
 - how to make a first prediction in the console.
 
 In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, explains its triage, records what each ticket cost, and suggests replies from the help center when a support agent asks.
 
-In this chapter, you create the app, add dspy-rb and make a first prediction in the console.
+In this chapter, you create the app, add Ruby on DSPy and make a first prediction in the console.
 
 If you haven't yet, read the [Introduction](/) first: it explains the model, signatures, predictors and predictions this tutorial uses.
 
@@ -38,9 +38,9 @@ bin/rails generate scaffold Ticket subject:string body:text
 bin/rails db:migrate
 ```
 
-## 2. Add dspy-rb
+## 2. Add Ruby on DSPy
 
-Until dspy-rb is on RubyGems, Bundler installs it from GitHub, pinned to the commit this tutorial was written with. Add it at the end of the `Gemfile`, after a blank line, so the file ends like this:
+Until Ruby on DSPy is on RubyGems, Bundler installs it from GitHub, pinned to the commit this tutorial was written with. Add it at the end of the `Gemfile`, after a blank line, so the file ends like this:
 
 ```ruby Gemfile
 group :test do

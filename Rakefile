@@ -32,7 +32,7 @@ desc "Run the Python side's tests, ruff, mypy, pyright and stubtest"
 
 task :python do
   # DSPy's disk cache, which stubtest's import of DSPy opens, in a folder of the run's own; pytest names its own.
-  Dir.mktmpdir("dspy-rb-checks-") do |cache|
+  Dir.mktmpdir("ruby-on-dspy-checks-") do |cache|
     environment = {
       "UV_PYTHON_INSTALL_DIR" => File.join(Support::ENVIRONMENT, "python"),
       "UV_PYTHON_PREFERENCE" => "only-managed",

@@ -92,9 +92,9 @@ module DSPyRb
   setting :lm, constructor: taking[:lm, LMS.optional]
   setting :adapter, constructor: taking[:adapter, Wire::Adapter.optional]
 
-  # Read from DSPY_RB_ENVIRONMENT, so `dspy-rb setup` and the app agree.
+  # Read from RUBY_ON_DSPY_ENVIRONMENT, so `ruby-on-dspy setup` and the app agree.
   setting :environment,
-          default: ENV.fetch("DSPY_RB_ENVIRONMENT", "~/.cache/dspy-rb"),
+          default: ENV.fetch("RUBY_ON_DSPY_ENVIRONMENT", "~/.cache/ruby-on-dspy"),
           constructor: ->(path) { File.expand_path(taking[:environment, Wire::Types::Strict::String][path]) }
   setting :threads, default: 8, constructor: taking[:threads, Wire::Types::Strict::Integer.constrained(gteq: 1)]
 

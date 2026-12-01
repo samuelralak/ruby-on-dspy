@@ -19,8 +19,8 @@ RSpec.describe DSPyRb::Setup::Environment, "its folders" do
     isolated do
       expect { described_class.python }.to raise_error(
         DSPyRb::SetupError,
-        "no dspy-rb environment for #{DSPyRb::Setup::Environment::PROJECT} at #{venv}: run `dspy-rb setup` with " \
-        "this bundle (DSPY_RB_ENVIRONMENT says where)"
+        "no ruby-on-dspy environment for #{DSPyRb::Setup::Environment::PROJECT} at #{venv}: run " \
+        "`ruby-on-dspy setup` with this bundle (RUBY_ON_DSPY_ENVIRONMENT says where)"
       )
     end
   end
@@ -63,7 +63,7 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup" do
 
     settings = "#{venv} | #{File.join(root, "python")} | only-managed"
     pth = File.join(venv, "lib", "python3.12", "site-packages", "dspy_rb.pth")
-    done = "dspy-rb setup: the environment is at #{venv}, serving dspy-rb from #{described_class::PROJECT}\n"
+    done = "ruby-on-dspy setup: the environment is at #{venv}, serving ruby-on-dspy from #{described_class::PROJECT}\n"
 
     expect(Support::StandInUv.calls(uv)).to eq(
       [
@@ -89,7 +89,7 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup, once its own environment is 
 
   it "removes those whose gem folder is gone, keeping its own though its gem folder is gone too" do
     out = StringIO.new
-    gone = File.join(root, "dspy-rb-0123", "python")
+    gone = File.join(root, "ruby-on-dspy-0123", "python")
     stale = planted("0.0.1/0123456789ab/venv", gone)
 
     stub_const("#{described_class}::PROJECT", gone)
@@ -100,8 +100,8 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup, once its own environment is 
     expect([File.exist?(stale), File.exist?(venv)]).to eq([false, true])
     expect(out.string.lines.last(2)).to eq(
       [
-        "dspy-rb setup: the environment is at #{venv}, serving dspy-rb from #{gone}\n",
-        "dspy-rb setup: removed #{File.dirname(stale)} (0 MB of files)\n"
+        "ruby-on-dspy setup: the environment is at #{venv}, serving ruby-on-dspy from #{gone}\n",
+        "ruby-on-dspy setup: removed #{File.dirname(stale)} (0 MB of files)\n"
       ]
     )
   end
@@ -179,7 +179,7 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup with no uv" do
   end
 
   it "names the uv command that failed, removing nothing" do
-    stale = planted("0.0.1/0123456789ab/venv", File.join(root, "dspy-rb-0123", "python"))
+    stale = planted("0.0.1/0123456789ab/venv", File.join(root, "ruby-on-dspy-0123", "python"))
 
     Support::StandInUv.place(managed_uv)
     ENV["STAND_IN_UV_FAILS"] = "sync"
@@ -207,12 +207,13 @@ RSpec.describe DSPyRb::Setup::Environment, ".python" do
     File.write(File.join(site, "dspy_rb.pth"), "#{served}\n")
   end
 
-  it "refuses an environment that serves dspy-rb from another folder, naming setup" do
+  it "refuses an environment that serves ruby-on-dspy from another folder, naming setup" do
     built("/elsewhere/python")
 
     isolated do
-      expect { described_class.python }
-        .to raise_error(DSPyRb::SetupError, %r{serves dspy-rb from /elsewhere/python, not .+: run `dspy-rb setup`})
+      expect { described_class.python }.to raise_error(
+        DSPyRb::SetupError, %r{serves ruby-on-dspy from /elsewhere/python, not .+: run `ruby-on-dspy setup`}
+      )
     end
   end
 

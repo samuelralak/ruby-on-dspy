@@ -33,7 +33,7 @@ module Support
 
     def spawn_owner(body)
       reader, writer = IO.pipe
-      environment = { "DSPY_RB_ENVIRONMENT" => Support::ENVIRONMENT, "SPEC_API_BASE" => "#{provider}/v1" }
+      environment = { "RUBY_ON_DSPY_ENVIRONMENT" => Support::ENVIRONMENT, "SPEC_API_BASE" => "#{provider}/v1" }
       lib = File.join(Support::ROOT, "lib")
       pid = Process.spawn(environment, RbConfig.ruby, "-I", lib, "-e", "#{PRELUDE}#{body}", out: writer)
 

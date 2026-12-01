@@ -1,4 +1,4 @@
-# GSM8K, which dspy-rb loads by name, and its metric, which dspy-rb runs in Python by name.
+# GSM8K, which ruby-on-dspy loads by name, and its metric, which ruby-on-dspy runs in Python by name.
 
 from dspy import Example, Prediction
 

@@ -9,7 +9,7 @@ import FirstCallOutput from "/snippets/examples/installation/first_call.output.m
 
 After reading this guide, you will know:
 
-- what dspy-rb needs;
+- what Ruby on DSPy needs;
 - how to add the gem and install DSPy;
 - how to make a first call;
 - how to start DSPy with your app, and ship it in a Docker image.
@@ -28,10 +28,10 @@ You don't need Python. The gem installs its own.
 
 <Steps>
   <Step title="Add the gem">
-    Until dspy-rb is on RubyGems, Bundler installs it from GitHub. Add it to your Gemfile:
+    Until Ruby on DSPy is on RubyGems, Bundler installs it from GitHub. Add it to your Gemfile:
 
     ```ruby Gemfile
-    gem "dspy-rb", github: "samuelralak/ruby-on-dspy"
+    gem "ruby-on-dspy", github: "samuelralak/ruby-on-dspy"
     ```
 
     Then install it:
@@ -42,19 +42,19 @@ You don't need Python. The gem installs its own.
   </Step>
   <Step title="Install DSPy">
     ```bash
-    bundle exec dspy-rb setup
+    bundle exec ruby-on-dspy setup
     ```
 
-    `dspy-rb setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/dspy-rb`, without touching any Python you have. The first run downloads them, which takes about a minute.
+    `ruby-on-dspy setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/ruby-on-dspy`, without touching any Python you have. The first run downloads them, which takes about a minute.
 
-    Each copy of the gem you install, a release or a commit from GitHub, gets an environment of its own there, so after you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
+    Each copy of the gem you install, a release or a commit from GitHub, gets an environment of its own there, so after you update the gem, run `bundle exec ruby-on-dspy setup` again. Until you do, calls raise `DSPyRb::SetupError`.
   </Step>
   <Step title="Check the install">
     ```bash
-    bundle exec dspy-rb doctor
+    bundle exec ruby-on-dspy doctor
     ```
 
-    `dspy-rb doctor` checks the install and starts DSPy once, without calling a model. It prints six lines, each starting with `ok`.
+    `ruby-on-dspy doctor` checks the install and starts DSPy once, without calling a model. It prints six lines, each starting with `ok`.
   </Step>
 </Steps>
 
@@ -103,22 +103,22 @@ Before Puma 7, these hooks were `on_booted` and `on_worker_boot`.
 
 Docker is optional. If you ship your app in a Docker image, install DSPy while the image builds, in a folder the final image keeps.
 
-`DSPY_RB_ENVIRONMENT` names that folder, in place of `~/.cache/dspy-rb`. With Rails' Dockerfile, add two lines:
+`RUBY_ON_DSPY_ENVIRONMENT` names that folder, in place of `~/.cache/ruby-on-dspy`. With Rails' Dockerfile, add two lines:
 
 ```dockerfile Dockerfile
 # In the base stage
-ENV DSPY_RB_ENVIRONMENT=/rails/vendor/dspy-rb
+ENV RUBY_ON_DSPY_ENVIRONMENT=/rails/vendor/ruby-on-dspy
 
 # In the build stage, after the bundle install step
-RUN bundle exec dspy-rb setup
+RUN bundle exec ruby-on-dspy setup
 ```
 
-Set in the base stage, `DSPY_RB_ENVIRONMENT` points both `setup` and your app at the same folder. The final stage copies `/rails`, so the image carries DSPy.
+Set in the base stage, `RUBY_ON_DSPY_ENVIRONMENT` points both `setup` and your app at the same folder. The final stage copies `/rails`, so the image carries DSPy.
 
 `setup` assumes one machine uses the install folder. If another machine or container shares it, `setup` can remove the environments that one built.
 
 ## Next
 
 <Card title="A new Rails app" icon="rocket" href="/helpdesk/new-rails-app">
-  Create Helpdesk, add dspy-rb and make a first prediction in the console.
+  Create Helpdesk, add Ruby on DSPy and make a first prediction in the console.
 </Card>

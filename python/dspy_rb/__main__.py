@@ -44,7 +44,7 @@ def main() -> None:
     try:
         server.run()
     except BaseException as fatal:  # noqa: BLE001 - reported in one line, then the process ends.
-        sys.stderr.write(f"dspy-rb: {type(fatal).__name__}: {fatal}\n")
+        sys.stderr.write(f"ruby-on-dspy: {type(fatal).__name__}: {fatal}\n")
         code = FAILED
     else:
         code = DONE

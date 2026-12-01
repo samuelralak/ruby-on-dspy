@@ -5,7 +5,7 @@ require "open-uri"
 module Conformance
   # The cases' files, fetched once by conformance:fetch into a folder never committed: some licences forbid sharing.
   module Fixtures
-    FOLDER = ENV.fetch("DSPY_RB_CONFORMANCE_DATA", File.join(Support::ROOT, "tmp", "conformance"))
+    FOLDER = ENV.fetch("RUBY_ON_DSPY_CONFORMANCE_DATA", File.join(Support::ROOT, "tmp", "conformance"))
 
     # Hugging Face's datasets offline on both sides, as each run is.
     HUGGING_FACE = Support::HUGGING_FACE.merge("HF_DATASETS_OFFLINE" => "1").freeze

@@ -27,7 +27,7 @@ RSpec.describe DSPyRb::Setup::Uv, ".fetch" do
 end
 
 RSpec.describe DSPyRb::Setup::Uv, "CHECKSUMS" do
-  it "pins a checksum for every machine dspy-rb sets up on" do
+  it "pins a checksum for every machine ruby-on-dspy sets up on" do
     expect(described_class::CHECKSUMS.keys).to contain_exactly(
       "aarch64-apple-darwin",
       "x86_64-apple-darwin",

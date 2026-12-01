@@ -1,5 +1,6 @@
-# dspy-rb's Python side. Never built or installed as a package (`package = false`): `dspy-rb setup` installs only
-# the locked dependencies and names this folder in the environment's dspy_rb.pth, so a read-only gem folder works.
+# ruby-on-dspy's Python side. Never built or installed as a package (`package = false`): `ruby-on-dspy setup`
+# installs only the locked dependencies and names this folder in the environment's dspy_rb.pth, so a read-only gem
+# folder works.
 [project]
 name = "dspy-rb"
 # A placeholder uv requires. The version is DSPyRb::VERSION; a dynamic one would make uv build metadata.
@@ -15,7 +16,7 @@ dependencies = [
 
 [dependency-groups]
 # DSPy's dataset loaders' Hugging Face datasets, and MATH's metric's math_equivalence, on no index, so from git at a
-# pinned commit. `dspy-rb setup --with data` alone installs them.
+# pinned commit. `ruby-on-dspy setup --with data` alone installs them.
 data = [
     "datasets==5.2.0",
     "math-equivalence @ git+https://github.com/hendrycks/math@985bdc1696e88e8643f081a0ff4719da39f2ae2a",

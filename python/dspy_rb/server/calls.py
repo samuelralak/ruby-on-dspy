@@ -112,7 +112,7 @@ def _amarked(aexecute: AExecute) -> AExecute:
 
         # Ruby's gates are asked from a sync call alone, which every request of Ruby's makes: this one goes unsent.
         if recorder.gate is not None:
-            message = "dspy-rb asks a model call's gates only from a sync call, so this async call was not sent"
+            message = "ruby-on-dspy asks a model call's gates only from a sync call, so this async call was not sent"
 
             raise RuntimeError(message)
 
@@ -144,11 +144,11 @@ def _prove() -> None:
 
     async def acalled() -> None:
         with dspy.context(**unseen):
-            await dspy.BaseLM.acall(probe, "dspy-rb's own check")
+            await dspy.BaseLM.acall(probe, "ruby-on-dspy's own check")
 
     try:
         with dspy.context(**unseen):
-            dspy.BaseLM.__call__(probe, "dspy-rb's own check")
+            dspy.BaseLM.__call__(probe, "ruby-on-dspy's own check")
 
         # On a thread of its own, since the server's may already run a loop.
         awaiting = threading.Thread(target=asyncio.run, args=(acalled(),), name="dspy_rb-check")
@@ -163,7 +163,7 @@ def _prove() -> None:
 
     if counts != (0, 0) or written != CHECKS:
         message = (
-            f"DSPy {dspy.__version__}'s model calls do not pass dspy-rb's mark as it relies on: counts {counts}, "
+            f"DSPy {dspy.__version__}'s model calls do not pass ruby-on-dspy's mark as it relies on: counts {counts}, "
             f"{written} lines"
         )
 

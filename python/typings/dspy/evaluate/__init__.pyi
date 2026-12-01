@@ -1,4 +1,4 @@
-# DSPy's own metrics, which dspy-rb runs in Python by name.
+# DSPy's own metrics, which ruby-on-dspy runs in Python by name.
 
 from dspy import Example, Module, Prediction
 

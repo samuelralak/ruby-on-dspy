@@ -5,8 +5,8 @@ require "open3"
 RSpec.describe "The gem" do
   it "builds without a warning" do
     Dir.mktmpdir do |folder|
-      gem = File.join(folder, "dspy-rb.gem")
-      output, status = Open3.capture2e("gem", "build", "dspy-rb.gemspec", "--output", gem, chdir: Support::ROOT)
+      gem = File.join(folder, "ruby-on-dspy.gem")
+      output, status = Open3.capture2e("gem", "build", "ruby-on-dspy.gemspec", "--output", gem, chdir: Support::ROOT)
 
       expect(status).to be_success
       expect(output).not_to include("WARNING")
@@ -14,9 +14,9 @@ RSpec.describe "The gem" do
   end
 
   it "ships the file its name loads" do
-    gem = Gem::Specification.load(File.join(Support::ROOT, "dspy-rb.gemspec"))
+    gem = Gem::Specification.load(File.join(Support::ROOT, "ruby-on-dspy.gemspec"))
 
-    expect(gem.files).to include("lib/dspy-rb.rb")
+    expect(gem.files).to include("lib/ruby-on-dspy.rb")
   end
 end
 
@@ -34,15 +34,15 @@ RSpec.describe "The gem", "by its own name" do
   end
 
   it "runs each Ruby where nothing but the load path given finds the gem" do
-    script = 'begin; require "dspy-rb"; print "found"; rescue LoadError; print "not found"; end'
+    script = 'begin; require "ruby-on-dspy"; print "found"; rescue LoadError; print "not found"; end'
 
     expect(loaded("-e", script)).to eq("not found")
   end
 
-  it "loads with require \"dspy-rb\" alone" do
+  it "loads with require \"ruby-on-dspy\" alone" do
     lib = File.join(Support::ROOT, "lib")
 
-    expect(loaded("-I", lib, "-e", 'require "dspy-rb"; print defined?(DSPyRb::LM)')).to eq("constant")
+    expect(loaded("-I", lib, "-e", 'require "ruby-on-dspy"; print defined?(DSPyRb::LM)')).to eq("constant")
   end
 
   # Bundler requires a gem by its name, else its dash as a slash, and skips it silently (bundler's runtime.rb:58-69).

@@ -1,4 +1,4 @@
-# The stubs declare only what dspy-rb calls or reads; each group below is one such narrowing.
+# The stubs declare only what ruby-on-dspy calls or reads; each group below is one such narrowing.
 
 # An adapter's options pass whole, for DSPy to check, so its stub takes **options.
 dspy\.(Adapter|ChatAdapter|JSONAdapter)\.__init__

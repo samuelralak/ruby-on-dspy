@@ -2,29 +2,29 @@
 
 Ruby bindings for [DSPy](https://dspy.ai).
 
-Ruby on DSPy (`dspy-rb`) gives you DSPy's API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them, so you get DSPy's exact prompts, behaviour and results without leaving Ruby.
+Ruby on DSPy (`ruby-on-dspy`) gives you DSPy's API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them, so you get DSPy's exact prompts, behaviour and results without leaving Ruby.
 
 Unlike [DSPy.rb](https://github.com/vicentereig/dspy.rb), a Ruby reimplementation, it runs DSPy itself.
 
 ## How it works
 
-`dspy-rb setup` installs Python 3.12 and DSPy into a folder of their own (see Install); your system Python is never used. The first call starts one Python process. Each call goes to it over a pipe, DSPy runs it, and the outputs come back with every model call it made. Tools and metrics you write in Ruby are called back in Ruby. Many threads can call at once. The process stops when Ruby exits, and each forked worker starts its own.
+`ruby-on-dspy setup` installs Python 3.12 and DSPy into a folder of their own (see Install); your system Python is never used. The first call starts one Python process. Each call goes to it over a pipe, DSPy runs it, and the outputs come back with every model call it made. Tools and metrics you write in Ruby are called back in Ruby. Many threads can call at once. The process stops when Ruby exits, and each forked worker starts its own.
 
 ## Install
 
 ```ruby
-gem "dspy-rb", github: "samuelralak/ruby-on-dspy"   # not on RubyGems yet
+gem "ruby-on-dspy", github: "samuelralak/ruby-on-dspy"   # not on RubyGems yet
 ```
 
 ```bash
 bundle install
-bundle exec dspy-rb setup     # installs DSPy, every package pinned
-bundle exec dspy-rb doctor    # checks the install, without calling a model
+bundle exec ruby-on-dspy setup    # installs DSPy, every package pinned
+bundle exec ruby-on-dspy doctor   # checks the install, without calling a model
 ```
 
 - Add `--with data` to `setup` for DSPy's datasets.
-- The install lives in `~/.cache/dspy-rb`, one environment for each installed copy of the gem. `setup` removes environments whose gem copy is gone. If the folder that held the copy is gone too (a removed Ruby or app), it keeps the environment and says so, for you to delete. To keep it elsewhere, set `DSPY_RB_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs.
-- Docker is optional: dspy-rb never needs it. In a Docker image, run `setup` while building, with `DSPY_RB_ENVIRONMENT` set to a folder the final image keeps.
+- The install lives in `~/.cache/ruby-on-dspy`, one environment for each installed copy of the gem. `setup` removes environments whose gem copy is gone. If the folder that held the copy is gone too (a removed Ruby or app), it keeps the environment and says so, for you to delete. To keep it elsewhere, set `RUBY_ON_DSPY_ENVIRONMENT` to a folder, both when you run `setup` and when your app runs.
+- Docker is optional: ruby-on-dspy never needs it. In a Docker image, run `setup` while building, with `RUBY_ON_DSPY_ENVIRONMENT` set to a folder the final image keeps.
 
 ## Configure
 
@@ -382,7 +382,7 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 
 | Error | Means |
 |---|---|
-| `SetupError` | The install is missing or doesn't match the gem. Run `dspy-rb setup`. |
+| `SetupError` | The install is missing or doesn't match the gem. Run `ruby-on-dspy setup`. |
 | `DSPyError` | DSPy or the provider raised. Subclasses keep DSPy's names (`LMRateLimitError`, `LMAuthError`, `ContextWindowExceededError`, ...); `retryable` says whether a retry may help. |
 | `Refused` | DSPy refused the request; nothing ran. |
 | `StateError` | DSPy gave state your program can't hold, from a compile or a saved file. Nothing is applied; `spend` says what a compile cost. |

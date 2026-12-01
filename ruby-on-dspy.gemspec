@@ -3,7 +3,7 @@
 require_relative "lib/dspy_rb/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "dspy-rb"
+  spec.name = "ruby-on-dspy"
   spec.version = DSPyRb::VERSION
   spec.authors = ["Samuel Ralak"]
   spec.summary = "Ruby on DSPy: Ruby bindings for DSPy"
@@ -14,12 +14,13 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.3.1"
   spec.metadata["source_code_uri"] = spec.homepage
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ruby-on-dspy.ralak.co"
   spec.metadata["rubygems_mfa_required"] = "true"
 
   spec.files = Dir["lib/**/*.rb", "exe/*", "python/{pyproject.toml,uv.lock}", "python/dspy_rb/**/*.{py,json}"]
   spec.files += ["README.md", "CHANGELOG.md", "LICENSE"]
   spec.bindir = "exe"
-  spec.executables = ["dspy-rb"]
+  spec.executables = ["ruby-on-dspy"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "dry-configurable", "~> 1.3"

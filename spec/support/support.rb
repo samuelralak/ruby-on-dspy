@@ -5,7 +5,7 @@ require "tmpdir"
 # What the specs share: the repo's paths, the made-up keys, the run's caches and the gem's settings.
 module Support
   ROOT = File.expand_path("../..", __dir__)
-  ENVIRONMENT = ENV.fetch("DSPY_RB_ENVIRONMENT", File.join(ROOT, "tmp", "environment"))
+  ENVIRONMENT = ENV.fetch("RUBY_ON_DSPY_ENVIRONMENT", File.join(ROOT, "tmp", "environment"))
   KEYS = {
     "OPENAI_API_KEY" => "spec-openai-key",
     "ANTHROPIC_API_KEY" => "spec-anthropic-key",
@@ -13,7 +13,7 @@ module Support
   }.freeze
 
   # The run's own folder for every cache it makes, which the run removes, so nothing is written to the home folder.
-  CACHES = File.join(Dir.tmpdir, "dspy-rb-specs-#{Process.pid}")
+  CACHES = File.join(Dir.tmpdir, "ruby-on-dspy-specs-#{Process.pid}")
 
   # Hugging Face's datasets offline, to a cache of the run's own, and drawing no progress bars, nor DSPy's own.
   HUGGING_FACE = {

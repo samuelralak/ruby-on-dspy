@@ -132,7 +132,7 @@ end
 
 RSpec.describe Docs::Run, "choosing what to run" do
   it "runs every Ruby example but the Helpdesk app's copies, which the app's own tests prove" do
-    Dir.mktmpdir("dspy-rb-examples-") do |folder|
+    Dir.mktmpdir("ruby-on-dspy-examples-") do |folder|
       %w[a.rb b/c.rb helpdesk/chapter-1/app/models/ticket.rb helpdesk/tags.yml].each do |path|
         FileUtils.mkdir_p(File.join(folder, File.dirname(path)))
         File.write(File.join(folder, path), "")

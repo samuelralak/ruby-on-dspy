@@ -6,7 +6,7 @@ RSpec.describe DSPyRb::Runtime::Registry, "refusing" do
 
     fresh_python do
       expect { described_class.current }
-        .to raise_error(DSPyRb::SetupError, /DSPy 3\.5\.0 on .*, but .*DSPy 3\.4\.0 .*run `dspy-rb setup`/)
+        .to raise_error(DSPyRb::SetupError, /DSPy 3\.5\.0 on .*, but .*DSPy 3\.4\.0 .*run `ruby-on-dspy setup`/)
     end
   end
 
@@ -15,14 +15,14 @@ RSpec.describe DSPyRb::Runtime::Registry, "refusing" do
 
     fresh_python do
       expect { described_class.current }
-        .to raise_error(DSPyRb::SetupError, /on Python 3\.12, but .* on Python 3\.11: run `dspy-rb setup`/)
+        .to raise_error(DSPyRb::SetupError, /on Python 3\.12, but .* on Python 3\.11: run `ruby-on-dspy setup`/)
     end
   end
 
   it "refuses to spawn without an environment, naming setup" do
     Dir.mktmpdir do |empty|
       fresh_python(environment: empty) do
-        expect { described_class.current }.to raise_error(DSPyRb::SetupError, /run `dspy-rb setup`/)
+        expect { described_class.current }.to raise_error(DSPyRb::SetupError, /run `ruby-on-dspy setup`/)
       end
     end
   end

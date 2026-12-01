@@ -41,7 +41,7 @@ module Docs
       end
     end
 
-    # The examples dspy-rb runs: every Ruby file under docs/examples/ but the Helpdesk app's.
+    # The examples ruby-on-dspy runs: every Ruby file under docs/examples/ but the Helpdesk app's.
     def run
       Dir.glob("#{EXAMPLES}/**/*.rb", base: ROOT).reject { _1.start_with?("#{HELPDESK}/") }
     end

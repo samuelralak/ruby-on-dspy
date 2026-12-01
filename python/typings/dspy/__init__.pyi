@@ -1,4 +1,4 @@
-# The DSPy 3.5.0 surface dspy-rb and its tests use, typed for pyright and mypy, since DSPy ships no types. Check it
+# The DSPy 3.5.0 surface ruby-on-dspy and its tests use, typed for pyright and mypy, since DSPy ships no types. Check it
 # with stubtest at every DSPy version bump, with the list in dspy_rb/facts.py.
 
 from collections.abc import AsyncIterator, Callable, Coroutine, Iterable, Iterator

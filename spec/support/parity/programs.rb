@@ -499,7 +499,7 @@ module Parity
     # A ChainOfThought evaluated with a Peak over CAPITALS, made with 8 workers and called with 4, saving its rows.
     def self.overridden
       peak = Peak.new
-      saved = File.join(Dir.tmpdir, "dspy-rb-parity-#{Process.pid}.json")
+      saved = File.join(Dir.tmpdir, "ruby-on-dspy-parity-#{Process.pid}.json")
       evaluate = DSPyRb::Evaluate[devset: CAPITALS, metric: peak, num_threads: 8]
 
       overrides = { num_threads: 4, save_as_json: saved }

@@ -77,7 +77,7 @@ module Conformance
 
       refuse(keys)
 
-      Dir.mktmpdir("dspy-rb-live-") { |caches| spend(keys, caches) }
+      Dir.mktmpdir("ruby-on-dspy-live-") { |caches| spend(keys, caches) }
     end
 
     private

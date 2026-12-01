@@ -130,7 +130,7 @@ def test_a_loader_that_needs_the_data_group_is_refused_without_it(monkeypatch: p
 
     monkeypatch.setattr(importlib.util, "find_spec", missing)
 
-    with pytest.raises(RefusedError, match=r"^the data group is not installed: run `dspy-rb setup --with data`$"):
+    with pytest.raises(RefusedError, match=r"^the data group is not installed: run `ruby-on-dspy setup --with data`$"):
         loaded(DSPyDataset(name="gsm8k"))
 
     assert len((loaded(DSPyDataset(name="colors")).splits or [])[0].examples or []) > 0

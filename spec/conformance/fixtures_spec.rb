@@ -3,7 +3,7 @@
 require_relative "../support/conformance/conformance"
 
 RSpec.describe Conformance::Fixtures, "fetching a case's files" do
-  let(:folder) { Dir.mktmpdir("dspy-rb-fixtures-") }
+  let(:folder) { Dir.mktmpdir("ruby-on-dspy-fixtures-") }
 
   before { stub_const("Conformance::Fixtures::FOLDER", folder) }
 

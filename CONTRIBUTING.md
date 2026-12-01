@@ -19,11 +19,11 @@ pyright and stubtest. After changing a wire struct, `bundle exec rake wire` writ
 ## The parity harness
 
 `spec/parity/` runs each case twice on a stand-in provider, its helpers in `spec/support/parity/` and
-`python/tests/support/parity/`: the Ruby program through dspy-rb, and the same program written by hand in Python DSPy,
-its texts applied as GEPA applies them. The requests must match byte for byte, path, body and every header, through lm15
-and LiteLLM alike, with the outputs and every raw instruction. Each rule has a control that must fail, stating how its
-run must differ first. Rewrite the golden bodies with `bundle exec rake parity:golden` only after a DSPy bump; their
-diff is the release note.
+`python/tests/support/parity/`: the Ruby program through ruby-on-dspy, and the same program written by hand in Python
+DSPy, its texts applied as GEPA applies them. The requests must match byte for byte, path, body and every header,
+through lm15 and LiteLLM alike, with the outputs and every raw instruction. Each rule has a control that must fail,
+stating how its run must differ first. Rewrite the golden bodies with `bundle exec rake parity:golden` only after a DSPy
+bump; their diff is the release note.
 
 ## The conformance suite
 
@@ -94,5 +94,5 @@ there is one, is a few short bullets. Commit only the paths you changed.
 ## Issues and pull requests
 
 Open an issue at https://github.com/samuelralak/ruby-on-dspy/issues with what you ran, what you expected and what
-happened, and the output of `bundle exec dspy-rb doctor`. A pull request names the issue it closes, keeps to one
+happened, and the output of `bundle exec ruby-on-dspy doctor`. A pull request names the issue it closes, keeps to one
 concern, and passes `bundle exec rake`.

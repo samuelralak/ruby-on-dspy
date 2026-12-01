@@ -277,7 +277,7 @@ def test_a_forked_child_writes_nothing_of_its_parents_request_and_records_its_ow
 def test_the_installation_refuses_a_dspy_whose_call_no_longer_reaches_the_mark_and_puts_it_back() -> None:
     """The self-test runs a call through the mark: one never reaching it refuses, and DSPy is left as found."""
     assert fresh("moved") == {
-        "refused": "DSPy 3.5.0's model calls do not pass dspy-rb's mark as it relies on",
+        "refused": "DSPy 3.5.0's model calls do not pass ruby-on-dspy's mark as it relies on",
         "put_back": True,
         "installed": False,
     }

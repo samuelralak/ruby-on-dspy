@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DSPyRb
-  # Every error dspy-rb raises.
+  # Every error ruby-on-dspy raises.
   class Error < StandardError
     # A value's class with its article ("an Integer"), never the value; nil, true and false by name.
     def self.class_of(value)

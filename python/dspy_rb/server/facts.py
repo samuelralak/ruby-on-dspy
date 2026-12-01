@@ -198,11 +198,11 @@ class Recorder:
         try:
             line = lines.line(Progress(id=self.exchange.request, call=self._call(start, lm, call, outcome)))
         except Exception:
-            LOGGER.exception("dspy-rb could not read a model call's facts; the reply counts it unrecorded")
+            LOGGER.exception("ruby-on-dspy could not read a model call's facts; the reply counts it unrecorded")
             return None
 
         if isinstance(line, Mismatch):
-            LOGGER.error("dspy-rb could not record a model call (%s); the reply counts it unrecorded", line)
+            LOGGER.error("ruby-on-dspy could not record a model call (%s); the reply counts it unrecorded", line)
             return None
 
         return line
@@ -264,7 +264,7 @@ def _start(made: str) -> Sent | None:
     try:
         return Sent(id=made, leaf=_leaf(), at=time.monotonic())
     except Exception:
-        LOGGER.exception("dspy-rb could not read a model call's start; the reply counts it unrecorded")
+        LOGGER.exception("ruby-on-dspy could not read a model call's start; the reply counts it unrecorded")
         return None
 
 

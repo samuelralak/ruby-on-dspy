@@ -5,7 +5,7 @@ require "zlib"
 module Support
   # DSPy's bundled price map, copied whole with one made-up model priced, since DSPy refuses a map under half its size.
   module PriceMap
-    MODEL = "dspy-rb-made-up-model"
+    MODEL = "ruby-on-dspy-made-up-model"
     INPUT = 1e-06
     OUTPUT = 2e-06
 

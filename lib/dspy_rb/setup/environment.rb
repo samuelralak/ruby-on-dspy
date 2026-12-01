@@ -4,7 +4,7 @@ require "digest"
 
 module DSPyRb
   module Setup
-    # The locked Python environment, and `dspy-rb setup`.
+    # The locked Python environment, and `ruby-on-dspy setup`.
     module Environment
       PROJECT = File.expand_path("../../../python", __dir__)
 
@@ -36,26 +36,26 @@ module DSPyRb
 
           unless File.executable?(path)
             raise SetupError,
-                  "no dspy-rb environment for #{PROJECT} at #{venv}: run `dspy-rb setup` with this bundle " \
-                  "(DSPY_RB_ENVIRONMENT says where)"
+                  "no ruby-on-dspy environment for #{PROJECT} at #{venv}: run `ruby-on-dspy setup` with this bundle " \
+                  "(RUBY_ON_DSPY_ENVIRONMENT says where)"
           end
 
           return path if served == PROJECT
 
           raise SetupError,
-                "the environment at #{venv} serves dspy-rb from #{served || "nowhere"}, not #{PROJECT}: run " \
-                "`dspy-rb setup`"
+                "the environment at #{venv} serves ruby-on-dspy from #{served || "nowhere"}, not #{PROJECT}: run " \
+                "`ruby-on-dspy setup`"
         end
 
         def setup(out: $stdout, releases: Uv::RELEASES, checksums: Uv::CHECKSUMS, groups: [])
           refuse_unknown(groups)
           uv = Uv.found(uv_path) || fetch_uv(releases, checksums, out)
 
-          out.puts("dspy-rb setup: uv #{Uv.version(uv)} at #{uv}")
+          out.puts("ruby-on-dspy setup: uv #{Uv.version(uv)} at #{uv}")
           run(uv, "python", "install", "--no-bin", PYTHON_VERSION)
           sync(uv, groups)
           File.write(File.join(site_packages, "dspy_rb.pth"), "#{PROJECT}\n")
-          out.puts("dspy-rb setup: the environment is at #{venv}, serving dspy-rb from #{PROJECT}")
+          out.puts("ruby-on-dspy setup: the environment is at #{venv}, serving ruby-on-dspy from #{PROJECT}")
           Stale.remove(root, built: venv, out:)
         end
 
@@ -82,7 +82,7 @@ module DSPyRb
         end
 
         def fetch_uv(releases, checksums, out)
-          out.puts("dspy-rb setup: no uv #{Uv::RELEASE} or later on the PATH; fetching it from #{releases}")
+          out.puts("ruby-on-dspy setup: no uv #{Uv::RELEASE} or later on the PATH; fetching it from #{releases}")
           Uv.fetch(releases, into: uv_path, checksums:)
         end
 

@@ -310,7 +310,7 @@ RSpec.describe DSPyRb::LM, "called directly under an adapter, by DSPy", :one_pyt
 end
 
 RSpec.describe DSPyRb::LM, "priced by DSPy from a price map the app names" do
-  let(:map) { File.join(Dir.mktmpdir("dspy-rb-prices-"), "prices.json") }
+  let(:map) { File.join(Dir.mktmpdir("ruby-on-dspy-prices-"), "prices.json") }
 
   after { FileUtils.remove_entry(File.dirname(map)) }
 

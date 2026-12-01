@@ -233,7 +233,7 @@ RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
     expect { program.load(Pathname("program.json")) }
       .to raise_error(DSPyRb::Error, "#{program.class}#load takes a path as a String, not a Pathname")
 
-    ["~dspy-rb-no-such-user/program.json", "program\0.json"].product(%i[save load]).each do |path, method|
+    ["~ruby-on-dspy-no-such-user/program.json", "program\0.json"].product(%i[save load]).each do |path, method|
       expect { program.public_send(method, path) }
         .to raise_error(DSPyRb::Error, /\A#{program.class}##{method} can't use this path: .+, or holds a null byte\z/)
     end

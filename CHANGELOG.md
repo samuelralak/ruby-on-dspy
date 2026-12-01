@@ -61,11 +61,11 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 ### Setup and requirements
 
 - Ruby 3.3.1 or later, on macOS or Linux, arm64 or x86_64.
-- Add `gem "dspy-rb"`, then run `bundle exec dspy-rb setup`. It installs Python 3.12 and DSPy 3.5.0, every package pinned, in a folder of their own. You need no Python or uv of your own.
-- `bundle exec dspy-rb doctor` checks the install without calling a model.
+- Add `gem "ruby-on-dspy"`, then run `bundle exec ruby-on-dspy setup`. It installs Python 3.12 and DSPy 3.5.0, every package pinned, in a folder of their own. You need no Python or uv of your own.
+- `bundle exec ruby-on-dspy doctor` checks the install without calling a model.
 - Most dataset loaders, and `Metric.math_metric`, need `setup --with data`. Without it they raise `DSPyRb::Refused`.
 - `setup` installs optuna too, which `MIPROv2` and `BootstrapFewShotWithOptuna` run their trials on.
-- The install lives in `~/.cache/dspy-rb`. Set `DSPY_RB_ENVIRONMENT` to move it, both for `setup` and for your app.
+- The install lives in `~/.cache/ruby-on-dspy`. Set `RUBY_ON_DSPY_ENVIRONMENT` to move it, both for `setup` and for your app.
 - Each installed copy of the gem gets its own environment, so two apps on different commits never break each other.
 - `setup` removes environments whose copy of the gem is gone, naming each and its size. If the folder that held the copy is gone too, as with a removed Ruby or a deleted app, it keeps the environment and says so; delete it yourself if that Ruby or app is gone for good.
 - Configure with `DSPyRb.configure`: `lm`, `adapter`, `env`, `threads`, `grace`, `logging` and `before_call`.

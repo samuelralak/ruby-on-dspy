@@ -320,7 +320,7 @@ def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_a_base_ex
 
     assert escaping_child.process.stderr is not None
     assert escaping_child.process.returncode == 1
-    assert escaping_child.process.stderr.read().decode().splitlines() == ["dspy-rb: Escape: escaped"]
+    assert escaping_child.process.stderr.read().decode().splitlines() == ["ruby-on-dspy: Escape: escaped"]
     assert time.monotonic() - started < AT_ONCE
 
 

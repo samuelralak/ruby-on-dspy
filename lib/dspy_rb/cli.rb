@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DSPyRb
-  # The `dspy-rb setup` and `dspy-rb doctor` commands, which exe/dspy-rb alone loads.
+  # The `ruby-on-dspy setup` and `ruby-on-dspy doctor` commands, which exe/ruby-on-dspy alone loads.
   module CLI
     # sysexits' EX_USAGE.
     USAGE = 64
@@ -13,7 +13,7 @@ module DSPyRb
         in ["setup", "--with", group] if Setup::Environment::GROUPS.key?(group) then setup(out, [group])
         in ["doctor"] then doctor(out)
         else
-          err.puts("usage: dspy-rb setup [--with data] | dspy-rb doctor")
+          err.puts("usage: ruby-on-dspy setup [--with data] | ruby-on-dspy doctor")
           USAGE
         end
       end
@@ -48,7 +48,7 @@ module DSPyRb
 
         return check("uv", true, "#{Setup::Uv.version(found)} at #{found}") if found
 
-        check("uv", false, "none: `dspy-rb setup` fetches uv #{Setup::Uv::RELEASE}")
+        check("uv", false, "none: `ruby-on-dspy setup` fetches uv #{Setup::Uv::RELEASE}")
       end
 
       def environment
@@ -63,12 +63,12 @@ module DSPyRb
       def data
         return check("data group", true, "installed") if Setup::Environment.installed?("data")
 
-        check("data group", true, "not installed: `dspy-rb setup --with data` adds DSPy's dataset loaders")
+        check("data group", true, "not installed: `ruby-on-dspy setup --with data` adds DSPy's dataset loaders")
       end
 
       def served
         welcome = Runtime::Registry.current.welcome
-        versions = "dspy-rb #{welcome.package}, DSPy #{welcome.dspy}, Python #{welcome.python}"
+        versions = "ruby-on-dspy #{welcome.package}, DSPy #{welcome.dspy}, Python #{welcome.python}"
 
         [check("hello", true, versions), check("describe", true, Predict["question -> answer"].instruction)]
       rescue Error => e

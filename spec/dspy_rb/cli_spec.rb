@@ -15,7 +15,7 @@ RSpec.describe DSPyRb::CLI, "doctor" do
       ["ok   uv", "ok   python folder", "ok   environment", "ok   data group", "ok   hello", "ok   describe"]
     )
     expect(out.string).to include("data group: installed")
-    expect(out.string).to include("hello: dspy-rb #{DSPyRb::VERSION}, DSPy #{DSPyRb::DSPY_VERSION}, Python 3.12")
+    expect(out.string).to include("hello: ruby-on-dspy #{DSPyRb::VERSION}, DSPy #{DSPyRb::DSPY_VERSION}, Python 3.12")
   end
 
   it "fails on a missing environment, naming setup" do
@@ -25,8 +25,8 @@ RSpec.describe DSPyRb::CLI, "doctor" do
       end
     end
 
-    expect(out.string).to include("FAIL environment:", "FAIL Python: no dspy-rb environment")
-    expect(out.string).to include("ok   data group: not installed: `dspy-rb setup --with data` adds")
+    expect(out.string).to include("FAIL environment:", "FAIL Python: no ruby-on-dspy environment")
+    expect(out.string).to include("ok   data group: not installed: `ruby-on-dspy setup --with data` adds")
   end
 end
 
@@ -41,7 +41,7 @@ RSpec.describe DSPyRb::CLI, "setup and usage" do
     runs = [["bogus"], [], %w[setup --with], %w[setup --with dev]].map { described_class.run(_1, out:, err:) }
 
     expect(runs).to eq([64] * 4)
-    expect(err.string).to eq("usage: dspy-rb setup [--with data] | dspy-rb doctor\n" * 4)
+    expect(err.string).to eq("usage: ruby-on-dspy setup [--with data] | ruby-on-dspy doctor\n" * 4)
   end
 
   it "runs setup, with the data group when asked, and reports it done" do
@@ -54,7 +54,7 @@ RSpec.describe DSPyRb::CLI, "setup and usage" do
 
     synced = Support::StandInUv.calls(uv).select { _1.start_with?("sync") }
 
-    expect(out.string).to include("dspy-rb setup: the environment is at")
+    expect(out.string).to include("ruby-on-dspy setup: the environment is at")
     expect(synced.map { _1.include?("--group data") }).to eq([false, true])
   end
 end
@@ -64,7 +64,7 @@ RSpec.describe DSPyRb::CLI, "setup, with an environment its cleanup cannot remov
 
   it "names it after the success line and still exits 0" do
     out = StringIO.new
-    stuck = File.dirname(planted("0.0.1/0123456789ab/venv", File.join(root, "dspy-rb-0123", "python")))
+    stuck = File.dirname(planted("0.0.1/0123456789ab/venv", File.join(root, "ruby-on-dspy-0123", "python")))
 
     Support::StandInUv.place(managed_uv)
     allow(FileUtils).to receive(:rm_r).and_call_original
@@ -73,8 +73,8 @@ RSpec.describe DSPyRb::CLI, "setup, with an environment its cleanup cannot remov
     expect(isolated { described_class.run(["setup"], out:, err: StringIO.new) }).to eq(0)
     expect(out.string.lines.last(2)).to match(
       [
-        a_string_starting_with("dspy-rb setup: the environment is at"),
-        "dspy-rb setup: kept #{stuck}: Permission denied\n"
+        a_string_starting_with("ruby-on-dspy setup: the environment is at"),
+        "ruby-on-dspy setup: kept #{stuck}: Permission denied\n"
       ]
     )
   end
@@ -88,10 +88,10 @@ RSpec.describe DSPyRb::CLI, "as the commands load" do
   it "fails doctor's uv line when no uv will do, naming what setup does" do
     isolated { described_class.run(["doctor"], out:, err: StringIO.new) }
 
-    expect(out.string).to include("FAIL uv: none: `dspy-rb setup` fetches uv #{DSPyRb::Setup::Uv::RELEASE}")
+    expect(out.string).to include("FAIL uv: none: `ruby-on-dspy setup` fetches uv #{DSPyRb::Setup::Uv::RELEASE}")
   end
 
-  it "is loaded by exe/dspy-rb alone, never by an app's require" do
+  it "is loaded by exe/ruby-on-dspy alone, never by an app's require" do
     probe = 'require "dspy_rb"; print defined?(DSPyRb::CLI).inspect'
     loaded, = Open3.capture2(RbConfig.ruby, "-I", File.join(Support::ROOT, "lib"), "-e", probe)
 

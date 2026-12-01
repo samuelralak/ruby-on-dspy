@@ -1,4 +1,4 @@
-# DSPy's datasets package: its Dataset, the datasets dspy-rb loads by name, and its DataLoader.
+# DSPy's datasets package: its Dataset, the datasets ruby-on-dspy loads by name, and its DataLoader.
 
 from collections.abc import Mapping
 

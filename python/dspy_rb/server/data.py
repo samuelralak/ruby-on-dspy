@@ -33,7 +33,7 @@ DRAWS: Final = {
 }
 
 # Hugging Face's datasets, which every loader but Colors needs, comes with the data group alone.
-WITHOUT_GROUP: Final = "the data group is not installed: run `dspy-rb setup --with data`"
+WITHOUT_GROUP: Final = "the data group is not installed: run `ruby-on-dspy setup --with data`"
 
 # DSPy's DataLoader draws from Python's global random (datasets/dataloader.py:123-174), so draws take turns.
 GLOBAL: Final = threading.Lock()

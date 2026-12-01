@@ -46,7 +46,7 @@ module DSPyRb
           return unless served(venv) == named && stale?(named)
 
           FileUtils.rm_r(folder)
-          out.puts("dspy-rb setup: removed #{folder} (#{megabytes} MB of files)")
+          out.puts("ruby-on-dspy setup: removed #{folder} (#{megabytes} MB of files)")
           tidy(File.dirname(folder))
         end
 
@@ -58,7 +58,7 @@ module DSPyRb
         end
 
         def kept(out, folder, reason)
-          out.puts("dspy-rb setup: kept #{folder}: #{reason}")
+          out.puts("ruby-on-dspy setup: kept #{folder}: #{reason}")
         end
 
         # A version folder's own, so never the shared CPython or uv; a symlink may lead out of the root.

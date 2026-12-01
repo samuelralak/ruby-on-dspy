@@ -8,7 +8,7 @@ def conformance
   DSPyRb.config.environment = Support::ENVIRONMENT
 end
 
-desc "Download the conformance cases' data files once, into tmp/conformance or DSPY_RB_CONFORMANCE_DATA"
+desc "Download the conformance cases' data files once, into tmp/conformance or RUBY_ON_DSPY_CONFORMANCE_DATA"
 
 task "conformance:fetch" do
   conformance

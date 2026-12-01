@@ -1,4 +1,4 @@
-# The tqdm surface dspy-rb uses, typed for pyright and mypy, since tqdm ships no types.
+# The tqdm surface ruby-on-dspy uses, typed for pyright and mypy, since tqdm ships no types.
 
 import threading
 

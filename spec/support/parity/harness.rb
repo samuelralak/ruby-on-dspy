@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Parity
-  # Runs each case through dspy-rb and through its Python reference, on the one stand-in provider.
+  # Runs each case through ruby-on-dspy and through its Python reference, on the one stand-in provider.
   module Harness
     REFERENCE = File.join(Support::ROOT, "python", "tests", "support", "parity", "reference.py")
     VARIABLES = Support::KEYS.merge("PARITY_TASK_KEY" => "parity-task-key", **Support::HUGGING_FACE).freeze

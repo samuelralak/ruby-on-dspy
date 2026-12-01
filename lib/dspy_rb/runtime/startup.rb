@@ -41,11 +41,11 @@ module DSPyRb
 
           return if served == wanted
 
-          raise SetupError, "#{offered(*served)}, but this gem needs #{offered(*wanted)}: run `dspy-rb setup`"
+          raise SetupError, "#{offered(*served)}, but this gem needs #{offered(*wanted)}: run `ruby-on-dspy setup`"
         end
 
         def offered(protocol, package, dspy, python)
-          "protocol #{protocol}, dspy-rb #{package} and DSPy #{dspy} on Python #{python}"
+          "protocol #{protocol}, ruby-on-dspy #{package} and DSPy #{dspy} on Python #{python}"
         end
       end
     end

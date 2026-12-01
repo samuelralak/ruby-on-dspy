@@ -21,7 +21,7 @@ AllCops:
 # The one file named for the gem, which Bundler.require loads by that name: the owner's exception.
 Naming/FileName:
   Exclude:
-    - "lib/dspy-rb.rb"
+    - "lib/ruby-on-dspy.rb"
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes

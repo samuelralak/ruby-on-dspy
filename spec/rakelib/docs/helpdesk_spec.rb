@@ -4,7 +4,7 @@ require_relative "../../../rakelib/docs/helpdesk"
 require_relative "../../support/docs/tagged_app"
 
 RSpec.shared_context "with a tagged app to copy from" do
-  around { |example| Dir.mktmpdir("dspy-rb-helpdesk-") { |folder| (@folder = folder) && example.run } }
+  around { |example| Dir.mktmpdir("ruby-on-dspy-helpdesk-") { |folder| (@folder = folder) && example.run } }
 
   let(:app) do
     Docs::TaggedApp.made(File.join(@folder, "app")).tap do |app|
