@@ -82,7 +82,7 @@ chapter-8:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-9:
-  commit: bbdd07ed2cbe53b9df394f072d48c69df7d30fc5
+  commit: 0c0b6fd643fd9098af2f29ed544e8c27717931f4
   paths:
   - db/migrate/20261201090938_create_ledger_entries.rb
   - app/models/ledger_entry.rb

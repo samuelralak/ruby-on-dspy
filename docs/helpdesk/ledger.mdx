@@ -20,7 +20,7 @@ After reading this guide, you will know:
 
 - why a suggestion's cost can't go in chapter 6's columns;
 - how a ledger keeps model costs: one entry for each piece of work, never changed;
-- how to store a cost exactly, in whole nano-dollars with its currency;
+- how to store DSPy's cost estimate exactly, in whole nano-dollars with its currency;
 - how to test the ledger on priced, cached and unpriced calls.
 
 Chapter 6 saved what a ticket's triage and details cost. A suggested reply costs money too, and the app saves its cost nowhere. In this chapter, each piece of a ticket's model work is written to a ledger.
@@ -32,9 +32,9 @@ Chapter 6 saved what a ticket's triage and details cost. A suggested reply costs
 The simplest fix adds each suggestion's figures to the ticket's three columns from chapter 6. Two things go wrong:
 
 - The ticket can no longer tell which work cost what.
-- The `cost` column keeps six decimal places, too few for one call.
+- The `cost` column keeps six decimal places, too few to hold one call's cost.
 
-Assign one of chapter 6's call costs in the console, which calls no model:
+Assign the first cost from chapter 6's console, which calls no model:
 
 ```irb
 $ bin/rails console
@@ -75,9 +75,9 @@ Replace the migration it wrote, the file in `db/migrate/` whose name ends in `_c
 
 <CreateLedgerEntries />
 
-- `cost_nanos` holds the cost in nano-dollars. An empty one means the cost is unknown, never 0.
+- `cost_nanos` holds DSPy's estimate of the cost, in nano-dollars. An empty one means the cost is unknown, never 0.
 - `currency` names the money: DSPy's costs are in US dollars.
-- `where:` limits the last index to triage entries, so a ticket has one. The unique index on `suggested_reply_id` gives a suggestion one, and the triage entries' empty `suggested_reply_id` doesn't count against it. A second entry for the same work raises `ActiveRecord::RecordNotUnique`.
+- A ledger never counts the same work twice, so a second entry for it raises `ActiveRecord::RecordNotUnique`. `where:` limits the last index to triage entries, so a ticket has at most one. The unique index on `suggested_reply_id` gives a suggestion at most one, and the triage entries' empty `suggested_reply_id` doesn't count against it.
 - An entry is never updated, so it has `created_at` and no `updated_at`.
 
 Then run the migration:
@@ -85,8 +85,6 @@ Then run the migration:
 ```bash
 bin/rails db:migrate
 ```
-
-Chapter 6's columns are still there, so the app runs as before.
 
 ## 4. Write an entry
 
@@ -96,7 +94,7 @@ An entry's figures come from a piece of work's `spend`, as chapter 6's did. Repl
 
 - `record!` writes one entry from a `spend`. As in chapter 6, only the calls that reached the model are billed; the rest came from DSPy's cache.
 - `total_tokens` is chapter 6's, moved here.
-- `total_cost_nanos` turns each call's cost into whole nano-dollars, as step 3's console did, and adds them up. If DSPy doesn't know a call's cost, the entry's cost stays `nil`.
+- `total_cost_nanos` is chapter 6's `total_cost` in whole nano-dollars, so a call with no price still leaves it `nil`.
 - `readonly?` makes a saved entry read-only: `save`, `update` and `destroy` raise `ActiveRecord::ReadOnlyRecord`. `delete`, `update_all` and `delete_all` skip that check, so the app never calls them on the ledger.
 
 ## 5. Record each piece of work
@@ -109,10 +107,10 @@ Each piece of work writes its entry as it saves its result. Replace `app/models/
 - The model calls run first, outside any transaction, as the comment from chapter 2 says. Then one transaction saves the work's result with its entry, so both are saved or neither is.
 - `process` no longer writes chapter 6's three columns. Its entry holds those figures.
 - With no foreign keys and no `dependent:`, a ticket can be deleted, suggestions and all, and their entries stay.
-- `ledger_total` asks the database for a figure's total, unless an entry doesn't know it. SQL's `SUM` skips empty values, so an unknown total would look known.
+- `ledger_total` asks the database for a figure's total, unless an entry doesn't know it. SQL's `SUM` skips empty values, so a total over an unknown cost would look known, and too low.
 - `suggest_reply` still returns the `SuggestedReply`, its transaction block's last value.
 
-Work that fails before its entry is written isn't counted, so a ticket's total can be lower than what was billed.
+Work that fails before its entry is written isn't counted, so the ledger can miss calls the provider billed.
 
 ## 6. Show the ledger
 
@@ -138,7 +136,7 @@ Replace `app/views/tickets/show.html.erb` with:
 
 ## 7. Remove chapter 6's columns
 
-No code reads or writes the three columns any more. Generate a migration that removes them, and run it:
+No code reads or writes the three columns any more. Generate a migration that removes them, with chapter 6's types so a rollback restores them exactly, and run it:
 
 ```bash
 bin/rails generate migration RemoveSpendFromTickets model_calls:integer tokens:integer 'cost:decimal{10,6}'
@@ -147,29 +145,36 @@ bin/rails db:migrate
 
 Chapter 6's figures go with its columns, so tickets from before this chapter start with no ledger entries.
 
-## 8. See it in the browser
+## 8. See the ledger and try to change it
 
-Start the server, and open the "Missing item" ticket you asked for a reply in chapter 7. Its work came before the ledger, so it has no "Model work" table.
+Start the server, and create a ticket with the subject "Wrong size" and the body "I ordered a medium jacket in order 7120 and got a small." Click "Suggest a reply", then "Suggest another reply". Its "Model work" table shows figures such as these:
 
-Create a ticket with the subject "Wrong size" and the body "I ordered a medium jacket in order 7120 and got a small." Click "Suggest a reply", then "Suggest another reply". Its "Model work" table then shows figures such as these:
-
-| What | Billed calls | From DSPy's cache | Tokens | Cost |
-|---|---|---|---|---|
-| Triage and details | 2 | 0 | 632 | $0.000378 |
-| Suggested reply | 3 | 0 | 1663 | $0.000789 |
-| Suggested reply | 4 | 0 | 2476 | $0.001151 |
-| Total | 9 | 0 | 4771 | $0.002318 |
+| What | When | Billed calls | From DSPy's cache | Tokens | Cost |
+|---|---|---|---|---|---|
+| Triage and details | 01 Dec 09:16 | 2 | 0 | 632 | $0.000378 |
+| Suggested reply | 01 Dec 09:16 | 3 | 0 | 1663 | $0.000789 |
+| Suggested reply | 01 Dec 09:16 | 4 | 0 | 2476 | $0.001151 |
+| Total | | 9 | 0 | 4771 | $0.002318 |
 
 Each suggestion is billed in full, since each asks with a new rollout ID. The agent took a different number of turns each time.
 
 Create the same ticket again. DSPy answers its triage and details from its cache, so its row shows 0 billed calls, 2 from DSPy's cache, 0 tokens and $0.000000.
 
-With entries saved, try to change one:
+A saved entry can't be changed, even from the console:
 
 ```irb
 $ bin/rails console
 helpdesk(dev)> LedgerEntry.last.update!(tokens: 0)
 (helpdesk):1:in '<main>': LedgerEntry is marked as readonly (ActiveRecord::ReadOnlyRecord)
+```
+
+Deleting a ticket leaves its entries, so what it spent stays counted. Try it on `Ticket.last`, the repeated "Wrong size" ticket:
+
+```irb
+helpdesk(dev)> ticket = Ticket.last;
+helpdesk(dev)> ticket.destroy;
+helpdesk(dev)> LedgerEntry.where(ticket_id: ticket.id).count
+=> 1
 ```
 
 ## 9. Test the ledger
@@ -180,7 +185,7 @@ The tests need entries to start from. Replace the generated `test/fixtures/ledge
 
 A `DummyLM`'s calls have 0 tokens and no price, and none is a cache hit. So the ledger's own tests build each `spend` with `DSPyRb::Spend`, from calls that are priced, cached or unpriced, as DSPy gives them.
 
-`DSPyRb::Spend` checks that each call has every field a real one has, so `priced_call` names them all; the ledger reads only `usage`, `cache_hit` and `cost`. Replace the generated `test/models/ledger_entry_test.rb` with:
+`DSPyRb::Spend` refuses a call without the fields every real one has, so `priced_call` gives those, plus `usage` and `cost`. The ledger reads only `usage`, `cache_hit` and `cost`. Replace the generated `test/models/ledger_entry_test.rb` with:
 
 <LedgerEntryTest />
 
@@ -210,7 +215,7 @@ Both should pass, with no offenses and 35 tests.
 ## If something goes wrong
 
 <Warning>
-If saving a ticket raises `ActiveRecord::RecordInvalid` with "Ticket must exist", `record!` was called on `LedgerEntry` rather than on the ticket's `ledger_entries`.
+If `bin/rails test` fails before step 9 with "NOT NULL constraint failed: ledger_entries.ticket_id", the fixtures `generate model` wrote are still in place. Step 9 replaces them.
 </Warning>
 
 ## Comparing with the tag

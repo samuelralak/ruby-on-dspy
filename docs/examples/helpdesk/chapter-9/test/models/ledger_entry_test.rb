@@ -77,8 +77,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
         cache_hit: false,
         duration_ms: 900,
         outcome: "completed",
-        cost: 0.00021279999999999997,
-        cost_details: { kind: "estimate", currency: "USD" }
+        cost: 0.00021279999999999997
       }
     end
 
@@ -87,6 +86,6 @@ class LedgerEntryTest < ActiveSupport::TestCase
     end
 
     def unpriced_call
-      priced_call.except(:cost).merge(cost_details: { kind: "unknown", reason: "no matching pricing entry" })
+      priced_call.except(:cost)
     end
 end
