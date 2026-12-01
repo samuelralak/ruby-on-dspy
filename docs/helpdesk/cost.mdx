@@ -22,10 +22,10 @@ In this chapter, the app adds up each ticket's model calls, tokens and cost, and
 
 Every prediction carries a `spend`, a record of the model calls behind it. A program's covers every call made inside it, so chapter 5's single call holds what a ticket's whole job cost. Each call in `spend.calls` has:
 
-- `usage`: its tokens, the pieces of text a provider bills by: `prompt_tokens` the model read, and `completion_tokens` it wrote;
+- `usage`: its tokens, the pieces of text a provider bills by, as `prompt_tokens` the model read and `completion_tokens` it wrote;
 - `cost`: DSPy's estimate in US dollars, from the price list it ships.
 
-Run the program on a new ticket, and read both:
+Run the program on a new ticket, and read both. A line ending in `;` doesn't print its result.
 
 ```irb
 $ bin/rails console
@@ -33,7 +33,8 @@ helpdesk(dev)> subject = "Damaged on arrival"
 => "Damaged on arrival"
 helpdesk(dev)> body = "The mug in order 8817 arrived cracked."
 => "The mug in order 8817 arrived cracked."
-helpdesk(dev)> result = TicketDesk.new.call(subject:, body:); result.spend.calls.map(&:cost)
+helpdesk(dev)> result = TicketDesk.new.call(subject:, body:);
+helpdesk(dev)> result.spend.calls.map(&:cost)
 => [0.00021279999999999997, 0.0001432]
 helpdesk(dev)> result.spend.calls.first.usage.to_h.slice(:prompt_tokens, :completion_tokens)
 => {prompt_tokens: 296, completion_tokens: 59}
@@ -46,7 +47,8 @@ The first call is triage's, and the second the details'.
 As [Installation](/installation#make-a-first-call) notes, DSPy answers a repeated call from its [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md). Run the same ticket again:
 
 ```irb
-helpdesk(dev)> result = TicketDesk.new.call(subject:, body:); result.spend.calls.map(&:cache_hit)
+helpdesk(dev)> result = TicketDesk.new.call(subject:, body:);
+helpdesk(dev)> result.spend.calls.map(&:cache_hit)
 => [true, true]
 ```
 
@@ -67,7 +69,7 @@ dspy-rb reports each call, and the app decides how to total them. Replace `app/m
 
 <Ticket />
 
-`process` now saves the three figures in the same `update!` as the outputs. They follow two rules:
+The three figures follow two rules:
 
 - They count only billed calls: `billed` leaves out calls marked `cache_hit`, since DSPy [doesn't count cached responses](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) as billed usage.
 - `total_cost` returns `nil` if any billed call has no price. `nil` means DSPy doesn't know the model's price, so an unknown cost never shows as free.

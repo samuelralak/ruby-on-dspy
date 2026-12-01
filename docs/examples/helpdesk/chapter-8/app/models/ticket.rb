@@ -40,6 +40,6 @@ class Ticket < ApplicationRecord
     end
 
     def model_for_next_suggestion
-      DSPyRb.lm.copy(rollout_id: suggested_replies.count, temperature: 1.0)
+      DSPyRb.lm.copy(rollout_id: SecureRandom.random_number(2**31), temperature: 1.0)
     end
 end

@@ -41,8 +41,11 @@ class TicketTest < ActiveSupport::TestCase
     first = model_options_during_next_suggestion(ticket)
     second = model_options_during_next_suggestion(ticket)
 
-    assert_equal [ { rollout_id: 0, temperature: 1.0 } ], first
-    assert_equal [ { rollout_id: 1, temperature: 1.0 } ], second
+    assert_equal 1.0, first[:temperature]
+    assert_equal 1.0, second[:temperature]
+    assert_not_nil first[:rollout_id]
+    assert_not_nil second[:rollout_id]
+    assert_not_equal first[:rollout_id], second[:rollout_id]
   end
 
   private
@@ -54,7 +57,7 @@ class TicketTest < ActiveSupport::TestCase
         ticket.suggest_reply
       end
 
-      options.uniq
+      options.uniq.sole
     end
 
     def create_ticket

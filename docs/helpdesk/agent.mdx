@@ -33,11 +33,11 @@ After reading this guide, you will know:
 - how to read what an agent did, in its history;
 - how to test an agent on scripted turns.
 
-A support agent answers most tickets from the same few help center articles. In this chapter, DSPy drafts that answer when asked, for the support agent to check and send.
+A support agent answers most tickets from the same few help center articles. In this chapter, the model drafts that answer when a support agent asks, for them to check and send.
 
 ## 1. A reply from the ticket alone
 
-Start [simple](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): one predictor, with a string signature like the Introduction's.
+Start [simple](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): one predictor, with a string signature like chapter 1's.
 
 ```irb
 $ bin/rails console
@@ -49,7 +49,7 @@ helpdesk(dev)> DSPyRb::Predict["subject, body -> reply"].call(subject:, body:).r
 => "Dear Customer,\n\nThank you for reaching out. I’m sorry to hear you were charged twice for order 4417. We will investigate this issue promptly and ensure any duplicate charges are refunded.\n\nPlease allow us 1-2 business days to review your account and resolve the matter. We will update you as soon as possible.\n\nIf you have any further questions or details to provide, feel free to reply to this message.\n\nBest regards,  \nCustomer Support Team"
 ```
 
-The model doesn't know the shop's policies, so it guesses: "1-2 business days to review", where the shop refunds a double charge within 5 business days. The reply needs the help center's articles.
+The model doesn't know the shop's policies, so it guesses: "1-2 business days to review", where the help center says 5 business days. The reply needs the help center's articles.
 
 ## 2. Articles for the help center
 
@@ -112,7 +112,7 @@ A predictor makes one call. It can't search, read the results, then answer.
 
 ## 4. DSPy's ReAct agent
 
-The model has to decide what to search, perhaps search again, and know when it can answer. That's the open-ended tool use DSPy gives to an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model decides, turn by turn, which tools to call, until it can answer.
+Deciding what to search, searching again, and knowing when to answer is the open-ended tool use DSPy gives to an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model calls tools, turn by turn, until it can answer.
 
 "Agent" means DSPy's agent; "support agent" means the person.
 
@@ -140,7 +140,9 @@ helpdesk(dev)> subject = "Charged twice"
 => "Charged twice"
 helpdesk(dev)> body = "I was charged twice for order 4417."
 => "I was charged twice for order 4417."
-helpdesk(dev)> result = DSPyRb::ReAct[SuggestReply, tools: [ SearchArticles.new ], max_iters: 5].call(subject:, body:); result.reply
+helpdesk(dev)> agent = DSPyRb::ReAct[SuggestReply, tools: [ SearchArticles.new ], max_iters: 5];
+helpdesk(dev)> result = agent.call(subject:, body:);
+helpdesk(dev)> result.reply
 => "We have identified that you were charged twice for your order #4417. According to our refund policy, we will refund the extra charge to your card within 5 business days. If you do not see the refund after this period, please contact us again for further assistance."
 helpdesk(dev)> result.article_ids
 => [1]
@@ -155,13 +157,15 @@ helpdesk(dev)> result.history["messages"].first.dig("tool_calls", "tool_calls")
 Unlike step 1's, this reply says what the refunds article says, and cites it. The model chose "charged" itself, the word step 2 showed matters.
 
 - `termination_reason` is `"submit"` when the model submitted, and `"forced_submit"` when DSPy had to ask for it.
-- `history` holds one event for each turn: the model's thought, the tool calls it asked for, and their results.
+- `history["messages"]` holds a message for each turn: the model's thought, the tool calls it asked for, and their results.
 
-When the agent does something surprising, its [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) is the first place to look; the app never reads it.
+A turn's `"tool_calls"` is DSPy's `ToolCalls`, which keeps its list under `"tool_calls"` too, so the key appears twice.
+
+The app never reads the [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md); it's for you, when a reply looks wrong.
 
 ## 6. A program that holds the agent
 
-That console line is long, and the app needs it in one place. Like chapter 5's desk, the agent goes in a program, so it runs, and is tested, without a ticket. Create `app/programs/reply_writer.rb`:
+The app and its tests need the same agent, so its signature, tool and turn cap live in one place: a program, like chapter 5's desk. Create `app/programs/reply_writer.rb`:
 
 <ReplyWriter />
 
@@ -173,7 +177,8 @@ helpdesk(dev)> subject = "Charged twice"
 => "Charged twice"
 helpdesk(dev)> body = "I was charged twice for order 4417."
 => "I was charged twice for order 4417."
-helpdesk(dev)> result = ReplyWriter.new.call(subject:, body:); result.reply
+helpdesk(dev)> result = ReplyWriter.new.call(subject:, body:);
+helpdesk(dev)> result.reply
 => "We have identified that you were charged twice for your order #4417. According to our refund policy, we will refund the extra charge to your card within 5 business days. If you do not see the refund after this period, please contact us again for further assistance."
 helpdesk(dev)> result.spend.calls.map(&:cache_hit)
 => [true, true]
@@ -220,10 +225,8 @@ Create `app/views/suggested_replies/_suggested_reply.html.erb`:
 
 ## 9. See it in the browser
 
-Start the server, open chapter 6's "Missing item" ticket, and click "Suggest a reply". The page shows a suggestion such as:
+Start the server, open one of chapter 6's "Missing item" tickets, and click "Suggest a reply". The page shows a suggestion such as:
 
-> **Suggested reply, 01 Dec 07:15**
->
 > We are sorry to hear that your order 6012 arrived without the charging cable. Please let us know the missing item (in this case, the charging cable), and we will send it to you within 2 business days.
 >
 > **Based on:** Missing items
@@ -232,7 +235,7 @@ Click "Suggest a reply" again, and the same reply appears a second time, at once
 
 ## 10. Scripted turns for the tests
 
-In the tests, the agent runs on `DummyLM`, which takes one scripted answer for each turn: the model's `next_thought`, and the `tool_calls` it asks for. Create `test/fixtures/files/reply_answers.yml`:
+In the tests, the agent runs on `DummyLM`, which takes one scripted answer for each turn: the model's `next_thought`, and the `tool_calls` it asks for, with the doubled key from step 5. Create `test/fixtures/files/reply_answers.yml`:
 
 <ReplyAnswers />
 

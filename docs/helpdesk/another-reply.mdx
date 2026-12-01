@@ -8,29 +8,30 @@ import TicketsHelper from "/snippets/examples/helpdesk/chapter-8/app/helpers/tic
 import TicketShow from "/snippets/examples/helpdesk/chapter-8/app/views/tickets/show.html.erb.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-8/test/models/ticket_test.rb.mdx";
 import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-8/test/integration/ticket_submission_test.rb.mdx";
+import TicketsHelperTest from "/snippets/examples/helpdesk/chapter-8/test/helpers/tickets_helper_test.rb.mdx";
 
 After reading this guide, you will know:
 
 - why `cache: false` is the wrong fix for a repeated reply;
 - what a rollout ID is, and how it gets a fresh reply past DSPy's cache;
 - how to call a copy of the model, with other options, for one block of code;
-- how to guard a slow button against a double click.
+- why a double click would be billed twice, and how Turbo prevents it.
 
 At the end of chapter 7, asking again for a reply to the same ticket brought back the first one, from DSPy's cache. In this chapter, each new suggestion asks the model afresh.
 
 ## 1. Past the cache
 
-The first fix to reach for is Installation's [`cache: false`](/installation#make-a-first-call). It turns the cache off for every call the model makes, triage's included, so every repeat is billed again.
+The first fix to reach for is Installation's [`cache: false`](/installation#make-a-first-call). With it, nothing is cached, so every repeat is billed, a retry after a failed save included.
 
-A rollout ID, DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py), is part of each call's [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md) key instead. A new one reaches the model, and the same one again is answered from the cache, so every reply stays cached.
+A rollout ID, DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py), is part of each call's [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md) key. A new one misses the cache once, and its reply is still cached, so repeating the same attempt costs nothing.
 
-Temperature sets how much a model's replies vary. A rollout ID changes the reply only when temperature isn't 0, so set `temperature: 1.0` with it.
+Temperature sets how much a model's replies vary. A rollout ID changes the reply only when temperature is above 0, and the app's model leaves temperature to the provider, so set `temperature: 1.0` with it.
 
 ## 2. A copy of the model for one block
 
 Every call uses the app's one model, so a suggestion needs a copy of it with a rollout ID and a temperature, used only for its own calls. Three pieces do that.
 
-`DSPyRb.lm` is the model your calls use. Its `kwargs` are its options, and `nil` means the provider's default:
+`DSPyRb.lm` is the model your calls use: the app's model, or in a test, the test's `DummyLM`. Its `kwargs` are its options, and `nil` means the provider's default:
 
 ```irb
 $ bin/rails console
@@ -41,7 +42,8 @@ helpdesk(dev)> DSPyRb.lm.kwargs
 `copy` makes a new model with some options changed. The original keeps its own:
 
 ```irb
-helpdesk(dev)> first_try = DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0); first_try.kwargs
+helpdesk(dev)> first_try = DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0);
+helpdesk(dev)> first_try.kwargs
 => {temperature: 1.0, max_tokens: nil, rollout_id: 1}
 helpdesk(dev)> DSPyRb.lm.kwargs
 => {temperature: nil, max_tokens: nil}
@@ -67,21 +69,23 @@ helpdesk(dev)> subject = "Charged twice"
 => "Charged twice"
 helpdesk(dev)> body = "I was charged twice for order 4417."
 => "I was charged twice for order 4417."
-helpdesk(dev)> first = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) }; first.reply
+helpdesk(dev)> first = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) };
+helpdesk(dev)> first.reply
 => "We apologize for the inconvenience of being charged twice for your order #4417. According to our policy, the extra charge will be refunded to your card within 5 business days. If you do not see the refund by then, please contact us again for further assistance."
-helpdesk(dev)> again = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) }; again.reply == first.reply
+helpdesk(dev)> again = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) };
+helpdesk(dev)> again.reply == first.reply
 => true
 helpdesk(dev)> again.spend.calls.map(&:cache_hit)
 => [true, true]
-helpdesk(dev)> second_try = DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0); second_try.kwargs
-=> {temperature: 1.0, max_tokens: nil, rollout_id: 2}
-helpdesk(dev)> another = DSPyRb.context(lm: second_try) { ReplyWriter.new.call(subject:, body:) }; another.reply
+helpdesk(dev)> second_try = DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0);
+helpdesk(dev)> another = DSPyRb.context(lm: second_try) { ReplyWriter.new.call(subject:, body:) };
+helpdesk(dev)> another.reply
 => "We understand that you were charged twice for order 4417. If you were charged twice for one order, we refund the extra charge to your card within 5 business days. Please check your bank statement after this period, and let us know if the refund has not appeared.\n\nThank you for your patience."
 helpdesk(dev)> another.spend.calls.map(&:cache_hit)
 => [false, false]
 ```
 
-So each suggestion needs a rollout ID of its own, kept with its ticket.
+So each suggestion needs a rollout ID no earlier call has used.
 
 ## 4. A rollout ID for each suggestion
 
@@ -89,8 +93,8 @@ Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-- The rollout ID is the count of the ticket's suggestions, so a ticket never gets back one of its own earlier suggestions.
-- It copies `DSPyRb.lm`, not `config.lm`, so a suggestion asks whatever model is in place: the app's model in the app, and a test's `DummyLM` in a test, whose copy keeps its scripted answers.
+- Each suggestion asks with a random rollout ID, so it never matches an earlier call in the cache, and every click gets a fresh reply.
+- `model_for_next_suggestion` copies `DSPyRb.lm`, not `config.lm`, so in a test it copies the test's `DummyLM`, as step 2 showed, and the copy keeps its scripted answers.
 
 ## 5. The button asks for another
 
@@ -98,37 +102,42 @@ Once a ticket has a suggestion, its button should offer another. Replace `app/he
 
 <TicketsHelper />
 
-Replace `app/views/tickets/show.html.erb` with:
+A double click would ask for two fresh replies, both billed. Turbo disables a form's button while it submits, so one support agent can't send two by accident; chapter 7's button already did that.
+
+The view adds `data-turbo-submits-with`, which shows "Suggesting a reply..." meanwhile. Replace `app/views/tickets/show.html.erb` with:
 
 <TicketShow />
 
-The agent takes a few seconds. A second click in that time would read the same count, and so the same rollout ID; since DSPy's cache answers a repeat only once the first call has finished, both would be billed. `data-turbo-submits-with` shows "Suggesting a reply...", and Turbo disables the button until the submission is done.
-
 ## 6. See it in the browser
 
-Start the server, and create a ticket with chapter 6's "Missing item" subject and body. Click "Suggest a reply", and a suggestion appears, such as:
-
-> We apologize for the inconvenience. You mentioned your order 6012 arrived without the charging cable. Please confirm this, and we will send the missing charging cable within 2 business days.
-
-The button now reads "Suggest another reply". Click it, and a fresh reply appears above the first, such as:
+Start the server, and open chapter 7's "Missing item" ticket. Its button now reads "Suggest another reply". Click it, and a fresh reply appears above the earlier ones, such as:
 
 > We are sorry to hear that your order 6012 arrived without the charging cable. Please confirm the missing item, and we will send it to you within 2 business days.
+>
+> **Based on:** Missing items
 
-## 7. Test the fresh reply
+## 7. Test the fresh reply and the label
 
-A `DummyLM` never caches, so a test can't see a fresh reply. It checks the rollout ID each suggestion asks with instead. Replace `test/models/ticket_test.rb` with:
-
-<TicketTest />
+A `DummyLM` never caches, so a test can't see a fresh reply. It checks that two suggestions ask with temperature 1.0 and different rollout IDs instead:
 
 - `on_call:` runs a callable as each model call in its block finishes.
-- Two blocks nest: the test's gives the `DummyLM` and the listener, and `suggest_reply`'s swaps in its copy and keeps the listener. So inside the listener, `DSPyRb.lm` is the copy, and its `kwargs` show the rollout ID and temperature.
-- `uniq` folds the agent's turns into one, so `[ { rollout_id: 0, temperature: 1.0 } ]` means every call of the first suggestion asked with rollout ID 0 and temperature 1.0.
+- Contexts nest: `suggest_reply`'s context runs inside the test's.
+- An inner context keeps every option of the outer one that it doesn't set, so the test's listener still runs while `DSPyRb.lm` is `suggest_reply`'s copy.
+- `uniq.sole` gives the one set of options a suggestion's calls asked with, and fails if they differ.
+
+Replace `test/models/ticket_test.rb` with:
+
+<TicketTest />
 
 Replace `test/integration/ticket_submission_test.rb` with:
 
 <TicketSubmissionTest />
 
 Its "another reply" test starts from the ticket that already has a suggestion.
+
+The button's label has a test of its own. Create `test/helpers/tickets_helper_test.rb`:
+
+<TicketsHelperTest />
 
 ## 8. Check your work
 
@@ -137,7 +146,7 @@ bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 20 tests.
+Both should pass, with no offenses and 22 tests.
 
 ## If something goes wrong
 

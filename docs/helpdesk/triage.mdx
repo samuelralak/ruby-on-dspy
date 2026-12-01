@@ -62,7 +62,7 @@ bin/rails db:migrate
 
 ## 4. Triage each new ticket
 
-Now run the predictor whenever a ticket is created. Replace `app/models/ticket.rb` with:
+Run the predictor whenever a ticket is created. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
@@ -108,11 +108,9 @@ Replace `test/models/ticket_test.rb` with:
 
 ## 9. Test what a support agent sees
 
-The `Ticket` test checks what triage saves. Now check what a support agent sees: log a ticket through the app and read its page. Create `test/integration/ticket_submission_test.rb`:
+The `Ticket` test checks what triage saves. This test checks what a support agent sees: it logs a ticket through the app and reads its page. Create `test/integration/ticket_submission_test.rb`:
 
 <TicketSubmissionTest />
-
-The request runs inside `DSPyRb.context`, so the triage it sets off uses the `DummyLM`.
 
 This replaces the scaffold's controller test. Its create test now calls the model outside `DSPyRb.context`, so it fails, and its six other tests cover only code the scaffold generated. Delete it:
 

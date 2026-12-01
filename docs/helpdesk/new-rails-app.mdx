@@ -15,7 +15,7 @@ In this tutorial you build Helpdesk, a Rails app for a support team, where a lan
 
 In this chapter, you create the app, add dspy-rb and make a first prediction in the console.
 
-If you haven't yet, read the [Introduction](/) first: it explains signatures, predictors and predictions in a few lines.
+If you haven't yet, read the [Introduction](/) first: it explains the model, signatures, predictors and predictions this tutorial uses.
 
 The tutorial assumes you know Ruby and Rails. If Rails is new to you, start with Rails' own [Getting Started](https://guides.rubyonrails.org/getting_started.html) guide.
 
@@ -60,7 +60,7 @@ bundle install
 
 ## 3. Install DSPy
 
-dspy-rb runs DSPy, which is Python, so the gem installs a Python and DSPy of its own, apart from any Python you have. Install them, then check the install:
+The gem installs its own Python and DSPy, apart from any Python you have. Install them, then check the install:
 
 ```bash
 bundle exec dspy-rb setup
@@ -69,11 +69,11 @@ bundle exec dspy-rb doctor
 
 The first run downloads Python 3.12 and DSPy 3.5.0, which takes about a minute.
 
-`dspy-rb doctor` checks the install and starts DSPy once, without calling a model. It prints six lines, each starting with `ok`.
+Each of `doctor`'s six lines should start with `ok`.
 
 ## 4. The model and your key
 
-Now tell DSPy which model to call, and give it your key.
+Tell DSPy which model to call, and give it your key.
 
 DSPy reads the key from `OPENAI_API_KEY`. If it's set in your shell, there's nothing to add. If not, keep it in the app's credentials: run `bin/rails credentials:edit` and add:
 

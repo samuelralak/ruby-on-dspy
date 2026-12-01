@@ -53,19 +53,17 @@ One call to the program gives all five outputs, though it still makes two model 
 
 ## 3. Run the program for each new ticket
 
-Now let the program do each new ticket's work. Replace `app/models/ticket.rb` with:
+Let the program do each new ticket's work. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-`TicketDesk` replaces chapter 4's two predictors.
-
-The steps now live in the program, so `process` needs no steps of its own: it calls the program and saves each output in one `update!`.
+The steps now live in the program, so `process` calls it and saves each output in one `update!`.
 
 Nothing changes on the ticket's page, and chapter 4's tests still pass.
 
 ## 4. Test the program on its own
 
-The program exists so that a ticket's whole job runs without saving a ticket. Its own test checks exactly that.
+The program exists so that a ticket's whole job runs without saving a ticket. Its own test checks that.
 
 Three test files now need the same scripted model, so it becomes a helper they all share. In `test/test_helper.rb`, add `scripted_model` under Rails' comment for helpers, so the file reads:
 

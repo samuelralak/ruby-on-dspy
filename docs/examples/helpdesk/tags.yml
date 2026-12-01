@@ -73,10 +73,11 @@ chapter-7:
   - test/test_helper.rb
   - test/integration/ticket_submission_test.rb
 chapter-8:
-  commit: 5240a37680aea7246e9abb329d8ff72e5cd16e40
+  commit: 7448e9185bd2fc1002242873fb04f380785ec5f7
   paths:
   - app/models/ticket.rb
   - app/helpers/tickets_helper.rb
   - app/views/tickets/show.html.erb
+  - test/helpers/tickets_helper_test.rb
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
