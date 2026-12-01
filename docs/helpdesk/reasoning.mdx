@@ -23,13 +23,9 @@ Until now, triage has used `Predict`, which asks the model for the outputs alone
 
 `DSPyRb::ChainOfThought[signature]` makes a predictor that has the model reason before it answers, and adds a `reasoning` output to the prediction.
 
-What `reasoning` holds depends on the model. With `gpt-4.1-mini`, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) gets a short plan rather than an explanation. With a reasoning model, one that reasons privately before it answers, such as `gpt-5-mini`, it may be empty.
-
-`reasoning: :written` asks any model to write out its reasoning, so there's always an explanation to show.
-
 ## 2. Try it in the console
 
-`TriageTicket` needs no change. Try it on chapter 2's sample ticket:
+`TriageTicket` needs no change. Try `ChainOfThought` on chapter 2's sample ticket:
 
 ```irb
 $ bin/rails console
@@ -37,6 +33,15 @@ helpdesk(dev)> subject = "Refund for order #1234"
 => "Refund for order #1234"
 helpdesk(dev)> body = "I was charged twice for my coffee grinder."
 => "I was charged twice for my coffee grinder."
+helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket].call(subject:, body:).reasoning
+=> "Verify the customer's order and payment details to confirm the double charge, then initiate a refund for the duplicate payment."
+```
+
+That's a plan for handling the ticket, not why it's billing and urgent. What `reasoning` holds depends on the model: with `gpt-4.1-mini`, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks for a short plan, and with a reasoning model, one that reasons privately before it answers, such as `gpt-5-mini`, it may be empty.
+
+`reasoning: :written` asks any model to write out its reasoning instead:
+
+```irb
 helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket, reasoning: :written].call(subject:, body:).to_h
 => {reasoning: "The customer is reporting an issue with being charged twice for a product, which is a payment-related problem. This falls under the billing category. There is no indication that the issue requires immediate attention today, so it is not urgent.", category: "billing", urgent: false}
 ```

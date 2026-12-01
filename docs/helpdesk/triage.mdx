@@ -104,8 +104,6 @@ Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-`create_ticket` creates the ticket inside `DSPyRb.context`, so triage runs on the `DummyLM` and gets the scripted answer.
-
 ## 9. Test what a support agent sees
 
 The `Ticket` test checks what triage saves. This test checks what a support agent sees: it logs a ticket through the app and reads its page. Create `test/integration/ticket_submission_test.rb`:

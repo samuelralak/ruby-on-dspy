@@ -11,7 +11,6 @@ class Ticket < ApplicationRecord
     end
 
     def triage(ticket)
-      # Written reasoning explains the triage on any model; DSPy's own may be a plan, or empty.
       result = DSPyRb::ChainOfThought[TriageTicket, reasoning: :written].call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|

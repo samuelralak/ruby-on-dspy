@@ -70,13 +70,13 @@ Then load them:
 bin/rails db:seed
 ```
 
-Replace `app/models/article.rb` with:
+The app could search first and hand the model what it finds. Replace `app/models/article.rb` with:
 
 <Article />
 
 A `LIKE` is enough for a few articles. A large help center needs full-text search.
 
-The app could search first and hand the model what it finds. Try two words:
+Try it with two words:
 
 ```irb
 $ bin/rails console
@@ -98,7 +98,7 @@ Create `app/tools/search_articles.rb`:
 
 <SearchArticles />
 
-The model asks for it as `search_articles`, after the class. Each article comes back with its id, so the model can cite it.
+The model knows it as `search_articles`, from the class's name. Each article comes back with its id, so the model can cite it.
 
 `app/tools` is a new folder, so restart any running server or console. Then try the tool:
 
@@ -112,7 +112,7 @@ A predictor makes one call. It can't search, read the results, then answer.
 
 ## 4. DSPy's ReAct agent
 
-Deciding what to search, searching again, and knowing when to answer is the open-ended tool use DSPy gives to an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model calls tools, turn by turn, until it can answer.
+Deciding what to search, searching again, and knowing when to answer is the open-ended tool use DSPy gives to an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model asks for tools, turn by turn, until it can answer.
 
 "Agent" means DSPy's agent; "support agent" means the person.
 
@@ -315,5 +315,5 @@ Expect the same files to differ as in chapter 1.
 ## Next
 
 <Card title="Another reply" icon="refresh-cw" href="/helpdesk/another-reply">
-  Ask the agent for a fresh reply, past DSPy's cache.
+  Get a fresh suggestion past DSPy's cache, with a rollout ID on a copy of the model.
 </Card>

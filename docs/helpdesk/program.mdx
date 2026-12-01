@@ -17,7 +17,7 @@ After reading this guide, you will know:
 - how to run a ticket's whole job with one call;
 - how to test a program on its own.
 
-Each new ticket now runs two predictors inside `Ticket`'s callback, so the only way to run a ticket's whole job is to save a ticket. In this chapter, the two become one program, which you can run on its own. It returns every output in one prediction, and `Ticket` makes a single call to it.
+In chapters 3 and 4, the console tried each predictor on its own, never the whole job: the only way to run both is to save a ticket. In this chapter, the two become one program, which you can run on its own. It returns every output in one prediction, and `Ticket` makes a single call to it.
 
 ## 1. A program that runs both predictors
 
@@ -29,7 +29,7 @@ In Ruby, a program is a `DSPyRb::Module`, DSPy's `dspy.Module`: it holds its pre
 
 <TicketDesk />
 
-The desk builds its predictors in `initialize`, as a DSPy program holds its modules. They're chapter 4's, unchanged, so triage still writes out its reasoning.
+Its predictors are chapter 4's, unchanged, so triage still writes out its reasoning.
 
 In dspy-rb, `forward` must return a prediction, so it builds one with `DSPyRb::Prediction[...]`, naming each output it takes from the two predictors. You run a program with `call`, as you do a predictor: `call` runs `forward` and returns its prediction.
 

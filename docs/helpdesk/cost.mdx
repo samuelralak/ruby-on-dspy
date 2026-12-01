@@ -72,7 +72,7 @@ dspy-rb reports each call, and the app decides how to total them. Replace `app/m
 The three figures follow two rules:
 
 - They count only billed calls: `billed` leaves out calls marked `cache_hit`, since DSPy [doesn't count cached responses](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) as billed usage.
-- `total_cost` returns `nil` if any billed call has no price. `nil` means DSPy doesn't know the model's price, so an unknown cost never shows as free.
+- `total_cost` returns `nil` when DSPy has no price for a billed call, so an unknown cost never shows as free.
 
 ## 5. Show the cost
 
