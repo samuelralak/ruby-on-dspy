@@ -30,7 +30,7 @@ module DSPyRb
       taken = Given.taken(self.class::COMPILING, compiling, place)
       examples = Values::Types::Examples[trainset]
 
-      refuse_reserved(student, examples, compiling, place)
+      refuse_inputs(student, examples, compiling, place)
       called = { **called_back(compiling[:teacher], place), source: source(student, taken) }
 
       Execution::Optimization.new(options, taken, **called).compile(parts, examples)
@@ -65,8 +65,8 @@ module DSPyRb
       raise Error, "#{place} compiles a DSPyRb::Predict, its kinds or a Module, not #{Error.class_of(student)}"
     end
 
-    # DSPy calls a predictor on each row's inputs (dspy/teleprompt/bootstrap.py:202), so a name it reserves is refused.
-    def refuse_reserved(student, examples, compiling, place)
+    # DSPy calls a predictor on each row's inputs (dspy/teleprompt/bootstrap.py:202), refused as a call's are.
+    def refuse_inputs(student, examples, compiling, place)
       predictors = [student, compiling[:teacher]].grep(Predict)
       rows = { place => examples, "#{place}'s valset" => compiling[:valset] || [] }
 
@@ -74,7 +74,7 @@ module DSPyRb
         predictors.product(set.each_with_index.to_a).each do |predictor, (example, index)|
           inputs = example.input_keys ? example.inputs.to_h : {}
 
-          Values::Types.refuse_reserved(inputs, "#{at}'s example #{index}", predictor.predictor.kind)
+          Execution::Inputs.refuse(inputs, "#{at}'s example #{index}", predictor.predictor)
         end
       end
     end

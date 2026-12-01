@@ -359,3 +359,25 @@ RSpec.describe DSPyRb::Predict, "given an input DSPy reserves only elsewhere", :
     expect(JSON.parse(recorded.last["body"])["messages"].last["content"]).to include("Earlier.")
   end
 end
+
+RSpec.describe DSPyRb::Predict, "given a History", :one_python do
+  let(:lm) { DSPyRb::DummyLM[[{ reply: "Friday." }]] }
+
+  let(:replying) { described_class[Support::Programs::Conversation] }
+
+  it "sends its turns as DSPy's: the earlier reply the assistant's, the new message the user's" do
+    thread = DSPyRb::History[messages: [{ message: "Where is my order?", reply: "It ships today." }]]
+
+    sent = DSPyRb.context(lm:) { replying.call(message: "Which day?", thread:) }.spend.calls.last.messages[0...-1]
+
+    expect(sent.map(&:role)).to eq(%w[system user assistant user])
+    expect(sent.last(2).map(&:text)).to match([include("It ships today."), include("Which day?")])
+  end
+
+  it "refuses a key that names no field at the call, before it is sent" do
+    thread = DSPyRb::History[messages: [{ message: "Where is my order?", answer: "It ships today." }]]
+
+    expect { DSPyRb.context(lm:) { replying.call(message: "Which day?", thread:) } }
+      .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict#call's input thread.messages\[0\] has the key answer, /)
+  end
+end

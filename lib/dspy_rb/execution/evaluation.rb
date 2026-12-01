@@ -48,7 +48,7 @@ module DSPyRb
         devset.each_with_index.map do |example, index|
           inputs = example.input_keys ? example.inputs.to_h : {}
 
-          Values::Types.refuse_reserved(inputs, "an evaluate's example #{index}", predictor.kind) if predictor
+          Inputs.refuse(inputs, "an evaluate's example #{index}", predictor) if predictor
           example.wire
         end
       end
@@ -68,7 +68,7 @@ module DSPyRb
         return Toolbox.new(program.tools).call(message) if message.is_a?(Wire::ToolCall)
 
         case message
-        when Wire::ProgramCall then program.call(**message.inputs)
+        when Wire::ProgramCall then program.call(**Values::Types.retyped(message.inputs, message.typed))
         when Wire::MetricCall then scorer.call(message)
         else raise Error, "an evaluate takes no #{message.kind} callback"
         end

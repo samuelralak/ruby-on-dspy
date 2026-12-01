@@ -347,3 +347,27 @@ RSpec.describe DSPyRb::Evaluate, "given examples with an input DSPy reserves", :
     expect(recorded).to eq([])
   end
 end
+
+RSpec.describe DSPyRb::Evaluate, "of a Module given a History", :one_python do
+  it "calls it back with each row's History, scoring as DSPy does" do
+    thread = DSPyRb::History[messages: [{ message: "Where is my order?", reply: "It ships today." }]]
+    devset = [DSPyRb::Example[message: "Which day?", thread:, reply: "Friday."].with_inputs(:message, :thread)] * 2
+    exact = ->(example, prediction) { example[:reply] == prediction.reply }
+
+    result = DSPyRb.context(lm: DSPyRb::DummyLM[[{ reply: "Friday." }] * 2]) do
+      described_class[devset:, metric: exact].call(Support::Programs::Replying.new)
+    end
+
+    expect(result.score).to eq(100.0)
+  end
+end
+
+RSpec.describe DSPyRb::Evaluate, "given examples with a History key that names no field" do
+  it "refuses one before any row is sent, naming the example" do
+    thread = DSPyRb::History[messages: [{ answer: "It ships today." }]]
+    devset = [{}, { thread: }].map { DSPyRb::Example[message: "Which day?", **_1].with_inputs(:message, :thread) }
+
+    expect { described_class[devset:, metric: ->(*) { 1 }].call(DSPyRb::Predict[Support::Programs::Conversation]) }
+      .to raise_error(DSPyRb::Error, /\Aan evaluate's example 1's input thread.messages\[0\] has the key answer, /)
+  end
+end

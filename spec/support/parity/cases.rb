@@ -10,6 +10,7 @@ require_relative "cases/programs"
 require_relative "cases/demos"
 require_relative "cases/tools"
 require_relative "cases/react"
+require_relative "cases/history"
 require_relative "cases/rollouts"
 require_relative "cases/evaluate"
 require_relative "cases/data"
@@ -31,6 +32,7 @@ module Parity
     *Cases::DEMOS,
     *Cases::TOOLS,
     *Cases::REACT,
+    *Cases::HISTORY,
     *Cases::ROLLOUTS,
     *Cases::EVALUATE,
     *Cases::DATA,

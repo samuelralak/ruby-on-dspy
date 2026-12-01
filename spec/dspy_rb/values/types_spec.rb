@@ -35,7 +35,7 @@ end
 RSpec.describe DSPyRb::Values::Types, "holding DSPy's own types" do
   it "keeps them through its copies, and gives YAML them as plain text and a plain Hash" do
     reasoning = DSPyRb::Values::Reasoning.new("Because.")
-    history = DSPyRb::Values::History["messages" => []]
+    history = DSPyRb::Values::History[messages: []]
     frozen = described_class.frozen({ "reasoning" => reasoning, "history" => history })
 
     expect(frozen.values.map(&:class)).to eq(described_class::DSPY_TYPES.values)
@@ -43,57 +43,15 @@ RSpec.describe DSPyRb::Values::Types, "holding DSPy's own types" do
   end
 end
 
-RSpec.describe DSPyRb::Values::Types, "refusing an input DSPy reserves" do
-  it "holds the names DSPy takes from a call, and a ReAct's two more" do
-    expect([described_class::RESERVED, described_class::REACT_RESERVED - described_class::RESERVED])
-      .to eq([%w[config demos lm signature new_signature], %w[max_iters history]])
-  end
-
-  it "refuses each name for its kind, by a Symbol or a String, and takes ReAct's two or another case elsewhere" do
-    { "predict" => described_class::RESERVED, "react" => described_class::REACT_RESERVED }.each do |kind, names|
-      names.flat_map { [_1, _1.to_sym] }.each do |name|
-        expect { described_class.refuse_reserved({ name => 1 }, "Ask#call", kind) }
-          .to raise_error(DSPyRb::Error, /\AAsk#call takes no input named #{name}: DSPy reserves that name/)
-      end
-    end
-
-    expect { described_class.refuse_reserved({ history: 1, "max_iters" => 1, Config: 1 }, "Ask#call", "predict") }
-      .not_to raise_error
-  end
-
-  it "says where an LM's settings for one call go in place of config: a copy of the LM in force" do
-    expect { described_class.refuse_reserved({ config: {} }, "Ask#call") }.to raise_error(
-      DSPyRb::Error,
-      "Ask#call takes no input named config: DSPy reserves that name for a call's LM settings; for one call, give " \
-      "them to a copy of the LM: DSPyRb.context(lm: DSPyRb.lm.copy(temperature: 1.0)) { ... }"
-    )
-  end
-end
-
-RSpec.describe DSPyRb::Values::Types, "refusing a prediction DSPy would move" do
-  it "refuses one only of the shape DSPy moves into the call's settings, by Symbol or String keys" do
-    [{ type: "content", content: "x" }, { "type" => "content", "content" => "x" }].each do |moved|
-      expect { described_class.refuse_reserved({ "prediction" => moved }, "Ask#call") }.to raise_error(
-        DSPyRb::Error,
-        "Ask#call takes no prediction of type content: DSPy would take it as predicted-outputs settings"
-      )
-    end
-
-    ["Paris", { "answer" => "Paris" }, { type: "content" }, { type: "text", content: "x" }].each do |kept|
-      expect { described_class.refuse_reserved({ prediction: kept }, "Ask#call") }.not_to raise_error
-    end
-  end
-end
-
 RSpec.describe DSPyRb::Values::Types, "refusing text holding DSPy's custom-type markers" do
   it "refuses either marker, in a key or deep in a History, by place alone, and takes any other text" do
     start, finish = described_class::MARKERS
-    history = DSPyRb::Values::History["messages" => [{ "body" => "#{start}[]#{finish}" }]]
+    history = DSPyRb::Values::History[messages: [{ "body" => "#{start}[]#{finish}" }]]
     refused = "Ask#call's input holds DSPy's custom-type markers, which DSPy reserves for its own types: " \
               "remove the markers from the text"
 
     [{ body: "#{start}[]" }, { body: "[]#{finish}" }, { "#{start}[]": 1 }, { history: }].each do |marked|
-      expect { described_class.refuse_reserved(marked, "Ask#call") }.to raise_error(DSPyRb::Error, refused)
+      expect { described_class.refuse_marked(marked, "Ask#call's input") }.to raise_error(DSPyRb::Error, refused)
     end
 
     # Text in UTF-16 is left to Wire::Json, which refuses it plainly.

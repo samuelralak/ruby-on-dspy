@@ -100,6 +100,19 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
   end
 end
 
+RSpec.describe DSPyRb::Tool, "given an argument holding a History" do
+  it "refuses it, told by its type, never its text" do
+    stub_const("LookUp", Class.new(described_class))
+
+    expect { LookUp.arg(:thread, DSPyRb::Types::List[DSPyRb::Types::History]) }.to raise_error(
+      DSPyRb::Error,
+      "LookUp.arg takes no History, which a Ruby tool would get as a plain Hash: declare a Dict"
+    )
+
+    expect { LookUp.arg(:kind, DSPyRb::Types::Literal["dspy.History", "x"]) }.not_to raise_error
+  end
+end
+
 RSpec.describe DSPyRb::Tool, "given a declaration it cannot take" do
   it "refuses an argument's desc of no text, or a name of none, naming the declaration" do
     stub_const("LookUp", Class.new(described_class))

@@ -36,7 +36,7 @@ module DSPyRb
       signature = Signature.for(given, name)
       inputs = signature.fields.filter_map { [_1.name, nil] if _1.role == "input" }.to_h
 
-      Values::Types.refuse_reserved(inputs, name, "react")
+      Execution::Inputs.refuse_reserved(inputs, name, "react")
       signature
     end
 

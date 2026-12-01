@@ -10,12 +10,14 @@ module DSPyRb
     Dict = Values::Dict
     Optional = Values::Optional
     Literal = Values::Literal
+    History = Values::History
 
     ANNOTATIONS = {
       ::String => "str",
       ::Integer => "int",
       ::Float => "float",
-      Boolean => "bool"
+      Boolean => "bool",
+      History => "dspy.History"
     }.freeze
 
     class << self
@@ -35,8 +37,8 @@ module DSPyRb
         else
           # A class by its name, as code names it; any other object by its class alone.
           raise Error,
-                "#{place} takes a type that is String, Integer, Float, Types::Boolean, or a List, Dict, Optional or " \
-                "Literal of those, not #{type.is_a?(::Module) ? type : Error.class_of(type)}"
+                "#{place} takes a type that is String, Integer, Float, Types::Boolean, Types::History, or a List, " \
+                "Dict, Optional or Literal of those, not #{type.is_a?(::Module) ? type : Error.class_of(type)}"
         end
       end
     end

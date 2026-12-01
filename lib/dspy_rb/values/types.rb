@@ -10,14 +10,11 @@ module DSPyRb
       # One of DSPy's metrics or its description, a Ruby one (anything that takes `call`), or none.
       Metric = Wire::Types::Any.constructor { |given| Types.metric(given) }
 
-      # The inputs DSPy takes from a call as its own options (dspy/predict/predict.py:154-160).
-      RESERVED = %w[config demos lm signature new_signature].freeze
-
-      # ReAct's two more (dspy/predict/react.py:140-141); a Predict's history is an input like any other.
-      REACT_RESERVED = [*RESERVED, "max_iters", "history"].freeze
-
       # DSPy's own types a value crosses as, by name, each held in Ruby as a class of its own.
       DSPY_TYPES = { "Reasoning" => Reasoning, "History" => History }.freeze
+
+      # A name Python takes for a field or an argument.
+      NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/
 
       # DSPy's custom-type markers (dspy/adapters/types/base_type.py:15-16), which DSPy reserves for its own types.
       MARKERS = %w[<<CUSTOM-TYPE-START-IDENTIFIER>> <<CUSTOM-TYPE-END-IDENTIFIER>>].freeze
@@ -54,25 +51,10 @@ module DSPyRb
           end
         end
 
-        # The first of `inputs` a predictor of `kind` has DSPy take as its own, refused at `place` before it is sent.
-        def refuse_reserved(inputs, place, kind = nil)
-          refuse_marked(inputs, "#{place}'s input")
-          refuse_predicted(inputs, place)
-
-          name = inputs.keys.map(&:to_s).find { (kind == "react" ? REACT_RESERVED : RESERVED).include?(_1) }
-
-          return unless name
-
-          settings = " for a call's LM settings; for one call, give them to a copy of the LM: " \
-                     "DSPyRb.context(lm: DSPyRb.lm.copy(temperature: 1.0)) { ... }"
-
-          raise Error, "#{place} takes no input named #{name}: DSPy reserves that name#{settings if name == "config"}"
-        end
-
         # Hashes, arrays and strings copied and frozen through; any other object kept by reference, as it was given.
         def frozen(value)
           case value
-          when History then History[frozen(value.to_h)].freeze
+          when History then History.new.replace(frozen(value.to_h)).freeze
           when ::Hash then value.to_h { |key, item| [frozen(key), frozen(item)] }.freeze
           when ::Array then value.map { frozen(_1) }.freeze
           when ::String then value.frozen? ? value : value.dup.freeze
@@ -134,9 +116,9 @@ module DSPyRb
           end
         end
 
-        # Both types' own replace takes the item's text or pairs, keeping its encoding.
+        # Both types' own replace takes the item's text or pairs, keeping its encoding; frozen, as History[] makes one.
         def holding(value, path, type)
-          return type.new.replace(value) if path.empty?
+          return frozen(type.new.replace(value)) if path.empty?
 
           key, *rest = path
 
@@ -144,19 +126,6 @@ module DSPyRb
           when ::Hash then value.to_h { |name, item| [name, name.to_s == key ? holding(item, rest, type) : item] }
           else value.each_with_index.map { |item, index| index == key ? holding(item, rest, type) : item }
           end
-        end
-
-        def refuse_predicted(inputs, place)
-          return unless inputs.any? { |name, value| name.to_s == "prediction" && predicted?(value) }
-
-          raise Error, "#{place} takes no prediction of type content: DSPy would take it as predicted-outputs settings"
-        end
-
-        # A dict of predicted outputs, which DSPy moves into the call's settings (dspy/predict/predict.py:186-195).
-        def predicted?(value)
-          shaped = value.is_a?(::Hash) ? value.transform_keys(&:to_s) : {}
-
-          shaped["type"] == "content" && shaped.key?("content")
         end
       end
     end

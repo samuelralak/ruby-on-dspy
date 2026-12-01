@@ -22,8 +22,8 @@ RSpec.describe DSPyRb::Types, "as annotations" do
   end
 
   it "refuses a type outside its vocabulary, naming the vocabulary and the declaration, a type within one too" do
-    vocabulary = "TriageTicket.input takes a type that is String, Integer, Float, Types::Boolean, or a List, Dict, " \
-                 "Optional or Literal of those"
+    vocabulary = "TriageTicket.input takes a type that is String, Integer, Float, Types::Boolean, Types::History, " \
+                 "or a List, Dict, Optional or Literal of those"
 
     expect { annotation(Hash) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not Hash")
     expect { annotation(described_class::List[{}]) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not a Hash")

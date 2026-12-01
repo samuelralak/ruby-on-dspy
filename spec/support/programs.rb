@@ -84,6 +84,25 @@ module Support
       output :answer
     end
 
+    # A customer's latest message answered with the thread's earlier turns, as DSPy's History.
+    class Conversation < DSPyRb::Signature
+      input :message
+      input :thread, DSPyRb::Types::History
+      output :reply
+    end
+
+    # A Predict of Conversation at `reply`, given each call's thread.
+    class Replying < DSPyRb::Module
+      def initialize
+        super
+        @reply = DSPyRb::Predict[Conversation]
+      end
+
+      def forward(message:, thread:)
+        @reply.call(message:, thread:)
+      end
+    end
+
     # A Predict of Brief at `brief`, and a search service's keys its author pasted in.
     class Briefing < DSPyRb::Module
       def initialize

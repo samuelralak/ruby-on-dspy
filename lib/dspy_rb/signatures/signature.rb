@@ -3,8 +3,6 @@
 module DSPyRb
   # A DSPy signature declared in Ruby.
   class Signature
-    NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/
-
     # Python 3.12's keywords (keyword.kwlist), which no Python field or parameter may be named.
     KEYWORDS = <<~NAMES.split.freeze
       False None True and as assert async await break class continue def del elif else except finally for from global
@@ -41,7 +39,7 @@ module DSPyRb
       def parse(text, place)
         inputs, outputs, *rest = text.split("->", -1).map { |side| side.split(",").map(&:strip).reject(&:empty?) }
 
-        unless outputs && rest.empty? && [*inputs, *outputs].all? { _1.match?(NAME) }
+        unless outputs && rest.empty? && [*inputs, *outputs].all? { _1.match?(Values::Types::NAME) }
           raise Error,
                 "#{place} takes a signature's string form as \"inputs -> outputs\", of names alone: a typed or " \
                 "described field takes the class form"
@@ -57,7 +55,7 @@ module DSPyRb
 
       # A field's or tool argument's name refused at `place`; only a keyword is quoted, as another may be any value.
       def refuse_name(name, place, noun)
-        unless name.match?(NAME)
+        unless name.match?(Values::Types::NAME)
           raise Error, "#{place} takes a name of letters, digits and underscores, not starting with a digit"
         end
 
@@ -84,7 +82,7 @@ module DSPyRb
         raise Error, "#{place} takes no second field named #{name}" if fields.any? { _1.name == name }
 
         refuse_hidden(name, place) if role == "output"
-        Values::Types.refuse_reserved({ name => nil }, place) if role == "input"
+        Execution::Inputs.refuse_reserved({ name => nil }, place) if role == "input"
 
         field = { name:, role:, type: type && Types.annotation(type, place), desc: }.compact
 

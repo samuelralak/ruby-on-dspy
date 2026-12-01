@@ -74,6 +74,20 @@ RSpec.describe DSPyRb::BootstrapFewShot, "compiling with a teacher's own LM or t
   end
 end
 
+RSpec.describe DSPyRb::BootstrapFewShot, "compiling a Module given a History, by DSPy", :one_python, :quiet do
+  it "calls it back with each row's History, keeping the runs its metric passes as DSPy does" do
+    thread = DSPyRb::History[messages: [{ message: "Where is my order?", reply: "It ships today." }]]
+    trainset = [DSPyRb::Example[message: "Which day?", thread:, reply: "Friday."].with_inputs(:message, :thread)] * 2
+    exact = ->(example, prediction, _trace = nil) { example[:reply] == prediction.reply }
+
+    compiled = DSPyRb.context(lm: DSPyRb::DummyLM[[{ reply: "Friday." }] * 2]) do
+      described_class[metric: exact].compile(Support::Programs::Replying.new, trainset:)
+    end
+
+    expect(compiled.demos["reply"].map { _1[:augmented] }).to eq([true, true])
+  end
+end
+
 RSpec.describe DSPyRb::BootstrapFewShot, "given what it cannot compile" do
   include_context "with two sums to bootstrap"
 
@@ -88,6 +102,14 @@ RSpec.describe DSPyRb::BootstrapFewShot, "given what it cannot compile" do
 
     expect { optimizer.compile(DSPyRb::Predict["q -> a"], trainset:, teacher: "a secret") }
       .to raise_error(DSPyRb::Error, "DSPyRb::BootstrapFewShot#compile cannot take teacher as given")
+  end
+
+  it "refuses a row whose History holds a key that names no field, before anything is sent" do
+    thread = DSPyRb::History[messages: [{ answer: "It ships today." }]]
+    rows = [DSPyRb::Example[message: "Which day?", thread:, reply: "Friday."].with_inputs(:message, :thread)]
+
+    expect { described_class[metric: exact].compile(DSPyRb::Predict[Support::Programs::Conversation], trainset: rows) }
+      .to raise_error(DSPyRb::Error, /\ADSPyRb::BootstrapFewShot#compile's example 0's input thread.messages\[0\] has/)
   end
 
   it "refuses two DummyLMs' lists before anything is sent, a copy beside its original too" do

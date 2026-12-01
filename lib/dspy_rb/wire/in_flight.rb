@@ -51,6 +51,7 @@ module DSPyRb
       attribute :kind, kind_type("program")
       attribute :request, Types::Id
       attribute :inputs, Types::Values
+      attribute? :typed, Types::Strict::Array.of(Typed)
       attribute? :teacher, Types::Strict::Bool
       attribute? :in_force, InForce
     end

@@ -98,6 +98,8 @@ Answer.new.call(question: "Who wrote Hamlet?").answer
 
 A signature can also be a string of names alone, such as `"question -> answer"`, when a task needs no types. To use another model for one block, wrap it in `DSPyRb.context(lm: ...)`.
 
+To give a predictor the earlier turns of a conversation, declare `input :history, DSPyRb::Types::History` and pass `history: DSPyRb::History[messages: [{ question: "Hi", answer: "Hello!" }]]`, each turn keyed by the signature's own fields. The messages are frozen, so build the next turn as `DSPyRb::History[messages: [*history.messages, turn]]`. A ReAct keeps the name `history` for itself.
+
 ## Tools and agents
 
 A tool is a function the model can ask DSPy to run. `ReAct` is DSPy's agent: the model asks for tools, turn by turn, until it can answer. A tool is a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.

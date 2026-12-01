@@ -31,8 +31,8 @@ def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
     return {name: value(item, f"output {name}") for name, item in prediction.items()}
 
 
-def typed(fields: dspy.Prediction | dspy.Example | None) -> list[Typed] | None:
-    """Give where a prediction's or an example's fields hold DSPy's Reasoning or History; None where none do."""
+def typed(fields: dspy.Prediction | dspy.Example | dict[str, object] | None) -> list[Typed] | None:
+    """Give where a prediction's, an example's or a call's fields hold DSPy's Reasoning or History, else None."""
     found = [] if fields is None else list(_typed(dict(fields.items()), ()))
 
     return found or None

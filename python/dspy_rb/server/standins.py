@@ -133,7 +133,14 @@ class _Program(dspy.Module):
         def asked(callback: int, request: int) -> ProgramCall:
             values = {name: conversion.value(item, name) for name, item in inputs.items()}
 
-            return ProgramCall(id=callback, request=request, inputs=values, teacher=self._teacher, in_force=in_force())
+            return ProgramCall(
+                id=callback,
+                request=request,
+                inputs=values,
+                typed=conversion.typed(inputs),
+                teacher=self._teacher,
+                in_force=in_force(),
+            )
 
         return returned(self.ruby.ask(asked, self))
 

@@ -771,6 +771,7 @@ class ProgramCall:
     kind: Literal["program"] = "program"
     request: int
     inputs: Values
+    typed: list[Typed] | None = None
     teacher: bool | None = None
     in_force: InForce | None = None
 

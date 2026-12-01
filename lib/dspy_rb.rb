@@ -52,6 +52,7 @@ require_relative "dspy_rb/signatures/signature"
 require_relative "dspy_rb/execution/collector"
 require_relative "dspy_rb/execution/around"
 require_relative "dspy_rb/execution/context"
+require_relative "dspy_rb/execution/inputs"
 require_relative "dspy_rb/execution/step"
 require_relative "dspy_rb/execution/scorer"
 require_relative "dspy_rb/execution/evaluation"
@@ -121,6 +122,7 @@ module DSPyRb
   Call = Wire::Call
   Prediction = Values::Prediction
   Example = Values::Example
+  History = Values::History
   EvaluationResult = Values::EvaluationResult
   Spend = Values::Spend
 

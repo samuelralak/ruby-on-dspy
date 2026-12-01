@@ -173,7 +173,7 @@ module Parity
 
     # LABELED with a ChainOfThought's reasoning and a ReAct's history among each row's labels, as predictions give them.
     TAUGHT = LABELED.map do |row|
-      history = DSPyRb::Values::History["messages" => [{ "question" => row[:question], "answer" => row[:answer] }]]
+      history = DSPyRb::Values::History[messages: [{ "question" => row[:question], "answer" => row[:answer] }]]
 
       row.copy(reasoning: DSPyRb::Values::Reasoning.new("Because #{row[:answer]}."), history:)
     end.freeze

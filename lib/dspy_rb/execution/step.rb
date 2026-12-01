@@ -19,7 +19,7 @@ module DSPyRb
 
       # Only a predictor's call needs an LM; with none, an evaluate or a metric runs as in DSPy until it calls a model.
       def call(predictor, inputs, serve: nil)
-        Values::Types.refuse_reserved(inputs, "#{program.class.name}#call", predictor.kind)
+        Inputs.refuse(inputs, "#{program.class.name}#call", predictor)
         raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
 
         typed = Values::Types.typed(inputs)

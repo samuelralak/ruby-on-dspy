@@ -181,6 +181,28 @@ class _QA(dspy.Signature):
     answer: str = dspy.OutputField()
 
 
+class _Conversation(dspy.Signature):
+    message: str = dspy.InputField()
+    thread: dspy.History = dspy.InputField()
+    reply: str = dspy.OutputField()
+
+
+class _Threaded(dspy.Module):
+    """A program given its thread as JSON carries it, which the gem's Python makes DSPy's History."""
+
+    def __call__(self, **kwargs: object) -> dspy.Prediction:
+        return super().__call__(**{**kwargs, "thread": dspy.History(**cast("dict[str, Any]", kwargs["thread"]))})
+
+
+class _ThreadedPredict(_Threaded, dspy.Predict): ...
+
+
+class _ThreadedChainOfThought(_Threaded, dspy.ChainOfThought): ...
+
+
+class _ThreadedReAct(_Threaded, dspy.ReAct): ...
+
+
 # Demos complete, with extra fields, with dspy_ fields and missing one, and with an empty list.
 DEMOS: Final = [
     dspy.Example(question="Capital of Italy?", context=["Rome is Italy's capital."], answer="Rome").with_inputs(
@@ -997,6 +1019,9 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
         texts,
     ),
     "chain_of_thought_written.default": lambda texts: _gepa(dspy.ChainOfThought("question -> answer"), texts),
+    "history": lambda _: _ThreadedPredict(_Conversation),
+    "history.chain_of_thought": lambda _: _ThreadedChainOfThought(_Conversation),
+    "history.react": lambda _: _ThreadedReAct(_Conversation, tools=[get_weather], max_iters=3),
     "adapter": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "providers": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "lm_options": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),

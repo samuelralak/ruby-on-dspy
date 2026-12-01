@@ -54,12 +54,17 @@ module DSPyRb
       # The program on a row's inputs, the teacher's when its callback says so; the metric; a tool; a DummyLM's answer.
       def served(student, message)
         case message
-        when Wire::ProgramCall then whose(message, student).call(**message.inputs)
+        when Wire::ProgramCall then called(message, student)
         when Wire::MetricCall then Scorer.new(metric).call(message)
         when Wire::ToolCall then Toolbox.new(whose(message, student).tools).call(message)
         when Wire::NextCall then models.find { Step.scripted?(_1) }.next_index
         else raise Error, "a compile takes no #{message.kind} callback"
         end
+      end
+
+      # The program on a row's inputs, DSPy's own types among them held again.
+      def called(message, student)
+        whose(message, student).call(**Values::Types.retyped(message.inputs, message.typed))
       end
 
       # The teacher's program or tools when its callback says so, else the student's.
