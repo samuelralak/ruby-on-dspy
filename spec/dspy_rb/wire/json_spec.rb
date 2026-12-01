@@ -24,9 +24,9 @@ RSpec.describe DSPyRb::Wire::Json, ".values" do
 
   it "refuses two keys JSON writes the same, nested or at the top, rather than drop one" do
     expect { described_class.values(note: { a: 1, "a" => 2 }) }
-      .to raise_error(DSPyRb::Error, "note has two keys JSON writes as a")
+      .to raise_error(DSPyRb::Error, 'note has :a and "a", which JSON writes as one key: keep one')
 
-    expect { described_class.values(a: 1, "a" => 2) }.to raise_error(DSPyRb::Error, /^a Hash has two keys JSON writes/)
+    expect { described_class.values(a: 1, "a" => 2) }.to raise_error(DSPyRb::Error, /\Aa Hash has :a and "a"/)
   end
 
   it "refuses a value of another class" do

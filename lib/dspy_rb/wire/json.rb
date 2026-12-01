@@ -51,7 +51,9 @@ module DSPyRb
         def once(written, given, path)
           return written if written.size == given.size
 
-          raise Error, "#{path || "a Hash"} has two keys JSON writes as #{given.keys.map(&:to_s).tally.key(2)}"
+          same = given.keys.group_by(&:to_s).values.find { _1.size > 1 }.map(&:inspect).join(" and ")
+
+          raise Error, "#{path || "a Hash"} has #{same}, which JSON writes as one key: keep one"
         end
 
         def scalar(value, path)
