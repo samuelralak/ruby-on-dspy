@@ -48,7 +48,7 @@ chapter-6:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-7:
-  commit: c54c06fc77abd955f11496fdd3959ddf862acfa0
+  commit: fcbcd7807a119a58bc22a3f4eb5ffa0a08161e29
   paths:
   - db/seeds.rb
   - app/models/article.rb

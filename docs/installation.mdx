@@ -49,7 +49,7 @@ You don't need Python. The gem installs its own.
 
     Each copy of the gem you install, a release or a commit from GitHub, gets an environment of its own there, so after you update the gem, run `bundle exec dspy-rb setup` again. Until you do, calls raise `DSPyRb::SetupError`.
 
-    `setup` also cleans up after gem copies you've removed. When an old copy is uninstalled from a Ruby that's still there, `setup` removes its environment. When the whole Ruby or app folder is gone, it keeps the environment and says so, since the folder may only be on a drive that isn't mounted: delete it yourself once that Ruby or app is gone for good.
+    `setup` also cleans up after gem copies you've removed. When an old copy is uninstalled from a Ruby that's still there, `setup` removes its environment. When the whole Ruby or app folder is gone, it keeps the environment and says so, since that folder may just be on a drive that isn't mounted. Delete the environment yourself once that Ruby or app is gone for good.
   </Step>
   <Step title="Check the install">
     ```bash

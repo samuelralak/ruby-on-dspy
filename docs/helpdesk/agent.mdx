@@ -32,20 +32,20 @@ After reading this guide, you will know:
 - what DSPy's ReAct agent is, and how it uses tools;
 - how to write a tool as a `DSPyRb::Tool`;
 - how to see what an agent did, in its history;
-- how a rollout number gets a fresh reply past DSPy's cache;
+- how a rollout ID gets a fresh reply past DSPy's cache;
 - how to test an agent on scripted turns.
 
-A support agent answers most tickets from the same few help center articles. In this chapter, DSPy's agent drafts that answer when a support agent asks: it searches the articles, then writes a reply for the support agent to check and send.
-
-From here on, "agent" means DSPy's agent, and "support agent" means the person.
+A support agent answers most tickets from the same few help center articles. In this chapter, DSPy drafts that answer when a support agent asks: the model searches the articles, then writes a reply for the support agent to check and send.
 
 ## 1. DSPy's ReAct agent
 
-Chapter 5's program is a workflow: well-scoped steps, run in the order its code gives. A reply can't be planned like that, since the model has to choose its own steps: what to search for, and whether to search again before it answers. That calls for an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md).
+A reply could be a workflow, in well-scoped steps like chapter 5's program, and DSPy suggests starting simple. Here, though, the model chooses its own steps: what to search for, and when it knows enough to answer. That's the open-ended tool use DSPy gives to an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md).
 
-This chapter uses DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md), an agent that works toward a signature's outputs. It's one of DSPy's built-in modules, like `Predict` and `ChainOfThought`, which is why a program can hold it.
+An agent is a module in which the model decides, turn by turn, which tools to call, until it can answer. A tool is a function the model can ask DSPy to run, such as a search.
 
-An agent acts through tools. A tool is a function the model can ask DSPy to run, such as a search. ReAct works in turns:
+From here on, "agent" means DSPy's agent, and "support agent" means the person.
+
+This chapter uses DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md), an agent that works toward a signature's outputs. It's one of DSPy's built-in modules, like `Predict` and `ChainOfThought`, which is why a program can hold it. ReAct works in turns:
 
 - Each turn, the model asks for one or more tool calls, and DSPy runs them, one after another.
 - DSPy adds a `submit` tool, whose arguments are the signature's outputs. The model calls it with its outputs when it's done.
@@ -143,15 +143,15 @@ Like chapter 5's desk, the agent goes in a program: its signature, tool and turn
 
 A support agent who doesn't like a suggestion will want another. But DSPy's cache answers a repeated call, so asking again for the same ticket brings back the same reply, at once, with nothing billed.
 
-A rollout number makes a call new. DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py) is part of each call's key in its [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md), so a new number reaches the model, while the same number again is answered from the cache, with nothing billed.
+A rollout ID, DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py), makes a call new. It's part of each call's key in DSPy's [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md), so a new rollout ID reaches the model, while the same one again is answered from the cache.
 
-That's why a rollout number beats Installation's [`cache: false`](/installation#make-a-first-call): each rollout's reply is still cached, so repeating it is free.
-
-Temperature sets how much a model's replies vary from one call to the next. At temperature 0, a new rollout number is still a new, billed call, but its reply comes out the same. So the copy sets `temperature: 1.0`, as DSPy's own [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py) of `copy` does.
+Unlike Installation's [`cache: false`](/installation#make-a-first-call), which skips the cache altogether, each rollout's reply is still cached.
 
 `DSPyRb.lm` is the model that calls go to. Its `copy(rollout_id:, temperature:)` makes a copy with those settings, and `DSPyRb.context(lm: ...)` puts the copy in place.
 
-Try the same rollout number twice on one ticket, then a new number:
+Temperature sets how much a model's replies vary from one call to the next. A rollout ID changes the reply only when temperature isn't 0, so the copy sets `temperature: 1.0` with it, as DSPy's own [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py) of `copy` does.
+
+Try the same rollout ID twice on one ticket, then a new rollout ID:
 
 ```irb
 $ bin/rails console
@@ -188,7 +188,7 @@ Then give each ticket its suggestions. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-Each suggestion's rollout number is the count of suggestions the ticket already has, so each new suggestion for a ticket reaches the model.
+Each suggestion's rollout ID is the count of suggestions the ticket already has, so a ticket never gets back one of its own earlier suggestions.
 
 A suggestion's model calls aren't added to the ticket's model calls, tokens and cost. Those still cover only its triage and details.
 
@@ -210,7 +210,7 @@ The button and the suggestions go on the ticket's own page, not in `_ticket`, wh
 
 <TicketShow />
 
-`data-turbo-submits-with` shows "Suggesting a reply..." while the agent works, and Turbo keeps the button disabled meanwhile. That matters: DSPy's cache answers a repeated call only after the first one finishes, so a double click would save two suggestions under the same rollout number, both billed.
+`data-turbo-submits-with` shows "Suggesting a reply..." while the agent works, and Turbo keeps the button disabled meanwhile. That matters: a double click would save two suggestions under the same rollout ID, and since DSPy's cache answers a repeated call only after the first one finishes, both would be billed.
 
 Create `app/views/suggested_replies/_suggested_reply.html.erb`:
 
@@ -270,7 +270,7 @@ Replace the generated `test/models/suggested_reply_test.rb` with:
 
 <SuggestedReplyTest />
 
-The ticket's tests check that each suggestion asks with its own rollout number. `DSPyRb.context`'s `on_call:` hands each model call to a block as it finishes, and inside that block `DSPyRb.lm.kwargs`, DSPy's own `lm.kwargs`, holds the `rollout_id` and `temperature` the model in force was copied with.
+One of the ticket's tests checks that a suggestion asks with its own rollout ID. `DSPyRb.context`'s `on_call:` takes a callable, here a lambda, that runs for each of the suggestion's model calls, one per turn. Meanwhile `DSPyRb.lm`, the model that calls go to, is the suggestion's copy, and its `kwargs`, DSPy's own `lm.kwargs`, are the options DSPy calls it with by default, `rollout_id` and `temperature` among them.
 
 Replace `test/models/ticket_test.rb` with:
 
@@ -322,7 +322,7 @@ The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest 
 - `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
 - `dspy.settings.lm` is `DSPyRb.lm`
 - `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
-- `lm.kwargs` is `lm.kwargs`
+- `lm.kwargs["rollout_id"]` is `lm.kwargs[:rollout_id]`
 - `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
 - `dspy.Predict` is `DSPyRb::Predict`
 - `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
