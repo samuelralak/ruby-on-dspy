@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-01)
 
-The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 3.5.0 runs it.
+The first release, under active development. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 3.5.0 runs it.
 
 ### What you can do
 
