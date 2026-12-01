@@ -231,6 +231,33 @@ RSpec.describe DSPyRb::DummyLM, "copied, by DSPy", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::DummyLM, "read by a listener, by DSPy", :one_python do
+  include Support::Programs
+
+  it "gives DSPy's kwargs of the copy in force, on the caller's thread and a callback's, as no model call" do
+    ruby = program { define_method(:forward) { |question:| @answer.call(question:) } }
+    evaluate = DSPyRb::Evaluate[devset: [DSPyRb::Example[question: "q"].with_inputs(:question)], metric: ->(*) { 1 }]
+    asker = Thread.current
+    read = []
+    listener = ->(_) { read << [Thread.current == asker, DSPyRb.lm.kwargs[:rollout_id], DSPyRb.lm.kwargs] }
+
+    DSPyRb.context(lm: described_class[[{ answer: "a" }, { answer: "b" }]], on_call: listener) do
+      DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)) { ruby.call(question: "q") }
+
+      DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0)) { evaluate.call(ruby) }
+    end
+
+    dspys = Support.python_json(<<~PYTHON)
+      import json
+      from dspy.utils import DummyLM
+      print(json.dumps([DummyLM([]).copy(rollout_id=n, temperature=1.0).kwargs for n in (1, 2)]))
+    PYTHON
+
+    expect(read.map { _1.take(2) }).to eq([[true, 1], [false, 2]])
+    expect(read.map { _1.last.transform_keys(&:to_s) }).to eq(dspys)
+  end
+end
+
 RSpec.describe DSPyRb::DummyLM, "by text, by DSPy", :one_python do
   let(:triage) { DSPyRb::Predict["ticket -> category"] }
 

@@ -21,6 +21,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
 - Read the LM in force with `DSPyRb.lm`, as DSPy's `dspy.settings.lm`: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`.
 - Ask for another answer with a copy of the LM in force, as DSPy's own retries do: `DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0)) { ... }`. It works for a predictor, a `ReAct` and your own `Module`.
+- Read the options DSPy sends with an LM's calls with `kwargs`, as DSPy's `lm.kwargs`: `DSPyRb.lm.kwargs[:rollout_id]`. It never shows a key, and shows a value that looks like one as `"[hidden]"`.
 - Let each model call go, or refuse it before it's sent, with a gate: `DSPyRb.context(before_call: ->(pending) { ... })`. `DSPyRb.config.before_call` sets one for calls made where no context does.
 - Run your own code around tools, metrics, a program's `forward`, gates and listeners called off your thread with `DSPyRb.context(around:)`, to carry request state such as a tenant.
 - Test with `DSPyRb::DummyLM`, DSPy's own test model: scripted answers, no key, no network, no cost.

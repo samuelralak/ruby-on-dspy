@@ -164,6 +164,15 @@ class Describe:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class DescribeLM:
+    """The wire's DescribeLM, as the struct DSPyRb::Wire::DescribeLM defines it."""
+
+    id: int
+    kind: Literal["describe_lm"] = "describe_lm"
+    lm: LM | DummyLM
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class DescribeTool:
     """The wire's DescribeTool, as the struct DSPyRb::Wire::DescribeTool defines it."""
 
@@ -349,6 +358,15 @@ class LM:
     options: Values
     api_key_env: str | None = None
     copies: list[Values] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class LMDescribed:
+    """The wire's LMDescribed, as the struct DSPyRb::Wire::LMDescribed defines it."""
+
+    id: int
+    kind: Literal["lm_described"] = "lm_described"
+    kwargs: Values
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -765,6 +783,7 @@ type FromRuby = (
     Hello
     | Describe
     | DescribeTool
+    | DescribeLM
     | CallRequest
     | Evaluate
     | Measure
@@ -782,6 +801,7 @@ type FromPython = (
     Welcome
     | Described
     | ToolDescribed
+    | LMDescribed
     | Completed
     | Evaluated
     | Measured
@@ -807,6 +827,7 @@ type Request = (
     Hello
     | Describe
     | DescribeTool
+    | DescribeLM
     | CallRequest
     | Evaluate
     | Measure
@@ -821,6 +842,7 @@ type Reply = (
     Welcome
     | Described
     | ToolDescribed
+    | LMDescribed
     | Completed
     | Evaluated
     | Measured
@@ -855,6 +877,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "DSPyDataset": DSPyDataset,
     "DataFile": DataFile,
     "Describe": Describe,
+    "DescribeLM": DescribeLM,
     "DescribeTool": DescribeTool,
     "Described": Described,
     "DummyLM": DummyLM,
@@ -872,6 +895,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Hello": Hello,
     "HubDataset": HubDataset,
     "LM": LM,
+    "LMDescribed": LMDescribed,
     "LabeledFewShotCompile": LabeledFewShotCompile,
     "LabeledFewShotOptions": LabeledFewShotOptions,
     "Load": Load,

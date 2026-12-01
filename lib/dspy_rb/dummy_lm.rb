@@ -59,6 +59,11 @@ module DSPyRb
       self.class.new(description.new(copies: [*description.copies, options]), unused:)
     end
 
+    # DSPy's lm.kwargs, as DSPyRb::LM#kwargs.
+    def kwargs
+      Execution::Step.new.kwargs(self)
+    end
+
     # Each answer's index once, whatever thread or process asks; nil once none is left.
     def next_index
       unused.pop(timeout: 0)

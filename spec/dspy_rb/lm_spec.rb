@@ -130,6 +130,33 @@ RSpec.describe DSPyRb::LM, "copied, by DSPy's cache", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::LM, "read back, by DSPy", :one_python do
+  it "gives DSPy's own kwargs, frozen, for a base, its copies, a copy's copy, a key removed and an attribute set" do
+    base = described_class["openai/gpt-4.1-mini", temperature: 0.0]
+    copy = base.copy(rollout_id: 1, temperature: 1.0)
+    lms = [base, copy, copy.copy(top_p: 0.9), copy.copy(temperature: nil), base.copy(cache: false, num_retries: 1)]
+
+    dspys = Support.python_json(<<~PYTHON)
+      import dspy, json
+      base = dspy.LM("openai/gpt-4.1-mini", temperature=0.0)
+      copy = base.copy(rollout_id=1, temperature=1.0)
+      lms = [base, copy, copy.copy(top_p=0.9), copy.copy(temperature=None), base.copy(cache=False, num_retries=1)]
+      print(json.dumps([lm.kwargs for lm in lms]))
+    PYTHON
+
+    expect(lms.map { _1.kwargs.transform_keys(&:to_s) }).to eq(dspys)
+    expect(lms.map(&:kwargs)).to all(be_frozen)
+  end
+
+  it "never gives its key, nor a value that may be one" do
+    headers = { "Authorization" => "Bearer abc" }
+    lm = described_class["openai/gpt-4.1-mini", api_key_env: "OPENAI_API_KEY", user: "sk-live-0123456789", headers:]
+
+    expect(lm.kwargs)
+      .to eq(temperature: nil, max_tokens: nil, user: "[hidden]", headers: { "Authorization" => "[hidden]" })
+  end
+end
+
 RSpec.describe DSPyRb::LM, "called directly" do
   include Support::Programs
   include Support::PlayedHosts

@@ -23,6 +23,13 @@ module DSPyRb
       attribute :tool, Tool
     end
 
+    # An LM or a DummyLM to read back DSPy's own lm.kwargs of.
+    class DescribeLM < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("describe_lm")
+      attribute :lm, LM | DummyLM
+    end
+
     # One predictor call.
     class CallRequest < Shape
       attribute :id, Types::Id
@@ -168,6 +175,7 @@ module DSPyRb
       Hello,
       Describe,
       DescribeTool,
+      DescribeLM,
       CallRequest,
       Evaluate,
       Measure,

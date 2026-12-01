@@ -40,6 +40,13 @@ module DSPyRb
         Context.reply(Wire::DescribeTool, Wire::ToolDescribed, tool: description)
       end
 
+      # DSPy's own lm.kwargs of the LM Python builds from `model`, key-like values hidden; it calls no model.
+      def kwargs(model)
+        read = Context.reply(Wire::DescribeLM, Wire::LMDescribed, lm: model.description).kwargs
+
+        Values::Types.frozen(Secrets.hidden(read))
+      end
+
       # The LM a call made here goes to: its context's own, else the configured one; nil when neither is set.
       def in_force
         context.lm || DSPyRb.config.lm

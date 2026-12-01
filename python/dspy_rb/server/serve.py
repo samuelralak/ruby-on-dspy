@@ -31,6 +31,7 @@ from dspy_rb.wire.shapes import (
     Completed,
     Describe,
     Described,
+    DescribeLM,
     DescribeTool,
     DummyLM,
     Evaluate,
@@ -40,6 +41,7 @@ from dspy_rb.wire.shapes import (
     Generate,
     Generated,
     Hello,
+    LMDescribed,
     Load,
     LoadState,
     Measure,
@@ -131,7 +133,7 @@ class Server:
             case Cancel(of=of):
                 self._traffic.cancel(of)
                 self.ruby.wake()
-            case Hello() | Describe() | DescribeTool() | Permute():
+            case Hello() | Describe() | DescribeTool() | DescribeLM() | Permute():
                 self._respond(message, self._traffic.open(message))
             case _:
                 self._pooled(message)
@@ -208,6 +210,8 @@ class Server:
                 reply = Described(id=request.id, instruction=facts.instruction(built.leaf))
             case DescribeTool():
                 reply = self._tool(request)
+            case DescribeLM():
+                reply = LMDescribed(id=request.id, kwargs=build.kwargs(request.lm, self.ruby))
             case CallRequest() | Evaluate() | Measure() | Generate() | Compile():
                 reply = self._called(request, exchange, recorder)
             case SaveState():

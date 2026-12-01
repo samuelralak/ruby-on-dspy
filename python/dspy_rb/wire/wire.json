@@ -13,6 +13,7 @@
       "hello": "Hello",
       "describe": "Describe",
       "describe_tool": "DescribeTool",
+      "describe_lm": "DescribeLM",
       "call": "CallRequest",
       "evaluate": "Evaluate",
       "measure": "Measure",
@@ -34,6 +35,7 @@
       "welcome": "Welcome",
       "described": "Described",
       "tool_described": "ToolDescribed",
+      "lm_described": "LMDescribed",
       "completed": "Completed",
       "evaluated": "Evaluated",
       "measured": "Measured",
@@ -61,6 +63,7 @@
       "Hello",
       "Describe",
       "DescribeTool",
+      "DescribeLM",
       "CallRequest",
       "Evaluate",
       "Measure",
@@ -75,6 +78,7 @@
       "Welcome",
       "Described",
       "ToolDescribed",
+      "LMDescribed",
       "Completed",
       "Evaluated",
       "Measured",
@@ -789,6 +793,43 @@
         "value": {
           "type": "shape",
           "name": "Predictor"
+        }
+      }
+    },
+    "DescribeLM": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "describe_lm"
+          ]
+        },
+        "default": "describe_lm"
+      },
+      "lm": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
         }
       }
     },
@@ -1610,6 +1651,33 @@
               "excludes": "api_key"
             }
           }
+        }
+      }
+    },
+    "LMDescribed": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "lm_described"
+          ]
+        },
+        "default": "lm_described"
+      },
+      "kwargs": {
+        "required": true,
+        "value": {
+          "type": "values"
         }
       }
     },

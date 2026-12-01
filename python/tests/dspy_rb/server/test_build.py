@@ -6,6 +6,7 @@ from typing import Literal, get_args, get_type_hints
 
 import dspy
 import pytest
+from dspy.utils import dummies
 
 from dspy_rb.server import build
 from dspy_rb.server.ruby import Ruby, RubyAbort
@@ -22,6 +23,7 @@ from dspy_rb.wire.shapes import (
     Returned,
     RubyFailure,
     RubyProgram,
+    Values,
 )
 from tests.support.asking import REQUEST, asked
 from tests.support.peer import Peer
@@ -92,6 +94,16 @@ def test_copies_are_made_by_dspys_own_copy_in_the_order_ruby_made_them() -> None
     built = build.lm(LM(model="openai/m", options={}, copies=[{"top_p": 0.9, "rollout_id": 1}, {"top_p": None}]))
 
     assert ("top_p" in built.kwargs, built.kwargs["rollout_id"]) == (False, 1)
+
+
+def test_kwargs_are_dspys_own_of_the_lm_a_call_builds_its_key_never_read(ruby: Ruby) -> None:
+    copies: list[Values] = [{"rollout_id": 1, "temperature": 1.0}, {"temperature": None, "cache": False}]
+    described = LM(model="openai/m", options={"temperature": 0.0}, api_key_env="NOT_SET_ANYWHERE", copies=copies)
+    by_hand = dspy.LM("openai/m", temperature=0.0).copy(**copies[0]).copy(**copies[1])
+    dummy = dummies.DummyLM([]).copy(**copies[0]).copy(**copies[1])
+
+    assert build.kwargs(described, ruby) == by_hand.kwargs
+    assert build.kwargs(dataclasses.replace(LISTED, copies=copies), ruby) == dummy.kwargs
 
 
 def test_a_variable_api_key_env_names_that_is_not_set_is_refused() -> None:

@@ -34,6 +34,13 @@ module DSPyRb
       attribute :text, Types::Text
     end
 
+    # DSPy's own lm.kwargs of a described LM.
+    class LMDescribed < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("lm_described")
+      attribute :kwargs, Types::Values
+    end
+
     # A call that gave outputs.
     class Completed < Shape
       attribute :id, Types::Id
@@ -155,6 +162,7 @@ module DSPyRb
       Welcome,
       Described,
       ToolDescribed,
+      LMDescribed,
       Completed,
       Evaluated,
       Measured,
