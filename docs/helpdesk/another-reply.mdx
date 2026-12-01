@@ -23,9 +23,7 @@ At the end of chapter 7, asking again for a reply to the same ticket brought bac
 
 The first fix to reach for is Installation's [`cache: false`](/installation#make-a-first-call). On the app's model, it turns off the cache for every call, triage's too.
 
-With the cache kept on, DSPy [gets a different answer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) from a new rollout ID, its [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py), at a temperature above 0. DSPy's own `BestOfN` and `Refine` get theirs this way.
-
-A rollout ID is part of each call's [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md) key: a new one reaches the model, and the same one again is answered from the cache.
+DSPy's [way to get a different answer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) and keep the cache on is a rollout ID, its [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py). A rollout ID is part of each call's [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md) key: a new one reaches the model, and the same one again is answered from the cache. DSPy's own `BestOfN` and `Refine`, which run a module several times and keep the best answer, use it this way.
 
 Temperature sets how much a model's replies vary. A rollout ID changes the reply only when temperature is above 0, and the app's model leaves temperature to the provider, so set `temperature: 1.0` with it.
 
@@ -95,7 +93,7 @@ Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-- Each suggestion asks with a random rollout ID, from about two billion, so it almost never matches an earlier call, and every click gets a fresh reply.
+- Each suggestion asks with a random rollout ID, one of about two billion, so each click gets a fresh reply.
 - `model_for_next_suggestion` copies `DSPyRb.lm`, not `config.lm`, so in a test it copies the test's `DummyLM`, as step 2 said, and the copy keeps its scripted answers.
 
 ## 5. The button asks for another
@@ -124,7 +122,7 @@ A `DummyLM` never caches, so a test can't see a fresh reply. It checks the optio
 
 `on_call:` runs a listener after each model call in its block.
 
-A context inside another keeps the outer one's listener, so inside the listener, `DSPyRb.lm` is the inner context's copy.
+A context inside another keeps the outer one's listener, so the listener also runs for calls made with the inner one's model.
 
 Try both on the test's scripted answers, for nothing:
 
@@ -148,7 +146,7 @@ The test does the same: its context gives the `DummyLM` and the listener, and `s
 
 <TicketTest />
 
-One entry means every call of a suggestion asked with the same options.
+In `model_options_during_next_suggestion`, `uniq.sole` checks that every call of a suggestion asked with the same options.
 
 Replace `test/integration/ticket_submission_test.rb` with:
 
