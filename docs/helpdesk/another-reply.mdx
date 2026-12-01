@@ -26,37 +26,41 @@ A rollout ID, DSPy's [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5
 
 Temperature sets how much a model's replies vary. A rollout ID changes the reply only when temperature isn't 0, so set `temperature: 1.0` with it.
 
-Both are options on the model, and the app has one model for every call. A suggestion needs its own copy, in place only while it runs.
-
 ## 2. A copy of the model for one block
 
-`DSPyRb.lm` is the model a call goes to: the innermost `DSPyRb.context`'s model, else `config.lm`. Its `kwargs` are the options DSPy calls it with by default, DSPy's `lm.kwargs`.
+Every call uses the app's one model, so a suggestion needs a copy of it with a rollout ID and a temperature, used only for its own calls. Three pieces do that.
 
-`copy(rollout_id: 1, temperature: 1.0)` returns a new model with those options changed, and leaves the original untouched. It's DSPy's [`lm.copy`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py). Setting the options on `config.lm` instead would change every call.
-
-Chapter 2's `DSPyRb.context(lm: ...)` runs its block with that model in place, as DSPy's `dspy.context` does. After the block, the earlier model is back.
-
-None of these calls the model:
+`DSPyRb.lm` is the model your calls use. Its `kwargs` are its options, and `nil` means the provider's default:
 
 ```irb
 $ bin/rails console
 helpdesk(dev)> DSPyRb.lm.kwargs
 => {temperature: nil, max_tokens: nil}
+```
+
+`copy` makes a new model with some options changed. The original keeps its own:
+
+```irb
 helpdesk(dev)> first_try = DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0); first_try.kwargs
 => {temperature: 1.0, max_tokens: nil, rollout_id: 1}
 helpdesk(dev)> DSPyRb.lm.kwargs
 => {temperature: nil, max_tokens: nil}
+```
+
+`DSPyRb.context(lm: ...)`, which your tests have used since chapter 2, makes the calls in its block use another model. After the block, they use the app's model again:
+
+```irb
 helpdesk(dev)> DSPyRb.context(lm: first_try) { DSPyRb.lm.kwargs }
 => {temperature: 1.0, max_tokens: nil, rollout_id: 1}
 helpdesk(dev)> DSPyRb.lm.kwargs
 => {temperature: nil, max_tokens: nil}
 ```
 
-`temperature: nil` leaves temperature to the provider, which is why the copy sets it. The copy changes only the calls inside its block.
+None of this calls the model. In DSPy, these are [`dspy.settings.lm`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/dsp/utils/settings.py), [`lm.copy`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py) and `dspy.context`.
 
 ## 3. Try a rollout ID
 
-Run chapter 7's program on its ticket, twice with the same rollout ID, then with a new one:
+In the same console, run chapter 7's program on its ticket, twice with the same rollout ID, then with a new one:
 
 ```irb
 helpdesk(dev)> subject = "Charged twice"
