@@ -3,12 +3,15 @@
 require "securerandom"
 require_relative "../../../support/docs/run"
 
-RSpec.describe "docs/examples/hooks/job_budget.rb", :python do
-  # The page's budget class, loaded in a module of its own.
+RSpec.describe "docs/examples/hooks/cached_repeat.rb", :python do
+  # The page's budget, built from its plain form and each case's change, in a module of its own.
   let(:job_budget) do
     wrap = Module.new
 
-    load(File.join(Docs::Run::EXAMPLES, "hooks", "job_budget.rb"), wrap)
+    %w[plain_budget candidates charge cached_repeat].each do |part|
+      load(File.join(Docs::Run::EXAMPLES, "hooks", "#{part}.rb"), wrap)
+    end
+
     wrap::JobBudget
   end
 

@@ -5,7 +5,7 @@
 
 require "logger"
 
-logger = Logger.new($stdout, formatter: ->(severity, _time, _program, message) { "#{severity} #{message}\n" })
+logger = Logger.new($stdout, formatter: ->(_severity, _time, _program, message) { "#{message}\n" })
 summarize = DSPyRb::Predict["ticket -> summary"]
 
 log_call = lambda do |call|
