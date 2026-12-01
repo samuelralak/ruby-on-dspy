@@ -168,18 +168,23 @@ def test_a_program_asks_ruby_with_an_examples_inputs_and_gives_its_prediction(pe
     assert predicted.a == 1
 
 
-def test_a_programs_source_is_the_ruby_it_holds_else_dspys_own_reading(peer: Peer) -> None:
+def test_a_programs_class_reads_as_the_ruby_it_holds_else_as_python_reads_a_class(peer: Peer) -> None:
     ruby = Ruby(peer.channel, Traffic(), serve=unserved)
     held = standins.program("Answering", ruby, teacher=None, source="class Answering")
-    unheld = standins.program("Answering", ruby, teacher=None, source=None)
+    other = standins.program("Answering", ruby, teacher=None, source="class Other")
+
+    # Named as one of this module's classes, which Python's own read of it would give.
+    unheld = standins.program("Remaining", ruby, teacher=None, source=None)
     plain = dspy.Predict("question -> answer")
 
-    assert standins.source_code(held) == "class Answering"
+    assert [standins.source_code(held), standins.INSPECT.getsource(type(other))] == ["class Answering", "class Other"]
     assert standins.source_code(plain) == utils.get_dspy_source_code(plain)
+    assert standins.INSPECT.getsource(dspy.Predict) == inspect.getsource(dspy.Predict)
 
-    # Python can't read a class made at run time, so DSPy's proposer goes on without it (grounded_proposer.py:284-291).
-    with pytest.raises(OSError, match="could not find class definition"):
-        standins.source_code(unheld)
+    # So DSPy goes on without it, as for a Python class it can't read (grounded_proposer.py:284-291, simba.py:283-295).
+    for read in (lambda: standins.source_code(unheld), lambda: standins.INSPECT.getsource(type(unheld))):
+        with pytest.raises(OSError, match="could not get source code"):
+            read()
 
 
 def get_weather(city: str) -> str:

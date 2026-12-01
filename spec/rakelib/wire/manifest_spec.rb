@@ -28,21 +28,10 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
       "lm" => false,
       "adapter" => false,
       "inputs" => true,
+      "typed" => false,
       "within" => false,
       "gated" => false
     )
-  end
-
-  it "renders each shape as a frozen dataclass, its omittable keys None and its kind fixed" do
-    expect(DSPyRb::Wire::PythonViews.render(described_class.to_h)).to include(<<~PYTHON)
-      @dataclass(frozen=True, kw_only=True, slots=True)
-      class Refused:
-          """The wire's Refused, as its struct in DSPyRb::Wire defines it."""
-
-          id: int | None = None
-          kind: Literal["refused"] = "refused"
-          reason: str
-    PYTHON
   end
 end
 

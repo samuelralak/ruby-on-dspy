@@ -18,7 +18,7 @@ module DSPyRb
       option :teacher, Wire::Types.Interface(:call).optional, default: proc {}, reader: :private
       option :models, Wire::Types::Strict::Array, default: proc { [] }, reader: :private
 
-      # The student's Ruby source, for MIPROv2's program-aware proposer, which reads a Python program's.
+      # The student's Ruby source, for an optimizer that reads a Python program's: MIPROv2's proposer, SIMBA's rules.
       option :source, Wire::Types::Strict::String.optional, default: proc {}, reader: :private
 
       # DSPy's compile of the student's parts on the trainset's Examples, under the gates and listeners in force.

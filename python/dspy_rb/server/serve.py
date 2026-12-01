@@ -9,6 +9,7 @@ from typing import Final, assert_never, cast
 
 import dspy
 from dspy.propose import grounded_proposer
+from dspy.teleprompt import simba_utils
 
 from dspy_rb.server import build, calls, conversion, data, evaluation, facts, optimization, standins, state, traffic
 from dspy_rb.server.pulse import Pulse
@@ -104,6 +105,9 @@ class Server:
 
         # Where MIPROv2's program-aware proposer reads a program's source (dspy/propose/grounded_proposer.py:286).
         setattr(grounded_proposer, "get_dspy_source_code", standins.source_code)  # noqa: B010 - a module's function.
+
+        # Where SIMBA's rule strategy reads a program's class source (dspy/teleprompt/simba_utils.py:144).
+        setattr(simba_utils, "inspect", standins.INSPECT)  # noqa: B010 - a module's import.
 
         # Started before the first line, and stopped at the end of input, when Ruby waits for nothing more.
         pulse = self._pulse
@@ -271,9 +275,9 @@ class Server:
         module = routed or build.predictor(request.predictor, self.ruby).module
 
         with dspy.context(**self._context(request, exchange, recorder)):
-            prediction = module(**request.inputs)
+            prediction = module(**conversion.retyped(request.inputs, request.typed))
 
-        return Completed(id=request.id, outputs=conversion.outputs(prediction))
+        return Completed(id=request.id, outputs=conversion.outputs(prediction), typed=conversion.typed(prediction))
 
     def _evaluate(self, request: Evaluate, exchange: Exchange, recorder: facts.Recorder) -> Evaluated:
         program = build.program(request.program, self.ruby)

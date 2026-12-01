@@ -158,13 +158,73 @@ module DSPyRb
       attribute? :valset, Types::Strict::Array.of(Example)
     end
 
+    # DSPy's BootstrapFewShotWithRandomSearch options (dspy/teleprompt/random_search.py:28-40), by its name.
+    class BootstrapFewShotWithRandomSearchOptions < Shape
+      attribute :name, kind_type("bootstrap_few_shot_with_random_search")
+      attribute :metric, Metric | RubyMetric
+      attribute? :teacher_settings, TeacherSettings
+      attribute? :max_bootstrapped_demos, Types::Strict::Integer.meta(dspy_default: 4)
+      attribute? :max_labeled_demos, Types::Strict::Integer.meta(dspy_default: 16)
+      attribute? :max_rounds, Types::Strict::Integer.meta(dspy_default: 1)
+      attribute? :num_candidate_programs, Types::Strict::Integer.meta(dspy_default: 16)
+      attribute? :num_threads, Types::Strict::Integer
+      attribute? :max_errors, Types::Strict::Integer
+
+      # Numbers a score is compared with by >= (random_search.py:146; bootstrap.py:210-211).
+      attribute? :stop_at_score, Types::Number
+      attribute? :metric_threshold, Types::Number
+    end
+
+    # What its compile takes beside the student and trainset (dspy/teleprompt/random_search.py:57).
+    class BootstrapFewShotWithRandomSearchCompile < Shape
+      attribute :name, kind_type("bootstrap_few_shot_with_random_search")
+      attribute? :teacher, Predictor | RubyProgram
+      attribute? :valset, Types::Strict::Array.of(Example)
+
+      # The candidates' seeds to run, from -3, in any Enumerable, as DSPy takes any iterable (random_search.py:61-76).
+      attribute?(
+        :restrict,
+        Types::Strict::Array.of(Types::Strict::Integer).constructor { _1.is_a?(::Enumerable) ? _1.to_a : _1 }
+      )
+      attribute? :labeled_sample, Types::Strict::Bool.meta(dspy_default: true)
+    end
+
+    # DSPy's SIMBA options (dspy/teleprompt/simba.py:29-43), by its name; left out, DSPy's default.
+    class SIMBAOptions < Shape
+      attribute :name, kind_type("simba")
+
+      # It may get no prediction, where the program raised (dspy/teleprompt/simba_utils.py:37-49).
+      attribute :metric, Metric | RubyMetric
+      attribute? :bsize, Types::Strict::Integer.meta(dspy_default: 32)
+      attribute? :num_candidates, Types::Strict::Integer.meta(dspy_default: 6)
+      attribute? :max_steps, Types::Strict::Integer.meta(dspy_default: 8)
+      attribute? :max_demos, Types::Strict::Integer.meta(dspy_default: 4)
+      attribute? :prompt_model, LM | DummyLM
+      attribute? :teacher_settings, TeacherSettings
+      attribute? :demo_input_field_maxlen, Types::Strict::Integer.meta(dspy_default: 100_000)
+      attribute? :num_threads, Types::Strict::Integer
+      attribute? :temperature_for_sampling, Types::Number.meta(dspy_default: 0.2)
+      attribute? :temperature_for_candidates, Types::Number.meta(dspy_default: 0.2)
+    end
+
+    # What SIMBA's compile takes beside the student and trainset (dspy/teleprompt/simba.py:86-92).
+    class SIMBACompile < Shape
+      attribute :name, kind_type("simba")
+      attribute? :seed, Types::Strict::Integer.meta(dspy_default: 0)
+
+      # nil gives None, an unseeded run, where leaving it out gives DSPy's 0 (simba.py:108-109).
+      attribute? :none, Types::Strict::Array.of(Types::Strict::String.enum("seed"))
+    end
+
     # Every optimizer's options and its compile's, which a compile request takes.
     OPTIMIZER_OPTIONS = [
       LabeledFewShotOptions,
       BootstrapFewShotOptions,
       GEPAOptions,
       MIPROv2Options,
-      BootstrapFewShotWithOptunaOptions
+      BootstrapFewShotWithOptunaOptions,
+      BootstrapFewShotWithRandomSearchOptions,
+      SIMBAOptions
     ].freeze
 
     COMPILE_OPTIONS = [
@@ -172,7 +232,9 @@ module DSPyRb
       BootstrapFewShotCompile,
       GEPACompile,
       MIPROv2Compile,
-      BootstrapFewShotWithOptunaCompile
+      BootstrapFewShotWithOptunaCompile,
+      BootstrapFewShotWithRandomSearchCompile,
+      SIMBACompile
     ].freeze
   end
 end

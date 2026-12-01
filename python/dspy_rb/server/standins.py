@@ -6,7 +6,7 @@ import threading
 import types
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Final, Self, cast
+from typing import ClassVar, Final, Self, cast
 
 import dspy
 from dspy.propose import utils
@@ -32,7 +32,7 @@ from dspy_rb.wire.shapes import (
 )
 
 type Metric = Callable[..., object]
-type Gate = Callable[[PendingCall], None]
+type Gate = Callable[[PendingCall, dspy.BaseLM], None]
 
 # The attribute each LM built for Ruby holds: the description it was built from, and its options then.
 BUILT: Final = "dspy_rb_built"
@@ -65,6 +65,7 @@ def metric(description: RubyMetric, ruby: Ruby) -> Metric:
                 given=len(given),
                 example=conversion.wire_example(cast("dspy.Example", example)),
                 prediction=None if prediction is None else conversion.outputs(cast("dspy.Prediction", prediction)),
+                typed=conversion.typed(cast("dspy.Prediction | None", prediction)),
                 trace=None if trace is None else conversion.trace(cast("conversion.Trace", trace)),
                 pred_name=cast("str | None", pred_name),
                 pred_trace=None if pred_trace is None else conversion.trace(cast("conversion.Trace", pred_trace)),
@@ -81,15 +82,16 @@ def metric(description: RubyMetric, ruby: Ruby) -> Metric:
     return standin
 
 
-def in_force() -> InForce | None:
-    """Describe dspy.settings.lm as Ruby described it, with DSPy's changes since; None where that can't be told."""
-    built = cast("tuple[LM | DummyLM, dict[str, object]] | None", getattr(dspy.settings.lm, BUILT, None))
+def in_force(lm: dspy.BaseLM | None = None) -> InForce | None:
+    """Describe `lm`, else dspy.settings.lm, as Ruby described it, with DSPy's changes since; None where unknown."""
+    model = dspy.settings.lm if lm is None else lm
+    built = cast("tuple[LM | DummyLM, dict[str, object]] | None", getattr(model, BUILT, None))
 
     if built is None:
         return None
 
     described, options = built
-    now = cast("dspy.BaseLM", dspy.settings.lm).kwargs
+    now = cast("dspy.BaseLM", model).kwargs
     changes = {name: value for name, value in now.items() if name not in options or options[name] != value}
 
     # An option removed is no change a copy can make, and a key never crosses.
@@ -102,9 +104,10 @@ def in_force() -> InForce | None:
 def gate(ruby: Ruby) -> Gate:
     """Give the gate that asks Ruby's gates of each call before it goes, raising what refuses it."""
 
-    def standin(pending: PendingCall) -> None:
+    # Its code reads the LM the call goes to, which may be a predictor's own (dspy/predict/predict.py:160).
+    def standin(pending: PendingCall, lm: dspy.BaseLM) -> None:
         def asked(callback: int, request: int) -> GateCall:
-            return GateCall(id=callback, request=request, pending=pending, in_force=in_force())
+            return GateCall(id=callback, request=request, pending=pending, in_force=in_force(lm))
 
         returned(ruby.ask(asked))
 
@@ -121,8 +124,8 @@ class _Program(dspy.Module):
     # A compile's teacher, whose calls ask the teacher's Ruby program.
     _teacher: bool | None = None
 
-    # The program's Ruby source, which MIPROv2's program-aware proposer reads in place of a Python class's.
-    ruby_source: str | None = None
+    # The program's Ruby source, which DSPy's optimizers read in place of a Python class's; a class for each program.
+    ruby_source: ClassVar[str | None] = None
 
     def forward(self, **inputs: object) -> object:
         """Ask Ruby's program for its prediction on `inputs`, the calls of its parts served by this copy's own."""
@@ -136,15 +139,31 @@ class _Program(dspy.Module):
 
 
 def program(name: str, ruby: Ruby, *, teacher: bool | None, source: str | None) -> dspy.Module:
-    """Give a module that calls Ruby's program back, its class named as the Ruby class."""
-    return cast("type[_Program]", type(name, (_Program,), {}))(ruby, teacher, source)
+    """Give a module that calls Ruby's program back, its class named as the Ruby class and holding its source."""
+    return cast("type[_Program]", type(name, (_Program,), {"ruby_source": source}))(ruby, teacher)
 
 
 def source_code(module: dspy.Module) -> str:
     """Give the Ruby source a program's stand-in holds, else DSPy's own reading of a module's Python source."""
-    held = module.ruby_source if isinstance(module, _Program) else None
+    return class_source(type(module)) if isinstance(module, _Program) else utils.get_dspy_source_code(module)
 
-    return utils.get_dspy_source_code(module) if held is None else held
+
+def class_source(cls: type[object]) -> str:
+    """Give the Ruby source a program stand-in's class holds, else Python's own source of a class."""
+    if not issubclass(cls, _Program):
+        return inspect.getsource(cls)
+
+    # As Python raises for a class it can't read: its own read searches this module, which may hold one of that name.
+    if cls.ruby_source is None:
+        message = "could not get source code"
+
+        raise OSError(message)
+
+    return cls.ruby_source
+
+
+# Python's inspect, a program stand-in's class read as its Ruby source, as SIMBA reads a class (simba_utils.py:144).
+INSPECT: Final = types.SimpleNamespace(**{**vars(inspect), "getsource": class_source})
 
 
 def part(program: dspy.Module | None, component: str | None) -> dspy.Module | None:
@@ -296,7 +315,10 @@ def returned(outcome: Returned | BaseException) -> object:
     if isinstance(outcome, BaseException):
         raise outcome
 
-    return outcome.value if outcome.prediction is None else dspy.Prediction(**outcome.prediction)
+    if outcome.prediction is None:
+        return outcome.value
+
+    return dspy.Prediction(**conversion.retyped(outcome.prediction, outcome.typed))
 
 
 # A name Python cannot take, as a Ruby one may be (`from`, an anonymous `*`), goes by its place.

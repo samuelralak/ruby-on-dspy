@@ -22,8 +22,10 @@ module DSPyRb
         Values::Types.refuse_reserved(inputs, "#{program.class.name}#call", predictor.kind)
         raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
 
-        ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:) do |reply, spend|
-          Values::Prediction.of(reply.outputs, spend)
+        typed = Values::Types.typed(inputs)
+
+        ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:, typed:) do |reply, spend|
+          Values::Prediction.of(Values::Types.retyped(reply.outputs, reply.typed), spend)
         end
       end
 

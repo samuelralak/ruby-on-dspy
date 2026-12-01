@@ -1,16 +1,25 @@
 """Every rule for a value crossing the wire: Python's values as JSON, outputs included, and Examples into DSPy's."""
 
+import copy
+import functools
 import json
 import math
+from collections.abc import Callable, Iterator
 from typing import Any, Final, cast
 
 import dspy
 import pydantic
 
-from dspy_rb.wire.shapes import Example, JsonValue, Score, TraceStep
+from dspy_rb.wire.shapes import Example, JsonValue, Score, TraceStep, Typed, Values
 
 # The attribute naming each leaf the gem builds as DSPy's named_predictors does; DSPy's deepcopy keeps it.
 NAMED: Final = "dspy_rb_name"
+
+# DSPy's own types Ruby holds as its own, by name, each made again from what JSON carried of it.
+TYPES: Final[dict[str, Callable[[Any], object]]] = {
+    "Reasoning": lambda content: dspy.Reasoning(content=content),
+    "History": lambda fields: dspy.History(**fields),
+}
 
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
 type Trace = list[tuple[dspy.Predict, dict[object, object], dspy.Prediction]]
@@ -20,6 +29,26 @@ def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
     """Give the prediction's fields as JSON values; one JSON cannot carry fails the call, naming where."""
     # Raw items: toDict() would turn a Reasoning into a dict.
     return {name: value(item, f"output {name}") for name, item in prediction.items()}
+
+
+def typed(fields: dspy.Prediction | dspy.Example | None) -> list[Typed] | None:
+    """Give where a prediction's or an example's fields hold DSPy's Reasoning or History; None where none do."""
+    found = [] if fields is None else list(_typed(dict(fields.items()), ()))
+
+    return found or None
+
+
+def retyped(values: Values, types: list[Typed] | None) -> dict[str, object]:
+    """Give `values` with each value `types` names, at any depth, as DSPy's own type again, as Python holds it."""
+    held: dict[str, Any] = copy.deepcopy(values)
+
+    for each in types or []:
+        *within, last = each.path
+        place: Any = functools.reduce(lambda found, key: found[key], within, cast("Any", held))
+
+        place[last] = TYPES[each.type](place[last])
+
+    return held
 
 
 def value(item: object, path: str) -> JsonValue:
@@ -53,7 +82,7 @@ def value(item: object, path: str) -> JsonValue:
 def example(description: Example) -> dspy.Example:
     """Give DSPy's own Example for a wire one, its input keys set only when given."""
     # The record as the base, since Example(**record) takes a field named base for one (primitives/example.py:91-126).
-    built = dspy.Example(dict(description.record))
+    built = dspy.Example(retyped(description.record, description.typed))
 
     return built if description.input_keys is None else built.with_inputs(*description.input_keys)
 
@@ -69,7 +98,7 @@ def wire_example(example: dspy.Example | dict[str, object]) -> Example:
     # DSPy has no reader of the input keys, which it holds as a set (primitives/example.py:109, 252).
     keys = example._input_keys  # noqa: SLF001 - the one place they are held.
 
-    return Example(record=record, input_keys=None if keys is None else sorted(keys))
+    return Example(record=record, input_keys=None if keys is None else sorted(keys), typed=typed(example))
 
 
 def trace(steps: Trace) -> list[TraceStep]:
@@ -86,6 +115,21 @@ def score(item: object) -> Score:
         return Score(prediction=outputs(item))
 
     return Score(value=value(item, "score"))
+
+
+# Each by the keys and indexes JSON carries it at, as Ruby finds its own.
+def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
+    match item:
+        case dspy.Reasoning() | dspy.History():
+            yield Typed(path=[*path], type="Reasoning" if isinstance(item, dspy.Reasoning) else "History")
+        case dict():
+            for key, each in cast("dict[object, object]", item).items():
+                yield from _typed(each, (*path, _key(key, "typed")))
+        case list() | tuple():
+            for index, each in enumerate(cast("list[object] | tuple[object, ...]", item)):
+                yield from _typed(each, (*path, index))
+        case _:
+            return
 
 
 # A set's order changes with the hash seed, as HotPotQA's gold_titles do (dspy/datasets/hotpotqa.py:39, 63).

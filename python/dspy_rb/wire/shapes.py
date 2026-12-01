@@ -82,6 +82,34 @@ class BootstrapFewShotWithOptunaOptions:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class BootstrapFewShotWithRandomSearchCompile:
+    """The wire's BootstrapFewShotWithRandomSearchCompile, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["bootstrap_few_shot_with_random_search"] = "bootstrap_few_shot_with_random_search"
+    teacher: Predictor | RubyProgram | None = None
+    valset: list[Example] | None = None
+    restrict: list[int] | None = None
+    labeled_sample: bool | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class BootstrapFewShotWithRandomSearchOptions:
+    """The wire's BootstrapFewShotWithRandomSearchOptions, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["bootstrap_few_shot_with_random_search"] = "bootstrap_few_shot_with_random_search"
+    metric: Metric | RubyMetric
+    teacher_settings: TeacherSettings | None = None
+    max_bootstrapped_demos: int | None = None
+    max_labeled_demos: int | None = None
+    max_rounds: int | None = None
+    num_candidate_programs: int | None = None
+    num_threads: int | None = None
+    max_errors: int | None = None
+    stop_at_score: float | None = None
+    metric_threshold: float | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Call:
     """The wire's Call, as its struct in DSPyRb::Wire defines it."""
 
@@ -112,6 +140,7 @@ class CallRequest:
     lm: LM | DummyLM | None = None
     adapter: Adapter | None = None
     inputs: Values
+    typed: list[Typed] | None = None
     within: int | None = None
     gated: bool | None = None
 
@@ -146,6 +175,8 @@ class Compile:
         | GEPAOptions
         | MIPROv2Options
         | BootstrapFewShotWithOptunaOptions
+        | BootstrapFewShotWithRandomSearchOptions
+        | SIMBAOptions
     )
     compiling: (
         LabeledFewShotCompile
@@ -153,6 +184,8 @@ class Compile:
         | GEPACompile
         | MIPROv2Compile
         | BootstrapFewShotWithOptunaCompile
+        | BootstrapFewShotWithRandomSearchCompile
+        | SIMBACompile
         | None
     ) = None
     student: Predictor | RubyProgram
@@ -182,6 +215,7 @@ class Completed:
     id: int
     kind: Literal["completed"] = "completed"
     outputs: Values
+    typed: list[Typed] | None = None
     unrecorded: int = 0
     running: int = 0
 
@@ -323,6 +357,7 @@ class Example:
 
     record: Values
     input_keys: list[str] | None = None
+    typed: list[Typed] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -634,6 +669,7 @@ class MetricCall:
     given: int
     example: Example
     prediction: Values | None = None
+    typed: list[Typed] | None = None
     trace: list[TraceStep] | None = None
     pred_name: str | None = None
     pred_trace: list[TraceStep] | None = None
@@ -779,6 +815,7 @@ class Result:
     """The wire's Result, as its struct in DSPyRb::Wire defines it."""
 
     prediction: Values
+    typed: list[Typed] | None = None
     score: Score
 
 
@@ -790,6 +827,7 @@ class Returned:
     kind: Literal["returned"] = "returned"
     value: JsonValue | None = None
     prediction: Values | None = None
+    typed: list[Typed] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -820,6 +858,33 @@ class RubyProgram:
     compiled_modules: list[str] | None = None
     teacher: bool | None = None
     source: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class SIMBACompile:
+    """The wire's SIMBACompile, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["simba"] = "simba"
+    seed: int | None = None
+    none: list[Literal["seed"]] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class SIMBAOptions:
+    """The wire's SIMBAOptions, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["simba"] = "simba"
+    metric: Metric | RubyMetric
+    bsize: int | None = None
+    num_candidates: int | None = None
+    max_steps: int | None = None
+    max_demos: int | None = None
+    prompt_model: LM | DummyLM | None = None
+    teacher_settings: TeacherSettings | None = None
+    demo_input_field_maxlen: int | None = None
+    num_threads: int | None = None
+    temperature_for_sampling: float | None = None
+    temperature_for_candidates: float | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -934,6 +999,14 @@ class TraceStep:
     predictor: str | None = None
     inputs: Values
     outputs: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Typed:
+    """The wire's Typed, as its struct in DSPyRb::Wire defines it."""
+
+    path: list[str | int]
+    type: Literal["Reasoning", "History"]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1062,6 +1135,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "BootstrapFewShotOptions": BootstrapFewShotOptions,
     "BootstrapFewShotWithOptunaCompile": BootstrapFewShotWithOptunaCompile,
     "BootstrapFewShotWithOptunaOptions": BootstrapFewShotWithOptunaOptions,
+    "BootstrapFewShotWithRandomSearchCompile": BootstrapFewShotWithRandomSearchCompile,
+    "BootstrapFewShotWithRandomSearchOptions": BootstrapFewShotWithRandomSearchOptions,
     "Call": Call,
     "CallRequest": CallRequest,
     "Cancel": Cancel,
@@ -1124,6 +1199,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "RubyFailure": RubyFailure,
     "RubyMetric": RubyMetric,
     "RubyProgram": RubyProgram,
+    "SIMBACompile": SIMBACompile,
+    "SIMBAOptions": SIMBAOptions,
     "SaveState": SaveState,
     "Score": Score,
     "Settings": Settings,
@@ -1136,6 +1213,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "ToolCall": ToolCall,
     "ToolDescribed": ToolDescribed,
     "TraceStep": TraceStep,
+    "Typed": Typed,
     "Unfit": Unfit,
     "Usage": Usage,
     "Welcome": Welcome,

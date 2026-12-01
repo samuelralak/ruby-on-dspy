@@ -54,8 +54,9 @@ module DSPyRb
 
           lambda do |callback, message|
             served = asked.serving(callback, gating, (message.in_force if message.respond_to?(:in_force)))
+            value = carried(storage) { within(served) { hooked(asked.around, gating) { handler.call(message) } } }
 
-            carried(storage) { within(served) { returned(hooked(asked.around, gating) { handler.call(message) }) } }
+            Values::Types.returned(value)
           end
         end
 
@@ -152,11 +153,6 @@ module DSPyRb
         # A copy of this fiber's storage: Ruby 3.3 and later give nil for a fiber that has stored nothing.
         def stored
           Fiber.current.storage.to_h
-        end
-
-        # A Prediction crosses as its outputs, which DSPy reads as its own; any other value as itself.
-        def returned(value)
-          value.is_a?(Values::Prediction) ? { prediction: value.to_h } : { value: }
         end
       end
     end

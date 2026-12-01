@@ -135,6 +135,22 @@ module Parity
       end
     end
 
+    # A ChainOfThought's reasoning passed on in steps of its own, then returned with them, as DSPy's tool_use tutorial.
+    class Stepped < DSPyRb::Module
+      def initialize
+        super
+        @think = DSPyRb::ChainOfThought["question -> answer"]
+        @answer = DSPyRb::Predict["question, steps -> answer"]
+      end
+
+      def forward(question:)
+        thought = @think.call(question:)
+        steps = [{ reasoning: thought.reasoning }]
+
+        DSPyRb::Prediction[**@answer.call(question:, steps:).to_h, reasoning: thought.reasoning, steps:]
+      end
+    end
+
     # Sixteen questions, half of them France's, as an evaluate's devset.
     CAPITALS = 16.times.map do |n|
       DSPyRb::Example[question: "Capital number #{n}?", answer: n.even? ? "Paris" : "Rome"].with_inputs(:question)
@@ -153,6 +169,13 @@ module Parity
       ["What is the sky made of?", "air", [], "Unknown"]
     ].map do |question, query, passages, answer|
       DSPyRb::Example[question:, query:, passages:, answer:].with_inputs(:question)
+    end.freeze
+
+    # LABELED with a ChainOfThought's reasoning and a ReAct's history among each row's labels, as predictions give them.
+    TAUGHT = LABELED.map do |row|
+      history = DSPyRb::Values::History["messages" => [{ "question" => row[:question], "answer" => row[:answer] }]]
+
+      row.copy(reasoning: DSPyRb::Values::Reasoning.new("Because #{row[:answer]}."), history:)
     end.freeze
 
     # A judge a Ruby metric calls.
@@ -405,9 +428,10 @@ module Parity
       param :program
       param :optimizer, reader: :private
       option :compiling, default: proc { {} }, reader: :private
+      option :trainset, default: proc { LABELED }, reader: :private
 
       def call(**inputs)
-        compiled = optimizer.compile(program, trainset: LABELED, **compiling)
+        compiled = optimizer.compile(program, trainset:, **compiling)
         read = { instructions: compiled.instructions, demos: compiled.demos.transform_values { _1.map(&:to_h) } }
         results = { results: compiled.detailed_results }.compact
 
@@ -415,32 +439,18 @@ module Parity
       end
     end
 
-    # TwoStep bootstrapped on LABELED over two rounds, from a TwoStep of its own as the teacher, on an LM of its own.
-    def self.bootstrapped
-      taught = { lm: DSPyRb.config.lm.copy(temperature: 0.5) }
-      optimizer = DSPyRb::BootstrapFewShot[metric: method(:traced), max_rounds: 2, teacher_settings: taught]
-
-      Compiled.new(TwoStep.new, optimizer, compiling: { teacher: TwoStep.new })
-    end
-
-    # 1 for the right answer with DSPy's trace of both of TwoStep's steps in hand, else 0.
-    def self.traced(example, prediction, trace = nil)
-      !trace.nil? && trace.size == 2 && example[:answer] == prediction.answer ? 1 : 0
-    end
-
-    # TwoStep evolved by GEPA on LABELED, its first two rows the valset, reflecting on the LM in force.
-    def self.evolved
-      options = { max_metric_calls: 12, reflection_minibatch_size: 4, add_format_failure_as_feedback: true }
-      optimizer = DSPyRb::GEPA[metric: method(:feedback), reflection_lm: DSPyRb.config.lm, track_stats: true, **options]
-
-      Compiled.new(TwoStep.new, optimizer, compiling: { valset: LABELED.first(2) })
-    end
-
     # 1.0 for the right answer, else 0.0; asked about one predictor, with feedback naming it and its step count.
     def self.feedback(example, prediction, _trace = nil, pred_name = nil, pred_trace = nil)
       score = example[:answer] == prediction.answer ? 1.0 : 0.0
 
       pred_name ? DSPyRb::Prediction[score:, feedback: "#{pred_name}, #{pred_trace.size}: #{example[:answer]}."] : score
+    end
+
+    # As feedback scores it, giving back the prediction's steps and the example's history, which SIMBA shows.
+    def self.noted(example, prediction)
+      score = feedback(example, prediction)
+
+      DSPyRb::Prediction[score:, steps: prediction.steps, history: example.history]
     end
 
     # A program loaded from a file DSPy saved, then called: its outputs, the file's text, and its mark.

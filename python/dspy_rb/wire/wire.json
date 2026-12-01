@@ -380,6 +380,158 @@
         }
       }
     },
+    "BootstrapFewShotWithRandomSearchCompile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "bootstrap_few_shot_with_random_search"
+          ]
+        },
+        "default": "bootstrap_few_shot_with_random_search"
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "valset": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      },
+      "restrict": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "labeled_sample": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "BootstrapFewShotWithRandomSearchOptions": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "bootstrap_few_shot_with_random_search"
+          ]
+        },
+        "default": "bootstrap_few_shot_with_random_search"
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
+        }
+      },
+      "teacher_settings": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "TeacherSettings"
+        }
+      },
+      "max_bootstrapped_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_labeled_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_rounds": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_candidate_programs": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_errors": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "stop_at_score": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "metric_threshold": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
     "Call": {
       "id": {
         "required": true,
@@ -566,6 +718,16 @@
           "type": "values"
         }
       },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
+        }
+      },
       "within": {
         "required": false,
         "value": {
@@ -688,6 +850,14 @@
             {
               "type": "shape",
               "name": "BootstrapFewShotWithOptunaOptions"
+            },
+            {
+              "type": "shape",
+              "name": "BootstrapFewShotWithRandomSearchOptions"
+            },
+            {
+              "type": "shape",
+              "name": "SIMBAOptions"
             }
           ]
         }
@@ -716,6 +886,14 @@
             {
               "type": "shape",
               "name": "BootstrapFewShotWithOptunaCompile"
+            },
+            {
+              "type": "shape",
+              "name": "BootstrapFewShotWithRandomSearchCompile"
+            },
+            {
+              "type": "shape",
+              "name": "SIMBACompile"
             }
           ]
         }
@@ -863,6 +1041,16 @@
         "required": true,
         "value": {
           "type": "values"
+        }
+      },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
         }
       },
       "unrecorded": {
@@ -1519,6 +1707,16 @@
             "constraints": {
               "min_size": 1
             }
+          }
+        }
+      },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
           }
         }
       }
@@ -2944,6 +3142,16 @@
           "type": "values"
         }
       },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
+        }
+      },
       "trace": {
         "required": false,
         "value": {
@@ -3510,6 +3718,16 @@
           "type": "values"
         }
       },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
+        }
+      },
       "score": {
         "required": true,
         "value": {
@@ -3548,6 +3766,16 @@
         "required": false,
         "value": {
           "type": "values"
+        }
+      },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
         }
       }
     },
@@ -3652,6 +3880,151 @@
         "required": false,
         "value": {
           "type": "string"
+        }
+      }
+    },
+    "SIMBACompile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "simba"
+          ]
+        },
+        "default": "simba"
+      },
+      "seed": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "none": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "enum",
+            "values": [
+              "seed"
+            ]
+          }
+        }
+      }
+    },
+    "SIMBAOptions": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "simba"
+          ]
+        },
+        "default": "simba"
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
+        }
+      },
+      "bsize": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_candidates": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_steps": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "prompt_model": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "teacher_settings": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "TeacherSettings"
+        }
+      },
+      "demo_input_field_maxlen": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "temperature_for_sampling": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "temperature_for_candidates": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
         }
       }
     },
@@ -4035,6 +4408,35 @@
         "required": true,
         "value": {
           "type": "values"
+        }
+      }
+    },
+    "Typed": {
+      "path": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "type": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "Reasoning",
+            "History"
+          ]
         }
       }
     },

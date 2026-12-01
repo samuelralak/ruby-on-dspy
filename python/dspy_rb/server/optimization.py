@@ -18,6 +18,8 @@ OPTIMIZERS: Final[dict[str, type[Teleprompter]]] = {
     "gepa": dspy.GEPA,
     "mipro_v2": dspy.MIPROv2,
     "bootstrap_few_shot_with_optuna": dspy.BootstrapFewShotWithOptuna,
+    "bootstrap_few_shot_with_random_search": dspy.BootstrapFewShotWithRandomSearch,
+    "simba": dspy.SIMBA,
 }
 
 

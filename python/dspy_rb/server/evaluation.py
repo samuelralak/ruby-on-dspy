@@ -81,7 +81,11 @@ def evaluate(request: Evaluate, scored: dspy.Module, metric: Callable[..., objec
     result = dspy.Evaluate(devset=devset, metric=metric, **options)(scored, **overrides)
     scored_results = cast("list[tuple[dspy.Example, dspy.Prediction, object]]", result.results)
     results = [
-        Result(prediction=conversion.outputs(prediction), score=conversion.score(score))
+        Result(
+            prediction=conversion.outputs(prediction),
+            typed=conversion.typed(prediction),
+            score=conversion.score(score),
+        )
         for _, prediction, score in scored_results
     ]
 

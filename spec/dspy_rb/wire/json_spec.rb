@@ -22,6 +22,13 @@ RSpec.describe DSPyRb::Wire::Json, ".values" do
       .to raise_error(DSPyRb::Error, "score is NaN, which JSON cannot carry")
   end
 
+  it "refuses two keys JSON writes the same, nested or at the top, rather than drop one" do
+    expect { described_class.values(note: { a: 1, "a" => 2 }) }
+      .to raise_error(DSPyRb::Error, "note has two keys JSON writes as a")
+
+    expect { described_class.values(a: 1, "a" => 2) }.to raise_error(DSPyRb::Error, /^a Hash has two keys JSON writes/)
+  end
+
   it "refuses a value of another class" do
     expect { described_class.values(when: Time.at(0)) }
       .to raise_error(DSPyRb::Error, "when is a Time, which JSON cannot carry")

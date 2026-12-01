@@ -7,7 +7,9 @@ module DSPyRb
       class << self
         # Each value as JSON carries it, by its name; a refusal names `place`, the call it was given to, if any.
         def values(hash, place = nil)
-          keyed(hash, place).to_h { |key, item| [key, value(item, place ? "#{place}'s #{key}" : key.to_s)] }
+          valued = keyed(hash, place).to_h { |key, item| [key, value(item, place ? "#{place}'s #{key}" : key.to_s)] }
+
+          once(valued, hash, place)
         end
 
         # A Hash's keys as Symbols; a non-Hash, or a key not a String or Symbol, refused by its class, naming `place`.
@@ -38,12 +40,19 @@ module DSPyRb
         def value(given, path = "value")
           case given
           when ::Array then given.each_with_index.map { |item, index| value(item, "#{path}[#{index}]") }
-          when ::Hash then given.to_h { |key, item| [key.to_s, value(item, "#{path}.#{key}")] }
+          when ::Hash then once(given.to_h { |key, item| [key.to_s, value(item, "#{path}.#{key}")] }, given, path)
           else scalar(given, path)
           end
         end
 
         private
+
+        # Two keys JSON writes the same, such as :a and "a", refused rather than one dropped, as Python refuses them.
+        def once(written, given, path)
+          return written if written.size == given.size
+
+          raise Error, "#{path || "a Hash"} has two keys JSON writes as #{given.keys.map(&:to_s).tally.key(2)}"
+        end
 
         def scalar(value, path)
           case value

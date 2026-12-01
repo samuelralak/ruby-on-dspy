@@ -75,7 +75,9 @@ module DSPyRb
 
       # Each example given, with the outputs and score of its result, results coming in devset order.
       def results(given)
-        devset.zip(given).map { |example, each| [example, Values::Prediction[**each.prediction], score(each.score)] }
+        devset.zip(given).map do |example, each|
+          [example, Values::Prediction[**Values::Types.retyped(each.prediction, each.typed)], score(each.score)]
+        end
       end
 
       # A Score as Ruby's value, a prediction's outputs as a Prediction with what was spent for it.

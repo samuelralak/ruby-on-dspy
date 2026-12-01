@@ -38,12 +38,8 @@ module DSPyRb
 
     private
 
-    # A Module's source, read by MIPROv2's program-aware proposer alone (dspy/propose/grounded_proposer.py:284-291).
-    def source(student, compiling)
-      return unless student.is_a?(Module) && compiling.is_a?(Wire::MIPROv2Compile)
-
-      Source.text(student) unless compiling.program_aware_proposer == false
-    end
+    # The student's source, sent only to an optimizer that reads a program's.
+    def source(_student, _compiling); end
 
     # What DSPy calls back: the metric given, the teacher, and the DummyLMs the options name.
     def called_back(teacher, place)

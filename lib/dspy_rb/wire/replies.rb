@@ -46,6 +46,7 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("completed")
       attribute :outputs, Types::Values
+      attribute? :typed, Types::Strict::Array.of(Typed)
       attribute :unrecorded, UNRECORDED
       attribute :running, RUNNING
     end

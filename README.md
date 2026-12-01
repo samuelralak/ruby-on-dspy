@@ -137,7 +137,7 @@ DSPyRb.context(lm:) { Reply.new.call(ticket:) }
 ```
 
 - `DSPyRb.lm` is the LM in force: the innermost context's, else `config.lm`, else `nil`. In code DSPy calls back, such as a `forward` under a compile, it's the LM DSPy has in force there.
-- `DSPyRb.lm.kwargs` gives its default call options, as DSPy's `lm.kwargs`. Read `DSPyRb.lm.kwargs[:rollout_id]` in a listener to tell attempts apart. It never reads the key, and a value that looks like one shows as `"[hidden]"`.
+- `DSPyRb.lm.kwargs` gives its default call options, as DSPy's `lm.kwargs`. Read `DSPyRb.lm.kwargs[:rollout_id]` in a listener to tell your attempts apart, or in a gate, which sees the LM each call goes to, such as the copy SIMBA gives each trial. It never reads the key, and a value that looks like one shows as `"[hidden]"`.
 - The same `rollout_id` again is answered from DSPy's cache, with nothing billed, once the first call has finished, on the same machine. A new one is a new, billed call. Keep the temperature above 0.
 - Two identical requests at the same moment are both sent, so guard a double click in your app: disable the button while it runs, or give the job a unique key in your queue.
 - `copy` refuses `model:`, `api_key_env:`, `kwargs:` and every setting that changes the host or provider (`api_base:`, `custom_llm_provider:`, ...), so your key never goes anywhere else: for another model or host, make a new `DSPyRb::LM`. A `DummyLM` copy keeps its script, and a `DummyLM` never caches.
@@ -302,6 +302,15 @@ picked = DSPyRb::BootstrapFewShotWithOptuna[metric: method(:exact)].compile(Answ
 
 To set MIPROv2's budgets yourself, give `auto: nil` and `num_candidates:`, and `num_trials:` to `compile`. MIPROv2 sends your program's Ruby source to the model that proposes instructions, as DSPy sends a Python program's: your `DSPyRb::Module` classes and the signature classes they use. A string given to a name such as `api_key`, and text that starts like a key, such as `sk-`, show as `[hidden]`; any other key is sent as written, so keep keys out of your source. `program_aware_proposer: false` keeps the source out.
 
+`BootstrapFewShotWithRandomSearch` bootstraps several sets of demos and keeps the one that scores best on the valset. `SIMBA` adds demos, and rules its prompt model writes from runs whose scores differ:
+
+```ruby
+searched = DSPyRb::BootstrapFewShotWithRandomSearch[metric: method(:exact)].compile(Answer.new, trainset:, valset:)
+reflected = DSPyRb::SIMBA[metric: method(:exact)].compile(Answer.new, trainset:)
+```
+
+SIMBA sends your Module's Ruby source to its prompt model with each rule, as DSPy sends a Python program's: the text MIPROv2 sends, with key-like text shown as `[hidden]`. No option keeps it out; `program_aware_proposer:` is MIPROv2's alone. Its metric gets `nil` for a run that raised.
+
 Save what a compile gave as DSPy's own JSON file, and load it into a fresh program later:
 
 ```ruby
@@ -361,7 +370,7 @@ end
 - A gate answers at once, from what your app already holds. It never waits: to wait for budget, reserve it before the work, or refuse and retry later from your job queue.
 - A refusal stops the whole call, as a listener's raise does, and nothing more is sent: calls already sent still finish and reach your listeners. A gate that takes longer than 60 s refuses its call.
 - `pending.id` is the `id` of the `call` your listeners get. A call that never went, refused or overtaken by a stop, reaches them once with `outcome` `"unsent"` and `cost` `0.0`, since nothing was billed, at times just after the call returns: its reservation is released there.
-- Give each reservation an expiry longer than your slowest call: a few cases never report back, such as a lost DSPy process or a gate that never returns.
+- Expire each reservation an hour after the work ends, longer if it raised while a call was running: the gem follows a running call for up to an hour past its reply, and a few cases never report back, such as a lost DSPy process or a gate that never returns.
 - Gates stack, outermost first. `config.before_call` is the gate where no context sets one; make it refuse to keep calls from running unbudgeted.
 
 ### Your request's state: `around:`
@@ -391,7 +400,7 @@ Every error the gem raises is a `DSPyRb::Error`, and a wrong argument raises one
 
 ## Testing
 
-`DSPyRb::DummyLM` is DSPy's own test model. It answers from a script, with no key, no network and no cost:
+`DSPyRb::DummyLM` is DSPy's own test model. It answers from a script, with no key, no network and no price:
 
 ```ruby
 lm = DSPyRb::DummyLM[[{ category: "bug", urgent: true }]]

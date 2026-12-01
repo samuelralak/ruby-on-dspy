@@ -16,6 +16,9 @@ module DSPyRb
       # ReAct's two more (dspy/predict/react.py:140-141); a Predict's history is an input like any other.
       REACT_RESERVED = [*RESERVED, "max_iters", "history"].freeze
 
+      # DSPy's own types a value crosses as, by name, each held in Ruby as a class of its own.
+      DSPY_TYPES = { "Reasoning" => Reasoning, "History" => History }.freeze
+
       class << self
         # Raised by name and kind alone, never quoting what was given.
         def examples(items)
@@ -65,6 +68,7 @@ module DSPyRb
         # Hashes, arrays and strings copied and frozen through; any other object kept by reference, as it was given.
         def frozen(value)
           case value
+          when History then History[frozen(value.to_h)].freeze
           when ::Hash then value.to_h { |key, item| [frozen(key), frozen(item)] }.freeze
           when ::Array then value.map { frozen(_1) }.freeze
           when ::String then value.frozen? ? value : value.dup.freeze
@@ -72,7 +76,48 @@ module DSPyRb
           end
         end
 
+        # A value as it goes back to DSPy: a Prediction as its outputs, naming where they hold DSPy's types.
+        def returned(value)
+          value.is_a?(Prediction) ? { prediction: value.to_h, typed: typed(value.to_h) }.compact : { value: }
+        end
+
+        # Where `value` holds one of DSPy's own types, each by its path of keys and indexes as JSON carries them.
+        def typed(value)
+          found = paths(value)
+
+          found unless found.empty?
+        end
+
+        # `value` with what each of `types` names held as that type again, every Hash and Array on its path copied.
+        def retyped(value, types)
+          types.to_a.reduce(value) { |held, each| holding(held, each.path, DSPY_TYPES.fetch(each.type)) }
+        end
+
         private
+
+        def paths(value, path = [])
+          type = DSPY_TYPES.key(value.class)
+
+          return [Wire::Typed.new(path:, type:)] if type
+
+          case value
+          when ::Hash then value.flat_map { |key, item| paths(item, [*path, key.to_s]) }
+          when ::Array then value.each_with_index.flat_map { |item, index| paths(item, [*path, index]) }
+          else []
+          end
+        end
+
+        # Both types' own replace takes the item's text or pairs, keeping its encoding.
+        def holding(value, path, type)
+          return type.new.replace(value) if path.empty?
+
+          key, *rest = path
+
+          case value
+          when ::Hash then value.to_h { |name, item| [name, name.to_s == key ? holding(item, rest, type) : item] }
+          else value.each_with_index.map { |item, index| index == key ? holding(item, rest, type) : item }
+          end
+        end
 
         def refuse_predicted(inputs, place)
           return unless inputs.any? { |name, value| name.to_s == "prediction" && predicted?(value) }

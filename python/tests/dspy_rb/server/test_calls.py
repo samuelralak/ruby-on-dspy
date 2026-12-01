@@ -136,23 +136,24 @@ def test_calls_through_to_thread_asyncify_and_streamify_are_each_recorded_once(
         peer.line(QUIET)
 
 
-def test_a_gated_requests_call_asks_its_gate_before_it_counts_or_goes(peer: Peer) -> None:
+def test_a_gated_requests_call_asks_its_gate_with_the_lm_it_goes_to_before_it_counts_or_goes(peer: Peer) -> None:
     engine = Engine(raw="Paris.")
     recorded = recorder(peer, 1)
-    asked: list[tuple[PendingCall, int, int]] = []
+    model = named("standin/model", engine)
+    asked: list[tuple[PendingCall, dspy.BaseLM, int, int]] = []
 
-    def gate(pending: PendingCall) -> None:
-        asked.append((pending, recorded.running(), len(engine.requests)))
+    def gate(pending: PendingCall, lm: dspy.BaseLM) -> None:
+        asked.append((pending, lm, recorded.running(), len(engine.requests)))
 
     recorded.gate = gate
 
     with serving(recorded):
-        named("standin/model", engine)("What is the capital of France?", n=2)
+        model("What is the capital of France?", n=2)
 
-    [(pending, running, sent)] = asked
+    [(pending, lm, running, sent)] = asked
     made = peer.made()
 
-    assert (running, sent, len(engine.requests)) == (0, 0, 2)
+    assert (lm is model, running, sent, len(engine.requests)) == (True, 0, 0, 2)
     assert (pending.id, pending.component, pending.model, pending.n) == (made.id, None, "standin/model", 2)
     assert pending.messages == made.messages[:1]
     assert pending.settings == made.settings
@@ -162,8 +163,8 @@ def test_a_call_its_gate_refuses_is_never_counted_nor_sent(peer: Peer) -> None:
     engine = Engine(raw="Paris.")
     recorded = recorder(peer, 1)
 
-    def gate(pending: PendingCall) -> None:
-        del pending
+    def gate(pending: PendingCall, lm: dspy.BaseLM) -> None:
+        del pending, lm
         message = "over budget"
 
         raise PermissionError(message)
@@ -185,7 +186,7 @@ def test_an_async_call_of_a_gated_request_is_refused_unsent(peer: Peer, loop: as
     asked: list[PendingCall] = []
     model = named("standin/model", engine)
 
-    recorded.gate = asked.append
+    recorded.gate = lambda pending, _: asked.append(pending)
 
     async def run() -> None:
         await model.acall("What is the capital of France?")

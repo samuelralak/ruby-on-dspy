@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -21,11 +22,12 @@ from typing import Any, Final, Literal, NotRequired, Optional, TypedDict, cast, 
 from warnings import filterwarnings
 
 import dspy
+import optuna
 import pydantic
 from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
 from dspy.propose import grounded_proposer, utils
-from dspy.teleprompt import Teleprompter
+from dspy.teleprompt import Teleprompter, simba_utils
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
 from dspy.utils.dummies import DummyLM
 from optuna.exceptions import ExperimentalWarning
@@ -246,6 +248,20 @@ class _TwoStep(dspy.Module):
         return self.answer(question=question, passages=PASSAGES.get(query, []))
 
 
+class _Stepped(dspy.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.think = dspy.ChainOfThought("question -> answer")
+        self.answer = dspy.Predict("question, steps -> answer")
+
+    def forward(self, question: str) -> dspy.Prediction:
+        thought = self.think(question=question)
+        steps = [{"reasoning": thought.reasoning}]
+        answered = self.answer(question=question, steps=steps)
+
+        return dspy.Prediction(**dict(answered.items()), reasoning=thought.reasoning, steps=steps)
+
+
 # Sixteen questions, half of them France's, as an evaluate's devset.
 CAPITALS: Final = [
     dspy.Example(question=f"Capital number {n}?", answer="Paris" if n % 2 == 0 else "Rome").with_inputs("question")
@@ -346,6 +362,7 @@ class _Compiled(dspy.Module):
     # Made as it compiles, where it reads the LM then in force.
     optimizer: Teleprompter | Callable[[], Teleprompter]
     compiling: dict[str, object] = field(default_factory=dict[str, object])
+    trainset: list[dspy.Example] = field(default_factory=lambda: LABELED)
 
     def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
         """Name the program's predictors as the program itself names them."""
@@ -356,7 +373,7 @@ class _Compiled(dspy.Module):
         # What DSPy prints as it makes an optimizer and compiles is dropped, apart from the answers this script writes.
         with contextlib.redirect_stdout(io.StringIO()):
             optimizer = self.optimizer if isinstance(self.optimizer, Teleprompter) else self.optimizer()
-            compiled = optimizer.compile(self.program, trainset=LABELED, **self.compiling)
+            compiled = optimizer.compile(self.program, trainset=self.trainset, **self.compiling)
 
         # A demo BootstrapFewShotWithOptuna picks is a dict (teleprompt_optuna.py:55), any other an Example.
         demos = {
@@ -443,6 +460,48 @@ def _proposed(*, aware: bool = True) -> dspy.Module:
 # The case's source where it gives one, as the gem gives a Ruby program's, else DSPy's own reading of a module's.
 def _source(given: str | None, module: dspy.Module) -> str:
     return utils.get_dspy_source_code(module) if given is None else given
+
+
+# The case's source where it gives one, as the gem gives a Ruby program's class, else Python's own reading of a class.
+def _class_source(given: str | None, cls: type[object]) -> str:
+    return inspect.getsource(cls) if given is None else given
+
+
+# LABELED with a ChainOfThought's reasoning and a ReAct's history among each row's labels, as predictions give them.
+TAUGHT: Final = [
+    row.copy(
+        reasoning=dspy.Reasoning(content=f"Because {row.answer}."),
+        history=dspy.History(messages=[{"question": row.question, "answer": row.answer}]),
+    )
+    for row in LABELED
+]
+
+
+# As _by_predictor scores it, giving back the prediction's steps and the example's history, which SIMBA shows.
+def _noted(example: dspy.Example, prediction: dspy.Prediction) -> dspy.Prediction:
+    score = _by_predictor(example, prediction)
+
+    return dspy.Prediction(score=score, steps=prediction.steps, history=example.history)
+
+
+# The program given SIMBA's rule for one row, run on two models, then each program scored on its trainset.
+def _reflected(
+    program: dspy.Module,
+    metric: Callable[..., object] = _by_predictor,
+    trainset: list[dspy.Example] = LABELED,
+) -> dspy.Module:
+    def made() -> Teleprompter:
+        return dspy.SIMBA(metric=metric, bsize=1, num_candidates=2, max_steps=1, max_demos=0)
+
+    return _Compiled(program, made, trainset=trainset)
+
+
+# TwoStep given the best of BootstrapFewShotWithRandomSearch's three candidates from -2 on LABELED's first two rows.
+def _searched() -> dspy.Module:
+    def made() -> Teleprompter:
+        return dspy.BootstrapFewShotWithRandomSearch(metric=_by_predictor, num_candidate_programs=1)
+
+    return _Compiled(_TwoStep(), made, {"valset": LABELED[:2], "restrict": range(-2, 1)})
 
 
 # TwoStep given BootstrapFewShotWithOptuna's pick, in one trial, of the one demo bootstrapped for each predictor.
@@ -816,6 +875,9 @@ def main() -> None:
     # Nor is optuna's notice of the experimental sampler option MIPROv2 sets (mipro_optimizer_v2.py:658).
     filterwarnings("ignore", category=ExperimentalWarning)
 
+    # Nor its log of each trial, which only MIPROv2 quiets (mipro_optimizer_v2.py:523).
+    optuna.logging.disable_default_handler()
+
     for line in sys.stdin:
         case = cast("Case", json.loads(line))
 
@@ -823,6 +885,9 @@ def main() -> None:
 
         # Where MIPROv2's program-aware proposer reads a program's source (dspy/propose/grounded_proposer.py:286).
         setattr(grounded_proposer, "get_dspy_source_code", partial(_source, case["source"]))  # noqa: B010 - a function.
+
+        # Where SIMBA's rule strategy reads a program's class source (dspy/teleprompt/simba_utils.py:144).
+        setattr(simba_utils, "inspect", types.SimpleNamespace(getsource=partial(_class_source, case["source"])))  # noqa: B010 - an import.
 
         with ThreadPoolExecutor(THREADS) as pool:
             outcomes = list(pool.map(partial(_outcome, case), case["runs"]))
@@ -1011,6 +1076,9 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.mipro_v2": lambda _: _proposed(),
     "optimizers.mipro_v2.unaware": lambda _: _proposed(aware=False),
     "optimizers.bootstrap_few_shot_with_optuna": lambda _: _picked(),
+    "optimizers.simba": lambda _: _reflected(_Stepped(), _noted, trainset=TAUGHT),
+    "optimizers.simba.agent": lambda _: _reflected(_Agent()),
+    "optimizers.bootstrap_few_shot_with_random_search": lambda _: _searched(),
     "state.saved": lambda _: _saved(),
     "state.saved.prefix": lambda _: _saved(prefix=True),
     "state.saved.unloaded": lambda _: _saved(loads=False),

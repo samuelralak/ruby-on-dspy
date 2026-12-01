@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "yaml"
+
 RSpec.describe DSPyRb::Values::Types do
   it "takes Examples as an Array of DSPyRb::Example, refusing any other by its class alone" do
     examples = [DSPyRb::Example[question: "?"]]
@@ -27,6 +29,17 @@ RSpec.describe DSPyRb::Values::Types do
 
     expect { described_class.shown({ spend: "a secret" }, DSPyRb::Prediction, "an output") }
       .to raise_error(DSPyRb::Error, hidden)
+  end
+end
+
+RSpec.describe DSPyRb::Values::Types, "holding DSPy's own types" do
+  it "keeps them through its copies, and gives YAML them as plain text and a plain Hash" do
+    reasoning = DSPyRb::Values::Reasoning.new("Because.")
+    history = DSPyRb::Values::History["messages" => []]
+    frozen = described_class.frozen({ "reasoning" => reasoning, "history" => history })
+
+    expect(frozen.values.map(&:class)).to eq(described_class::DSPY_TYPES.values)
+    expect(YAML.safe_load(YAML.dump(frozen))).to eq("reasoning" => "Because.", "history" => { "messages" => [] })
   end
 end
 

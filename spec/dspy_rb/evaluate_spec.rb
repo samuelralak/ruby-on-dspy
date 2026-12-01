@@ -292,13 +292,14 @@ RSpec.describe DSPyRb::Evaluate, "run by DSPy", :one_python do
     expect([result.spend.calls.size, result.spend.unrecorded, result.spend.running]).to eq([8, 0, 0])
   end
 
-  it "scores a Ruby program, called back on each example, its predictors' calls counted in its spend" do
+  it "scores a Ruby program, called back on each example, its rows keeping its reasoning, its calls in its spend" do
     script({ match: "answer", fields: { reasoning: "It is.", answer: "Paris" } }, { fields: { query: "capital" } })
 
     devset = [DSPyRb::Example[question: "Capital of France?", answer: "Paris"].with_inputs(:question)]
     result = described_class[devset:, metric: exact].call(Support::Programs::Querying.new)
+    row = result.results.first[1].to_h.transform_values(&:class)
 
-    expect([result.score, result.results.first[1].to_h.keys]).to eq([100.0, %i[reasoning answer]])
+    expect([result.score, row]).to eq([100.0, { reasoning: DSPyRb::Values::Reasoning, answer: String }])
     expect(result.spend.calls.map(&:component)).to eq(%w[query answer.predict])
   end
 end

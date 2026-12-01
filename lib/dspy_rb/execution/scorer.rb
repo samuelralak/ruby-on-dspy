@@ -22,7 +22,8 @@ module DSPyRb
       # The Ruby metric on as many arguments as DSPy passed, GEPA's predictor name and its trace last, None as nil.
       def call(message)
         example = Values::Example.of(message.example)
-        prediction = message.prediction && Values::Prediction[**message.prediction]
+        outputs = Values::Types.retyped(message.prediction, message.typed)
+        prediction = outputs && Values::Prediction[**outputs]
         given = [example, prediction, steps(message.trace), message.pred_name, steps(message.pred_trace)]
 
         metric.call(*given.first(message.given))

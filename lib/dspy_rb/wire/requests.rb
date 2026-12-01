@@ -41,6 +41,7 @@ module DSPyRb
       attribute? :lm, LM | DummyLM
       attribute? :adapter, Adapter
       attribute :inputs, Types::Values
+      attribute? :typed, Types::Strict::Array.of(Typed)
       attribute? :within, Types::Id
       attribute? :gated, Types::Strict::Bool
     end

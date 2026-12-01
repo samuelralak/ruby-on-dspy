@@ -110,7 +110,7 @@ class Recorder:
     pulse: Pulse | None = None
 
     # Ruby's gates, for a request whose context has them: asked of each call before it goes, raising what refuses it.
-    gate: Callable[[PendingCall], None] | None = None
+    gate: Callable[[PendingCall, dspy.BaseLM], None] | None = None
 
     # The process it was made in, whose calls alone it records.
     pid: int = field(init=False, default_factory=os.getpid)
@@ -142,7 +142,7 @@ class Recorder:
 
         # Before the call counts as running: one its gates refuse never goes out.
         if self.gate is not None:
-            self.gate(self._pending(made, lm, call))
+            self.gate(self._pending(made, lm, call), lm)
 
         start = _start(made)
 

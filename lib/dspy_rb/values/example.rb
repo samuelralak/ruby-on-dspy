@@ -15,12 +15,12 @@ module DSPyRb
       end
 
       def self.of(wire)
-        new({ record: wire.record, input_keys: wire.input_keys&.map(&:to_sym) }.compact)
+        new({ record: Types.retyped(wire.record, wire.typed), input_keys: wire.input_keys&.map(&:to_sym) }.compact)
       end
 
-      # Its fields as JSON carries them, none hidden by its readers, copied and frozen through.
+      # Its fields as JSON carries them, DSPy's own types kept, none hidden by its readers, copied and frozen through.
       def self.recorded(fields)
-        Types.frozen(Types.shown(Wire::Json.values(fields), Example, "a field"))
+        Types.frozen(Types.shown(Types.retyped(Wire::Json.values(fields), Types.typed(fields)), Example, "a field"))
       end
 
       def self.named(names)
@@ -30,7 +30,7 @@ module DSPyRb
       private_class_method :recorded, :named
 
       def wire
-        Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s) }.compact)
+        Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s), typed: Types.typed(record) }.compact)
       end
 
       # DSPy holds its input keys as a set; each is refused, by its class alone, as a field's name is.

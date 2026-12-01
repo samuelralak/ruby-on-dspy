@@ -19,7 +19,7 @@ dspy\.Prediction\.(__init__|items)
 dspy\.Evaluate\.(__init__|__call__)
 
 # An optimizer's options and its compile's pass whole, as their wire structs give them, for DSPy to check.
-dspy\.(LabeledFewShot|BootstrapFewShot|GEPA|MIPROv2|BootstrapFewShotWithOptuna|teleprompt\.Teleprompter)\.(__init__|compile)
+dspy\.(LabeledFewShot|BootstrapFewShot|GEPA|MIPROv2|BootstrapFewShotWithOptuna|BootstrapFewShotWithRandomSearch|SIMBA|teleprompt\.Teleprompter)\.(__init__|compile)
 
 # A sent call's PreparedCall and the CallResult it gives are only ever read, never built.
 dspy\.clients\.(execution\.PreparedCall|call_result\.CallResult)\.__init__
