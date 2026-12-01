@@ -37,6 +37,22 @@ module Parity
             reference: "optimizers.bootstrap_few_shot.marked"
           )
         ]
+      ),
+      Case.new(
+        name: "GEPA from feedback by predictor name and a format failure, its detailed results, then a call",
+        gated: true,
+        reference: "optimizers.gepa",
+        program: -> { Programs.evolved },
+        runs: [Run.new(inputs: QUESTION)],
+        script: [
+          { match: "current_instruction", fields: { new_instruction: "Search for tides." } },
+          { match: "sky made of", text: "No fields here." },
+          { match: "Search for tides.", fields: { query: "tides" } },
+          { match: "The Moon's pull", fields: { reasoning: "The passages say so.", answer: "The Moon" } }
+        ],
+        judges: [nil],
+        at_once: true,
+        controls: [Control.new(name: "another seed", reference: "optimizers.gepa.seeded")]
       )
     ].freeze
   end

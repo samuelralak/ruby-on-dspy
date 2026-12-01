@@ -116,8 +116,8 @@ class Compile:
 
     id: int
     kind: Literal["compile"] = "compile"
-    optimizer: LabeledFewShotOptions | BootstrapFewShotOptions
-    compiling: LabeledFewShotCompile | BootstrapFewShotCompile | None = None
+    optimizer: LabeledFewShotOptions | BootstrapFewShotOptions | GEPAOptions
+    compiling: LabeledFewShotCompile | BootstrapFewShotCompile | GEPACompile | None = None
     student: Predictor | RubyProgram
     trainset: list[Example]
     lm: LM | DummyLM | None = None
@@ -133,6 +133,7 @@ class Compiled:
     id: int
     kind: Literal["compiled"] = "compiled"
     state: ProgramState
+    results: Values | None = None
     unrecorded: int = 0
     running: int = 0
 
@@ -315,6 +316,44 @@ class Field:
     role: Literal["input", "output"]
     type: str | None = None
     desc: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class GEPACompile:
+    """The wire's GEPACompile, as the struct DSPyRb::Wire::GEPACompile defines it."""
+
+    name: Literal["gepa"] = "gepa"
+    teacher: Predictor | RubyProgram | None = None
+    valset: list[Example] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class GEPAOptions:
+    """The wire's GEPAOptions, as the struct DSPyRb::Wire::GEPAOptions defines it."""
+
+    name: Literal["gepa"] = "gepa"
+    metric: Metric | RubyMetric
+    auto: Literal["light", "medium", "heavy"] | None = None
+    max_full_evals: int | None = None
+    max_metric_calls: int | None = None
+    reflection_minibatch_size: int | None = None
+    candidate_selection_strategy: str | None = None
+    reflection_lm: LM | DummyLM | None = None
+    skip_perfect_score: bool | None = None
+    add_format_failure_as_feedback: bool | None = None
+    component_selector: str | None = None
+    use_merge: bool | None = None
+    max_merge_invocations: int | None = None
+    num_threads: int | None = None
+    failure_score: float | None = None
+    perfect_score: float | None = None
+    log_dir: str | None = None
+    track_stats: bool | None = None
+    track_best_outputs: bool | None = None
+    warn_on_score_mismatch: bool | None = None
+    seed: int | None = None
+    gepa_kwargs: Values | None = None
+    none: list[Literal["seed"]] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -512,6 +551,8 @@ class MetricCall:
     example: Example
     prediction: Values | None = None
     trace: list[TraceStep] | None = None
+    pred_name: str | None = None
+    pred_trace: list[TraceStep] | None = None
     in_force: InForce | None = None
 
 
@@ -956,6 +997,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Failed": Failed,
     "Failure": Failure,
     "Field": Field,
+    "GEPACompile": GEPACompile,
+    "GEPAOptions": GEPAOptions,
     "GateCall": GateCall,
     "Generate": Generate,
     "Generated": Generated,

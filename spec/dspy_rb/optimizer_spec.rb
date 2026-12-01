@@ -65,6 +65,26 @@ RSpec.describe DSPyRb::Optimizer, "given what it cannot compile" do
       "DSPyRb::LabeledFewShot#compile compiles a DSPyRb::Predict, its kinds or a Module, not a String"
     )
   end
+
+  it "refuses a valset row with an input name DSPy reserves, sending nothing" do
+    reserved = [DSPyRb::Example[question: "?", lm: "x"].with_inputs(:question, :lm)]
+    reason = "DSPyRb::GEPA#compile's valset's example 0 takes no input named lm: DSPy reserves that name"
+
+    expect { DSPyRb::GEPA[metric: ->(*) { 1.0 }].compile(DSPyRb::Predict["q -> a"], trainset: [], valset: reserved) }
+      .to raise_error(DSPyRb::Error, reason)
+  end
+end
+
+RSpec.describe DSPyRb::Optimizer, "given a Ruby metric made from one of DSPy's", :one_python, :quiet do
+  it "calls it back as Ruby's, never sending it as DSPy's" do
+    halved = Class.new(DSPyRb::Metric) { define_method(:call) { |*| 0.5 } }.answer_exact_match
+    lm = DSPyRb::DummyLM[{ "current_instruction" => { new_instruction: "Add." }, "2+2" => { answer: "4" } }]
+    trainset = [DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)]
+    gepa = DSPyRb::GEPA[metric: halved, reflection_lm: lm, max_metric_calls: 2, track_stats: true]
+
+    expect(DSPyRb.context(lm:) { gepa.compile(DSPyRb::Predict["question -> answer"], trainset:) }.detailed_results)
+      .to include(val_aggregate_scores: [0.5])
+  end
 end
 
 RSpec.describe DSPyRb::Optimizer, "and the wire" do
@@ -77,6 +97,9 @@ RSpec.describe DSPyRb::Optimizer, "and the wire" do
 end
 
 RSpec.describe DSPyRb::Optimizer, "against DSPy's own signatures" do
+  # GEPA's, left out and so refused: its proposers are Python code, and its run tracking is a vendor's.
+  let(:left_out) { %w[instruction_proposer code_proposer use_wandb wandb_api_key wandb_init_kwargs use_mlflow] }
+
   # A struct's keys as DSPy's parameters: "required", or the default its meta records, None where it records none.
   def described(struct, taken = [])
     keys = struct.schema.keys.reject { %i[name none].include?(_1.name) }
@@ -104,8 +127,10 @@ RSpec.describe DSPyRb::Optimizer, "against DSPy's own signatures" do
       [made::OPTIONS.schema.key(:name).type.values.first, named]
     end
 
+    dspy = JSON.parse(python).transform_values { |made, init, compile| [made, init.except(*left_out), compile] }
+
     expect(status).to be_success
-    expect(ruby).to eq(JSON.parse(python))
+    expect(ruby).to eq(dspy)
   end
 end
 

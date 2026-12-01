@@ -1,0 +1,497 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `current_instruction` (str): The instructions I provided to the assistant.\n2. `examples_with_feedback` (list[dict[str, Any]]): Task inputs provided to the assistant, the assistant's response for each, and feedback on how the response could be better.\nYour output fields are:\n1. `new_instruction` (str): The new instruction for the assistant.\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## current_instruction ## ]]\n{current_instruction}\n\n[[ ## examples_with_feedback ## ]]\n{examples_with_feedback}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"new_instruction\": \"{new_instruction}\"\n}\nIn adhering to this structure, your objective is: \n        I provided an assistant with instructions to perform a task for me. You are given those instructions, along with examples of different task inputs provided to the assistant, the assistant's response for each of them, and some feedback on how the assistant's response could be better.\n        \n        Your task is to write a new instruction for the assistant.\n        \n        Read the inputs carefully and identify the input format and infer detailed task description about the task I wish to solve with the assistant.\n        \n        Read all the assistant responses and the corresponding feedback. Identify all niche and domain specific factual information about the task and include it in the instruction, as a lot of it may not be available to the assistant in the future. The assistant may have utilized a generalizable strategy to solve the task, if so, include that in the instruction as well."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## current_instruction ## ]]\nGiven the fields `question`, produce the fields `query`.\n\n[[ ## examples_with_feedback ## ]]\n[{\"Inputs\": {\"question\": \"What lights the day?\"}, \"Generated Outputs\": {\"query\": \"x\"}, \"Feedback\": \"generate_query, 1: The Sun.\"}, {\"Inputs\": {\"question\": \"How often does the sea rise?\"}, \"Generated Outputs\": {\"query\": \"x\"}, \"Feedback\": \"generate_query, 1: Twice a day.\"}, {\"Inputs\": {\"question\": \"What pulls the sea?\"}, \"Generated Outputs\": {\"query\": \"x\"}, \"Feedback\": \"generate_query, 1: The Moon.\"}, {\"Inputs\": {\"question\": \"What is the sky made of?\"}, \"Generated Outputs\": \"Couldn't parse the output as per the expected output format. The model's raw response was:\\n```\\nNo fields here.\\n```\\n\\n\", \"Feedback\": \"Your output failed to parse. Follow this structure:\\nsystem: Your input fields are:\\n1. `question` (str):\\nYour output fields are:\\n1. `query` (str):\\nOutput format (replace placeholders):\\n<query>\\n{query}\\n</query>\\nIn adhering to this structure, your objective is: \\n        Given the fields `question`, produce the fields `query`.\\nuser: Output format (replace placeholders):\\n<query>\\n{query}\\n</query>\\n\\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping.\\n\"}]\n\nRespond with a JSON object in the following order of fields: `new_instruction`."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "new_instruction": {
+                "title": "New Instruction",
+                "type": "string"
+              }
+            },
+            "required": [
+              "new_instruction"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\n<passages>\n[\"The Moon's pull raises the sea.\", \"Most coasts see two tides a day.\"]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\n<passages>\n[\"The Moon's pull raises the sea.\", \"Most coasts see two tides a day.\"]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\n<passages>\n[]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\n<passages>\n[]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat lights the day?\n</question>\n\n<passages>\n[\"The Moon's pull raises the sea.\", \"Most coasts see two tides a day.\"]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat lights the day?\n</question>\n\n<passages>\n[]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\n<passages>\n[\"The Moon's pull raises the sea.\", \"Most coasts see two tides a day.\"]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\n<passages>\n[\"The Moon's pull raises the sea.\", \"Most coasts see two tides a day.\"]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\n<passages>\n[]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\n<passages>\n[]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str): \n2. `passages` (list[str]):\nYour output fields are:\n1. `plan` (str): A short plan for solving the task.\n2. `answer` (str):\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, `passages`, produce the fields `answer`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhy does the sea rise?\n</question>\n\n<passages>\n[\"The Moon's pull raises the sea.\", \"Most coasts see two tides a day.\"]\n</passages>\n\nOutput format (replace placeholders):\n<plan>\n{plan}\n</plan>\n\n<answer>\n{answer}\n</answer>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"query\": \"{query}\"\n}\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `query`."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nWhat is the sky made of?\n\nRespond with a JSON object in the following order of fields: `query`."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "title": "Query",
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"query\": \"{query}\"\n}\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nWhat is the sky made of?\n\nRespond with a JSON object in the following order of fields: `query`."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "title": "Query",
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `query`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `query`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `query`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat is the sky made of?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `query`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat lights the day?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `query`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `query`."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nHow often does the sea rise?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat is the sky made of?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat lights the day?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhat pulls the sea?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `query` (str):\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\nIn adhering to this structure, your objective is: \n        Search for tides."
+        },
+        {
+          "role": "user",
+          "content": "<question>\nWhy does the sea rise?\n</question>\n\nOutput format (replace placeholders):\n<query>\n{query}\n</query>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  }
+]

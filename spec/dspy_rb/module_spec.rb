@@ -257,6 +257,7 @@ RSpec.describe DSPyRb::Module, "its public methods" do
           compiled?
           save
           load
+          detailed_results
         ]
       )
   end

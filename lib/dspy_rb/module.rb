@@ -41,6 +41,11 @@ module DSPyRb
       instance_variable_get(Parts::MARK) == true
     end
 
+    # GEPA's detailed results, DSPy's to_dict, on the copy a GEPA compile with track_stats: true gives; else nil.
+    def detailed_results
+      instance_variable_get(Execution::Optimization::RESULTS)
+    end
+
     # DSPy's own JSON state, which DSPy writes to the file at `path`; never a pickle.
     def save(path, save_program: false)
       Execution::Program.new(Parts.new(self)).save(path, save_program:)

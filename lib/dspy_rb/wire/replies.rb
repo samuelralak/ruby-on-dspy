@@ -83,6 +83,9 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("compiled")
       attribute :state, ProgramState
+
+      # GEPA's detailed results where track_stats asks, DSPy's to_dict as JSON values (gepa/gepa.py:142-168).
+      attribute? :results, Types::Values
       attribute :unrecorded, UNRECORDED
       attribute :running, RUNNING
     end

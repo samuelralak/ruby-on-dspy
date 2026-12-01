@@ -277,6 +277,22 @@ compiled = optimizer.compile(Answer.new, trainset:, teacher: Answer.new)
 
 The teacher is the program itself unless you give one. DSPy passes the metric a `trace` while it bootstraps, so give it `trace = nil`. Every call the compile makes reaches your gates and listeners.
 
+`GEPA` rewrites each predictor's instructions from your metric's feedback. Its metric takes five arguments, and returns a score, or a score with feedback when GEPA names the predictor it asks about:
+
+```ruby
+def feedback(example, prediction, trace = nil, pred_name = nil, pred_trace = nil)
+  score = example.answer == prediction.answer ? 1.0 : 0.0
+  pred_name ? DSPyRb::Prediction[score:, feedback: "The answer is #{example.answer}."] : score
+end
+
+reflection_lm = DSPyRb::LM["openai/gpt-5", temperature: 1.0]
+optimizer = DSPyRb::GEPA[metric: method(:feedback), auto: "light", reflection_lm:, track_stats: true]
+compiled = optimizer.compile(Answer.new, trainset:, valset:)
+compiled.detailed_results[:best_idx]   # => 0
+```
+
+`detailed_results` is DSPy's `to_dict()`, frozen, with DSPy's names; keys inside are text, so validation row 0 is `"0"`. Copies carry it, as in DSPy, and `save` doesn't write it. DSPy checks GEPA's options when you compile, such as its one budget and its `reflection_lm`, whose calls reach your gates and listeners. `log_dir:` keeps the run in a folder a later compile resumes from; GEPA reads back a pickle there, so give it a folder only your app writes.
+
 Save what a compile gave as DSPy's own JSON file, and load it into a fresh program later:
 
 ```ruby

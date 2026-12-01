@@ -30,7 +30,7 @@ module DSPyRb
       taken = Given.taken(self.class::COMPILING, compiling, place)
       examples = Values::Types::Examples[trainset]
 
-      refuse_reserved([student, compiling[:teacher]].grep(Predict), examples, place)
+      refuse_reserved(student, examples, compiling, place)
       Execution::Optimization.new(options, taken, **called_back(compiling[:teacher], place)).compile(parts, examples)
     end
 
@@ -43,7 +43,7 @@ module DSPyRb
 
     # The DummyLMs the options name; two lists of answers, the one in force's included, can't be told apart.
     def scripts(place)
-      models = Given.to_enum(:models, given).to_a
+      models = Given.to_enum(:crossing, given).to_a
       listed = [Execution::Step.new.own_lm, *models].select { Execution::Step.scripted?(_1) }
 
       return models.grep(DummyLM) if listed.uniq.size < 2
@@ -61,11 +61,16 @@ module DSPyRb
     end
 
     # DSPy calls a predictor on each row's inputs (dspy/teleprompt/bootstrap.py:202), so a name it reserves is refused.
-    def refuse_reserved(predictors, examples, place)
-      predictors.product(examples.each_with_index.to_a).each do |predictor, (example, index)|
-        inputs = example.input_keys ? example.inputs.to_h : {}
+    def refuse_reserved(student, examples, compiling, place)
+      predictors = [student, compiling[:teacher]].grep(Predict)
+      rows = { place => examples, "#{place}'s valset" => compiling[:valset] || [] }
 
-        Values::Types.refuse_reserved(inputs, "#{place}'s example #{index}", predictor.predictor.kind)
+      rows.each do |at, set|
+        predictors.product(set.each_with_index.to_a).each do |predictor, (example, index)|
+          inputs = example.input_keys ? example.inputs.to_h : {}
+
+          Values::Types.refuse_reserved(inputs, "#{at}'s example #{index}", predictor.predictor.kind)
+        end
       end
     end
 
@@ -82,12 +87,13 @@ module DSPyRb
         struct.attribute_names.include?(:none) ? struct.schema.key(:none).type.member.values : []
       end
 
-      # Each model the block makes of it, at any depth, as teacher_settings: { lm: } holds one; anything else as given.
-      def self.models(value, &)
+      # Each value as it crosses, at any depth: a model as the block makes it, an Example as the wire's, else as given.
+      def self.crossing(value, &)
         case value
         when LM, DummyLM then yield value
-        when ::Hash then value.transform_values { models(_1, &) }
-        when ::Array then value.map { models(_1, &) }
+        when Example then value.wire
+        when ::Hash then value.transform_values { crossing(_1, &) }
+        when ::Array then value.map { crossing(_1, &) }
         else value
         end
       end
@@ -97,7 +103,7 @@ module DSPyRb
         case name
         when :metric then Execution::Scorer.new(value.instance_of?(Metric) ? value.description : value).description
         when :teacher then taught(value)
-        else models(value, &:description)
+        else crossing(value, &:description)
         end
       end
 

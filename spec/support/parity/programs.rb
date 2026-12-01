@@ -398,7 +398,7 @@ module Parity
       end
     end
 
-    # DSPy's compile of a program on LABELED, then a call of what it gave: its outputs, demos by predictor, and mark.
+    # DSPy's compile of a program on LABELED, then a call of what it gave: outputs, demos, mark, and GEPA's results.
     class Compiled
       extend Dry::Initializer
 
@@ -409,8 +409,9 @@ module Parity
       def call(**inputs)
         compiled = optimizer.compile(program, trainset: LABELED, **compiling)
         demos = compiled.demos.transform_values { |held| held.map(&:to_h) }
+        results = { results: compiled.detailed_results }.compact
 
-        DSPyRb::Prediction[**compiled.call(**inputs).to_h, demos:, compiled: compiled.compiled?]
+        DSPyRb::Prediction[**compiled.call(**inputs).to_h, demos:, compiled: compiled.compiled?, **results]
       end
     end
 
@@ -425,6 +426,21 @@ module Parity
     # 1 for the right answer with DSPy's trace of both of TwoStep's steps in hand, else 0.
     def self.traced(example, prediction, trace = nil)
       !trace.nil? && trace.size == 2 && example[:answer] == prediction.answer ? 1 : 0
+    end
+
+    # TwoStep evolved by GEPA on LABELED, its first two rows the valset, reflecting on the LM in force.
+    def self.evolved
+      options = { max_metric_calls: 12, reflection_minibatch_size: 4, add_format_failure_as_feedback: true }
+      optimizer = DSPyRb::GEPA[metric: method(:feedback), reflection_lm: DSPyRb.config.lm, track_stats: true, **options]
+
+      Compiled.new(TwoStep.new, optimizer, compiling: { valset: LABELED.first(2) })
+    end
+
+    # 1.0 for the right answer, else 0.0; asked about one predictor, with feedback naming it and its step count.
+    def self.feedback(example, prediction, _trace = nil, pred_name = nil, pred_trace = nil)
+      score = example[:answer] == prediction.answer ? 1.0 : 0.0
+
+      pred_name ? DSPyRb::Prediction[score:, feedback: "#{pred_name}, #{pred_trace.size}: #{example[:answer]}."] : score
     end
 
     # A program loaded from a file DSPy saved, then called: its outputs, the file's text, and its mark.

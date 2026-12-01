@@ -37,6 +37,10 @@ module DSPyRb
       # Each left out for DSPy's None: SIMBA passes no prediction for a program that raised (simba_utils.py:37-49).
       attribute? :prediction, Types::Values
       attribute? :trace, Types::Strict::Array.of(TraceStep)
+
+      # GEPA's feedback call's: the predictor it asks about, and its step of the trace (gepa.py:604-619).
+      attribute? :pred_name, Types::Name
+      attribute? :pred_trace, Types::Strict::Array.of(TraceStep)
       attribute? :in_force, InForce
     end
 

@@ -55,7 +55,7 @@ def metric(description: RubyMetric, ruby: Ruby) -> Metric:
         # Bound as a hand-written function's call is, so a count the metric cannot take raises Python's TypeError.
         signature.bind(*given)
 
-        example, prediction, trace = (*given, None, None, None)[:3]
+        example, prediction, trace, pred_name, pred_trace = (*given, None, None, None, None, None)[:5]
 
         def asked(callback: int, request: int) -> MetricCall:
             return MetricCall(
@@ -65,6 +65,8 @@ def metric(description: RubyMetric, ruby: Ruby) -> Metric:
                 example=conversion.wire_example(cast("dspy.Example", example)),
                 prediction=None if prediction is None else conversion.outputs(cast("dspy.Prediction", prediction)),
                 trace=None if trace is None else conversion.trace(cast("conversion.Trace", trace)),
+                pred_name=cast("str | None", pred_name),
+                pred_trace=None if pred_trace is None else conversion.trace(cast("conversion.Trace", pred_trace)),
                 in_force=in_force(),
             )
 

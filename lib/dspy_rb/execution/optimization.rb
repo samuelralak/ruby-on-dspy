@@ -6,6 +6,9 @@ module DSPyRb
     class Optimization
       extend Dry::Initializer
 
+      # The variable a program's detailed_results reads, a name of the gem's apart from a user's own.
+      RESULTS = :@__dspy_rb_detailed_results
+
       # Any optimizer's options, and its compile's beside the student and trainset.
       param :optimizer, Wire::OPTIMIZER_OPTIONS.map { Wire::Types.Instance(_1) }.reduce(:|), reader: :private
       param :compiling, Wire::COMPILE_OPTIONS.map { Wire::Types.Instance(_1) }.reduce(:|), reader: :private
@@ -22,11 +25,18 @@ module DSPyRb
         fields = { optimizer:, compiling:, student: program.description, trainset: trainset.map(&:wire) }
 
         holding do
-          Step.new.ask(Wire::Compile, Wire::Compiled, serve:, **fields) { |reply, _| program.applied(reply.state) }
+          Step.new.ask(Wire::Compile, Wire::Compiled, serve:, **fields) do |reply, _|
+            detailed(program.applied(reply.state), reply.results)
+          end
         end
       end
 
       private
+
+      # The copy, holding GEPA's detailed results, frozen, where DSPy gave them.
+      def detailed(copy, results)
+        results ? copy.tap { _1.instance_variable_set(RESULTS, Values::Types.frozen(results)) } : copy
+      end
 
       # The DummyLMs held for code DSPy calls back, whose LM in force may be one of them.
       def holding(&)

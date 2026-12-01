@@ -14,10 +14,12 @@ module Parity
           (kase[:outcomes] == control[:outcomes] ? "nothing" : "gave other outcomes")
       end
 
-      # Each call's instruction is its predictor's raw text; a judge's calls hold their own, and a direct call none.
+      # A call's instruction is its predictor's raw text or a GEPA candidate's; a judge's its own; a direct call none.
       def misreported(kase, result)
         result[:outcomes].zip(result[:calls]).flat_map do |outcome, calls|
-          calls.reject { reported?(kase, outcome["instructions"], _1) }
+          tried = outcome.dig("outputs", "results", "candidates") || []
+
+          calls.reject { |call| [outcome["instructions"], *tried].any? { reported?(kase, _1, call) } }
         end
       end
 

@@ -18,6 +18,9 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Read and replace each predictor's instructions and demos by name.
 - Compile a program with DSPy's `DSPyRb::LabeledFewShot`, which gives each predictor demos from your trainset: `DSPyRb::LabeledFewShot[k: 4].compile(program, trainset:)`. It returns a copy and leaves your program as it was.
 - Compile with DSPy's `DSPyRb::BootstrapFewShot`, which keeps as demos the runs your metric passes: `DSPyRb::BootstrapFewShot[metric: method(:exact), max_rounds: 2].compile(program, trainset:, teacher:)`. A teacher program of your own and `teacher_settings: { lm: }` work as in DSPy.
+- Compile with DSPy's `DSPyRb::GEPA`, which rewrites each predictor's instructions from your metric's feedback: `DSPyRb::GEPA[metric: method(:feedback), auto: "light", reflection_lm: DSPyRb::LM["openai/gpt-5"]].compile(program, trainset:, valset:)`. A GEPA metric takes five arguments, `(example, prediction, trace, pred_name, pred_trace)`, and returns a score or `DSPyRb::Prediction[score:, feedback:]`.
+- With `track_stats: true`, the copy GEPA gives has `detailed_results`: DSPy's own `to_dict()` as a frozen Hash, read with DSPy's names, as `detailed_results[:best_idx]`. Keys inside are text, so validation row 0 is `"0"`, and a best output is `[candidate, outputs]`. Copies carry it, as DSPy's do, and `save` doesn't write it, as in DSPy.
+- GEPA's `log_dir` keeps its run in that folder. A later compile there scores your program on the valset again, then picks the run up where it stopped, as in DSPy. `seed: nil` gives an unseeded run.
 - A metric gets what DSPy passes it. While bootstrapping, that is a third argument, the trace, as `[name, inputs, outputs]` steps, so give your metric an optional `trace = nil`. DSPy sees your metric's own parameters, so one that takes too few fails as a Python one would; a proc takes any number.
 - Save a program's instructions and demos to DSPy's own JSON file with `program.save("program.json")`, and load them back with `load`. A Module loads in place and returns itself, as in DSPy; a predictor's `load` returns a copy. Python's DSPy reads the files the gem writes, and the gem reads DSPy's.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
@@ -85,11 +88,14 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A compile or a load whose state your program can't hold, such as a model of its own for one predictor, raises `DSPyRb::StateError`. Nothing is applied. A compile's error says what it spent.
 - Saving and loading use DSPy's JSON file only, never a pickle: a path not ending in `.json`, or `save_program: true`, raises `DSPyRb::Error`.
 - A Module loads in place, so a load that would change a frozen part of it raises `DSPyRb::Error` and changes nothing.
-- Input names DSPy keeps for itself are refused before anything is sent: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct also `max_iters` and `history`. They're refused in a signature, at a call, and in an example's inputs under `Evaluate` or a compile that calls a predictor; for a Module, that example fails at its predictor's call. Rename the input. A `Predict` can still take an input named `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
+- GEPA's `instruction_proposer` and `code_proposer`, and its Weights & Biases and MLflow options, are refused.
+- GEPA's `log_dir` holds a pickle GEPA reads back to resume, so give it a folder only your app writes.
+- DSPy checks an optimizer's options itself, such as GEPA's need for exactly one budget and a `reflection_lm`, when you compile, not when you make the optimizer.
+- Input names DSPy keeps for itself are refused before anything is sent: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct also `max_iters` and `history`. They're refused in a signature, at a call, and in an example's inputs under `Evaluate` or a compile that calls a predictor, a valset's too; for a Module, that example fails at its predictor's call. Rename the input. A `Predict` can still take an input named `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
 - An around hook must run the block it's given exactly once; one that doesn't, or runs it again, fails that code with a `DSPyRb::Error`. A hook can't hide a gate's refusal or a listener's raise: the call is still refused or stopped, whatever the hook rescues. Around tools, metrics and `forward`, a hook is plain Ruby, so it may rescue an error and return a fallback.
 
 ### Not supported yet
 
-- DSPy's optimizers other than `LabeledFewShot` and `BootstrapFewShot`. You can tune a program yourself by reading and replacing its instructions and demos.
+- DSPy's optimizers other than `LabeledFewShot`, `BootstrapFewShot` and `GEPA`. You can tune a program yourself by reading and replacing its instructions and demos.
 - Field types other than `String`, `Integer`, `Float`, `Types::Boolean`, and lists, dicts, optionals and literals of them.
 - Counting calls to an embedding model in `spend`.

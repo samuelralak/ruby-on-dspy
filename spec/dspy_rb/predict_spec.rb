@@ -199,6 +199,7 @@ RSpec.describe DSPyRb::Predict, "its public methods" do
         compiled?
         save
         load
+        detailed_results
       ]
     )
   end

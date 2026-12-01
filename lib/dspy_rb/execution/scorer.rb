@@ -19,15 +19,21 @@ module DSPyRb
         Wire::RubyMetric.new(ruby: name, parameters:)
       end
 
-      # The Ruby metric on as many arguments as DSPy passed: the example, the prediction, then the trace, None as nil.
+      # The Ruby metric on as many arguments as DSPy passed, GEPA's predictor name and its trace last, None as nil.
       def call(message)
+        example = Values::Example.of(message.example)
         prediction = message.prediction && Values::Prediction[**message.prediction]
-        trace = message.trace&.map { [_1.predictor, _1.inputs, Values::Prediction[**_1.outputs]] }
+        given = [example, prediction, steps(message.trace), message.pred_name, steps(message.pred_trace)]
 
-        metric.call(*[Values::Example.of(message.example), prediction, trace].first(message.given))
+        metric.call(*given.first(message.given))
       end
 
       private
+
+      # Each step of DSPy's trace as [name, inputs, outputs].
+      def steps(trace)
+        trace&.map { [_1.predictor, _1.inputs, Values::Prediction[**_1.outputs]] }
+      end
 
       # Python's name for its counterpart, which DSPy names a metric's column by (dspy/evaluate/evaluate.py:190).
       def name

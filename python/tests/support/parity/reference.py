@@ -338,7 +338,9 @@ class _Compiled(dspy.Module):
     """DSPy's compile of a program on LABELED, then a call of what it gave, as the Ruby case gives them."""
 
     program: dspy.Module
-    optimizer: Teleprompter
+
+    # Made as it compiles, where it reads the LM then in force.
+    optimizer: Teleprompter | Callable[[], Teleprompter]
     compiling: dict[str, object] = field(default_factory=dict[str, object])
 
     def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
@@ -346,20 +348,26 @@ class _Compiled(dspy.Module):
         return self.program.named_predictors()
 
     def forward(self, **inputs: object) -> dspy.Prediction:
-        """Compile the program, then call what it gave, with each predictor's demos and the program's mark."""
+        """Compile the program, then call what it gave, with each predictor's demos, the mark and GEPA's results."""
+        optimizer = self.optimizer if isinstance(self.optimizer, Teleprompter) else self.optimizer()
+
         # What DSPy prints as it bootstraps is dropped, apart from the answers this script writes.
         with contextlib.redirect_stdout(io.StringIO()):
-            compiled = self.optimizer.compile(self.program, trainset=LABELED, **self.compiling)
+            compiled = optimizer.compile(self.program, trainset=LABELED, **self.compiling)
 
         demos = {
             name: [dict(cast("dspy.Example", demo).items(include_dspy=True)) for demo in leaf.demos]
             for name, leaf in compiled.named_predictors()
         }
 
+        found = getattr(compiled, "detailed_results", None)
+        results = {} if found is None else {"results": found.to_dict()}
+
         return dspy.Prediction(
             **dict(compiled(**inputs).items()),
             demos=demos,
             compiled=compiled._compiled,  # noqa: SLF001 - DSPy's own mark, as the Ruby case reads it.
+            **results,
         )
 
 
@@ -392,6 +400,29 @@ class _Taught(Mapping[str, object]):
     def __len__(self) -> int:
         """Count the one key."""
         return 1
+
+
+# 1.0 for the right answer, else 0.0; asked about one predictor, after the trace, naming it and its step count.
+def _by_predictor(example: dspy.Example, prediction: dspy.Prediction, *given: object) -> float | dspy.Prediction:
+    score = 1.0 if example.answer == prediction.answer else 0.0
+    pred_name, pred_trace = (*given, None, None, None)[1:3]
+
+    if pred_name is None:
+        return score
+
+    steps = len(cast("list[object]", pred_trace))
+
+    return dspy.Prediction(score=score, feedback=f"{pred_name}, {steps}: {example.answer}.")
+
+
+# TwoStep evolved by GEPA on LABELED, its first two rows the valset, reflecting on the LM in force.
+def _evolved(seed: int = 0) -> dspy.Module:
+    def made() -> Teleprompter:
+        options = {"max_metric_calls": 12, "reflection_minibatch_size": 4, "add_format_failure_as_feedback": True}
+
+        return dspy.GEPA(metric=_by_predictor, reflection_lm=dspy.settings.lm, track_stats=True, seed=seed, **options)
+
+    return _Compiled(_TwoStep(), made, {"valset": LABELED[:2]})
 
 
 # TwoStep bootstrapped on LABELED over two rounds, from a TwoStep of its own as the teacher, marked compiled if said.
@@ -941,6 +972,8 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.bootstrap_few_shot": lambda _: _bootstrapped(_traced),
     "optimizers.bootstrap_few_shot.untraced": lambda _: _bootstrapped(_untraced),
     "optimizers.bootstrap_few_shot.marked": lambda _: _bootstrapped(_traced, marked=True),
+    "optimizers.gepa": lambda _: _evolved(),
+    "optimizers.gepa.seeded": lambda _: _evolved(seed=1),
     "state.saved": lambda _: _saved(),
     "state.saved.prefix": lambda _: _saved(prefix=True),
     "state.saved.unloaded": lambda _: _saved(loads=False),

@@ -567,6 +567,10 @@
             {
               "type": "shape",
               "name": "BootstrapFewShotOptions"
+            },
+            {
+              "type": "shape",
+              "name": "GEPAOptions"
             }
           ]
         }
@@ -583,6 +587,10 @@
             {
               "type": "shape",
               "name": "BootstrapFewShotCompile"
+            },
+            {
+              "type": "shape",
+              "name": "GEPACompile"
             }
           ]
         }
@@ -677,6 +685,12 @@
         "value": {
           "type": "shape",
           "name": "ProgramState"
+        }
+      },
+      "results": {
+        "required": false,
+        "value": {
+          "type": "values"
         }
       },
       "unrecorded": {
@@ -1494,6 +1508,235 @@
         }
       }
     },
+    "GEPACompile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "gepa"
+          ]
+        },
+        "default": "gepa"
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "valset": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      }
+    },
+    "GEPAOptions": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "gepa"
+          ]
+        },
+        "default": "gepa"
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
+        }
+      },
+      "auto": {
+        "required": false,
+        "value": {
+          "type": "enum",
+          "values": [
+            "light",
+            "medium",
+            "heavy"
+          ]
+        }
+      },
+      "max_full_evals": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_metric_calls": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "reflection_minibatch_size": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "candidate_selection_strategy": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "reflection_lm": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "skip_perfect_score": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "add_format_failure_as_feedback": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "component_selector": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "use_merge": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "max_merge_invocations": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "failure_score": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "perfect_score": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "log_dir": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "track_stats": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "track_best_outputs": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "warn_on_score_mismatch": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "seed": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "gepa_kwargs": {
+        "required": false,
+        "value": {
+          "type": "values"
+        }
+      },
+      "none": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "enum",
+            "values": [
+              "seed"
+            ]
+          }
+        }
+      }
+    },
     "GateCall": {
       "id": {
         "required": true,
@@ -2282,6 +2525,25 @@
         }
       },
       "trace": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "TraceStep"
+          }
+        }
+      },
+      "pred_name": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "pred_trace": {
         "required": false,
         "value": {
           "type": "array",
