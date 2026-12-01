@@ -1,0 +1,15 @@
+<p style="color: green"><%= notice %></p>
+
+<%= render @ticket %>
+
+<%= button_to suggest_reply_label(@ticket), ticket_suggested_replies_path(@ticket),
+      data: { turbo_submits_with: "Suggesting a reply..." } %>
+
+<%= render @ticket.suggested_replies.order(created_at: :desc) %>
+
+<div>
+  <%= link_to "Edit this ticket", edit_ticket_path(@ticket) %> |
+  <%= link_to "Back to tickets", tickets_path %>
+
+  <%= button_to "Destroy this ticket", @ticket, method: :delete %>
+</div>

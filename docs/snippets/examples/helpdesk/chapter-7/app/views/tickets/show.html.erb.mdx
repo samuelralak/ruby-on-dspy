@@ -5,8 +5,7 @@
 
 <%= render @ticket %>
 
-<%= button_to suggest_reply_label(@ticket), ticket_suggested_replies_path(@ticket),
-      data: { turbo_submits_with: "Suggesting a reply..." } %>
+<%= button_to "Suggest a reply", ticket_suggested_replies_path(@ticket) %>
 
 <%= render @ticket.suggested_replies.order(created_at: :desc) %>
 

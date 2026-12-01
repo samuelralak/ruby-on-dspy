@@ -35,28 +35,7 @@ class TicketTest < ActiveSupport::TestCase
     assert_equal [ articles(:double_charge).id ], suggested_reply.reload.article_ids
   end
 
-  test "each suggested reply for a ticket is asked for afresh" do
-    ticket = tickets(:double_charge)
-
-    first = model_options_during_next_suggestion(ticket)
-    second = model_options_during_next_suggestion(ticket)
-
-    assert_equal [ { rollout_id: 0, temperature: 1.0 } ], first
-    assert_equal [ { rollout_id: 1, temperature: 1.0 } ], second
-  end
-
   private
-    def model_options_during_next_suggestion(ticket)
-      options = []
-      listener = ->(_call) { options << DSPyRb.lm.kwargs.slice(:rollout_id, :temperature) }
-
-      DSPyRb.context(lm: scripted_model("reply_answers.yml"), on_call: listener) do
-        ticket.suggest_reply
-      end
-
-      options.uniq
-    end
-
     def create_ticket
       ticket = DSPyRb.context(lm: scripted_model) do
         Ticket.create!(

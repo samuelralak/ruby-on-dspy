@@ -45,21 +45,6 @@ class TicketSubmissionTest < ActionDispatch::IntegrationTest
     assert_select "p", /Based on:\s+Refunds for double charges/
   end
 
-  test "a support agent asks for another reply and sees both" do
-    ticket = tickets(:late_parcel)
-
-    get ticket_path(ticket)
-    assert_select "form[action=?] button", ticket_suggested_replies_path(ticket), text: "Suggest another reply"
-
-    DSPyRb.context(lm: scripted_model("reply_answers.yml")) do
-      post ticket_suggested_replies_path(ticket)
-    end
-
-    follow_redirect!
-
-    assert_select "h2", text: /Suggested reply/, count: 2
-  end
-
   test "a support agent deletes a ticket with its suggested replies" do
     assert_difference("SuggestedReply.count", -1) do
       delete ticket_path(tickets(:late_parcel))

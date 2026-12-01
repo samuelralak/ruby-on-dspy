@@ -48,7 +48,7 @@ chapter-6:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-7:
-  commit: fcbcd7807a119a58bc22a3f4eb5ffa0a08161e29
+  commit: 6970dedf76c08aed6fcaeeb5e9542b07c77d5122
   paths:
   - db/seeds.rb
   - app/models/article.rb
@@ -69,7 +69,14 @@ chapter-7:
   - config/routes.rb
   - app/controllers/suggested_replies_controller.rb
   - app/views/tickets/show.html.erb
-  - app/helpers/tickets_helper.rb
   - app/views/suggested_replies/_suggested_reply.html.erb
   - test/test_helper.rb
+  - test/integration/ticket_submission_test.rb
+chapter-8:
+  commit: 5240a37680aea7246e9abb329d8ff72e5cd16e40
+  paths:
+  - app/models/ticket.rb
+  - app/helpers/tickets_helper.rb
+  - app/views/tickets/show.html.erb
+  - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb

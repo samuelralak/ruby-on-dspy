@@ -5,9 +5,7 @@ class Ticket < ApplicationRecord
   after_create_commit :process
 
   def suggest_reply
-    result = DSPyRb.context(lm: model_for_next_suggestion) do
-      ReplyWriter.new.call(subject:, body:)
-    end
+    result = ReplyWriter.new.call(subject:, body:)
 
     suggested_replies.create!(reply: result.reply, article_ids: result.article_ids)
   end
@@ -37,9 +35,5 @@ class Ticket < ApplicationRecord
 
     def total_cost(calls)
       calls.sum(&:cost) if calls.all?(&:cost)
-    end
-
-    def model_for_next_suggestion
-      DSPyRb.lm.copy(rollout_id: suggested_replies.count, temperature: 1.0)
     end
 end
