@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 DSPyRb.configure do |config|
-  config.before_call = ->(_pending) { raise "model calls run only inside a job" }
+  config.before_call = ->(_pending) { raise "model calls run only inside a budget" }
 end
 
 summarize = DSPyRb::Predict["ticket -> summary"]

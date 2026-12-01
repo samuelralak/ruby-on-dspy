@@ -8,31 +8,30 @@ import Listener from "/snippets/examples/hooks/listener.mdx";
 import ListenerOutput from "/snippets/examples/hooks/listener.output.mdx";
 import Gate from "/snippets/examples/hooks/gate.mdx";
 import GateOutput from "/snippets/examples/hooks/gate.output.mdx";
-import JobBudget from "/snippets/examples/hooks/job_budget.mdx";
+import PlainBudget from "/snippets/examples/hooks/plain_budget.mdx";
 import Worker from "/snippets/examples/hooks/worker.mdx";
 import WorkerOutput from "/snippets/examples/hooks/worker.output.mdx";
+import JobBudget from "/snippets/examples/hooks/job_budget.mdx";
 import Outside from "/snippets/examples/hooks/outside.mdx";
 import OutsideOutput from "/snippets/examples/hooks/outside.output.mdx";
-import LoggedCalls from "/snippets/examples/hooks/logged_calls.listener.mdx";
-import LoggedCallsUse from "/snippets/examples/hooks/logged_calls.use.mdx";
+import LoggedCalls from "/snippets/examples/hooks/logged_calls.mdx";
 import LoggedCallsOutput from "/snippets/examples/hooks/logged_calls.output.mdx";
-import Current from "/snippets/examples/hooks/current.mdx";
-import SearchArticles from "/snippets/examples/hooks/search_articles.mdx";
-import NewThread from "/snippets/examples/hooks/new_thread.mdx";
-import NewThreadOutput from "/snippets/examples/hooks/new_thread.output.mdx";
-import Request from "/snippets/examples/hooks/request_state.mdx";
-import RequestOutput from "/snippets/examples/hooks/request_state.output.mdx";
+import RequestAccount from "/snippets/examples/hooks/request_account.mdx";
+import GateThread from "/snippets/examples/hooks/gate_thread.mdx";
+import GateThreadOutput from "/snippets/examples/hooks/gate_thread.output.mdx";
+import Around from "/snippets/examples/hooks/around.mdx";
+import AroundOutput from "/snippets/examples/hooks/around.output.mdx";
 
 After reading this guide, you will know:
 
 - how a gate and a listener keep each job inside a budget;
 - where to open a context, so that every model call runs inside a budget;
 - how to log each model call without stopping the work;
-- how a tool reads the request it serves.
+- how code the gem runs on its own threads reads the request it serves.
 
 An app that makes model calls for its users has to see each one, to keep its spending inside a budget and to log it.
 
-`DSPyRb.context` takes three hooks for this: a gate before each call, a listener after it, and `around:` for your code that the gem runs on its own threads. What to do in them is your app's choice.
+`DSPyRb.context` takes three hooks: a gate before each call, a listener after it, and `around:` for your code that the gem runs on its own threads. What to do in them is your app's choice.
 
 This guide builds on the tutorial's [What a ticket cost](/helpdesk/cost), [An agent suggests a reply](/helpdesk/agent) and [Another reply](/helpdesk/another-reply).
 
@@ -40,7 +39,7 @@ This guide builds on the tutorial's [What a ticket cost](/helpdesk/cost), [An ag
 
 A job's model calls cost money, and each job should stop at a limit of its own.
 
-The examples use this model. Its `timeout:` and `num_retries:` limit how long a call can run:
+The examples use this model:
 
 <Model />
 
@@ -60,19 +59,11 @@ A gate, `before_call:`, runs before each call is sent, and refuses it by raising
 
 The call was never sent. But a gate can't know what a call will cost.
 
-So the budget's gate, `reserve`, holds an estimate for each call it lets go, a **reservation**, and its listener, `settle`, swaps it for what the call cost:
+So the budget's gate, `reserve`, holds an estimate for each call it lets through, a **reservation**, and its listener, `settle`, swaps it for what the call cost. A gate gets the pending call, whose `id` is the `id` its listener gets once the call ends:
 
-- A gate gets the pending call, whose `id` is the `id` its listener gets once the call ends. `settle` finds the reservation by it.
-- A call asks for `pending.n` candidates, so `reserve` holds the estimate once for each.
-- A `nil` cost is charged its estimate. `nil` means [unknown](https://github.com/samuelralak/ruby-on-dspy/blob/040034e/python/dspy_rb/server/facts.py#L227): a model DSPy has no price for, or a call that failed.
-- A cached repeat is charged nothing. Its `cost` is that of the call it repeats, though nothing was billed.
-- A call a gate let go that was never sent, because a later gate refused it or the work stopped first, comes with `outcome` `"unsent"` and `cost` `0.0`, since nothing was billed. Its reservation is released.
-
-<JobBudget />
+<PlainBudget />
 
 The gate and the listener run on different threads, so the budget keeps its figures under a lock. Its money is `BigDecimal`, which adds exactly.
-
-The budget lasts as long as its job, and keeps no record. To keep what each job spent, write each call to a ledger of your app's, with an unknown cost kept unknown.
 
 A worker opens a context around each job, with that job's budget:
 
@@ -82,44 +73,57 @@ A worker opens a context around each job, with that job's budget:
 
 The first job's reservation of $0.01 was swapped for the call's cost, $0.0001012. The second job's limit is less than one estimate, so its gate refused its first call, and nothing was sent.
 
+A real queue meets four more cases, each a line or two:
+
+- A call asks for `pending.n` candidates, each billed, so `reserve` holds `ESTIMATE * pending.n`.
+- A `nil` cost means [unknown](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost): a model DSPy has no price for, or a call that failed. `settle` charges it the reservation, never nothing.
+- A cached repeat's `cost` is that of the call it repeats, though nothing was billed. `settle` charges it `ZERO`.
+- A call a gate let through that was never sent comes with `outcome` `"unsent"` and `cost` `0.0`. `settle` releases its reservation and charges nothing.
+
+The budget with all four:
+
+<JobBudget />
+
+The budget lasts as long as its job, and keeps no record. To keep what each job spent, write each call to a ledger of your app's, with an unknown cost kept unknown.
+
 <Note>
 - **A gate answers at once,** from what your app already holds. While it decides, one of DSPy's threads waits for it, and other users' calls wait for a free one: there are `threads` of them, 8 by default (see [Configure](https://github.com/samuelralak/ruby-on-dspy#configure)). To wait for budget, reserve it before the work starts.
 - **A gate that gives no answer within 60 seconds** has its call refused. A gate can't make model calls of its own.
-- **The budget holds only when the estimate is the most a call can cost.** A flat estimate is a guess. To bound a call, price its messages and the model's `max_tokens` at your provider's prices.
+- **The budget holds only when the estimate is the most a call can cost.** A flat estimate is a guess. To bound a call, set `max_tokens:` on the model, and price its messages and that many tokens at your provider's prices.
 - **Calls sent before a gate refuses** still finish, and reach the listener with their cost.
 </Note>
 
 <Warning>
-A budget that outlives its job, kept in your database for example, can refuse a job and let your queue retry it later. It needs each reservation to expire: a few calls never reach their listener, such as those running when DSPy's process is lost.
+A budget that outlives its job, kept in your database for example, can refuse a job and let your queue retry it later. It needs each reservation to expire, since a few calls never reach their listener, such as those running when DSPy's process is lost.
 
-Give each reservation an expiry longer than your slowest call. A call can spend up to 60 seconds in its gate, then, for each candidate, every try and the wait before the next. DSPy [sends each candidate in turn](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L488-L506), and tries a failed request again up to `num_retries` times.
+Expire a reservation an hour after its job's work returns. The gem follows a call still running then for at most [an hour](https://github.com/samuelralak/ruby-on-dspy/blob/4c2c1f3/lib/dspy_rb/runtime/channel/settler.rb#L10-L11), and reports nothing after.
 
-DSPy [waits between tries](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L273-L275) as long as the provider's `Retry-After` asks, or else up to 60 seconds. `timeout:` [bounds each wait](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/engines/lm15_engine.py#L26-L31) for the next part of the provider's reply, not a whole try.
+To keep calls short of that, set the model's `timeout:` and `num_retries:`, which bound each wait for the provider and the number of tries.
 
-A refused call's `"unsent"` report can reach the listener a moment after the job's call raises. So right after a refusal, a budget's figures are final only when the budget's own gate refused, having reserved nothing for that call.
+A refused call's `"unsent"` report can reach the listener a moment after the job's call raises. So right after a refusal, a budget's figures are final only when its own gate refused, and no call of the job was still running.
 </Warning>
 
 ## Open the context where the work starts
 
-The worker opens a budget around each job. A call made anywhere else, from a console, a rake task, or a job that forgot, runs with no budget at all.
+A gate checks only the model calls made inside its context. So open a context, with the job's budget, wherever work starts.
 
-`config.before_call` is the gate for calls made where no context sets one. Make it refuse:
+In Rails, a job's work starts in `perform`, and Active Job's [`around_perform`](https://guides.rubyonrails.org/v8.1.4.1/active_job_basics.html#callbacks) runs around it, on any queue adapter. Open each job's budget there, in `ApplicationJob`, as the worker above does around each job.
+
+Add [`discard_on JobBudget::Exceeded`](https://guides.rubyonrails.org/v8.1.4.1/active_job_basics.html#retrying-or-discarding-failed-jobs) too: each perform gets a new budget, so a retry would pay for the job's calls again, or be refused again.
+
+Work starts in other places too:
+
+- A web request opens its context in a controller's `around_action`.
+- A thread your job starts with `Thread.new` takes the job's context with it.
+- A thread pool's thread keeps the context of the code it first ran for, another job's or none, so wrap the work you hand one in `DSPyRb.capture { ... }`.
+
+A call made anywhere else, from a console, a rake task, or a job that forgot, runs with no budget. `config.before_call` is the gate for calls made where no context sets one. Make it refuse:
 
 <Outside />
 
 <OutsideOutput />
 
 A refusing default fits only an app whose model calls all run inside a context. Helpdesk makes its calls in `Ticket#process` and a controller, so it isn't one yet.
-
-In Rails, a job's work starts in `perform`, and Active Job's [`around_perform`](https://guides.rubyonrails.org/v8.1.4.1/active_job_basics.html#callbacks) runs around it, on any queue adapter. Open each job's budget there, in `ApplicationJob`, as the worker above does around each job.
-
-Add [`discard_on JobBudget::Exceeded`](https://guides.rubyonrails.org/v8.1.4.1/active_job_basics.html#retrying-or-discarding-failed-jobs) to drop a job its budget refused: each perform gets a new budget, so a retry would only try again.
-
-Work starts in other places too, and each opens its context the same way:
-
-- A web request opens it in a controller's `around_action`.
-- A thread your job starts with `Thread.new` takes the job's context with it.
-- A thread pool's thread keeps the context of the code it first ran for, another job's or none, so wrap the work you hand one in `DSPyRb.capture { ... }`.
 
 How your app runs its work changes where DSPy starts, and what waits:
 
@@ -133,53 +137,51 @@ How your app runs its work changes where DSPy starts, and what waits:
 <Note>
 - **Hooks stack.** As a context inside another keeps the outer one's listener, it keeps the outer one's gate too, and the outer gate goes first. A refusal raises the refusing gate's own error, so each side rescues only its own.
 - **A library that runs your programs** should open a context of its own and never set `config`, so your gates still run.
-- **Tests** open the context their code needs, or leave `config.before_call` unset in the test environment. On `DSPyRb::DummyLM`, gates and listeners run as they do for a real model. Each call has 0 tokens and no price, so a budget charges its estimate.
+- **Tests give their context a gate, or leave `config.before_call` unset.** On `DSPyRb::DummyLM`, gates and listeners run as they do for a real model. Each call has 0 tokens and no price, so a budget charges its estimate.
 </Note>
 
 ## Log each model call
 
-You want a line in your logs for each model call. But a listener that raises stops the whole call it was made under, paid work included.
-
-This listener logs each call, and never raises:
+You want a line in your logs for each model call that was sent:
 
 <LoggedCalls />
 
-- It rescues its own errors, so logging never stops the work.
-- It skips calls with `outcome` `"unsent"`, which were never sent.
-
-Give it your logger:
-
-<LoggedCallsUse />
-
 <LoggedCallsOutput />
 
-A listener for [OpenTelemetry](https://opentelemetry.io/docs/languages/ruby/instrumentation/) starts a span for each call, from `duration_ms` before the call ended, and hands its own errors to `OpenTelemetry.handle_error`. It takes its parent span when it's made: some calls reach a listener later, on the gem's own threads, where your current span isn't set, and a prediction's `spend` counts them as `running`.
+- It skips calls with `outcome` `"unsent"`: a refusal already raises into the job.
+- A listener that raises stops the work it was made under: nothing more is sent, and the work raises the listener's error in place of its result. Calls already sent still finish and are billed.
+- Ruby's `Logger` [rescues its own write errors](https://github.com/ruby/logger/blob/v1.7.0/lib/logger/log_device.rb#L148-L154), so this listener never raises.
+- The format leaves out the time, so the output above stays the same.
 
-## Give a tool the request's state
+For [OpenTelemetry](https://opentelemetry.io/docs/languages/ruby/instrumentation/), a listener makes each call a span:
 
-A tool often needs the request it serves, such as the account it's for. This app keeps it on the request's thread, as Rails keeps its `Current` attributes:
+- Start each span `duration_ms` before now, and finish it at once.
+- Hand the listener's own errors to `OpenTelemetry.handle_error`.
+- Give it the parent span when you make it, since a late call reaches it on the gem's thread, where your current span isn't set.
 
-<Current />
+## Read the request in code the gem runs
 
-The tutorial's [SearchArticles](/helpdesk/agent) can search the current account's articles, which this app keeps in memory:
+Tools, gates, and listeners called off your thread run on the gem's own threads. Those threads see your `Fiber[]` values, Ruby's fiber storage, which new threads copy, but not your thread's own variables.
 
-<SearchArticles />
+So keep a request's account, say, on its thread:
 
-But the gem calls a tool on a thread of its own, and a new thread starts with no account:
+<RequestAccount />
 
-<NewThread />
+A gate on the gem's thread finds no account:
 
-<NewThreadOutput />
+<GateThread />
 
-So the tool finds nothing, and the agent answers without the account's articles.
+<GateThreadOutput />
 
-Gates, and listeners called off your thread, run on the gem's threads too. They see your `Fiber[]` values, but not your thread's own state.
+A tool finds none either, so the agent answers without the account's articles.
 
-`around:` wraps the code the gem runs on its threads. Its hook takes a block, sets your state around it, and runs it once. Here the tutorial's `ReplyWriter` runs with one, and the tool's result is read from the agent's history:
+`around:` wraps the code the gem runs on its threads. Its hook takes a block, sets your state around it, and runs it once:
 
-<Request />
+<Around />
 
-<RequestOutput />
+<AroundOutput />
+
+In Rails, the same hook is `->(&run) { Current.set(account:, &run) }`, for [`Current`](https://api.rubyonrails.org/v8.1.4.1/classes/ActiveSupport/CurrentAttributes.html) attributes. With it, the tutorial's [SearchArticles](/helpdesk/agent) can search the request's account with one changed line, `Current.account.articles.mentioning(word)`.
 
 <Note>
 - **A hook runs its block exactly once.** One that doesn't fails the code it wraps with a `DSPyRb::Error`. Whatever a hook rescues, a gate's refusal still refuses its call, and a listener's raise still stops the work.

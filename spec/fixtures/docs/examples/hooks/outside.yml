@@ -3,4 +3,4 @@ loads:
 answers:
   openai/gpt-4.1-mini: []
 prints: |
-  model calls run only inside a job
+  model calls run only inside a budget

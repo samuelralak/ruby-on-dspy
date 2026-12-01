@@ -1,5 +1,0 @@
-loads:
-  - hooks/current.rb
-answers: {}
-prints: |
-  nil

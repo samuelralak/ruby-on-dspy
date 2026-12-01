@@ -9,7 +9,8 @@ require "bigdecimal/util"
 class JobBudget
   class Exceeded < StandardError; end
 
-  ESTIMATE = "0.01".to_d
+  ESTIMATE = BigDecimal("0.01")
+  ZERO = BigDecimal("0")
 
   def initialize(limit:)
     @limit = limit
@@ -47,7 +48,7 @@ class JobBudget
   end
 
   def charge(call, reserved)
-    return 0 if call.cache_hit
+    return ZERO if call.cache_hit
 
     call.cost&.to_d || reserved
   end

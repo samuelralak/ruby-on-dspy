@@ -3,8 +3,11 @@
 Job = Data.define(:ticket, :limit)
 
 jobs = [
-  Job.new(ticket: "Hi, I was charged twice for order 4521. Please refund one of the charges.", limit: "0.05".to_d),
-  Job.new(ticket: "Where is my order 3310?", limit: "0.005".to_d)
+  Job.new(
+    ticket: "Hi, I was charged twice for order 4521. Please refund one of the charges.",
+    limit: BigDecimal("0.05")
+  ),
+  Job.new(ticket: "Where is my order 3310?", limit: BigDecimal("0.005"))
 ]
 summarize = DSPyRb::Predict["ticket -> summary"]
 
