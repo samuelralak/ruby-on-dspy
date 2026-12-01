@@ -4,8 +4,8 @@ require_relative "../support/docs/run"
 
 RSpec.shared_context "with an example to run" do
   # An example in the run's own folder, which the run removes, with the answers each model gives.
-  def run(code, answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }] }, priced: false, loads: [])
-    described_class.new(written("example.rb", code), answers, priced:, loads:)
+  def run(code, answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }] }, **)
+    described_class.new(written("example.rb", code), answers, **)
   end
 
   # A file of Ruby in the run's own folder, by its name there.
@@ -142,6 +142,10 @@ RSpec.describe Docs::Run, "as it runs a priced example" do
   it "sends the page's own model to the stand-in provider, where DSPy prices it from the list it ships" do
     expect(run(costs, priced: true).printed).to eq("0.0000288\nParis\n")
     expect(recorded.map { JSON.parse(_1["body"]).values_at("model", "temperature") }).to eq([["gpt-4.1-mini", 0.0]])
+  end
+
+  it "has DSPy price each call at the tokens a real call used, where the fixture names them" do
+    expect(run(costs, priced: true, usage: [141, 28]).printed).to eq("0.0001012\nParis\n")
   end
 
   it "sends each call to the provider afresh, never answered from DSPy's cache" do

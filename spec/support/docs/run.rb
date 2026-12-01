@@ -16,6 +16,12 @@ module Docs
     # A cost or budget example's run: its model goes to the stand-in provider, where DSPy prices each call itself.
     option :priced, DSPyRb::Wire::Types::Strict::Bool, default: proc { false }, reader: :private
 
+    # The prompt and completion tokens each priced call reports, as a real call of the example used them.
+    option :usage,
+           DSPyRb::Wire::Types::Strict::Array.of(DSPyRb::Wire::Types::Strict::Integer).optional,
+           default: proc {},
+           reader: :private
+
     # The examples it builds on, loaded before it, as an app's files use each other's classes.
     option :loads,
            DSPyRb::Wire::Types::Strict::Array.of(DSPyRb::Wire::Types::Strict::String),
@@ -84,7 +90,7 @@ module Docs
 
     # LM[] for a priced run: the page's own LM, sent to the stand-in provider, which answers from the script in order.
     def priced_lms
-      Support.script(*script.map { { fields: _1, once: true } })
+      Support.script(*script.map { { fields: _1, once: true, usage: }.compact })
 
       RSpec::Mocks.allow_message(DSPyRb::LM, :[]).and_wrap_original do |original, model, *rest, **options|
         answers.fetch(model)

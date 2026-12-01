@@ -12,7 +12,8 @@ RSpec.describe "docs/examples" do
       fixture = YAML.safe_load_file(File.join(fixtures, path.sub(/\.rb\z/, ".yml")))
       loads = fixture.fetch("loads", []).map { File.join(examples, _1) }
       priced = fixture.fetch("priced", false)
-      run = Docs::Run.new(File.join(examples, path), fixture.fetch("answers"), priced:, loads:)
+      usage = fixture["usage"]
+      run = Docs::Run.new(File.join(examples, path), fixture.fetch("answers"), priced:, usage:, loads:)
 
       expect(run.printed).to eq(fixture.fetch("prints"))
     end

@@ -17,7 +17,9 @@ OUTPUTS: Final = re.compile(r"Your output fields are:\n(.*?)(?:\n\n|\Z)", re.DOT
 FIELD: Final = re.compile(r"^\d+\. `(\w+)`", re.MULTILINE)
 USAGE: Final = (40, 8)
 OK: Final = 200
-RULE_KEYS: Final = frozenset({"match", "fields", "text", "status", "delay", "tool_calls", "retry_after", "once"})
+RULE_KEYS: Final = frozenset(
+    {"match", "fields", "text", "status", "delay", "tool_calls", "retry_after", "once", "usage"},
+)
 
 
 class ScriptError(ValueError):
@@ -49,6 +51,9 @@ class Rule:
 
     # Answers one request, then gives way to the rules after it.
     once: bool = False
+
+    # The prompt and completion tokens the reply reports, as a real call's were captured, in place of USAGE.
+    usage: tuple[int, int] = USAGE
 
     @classmethod
     def of(cls, data: dict[str, Json], place: int = 0) -> "Rule":
@@ -95,6 +100,7 @@ class Rule:
             delay=float(delay),
             retry_after=retry_after,
             once=_typed(data, "once", bool, False),  # noqa: FBT003 - the default, by its place in the call.
+            usage=_usage(data.get("usage", list(USAGE))),
         )
 
 
@@ -127,7 +133,7 @@ class Script:
 
         text = rule.text if rule.text is not None else _rendered(body, rule.fields)
 
-        return OK, _shaped(path, body, text, rule.tool_calls), {}
+        return OK, _shaped(path, body, text, rule.tool_calls, rule.usage), {}
 
 
 def _strings(value: Json) -> list[str]:
@@ -161,9 +167,9 @@ def _rendered(body: dict[str, Json], values: dict[str, Json]) -> str:
     return "\n".join(f"<{name}>\n{value}\n</{name}>" for name, value in shown.items())
 
 
-def _shaped(path: str, body: dict[str, Json], text: str, calls: tuple[ToolCall, ...]) -> Json:
+def _shaped(path: str, body: dict[str, Json], text: str, calls: tuple[ToolCall, ...], usage: tuple[int, int]) -> Json:
     model = body.get("model", "standin")
-    sent, said = USAGE
+    sent, said = usage
 
     if path.endswith("/chat/completions"):
         message: dict[str, Json] = {"role": "assistant", "content": text}
@@ -352,6 +358,16 @@ def _tool_calls(data: Json, place: int) -> tuple[ToolCall, ...]:
         )
 
     return tuple(calls)
+
+
+def _usage(value: Json) -> tuple[int, int]:
+    match value:
+        case [int() as sent, int() as said] if not isinstance(sent, bool) and not isinstance(said, bool):
+            return sent, said
+        case _:
+            message = "a rule's usage is its prompt and completion tokens"
+
+            raise ScriptError(message)
 
 
 def _typed[T](data: dict[str, Json], key: str, kind: type[T], default: T) -> T:

@@ -109,6 +109,19 @@ def test_a_rule_once_answers_one_request_and_a_failure_names_its_retry_after(pro
     assert (refused.value.code, refused.value.headers["Retry-After"], text) == (429, "2", "Paris.")
 
 
+def test_a_rule_reports_the_usage_it_names_in_place_of_the_stand_in_s_own(provider: str) -> None:
+    post(f"{provider}/__script", {"rules": [{"text": "Paris.", "usage": [141, 28]}]})
+
+    url = f"{provider}/v1/chat/completions"
+    body = json.dumps({"messages": [{"role": "user", "content": "?"}]}).encode()
+    request = urllib.request.Request(url, body, {"Content-Type": "application/json"})  # noqa: S310 - as above.
+
+    with urllib.request.urlopen(request, timeout=WAIT) as answer:  # noqa: S310 - as above.
+        usage = cast("dict[str, dict[str, int]]", json.load(answer))["usage"]
+
+    assert (usage["prompt_tokens"], usage["completion_tokens"]) == (141, 28)
+
+
 def test_a_client_that_hung_up_before_its_reply_is_no_error_but_any_other_is(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
