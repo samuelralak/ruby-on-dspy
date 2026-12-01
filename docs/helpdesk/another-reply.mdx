@@ -185,27 +185,8 @@ git diff --cached chapter-8 --stat
 
 Expect the same files to differ as in chapter 1.
 
-## Reading DSPy's docs
-
-[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs and agents. Their code is Python, and its names map to Ruby like this:
-
-- `dspy.LM(...)` is `DSPyRb::LM[...]`
-- `dspy.configure(lm=...)` is `DSPyRb.configure do |config| config.lm = ... end`
-- `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
-- `dspy.settings.lm` is `DSPyRb.lm`
-- `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
-- `lm.kwargs["rollout_id"]` is `lm.kwargs[:rollout_id]`
-- `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
-- `dspy.Predict` is `DSPyRb::Predict`
-- `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
-- `rationale_field_type=str` is `reasoning: :written`
-- `dspy.Module`, the class your programs subclass, is `DSPyRb::Module`
-- `dspy.Prediction` is `DSPyRb::Prediction`
-- `dspy.ReAct(signature, tools=[...], max_iters=...)` is `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]`
-- a DSPy tool, a Python function with a docstring, is a `DSPyRb::Tool` subclass: its docstring is `desc`, each parameter an `arg`, and its body `call`
-- `result.history.messages` is `result.history["messages"]`
-- `dspy.utils.DummyLM` is `DSPyRb::DummyLM`
-
 ## Next
 
-The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API.
+<Card title="A ledger of model work" icon="book-open" href="/helpdesk/ledger">
+  Record what each piece of a ticket's model work cost, in a ledger that is never changed.
+</Card>

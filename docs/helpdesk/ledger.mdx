@@ -1,0 +1,259 @@
+---
+title: "A ledger of model work"
+description: "Record what each piece of a ticket's model work cost, in a ledger that is never changed"
+---
+
+import CreateLedgerEntries from "/snippets/examples/helpdesk/chapter-9/db/migrate/20261201083421_create_ledger_entries.rb.mdx";
+import LedgerEntry from "/snippets/examples/helpdesk/chapter-9/app/models/ledger_entry.rb.mdx";
+import Ticket from "/snippets/examples/helpdesk/chapter-9/app/models/ticket.rb.mdx";
+import TicketsHelper from "/snippets/examples/helpdesk/chapter-9/app/helpers/tickets_helper.rb.mdx";
+import LedgerEntryPartial from "/snippets/examples/helpdesk/chapter-9/app/views/ledger_entries/_ledger_entry.html.erb.mdx";
+import TicketShow from "/snippets/examples/helpdesk/chapter-9/app/views/tickets/show.html.erb.mdx";
+import TicketPartial from "/snippets/examples/helpdesk/chapter-9/app/views/tickets/_ticket.html.erb.mdx";
+import MoveTicketSpendIntoLedger from "/snippets/examples/helpdesk/chapter-9/db/migrate/20261201083453_move_ticket_spend_into_ledger.rb.mdx";
+import LedgerEntryFixtures from "/snippets/examples/helpdesk/chapter-9/test/fixtures/ledger_entries.yml.mdx";
+import LedgerEntryTest from "/snippets/examples/helpdesk/chapter-9/test/models/ledger_entry_test.rb.mdx";
+import TicketTest from "/snippets/examples/helpdesk/chapter-9/test/models/ticket_test.rb.mdx";
+import TicketsHelperTest from "/snippets/examples/helpdesk/chapter-9/test/helpers/tickets_helper_test.rb.mdx";
+import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-9/test/integration/ticket_submission_test.rb.mdx";
+
+After reading this guide, you will know:
+
+- why a suggestion's cost can't go in chapter 6's columns;
+- how a ledger keeps model costs: one entry for each piece of work, never changed;
+- how to store a cost exactly, in whole nano-dollars with its currency;
+- how to move older figures into the ledger with a data migration.
+
+Chapter 6 saved what a ticket's triage and details cost. A suggested reply costs money too, and the app saves its cost nowhere. In this chapter, each piece of a ticket's model work is written to a ledger.
+
+## 1. A suggestion's cost goes nowhere
+
+`suggest_reply` saves the reply and drops `result.spend`, so a suggestion's calls, tokens and cost are lost.
+
+The simplest fix adds each suggestion's figures to the ticket's three columns from chapter 6. Two things go wrong:
+
+- The ticket can no longer tell which work cost what.
+- The `cost` column keeps six decimal places, too few for one call.
+
+This costs nothing:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> Ticket.new(cost: 0.0001428).cost
+=> 0.143e-3
+```
+
+$0.0001428 is what one of chapter 6's calls cost. Rails rounds it to the column's six places, and each figure added in would round again. More places wouldn't help: SQLite stores a `decimal` as a floating-point number.
+
+## 2. A ledger
+
+Another approach saves each suggestion's figures on its own `SuggestedReply`. But a ticket's suggestions are deleted with it, and their costs would go too, though the money was spent.
+
+Money is kept in a [ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement): a table of entries, each written once and never changed or deleted. A total is added up from the entries, never stored.
+
+The app's ledger gets one entry for each piece of model work: a ticket's triage and details, or one suggested reply. An entry holds that work's billed calls, its calls from DSPy's cache, its tokens and its cost.
+
+## 3. The ledger's table
+
+```bash
+bin/rails generate model LedgerEntry
+```
+
+Replace the migration it wrote, the file in `db/migrate/` whose name ends in `_create_ledger_entries.rb`, with:
+
+<CreateLedgerEntries />
+
+- `cost_nanos` counts nano-dollars, billionths of a dollar, as Google's [`Money`](https://github.com/googleapis/googleapis/blob/master/google/type/money.proto) type does. gpt-4.1-mini charges 400 of them for a prompt token and 1,600 for a completion token, so a cost is a whole number, and whole numbers add up exactly.
+- `currency` names the money: DSPy's costs are in US dollars.
+- An empty figure means unknown, never 0.
+- There are no foreign keys, so an entry stays when its ticket or suggestion is deleted.
+- Each piece of work gets one entry. The unique index on `suggested_reply_id` allows one for each suggestion, and the second index one triage entry for each ticket. A second entry for the same work raises `ActiveRecord::RecordNotUnique`.
+- An entry is never updated, so it has `created_at` and no `updated_at`.
+
+```bash
+bin/rails db:migrate
+```
+
+Chapter 6's columns are still there, so the app runs as before.
+
+## 4. Write an entry
+
+Replace `app/models/ledger_entry.rb` with:
+
+<LedgerEntry />
+
+`record!` writes one entry from a piece of work's `spend`:
+
+- As in chapter 6, only the calls that reached the model are billed. The calls from DSPy's cache are counted apart, in `cached_calls`.
+- `total_tokens` is chapter 6's, moved here.
+- `total_cost_nanos` adds up the costs in dollars, then turns the sum into whole nano-dollars once.
+- A cost DSPy doesn't know stays `nil`, and `unknown_cost_reason` keeps DSPy's reason for each call with no price.
+- When a spend still has calls `running`, or calls it couldn't record (`unrecorded`), every figure is unknown.
+- `readonly?` makes a saved entry read-only, so Rails refuses to change or delete it.
+
+Turning chapter 6's call into nano-dollars costs nothing:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> (0.0001428.to_d * LedgerEntry::NANOS_PER_DOLLAR).round
+=> 142800
+```
+
+## 5. Record each piece of work
+
+Replace `app/models/ticket.rb` with:
+
+<Ticket />
+
+- The model calls run first, outside any transaction, as chapter 2's comment says. Then one transaction saves the work's result with its entry, so both are saved or neither is.
+- `process` no longer writes chapter 6's three columns. Its entry holds those figures.
+- `has_many :ledger_entries` has no `dependent:`, so a deleted ticket's entries stay.
+- `ledger_total` asks the database for a figure's total, unless an entry doesn't know it. SQL's `SUM` skips empty values, so an unknown total would look known.
+- `suggest_reply` still returns the reply, which its transaction's block ends with.
+
+Work that fails before its entry is written isn't counted, so a ticket's total can be lower than what was billed.
+
+## 6. Show the ledger
+
+The ticket's page shows its ledger: a row for each piece of work, and the totals. `dollars` shows nano-dollars as dollars, to six places as chapter 6 did. Replace `app/helpers/tickets_helper.rb` with:
+
+<TicketsHelper />
+
+Create `app/views/ledger_entries/_ledger_entry.html.erb`:
+
+<LedgerEntryPartial />
+
+Replace `app/views/tickets/show.html.erb` with:
+
+<TicketShow />
+
+A figure an entry doesn't know shows as "unknown", and an unknown cost shows DSPy's reason beside it. "Billed calls" is chapter 6's "Model calls", now that the calls from DSPy's cache are counted beside them.
+
+The list of tickets no longer shows figures. Replace `app/views/tickets/_ticket.html.erb` with:
+
+<TicketPartial />
+
+## 7. Carry the older figures over
+
+Your tickets from chapters 6 to 8 have figures in the three columns, and their suggestions have none. A data migration moves them into the ledger, then drops the columns, which no code reads any more.
+
+```bash
+bin/rails generate migration MoveTicketSpendIntoLedger
+```
+
+Replace the migration it wrote, the file whose name ends in `_move_ticket_spend_into_ledger.rb`, with:
+
+<MoveTicketSpendIntoLedger />
+
+- A ticket with chapter 6's figures gets an entry with them, to the six places chapter 6 kept, dated when the ticket was made. Chapter 6 didn't count calls from DSPy's cache, so that figure is unknown.
+- A ticket triaged before chapter 6 had billed work but no figures. Its entry has every figure unknown, so its total reads "unknown" rather than too low.
+- A ticket with no category had no model work, or its work failed, so it gets no entry.
+- Each suggestion made before the ledger gets an entry with every figure unknown.
+- Work recorded since step 5 already has its entry, and the `NOT IN` clauses skip it.
+
+```bash
+bin/rails db:migrate
+```
+
+## 8. See it in the browser
+
+Start the server, and open the "Missing item" ticket from chapter 6. Its "Model work" table shows its triage and details with chapter 6's figures, and a row for each suggestion made before the ledger, with "unknown" and "made before costs were recorded". Its totals read "unknown" too.
+
+Create a ticket with the subject "Wrong size" and the body "I ordered a medium jacket in order 7120 and got a small." Click "Suggest a reply", then "Suggest another reply". Leaving out the "When" column, its table reads, for example:
+
+| What | Billed calls | From DSPy's cache | Tokens | Cost |
+|---|---|---|---|---|
+| Triage and details | 2 | 0 | 662 | $0.000426 |
+| Suggested reply | 4 | 0 | 2472 | $0.001145 |
+| Suggested reply | 3 | 0 | 1673 | $0.000804 |
+| Total | 9 | 0 | 4807 | $0.002374 |
+
+Each suggestion is billed in full, since each asks with a new rollout ID. The agent took a different number of turns each time.
+
+Create the same ticket again. DSPy answers its triage and details from its cache, so its row shows 0 billed calls, 2 from DSPy's cache, 0 tokens and $0.000000.
+
+An entry can't be changed:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> LedgerEntry.last.update!(tokens: 0)
+(helpdesk):1:in '<main>': LedgerEntry is marked as readonly (ActiveRecord::ReadOnlyRecord)
+```
+
+## 9. Test the ledger
+
+The tests need entries to start from. Replace the generated `test/fixtures/ledger_entries.yml` with:
+
+<LedgerEntryFixtures />
+
+`DummyLM`'s calls have no tokens and no price, and never come from DSPy's cache. So the ledger's own tests build each `spend` with `DSPyRb::Spend`, from calls that are priced, cached or unpriced, as DSPy gives them. Replace the generated `test/models/ledger_entry_test.rb` with:
+
+<LedgerEntryTest />
+
+Replace `test/models/ticket_test.rb` with:
+
+<TicketTest />
+
+Replace `test/helpers/tickets_helper_test.rb` with:
+
+<TicketsHelperTest />
+
+Replace `test/integration/ticket_submission_test.rb` with:
+
+<TicketSubmissionTest />
+
+"a new ticket's triage and details are written to its ledger" and "a support agent sees what each piece of work cost and the ticket's total" take the place of chapter 6's tests of the three columns.
+
+## 10. Check your work
+
+```bash
+bin/rubocop
+bin/rails test
+```
+
+Both should pass, with no offenses and 35 tests.
+
+## If something goes wrong
+
+<Warning>
+If the second migration stops with `ActiveRecord::RecordNotUnique`, compare its `NOT IN` clauses with the code above. Without them, it writes a second entry for work already recorded. The migration runs in one transaction, so nothing changed.
+
+If a total reads "unknown", one of the ticket's entries doesn't know that figure. Its row shows "unknown", with the reason for a cost.
+</Warning>
+
+## Comparing with the tag
+
+The [`chapter-9` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-9) holds the app at the end of this chapter. To compare yours with it:
+
+```bash
+git fetch tutorial --tags --force
+git add --all
+git diff --cached chapter-9 --stat
+```
+
+Expect the same files to differ as in chapter 1.
+
+## Reading DSPy's docs
+
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs and agents. Their code is Python, and its names map to Ruby like this:
+
+- `dspy.LM(...)` is `DSPyRb::LM[...]`
+- `dspy.configure(lm=...)` is `DSPyRb.configure do |config| config.lm = ... end`
+- `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
+- `dspy.settings.lm` is `DSPyRb.lm`
+- `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
+- `lm.kwargs["rollout_id"]` is `lm.kwargs[:rollout_id]`
+- `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
+- `dspy.Predict` is `DSPyRb::Predict`
+- `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
+- `rationale_field_type=str` is `reasoning: :written`
+- `dspy.Module`, the class your programs subclass, is `DSPyRb::Module`
+- `dspy.Prediction` is `DSPyRb::Prediction`
+- `dspy.ReAct(signature, tools=[...], max_iters=...)` is `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]`
+- a DSPy tool, a Python function with a docstring, is a `DSPyRb::Tool` subclass: its docstring is `desc`, each parameter an `arg`, and its body `call`
+- `result.history.messages` is `result.history["messages"]`
+- `dspy.utils.DummyLM` is `DSPyRb::DummyLM`
+
+## Next
+
+The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest of its API.
