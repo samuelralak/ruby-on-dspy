@@ -30,3 +30,17 @@ RSpec.describe DSPyRb::Runtime::Channel::Meter do
     expect(meter.spend(0, 0)).to eq(DSPyRb::Spend.new(calls: [program]))
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel::Meter, "nesting a long compile's requests" do
+  it "keeps each nested spend in place, making no Spend until its own is asked, so nesting takes linear time" do
+    meter = described_class.new
+    nested = DSPyRb::Spend.new(calls: [DSPyRb::Wire::Call.new(Support.model_call({}))])
+
+    allow(DSPyRb::Spend).to receive(:new).and_call_original
+
+    3.times { meter.nest(nested) }
+
+    expect(DSPyRb::Spend).not_to have_received(:new)
+    expect(meter.spend(0, 0).calls.size).to eq(3)
+  end
+end
