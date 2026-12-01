@@ -10,10 +10,10 @@ Gem::Specification.new do |spec|
   spec.description = "DSPy's API in Ruby. Signatures, predictors and modules are Ruby classes; the real DSPy " \
                      "#{DSPyRb::DSPY_VERSION} runs them, in a Python process the gem installs and manages."
   spec.license = "MIT"
-  spec.homepage = "https://github.com/samuelralak/ruby-on-dspy"
+  spec.homepage = "https://ruby-on-dspy.ralak.co"
   spec.required_ruby_version = ">= 3.3.1"
-  spec.metadata["source_code_uri"] = spec.homepage
-  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
+  spec.metadata["source_code_uri"] = "https://github.com/samuelralak/ruby-on-dspy"
+  spec.metadata["changelog_uri"] = "#{spec.metadata["source_code_uri"]}/blob/main/CHANGELOG.md"
   spec.metadata["documentation_uri"] = "https://ruby-on-dspy.ralak.co"
   spec.metadata["rubygems_mfa_required"] = "true"
 
