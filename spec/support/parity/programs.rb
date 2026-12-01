@@ -398,7 +398,7 @@ module Parity
       end
     end
 
-    # DSPy's compile of a program on LABELED, then a call of what it gave: outputs, demos, mark, and GEPA's results.
+    # DSPy's compile of a program on LABELED, then a call of what it gave: outputs, texts, demos, mark, GEPA's results.
     class Compiled
       extend Dry::Initializer
 
@@ -408,10 +408,10 @@ module Parity
 
       def call(**inputs)
         compiled = optimizer.compile(program, trainset: LABELED, **compiling)
-        demos = compiled.demos.transform_values { |held| held.map(&:to_h) }
+        read = { instructions: compiled.instructions, demos: compiled.demos.transform_values { _1.map(&:to_h) } }
         results = { results: compiled.detailed_results }.compact
 
-        DSPyRb::Prediction[**compiled.call(**inputs).to_h, demos:, compiled: compiled.compiled?, **results]
+        DSPyRb::Prediction[**compiled.call(**inputs).to_h, **read, compiled: compiled.compiled?, **results]
       end
     end
 

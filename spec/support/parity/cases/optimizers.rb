@@ -53,6 +53,46 @@ module Parity
         judges: [nil],
         at_once: true,
         controls: [Control.new(name: "another seed", reference: "optimizers.gepa.seeded")]
+      ),
+      Case.new(
+        name: "MIPROv2 with its budgets set by hand and the program's source unread, then a call",
+        gated: true,
+        reference: "optimizers.mipro_v2",
+        program: lambda do
+          optimizer = DSPyRb::MIPROv2[metric: Programs.method(:feedback), auto: nil, num_candidates: 3]
+          compiling = { valset: Programs::LABELED.first(2), num_trials: 1, minibatch: false }
+
+          Programs::Compiled.new(Programs::TwoStep.new, optimizer, compiling:)
+        end,
+        runs: [Run.new(inputs: QUESTION)],
+        script: [
+          { match: "proposed_instruction", fields: { proposed_instruction: "Search for tides." } },
+          { match: "The Moon's pull", fields: { reasoning: "The passages say so.", answer: "The Moon" } },
+          { match: "Search for tides.", fields: { query: "tides" } }
+        ],
+        judges: [nil],
+        at_once: true,
+
+        # What DSPy logs as MIPROv2's proposer passes inputs its signature lacks (propose/grounded_proposer.py:231).
+        warns: ["Input contains fields not in signature."] * 6
+      ),
+      Case.new(
+        name: "BootstrapFewShotWithOptuna picking each predictor's bootstrapped demo in a trial, then a call",
+        gated: true,
+        reference: "optimizers.bootstrap_few_shot_with_optuna",
+        program: lambda do
+          # One bootstrapped demo a predictor, so optuna's unseeded sampler has one to pick (teleprompt_optuna.py:54).
+          options = { metric: Programs.method(:feedback), max_labeled_demos: 0, num_candidate_programs: 1 }
+          optimizer = DSPyRb::BootstrapFewShotWithOptuna[**options]
+
+          Programs::Compiled.new(Programs::TwoStep.new, optimizer, compiling: { max_demos: 1 })
+        end,
+        runs: [Run.new(inputs: QUESTION)],
+        script: [
+          { match: "passages", fields: { reasoning: "The passages say so.", answer: "The Moon" } },
+          { fields: { query: "tides" } }
+        ],
+        at_once: true
       )
     ].freeze
   end

@@ -22,7 +22,7 @@ type Values = dict[str, JsonValue]
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Adapter:
-    """The wire's Adapter, as the struct DSPyRb::Wire::Adapter defines it."""
+    """The wire's Adapter, as its struct in DSPyRb::Wire defines it."""
 
     kind: Literal["chat", "json", "xml"]
     options: Values
@@ -30,14 +30,14 @@ class Adapter:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Alive:
-    """The wire's Alive, as the struct DSPyRb::Wire::Alive defines it."""
+    """The wire's Alive, as its struct in DSPyRb::Wire defines it."""
 
     kind: Literal["alive"] = "alive"
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class BootstrapFewShotCompile:
-    """The wire's BootstrapFewShotCompile, as the struct DSPyRb::Wire::BootstrapFewShotCompile defines it."""
+    """The wire's BootstrapFewShotCompile, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal["bootstrap_few_shot"] = "bootstrap_few_shot"
     teacher: Predictor | RubyProgram | None = None
@@ -45,7 +45,7 @@ class BootstrapFewShotCompile:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class BootstrapFewShotOptions:
-    """The wire's BootstrapFewShotOptions, as the struct DSPyRb::Wire::BootstrapFewShotOptions defines it."""
+    """The wire's BootstrapFewShotOptions, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal["bootstrap_few_shot"] = "bootstrap_few_shot"
     metric: Metric | RubyMetric | None = None
@@ -58,8 +58,32 @@ class BootstrapFewShotOptions:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class BootstrapFewShotWithOptunaCompile:
+    """The wire's BootstrapFewShotWithOptunaCompile, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["bootstrap_few_shot_with_optuna"] = "bootstrap_few_shot_with_optuna"
+    teacher: Predictor | RubyProgram | None = None
+    max_demos: int
+    valset: list[Example] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class BootstrapFewShotWithOptunaOptions:
+    """The wire's BootstrapFewShotWithOptunaOptions, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["bootstrap_few_shot_with_optuna"] = "bootstrap_few_shot_with_optuna"
+    metric: Metric | RubyMetric
+    teacher_settings: TeacherSettings | None = None
+    max_bootstrapped_demos: int | None = None
+    max_labeled_demos: int | None = None
+    max_rounds: int | None = None
+    num_candidate_programs: int | None = None
+    num_threads: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Call:
-    """The wire's Call, as the struct DSPyRb::Wire::Call defines it."""
+    """The wire's Call, as its struct in DSPyRb::Wire defines it."""
 
     id: str
     component: str | None = None
@@ -79,7 +103,7 @@ class Call:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class CallRequest:
-    """The wire's CallRequest, as the struct DSPyRb::Wire::CallRequest defines it."""
+    """The wire's CallRequest, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["call"] = "call"
@@ -94,7 +118,7 @@ class CallRequest:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Cancel:
-    """The wire's Cancel, as the struct DSPyRb::Wire::Cancel defines it."""
+    """The wire's Cancel, as its struct in DSPyRb::Wire defines it."""
 
     kind: Literal["cancel"] = "cancel"
     of: int
@@ -102,7 +126,7 @@ class Cancel:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Cancelled:
-    """The wire's Cancelled, as the struct DSPyRb::Wire::Cancelled defines it."""
+    """The wire's Cancelled, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["cancelled"] = "cancelled"
@@ -112,12 +136,25 @@ class Cancelled:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Compile:
-    """The wire's Compile, as the struct DSPyRb::Wire::Compile defines it."""
+    """The wire's Compile, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["compile"] = "compile"
-    optimizer: LabeledFewShotOptions | BootstrapFewShotOptions | GEPAOptions
-    compiling: LabeledFewShotCompile | BootstrapFewShotCompile | GEPACompile | None = None
+    optimizer: (
+        LabeledFewShotOptions
+        | BootstrapFewShotOptions
+        | GEPAOptions
+        | MIPROv2Options
+        | BootstrapFewShotWithOptunaOptions
+    )
+    compiling: (
+        LabeledFewShotCompile
+        | BootstrapFewShotCompile
+        | GEPACompile
+        | MIPROv2Compile
+        | BootstrapFewShotWithOptunaCompile
+        | None
+    ) = None
     student: Predictor | RubyProgram
     trainset: list[Example]
     lm: LM | DummyLM | None = None
@@ -128,7 +165,7 @@ class Compile:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Compiled:
-    """The wire's Compiled, as the struct DSPyRb::Wire::Compiled defines it."""
+    """The wire's Compiled, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["compiled"] = "compiled"
@@ -140,7 +177,7 @@ class Compiled:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Completed:
-    """The wire's Completed, as the struct DSPyRb::Wire::Completed defines it."""
+    """The wire's Completed, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["completed"] = "completed"
@@ -151,7 +188,7 @@ class Completed:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class DSPyDataset:
-    """The wire's DSPyDataset, as the struct DSPyRb::Wire::DSPyDataset defines it."""
+    """The wire's DSPyDataset, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal["hot_pot_qa", "gsm8k", "math", "colors"]
     train_seed: int | None = None
@@ -169,7 +206,7 @@ class DSPyDataset:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class DataFile:
-    """The wire's DataFile, as the struct DSPyRb::Wire::DataFile defines it."""
+    """The wire's DataFile, as its struct in DSPyRb::Wire defines it."""
 
     format: Literal["csv", "json", "parquet"]
     file_path: str
@@ -179,7 +216,7 @@ class DataFile:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Describe:
-    """The wire's Describe, as the struct DSPyRb::Wire::Describe defines it."""
+    """The wire's Describe, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["describe"] = "describe"
@@ -188,7 +225,7 @@ class Describe:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class DescribeLM:
-    """The wire's DescribeLM, as the struct DSPyRb::Wire::DescribeLM defines it."""
+    """The wire's DescribeLM, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["describe_lm"] = "describe_lm"
@@ -197,7 +234,7 @@ class DescribeLM:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class DescribeTool:
-    """The wire's DescribeTool, as the struct DSPyRb::Wire::DescribeTool defines it."""
+    """The wire's DescribeTool, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["describe_tool"] = "describe_tool"
@@ -206,7 +243,7 @@ class DescribeTool:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Described:
-    """The wire's Described, as the struct DSPyRb::Wire::Described defines it."""
+    """The wire's Described, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["described"] = "described"
@@ -215,7 +252,7 @@ class Described:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class DummyLM:
-    """The wire's DummyLM, as the struct DSPyRb::Wire::DummyLM defines it."""
+    """The wire's DummyLM, as its struct in DSPyRb::Wire defines it."""
 
     answers: list[Values] | dict[str, Values]
     follow_examples: bool | None = None
@@ -226,7 +263,7 @@ class DummyLM:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Evaluate:
-    """The wire's Evaluate, as the struct DSPyRb::Wire::Evaluate defines it."""
+    """The wire's Evaluate, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["evaluate"] = "evaluate"
@@ -244,7 +281,7 @@ class Evaluate:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class EvaluateOptions:
-    """The wire's EvaluateOptions, as the struct DSPyRb::Wire::EvaluateOptions defines it."""
+    """The wire's EvaluateOptions, as its struct in DSPyRb::Wire defines it."""
 
     num_threads: int | None = None
     display_progress: bool | None = None
@@ -258,7 +295,7 @@ class EvaluateOptions:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class EvaluateOverrides:
-    """The wire's EvaluateOverrides, as the struct DSPyRb::Wire::EvaluateOverrides defines it."""
+    """The wire's EvaluateOverrides, as its struct in DSPyRb::Wire defines it."""
 
     num_threads: int | None = None
     display_progress: bool | None = None
@@ -270,7 +307,7 @@ class EvaluateOverrides:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Evaluated:
-    """The wire's Evaluated, as the struct DSPyRb::Wire::Evaluated defines it."""
+    """The wire's Evaluated, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["evaluated"] = "evaluated"
@@ -282,7 +319,7 @@ class Evaluated:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Example:
-    """The wire's Example, as the struct DSPyRb::Wire::Example defines it."""
+    """The wire's Example, as its struct in DSPyRb::Wire defines it."""
 
     record: Values
     input_keys: list[str] | None = None
@@ -290,7 +327,7 @@ class Example:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Failed:
-    """The wire's Failed, as the struct DSPyRb::Wire::Failed defines it."""
+    """The wire's Failed, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["failed"] = "failed"
@@ -301,7 +338,7 @@ class Failed:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Failure:
-    """The wire's Failure, as the struct DSPyRb::Wire::Failure defines it."""
+    """The wire's Failure, as its struct in DSPyRb::Wire defines it."""
 
     ancestry: list[str]
     message: str
@@ -310,7 +347,7 @@ class Failure:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Field:
-    """The wire's Field, as the struct DSPyRb::Wire::Field defines it."""
+    """The wire's Field, as its struct in DSPyRb::Wire defines it."""
 
     name: str
     role: Literal["input", "output"]
@@ -320,7 +357,7 @@ class Field:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class GEPACompile:
-    """The wire's GEPACompile, as the struct DSPyRb::Wire::GEPACompile defines it."""
+    """The wire's GEPACompile, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal["gepa"] = "gepa"
     teacher: Predictor | RubyProgram | None = None
@@ -329,7 +366,7 @@ class GEPACompile:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class GEPAOptions:
-    """The wire's GEPAOptions, as the struct DSPyRb::Wire::GEPAOptions defines it."""
+    """The wire's GEPAOptions, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal["gepa"] = "gepa"
     metric: Metric | RubyMetric
@@ -358,7 +395,7 @@ class GEPAOptions:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class GateCall:
-    """The wire's GateCall, as the struct DSPyRb::Wire::GateCall defines it."""
+    """The wire's GateCall, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["gate"] = "gate"
@@ -369,7 +406,7 @@ class GateCall:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Generate:
-    """The wire's Generate, as the struct DSPyRb::Wire::Generate defines it."""
+    """The wire's Generate, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["generate"] = "generate"
@@ -383,7 +420,7 @@ class Generate:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Generated:
-    """The wire's Generated, as the struct DSPyRb::Wire::Generated defines it."""
+    """The wire's Generated, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["generated"] = "generated"
@@ -394,7 +431,7 @@ class Generated:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Hello:
-    """The wire's Hello, as the struct DSPyRb::Wire::Hello defines it."""
+    """The wire's Hello, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["hello"] = "hello"
@@ -403,7 +440,7 @@ class Hello:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class HubDataset:
-    """The wire's HubDataset, as the struct DSPyRb::Wire::HubDataset defines it."""
+    """The wire's HubDataset, as its struct in DSPyRb::Wire defines it."""
 
     dataset_name: str
     arguments: list[JsonValue]
@@ -414,7 +451,7 @@ class HubDataset:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class InForce:
-    """The wire's InForce, as the struct DSPyRb::Wire::InForce defines it."""
+    """The wire's InForce, as its struct in DSPyRb::Wire defines it."""
 
     lm: LM | DummyLM
     changes: Values
@@ -422,7 +459,7 @@ class InForce:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class LM:
-    """The wire's LM, as the struct DSPyRb::Wire::LM defines it."""
+    """The wire's LM, as its struct in DSPyRb::Wire defines it."""
 
     model: str
     options: Values
@@ -432,7 +469,7 @@ class LM:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class LMDescribed:
-    """The wire's LMDescribed, as the struct DSPyRb::Wire::LMDescribed defines it."""
+    """The wire's LMDescribed, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["lm_described"] = "lm_described"
@@ -441,7 +478,7 @@ class LMDescribed:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class LabeledFewShotCompile:
-    """The wire's LabeledFewShotCompile, as the struct DSPyRb::Wire::LabeledFewShotCompile defines it."""
+    """The wire's LabeledFewShotCompile, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal["labeled_few_shot"] = "labeled_few_shot"
     sample: bool | None = None
@@ -449,7 +486,7 @@ class LabeledFewShotCompile:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class LabeledFewShotOptions:
-    """The wire's LabeledFewShotOptions, as the struct DSPyRb::Wire::LabeledFewShotOptions defines it."""
+    """The wire's LabeledFewShotOptions, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal["labeled_few_shot"] = "labeled_few_shot"
     k: int | None = None
@@ -457,7 +494,7 @@ class LabeledFewShotOptions:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Load:
-    """The wire's Load, as the struct DSPyRb::Wire::Load defines it."""
+    """The wire's Load, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["load"] = "load"
@@ -467,7 +504,7 @@ class Load:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class LoadState:
-    """The wire's LoadState, as the struct DSPyRb::Wire::LoadState defines it."""
+    """The wire's LoadState, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["load_state"] = "load_state"
@@ -478,7 +515,7 @@ class LoadState:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Loaded:
-    """The wire's Loaded, as the struct DSPyRb::Wire::Loaded defines it."""
+    """The wire's Loaded, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["loaded"] = "loaded"
@@ -489,8 +526,55 @@ class Loaded:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class MIPROv2Compile:
+    """The wire's MIPROv2Compile, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["mipro_v2"] = "mipro_v2"
+    teacher: Predictor | RubyProgram | None = None
+    valset: list[Example] | None = None
+    num_trials: int | None = None
+    max_bootstrapped_demos: int | None = None
+    max_labeled_demos: int | None = None
+    seed: int | None = None
+    minibatch: bool | None = None
+    minibatch_size: int | None = None
+    minibatch_full_eval_steps: int | None = None
+    program_aware_proposer: bool | None = None
+    data_aware_proposer: bool | None = None
+    view_data_batch_size: int | None = None
+    tip_aware_proposer: bool | None = None
+    fewshot_aware_proposer: bool | None = None
+    requires_permission_to_run: bool | None = None
+    provide_traceback: bool | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class MIPROv2Options:
+    """The wire's MIPROv2Options, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["mipro_v2"] = "mipro_v2"
+    metric: Metric | RubyMetric
+    prompt_model: LM | DummyLM | None = None
+    task_model: LM | DummyLM | None = None
+    teacher_settings: TeacherSettings | None = None
+    max_bootstrapped_demos: int | None = None
+    max_labeled_demos: int | None = None
+    auto: Literal["light", "medium", "heavy"] | None = None
+    num_candidates: int | None = None
+    num_threads: int | None = None
+    max_errors: int | None = None
+    seed: int | None = None
+    init_temperature: float | None = None
+    verbose: bool | None = None
+    track_stats: bool | None = None
+    log_dir: str | None = None
+    metric_threshold: float | None = None
+    none: list[Literal["auto", "seed"]] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Measure:
-    """The wire's Measure, as the struct DSPyRb::Wire::Measure defines it."""
+    """The wire's Measure, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["measure"] = "measure"
@@ -505,7 +589,7 @@ class Measure:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Measured:
-    """The wire's Measured, as the struct DSPyRb::Wire::Measured defines it."""
+    """The wire's Measured, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["measured"] = "measured"
@@ -516,7 +600,7 @@ class Measured:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Message:
-    """The wire's Message, as the struct DSPyRb::Wire::Message defines it."""
+    """The wire's Message, as its struct in DSPyRb::Wire defines it."""
 
     role: str
     text: str
@@ -525,7 +609,7 @@ class Message:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Metric:
-    """The wire's Metric, as the struct DSPyRb::Wire::Metric defines it."""
+    """The wire's Metric, as its struct in DSPyRb::Wire defines it."""
 
     name: Literal[
         "answer_exact_match",
@@ -542,7 +626,7 @@ class Metric:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class MetricCall:
-    """The wire's MetricCall, as the struct DSPyRb::Wire::MetricCall defines it."""
+    """The wire's MetricCall, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["metric"] = "metric"
@@ -558,7 +642,7 @@ class MetricCall:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class NextCall:
-    """The wire's NextCall, as the struct DSPyRb::Wire::NextCall defines it."""
+    """The wire's NextCall, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["next"] = "next"
@@ -567,7 +651,7 @@ class NextCall:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Parameter:
-    """The wire's Parameter, as the struct DSPyRb::Wire::Parameter defines it."""
+    """The wire's Parameter, as its struct in DSPyRb::Wire defines it."""
 
     name: str | None = None
     kind: Literal["req", "opt", "rest", "keyreq", "key", "keyrest"]
@@ -575,7 +659,7 @@ class Parameter:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Part:
-    """The wire's Part, as the struct DSPyRb::Wire::Part defines it."""
+    """The wire's Part, as its struct in DSPyRb::Wire defines it."""
 
     path: str
     predictor: Predictor | None = None
@@ -584,7 +668,7 @@ class Part:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class PendingCall:
-    """The wire's PendingCall, as the struct DSPyRb::Wire::PendingCall defines it."""
+    """The wire's PendingCall, as its struct in DSPyRb::Wire defines it."""
 
     id: str
     component: str | None = None
@@ -596,7 +680,7 @@ class PendingCall:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Permute:
-    """The wire's Permute, as the struct DSPyRb::Wire::Permute defines it."""
+    """The wire's Permute, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["permute"] = "permute"
@@ -611,7 +695,7 @@ class Permute:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Permuted:
-    """The wire's Permuted, as the struct DSPyRb::Wire::Permuted defines it."""
+    """The wire's Permuted, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["permuted"] = "permuted"
@@ -620,7 +704,7 @@ class Permuted:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Predictor:
-    """The wire's Predictor, as the struct DSPyRb::Wire::Predictor defines it."""
+    """The wire's Predictor, as its struct in DSPyRb::Wire defines it."""
 
     kind: Literal["predict", "chain_of_thought", "react"]
     fields: list[Field]
@@ -636,7 +720,7 @@ class Predictor:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class PredictorState:
-    """The wire's PredictorState, as the struct DSPyRb::Wire::PredictorState defines it."""
+    """The wire's PredictorState, as its struct in DSPyRb::Wire defines it."""
 
     name: str
     instructions: str | None = None
@@ -645,7 +729,7 @@ class PredictorState:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class ProgramCall:
-    """The wire's ProgramCall, as the struct DSPyRb::Wire::ProgramCall defines it."""
+    """The wire's ProgramCall, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["program"] = "program"
@@ -657,7 +741,7 @@ class ProgramCall:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class ProgramState:
-    """The wire's ProgramState, as the struct DSPyRb::Wire::ProgramState defines it."""
+    """The wire's ProgramState, as its struct in DSPyRb::Wire defines it."""
 
     predictors: list[PredictorState]
     compiled: bool
@@ -665,7 +749,7 @@ class ProgramState:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Progress:
-    """The wire's Progress, as the struct DSPyRb::Wire::Progress defines it."""
+    """The wire's Progress, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["progress"] = "progress"
@@ -674,7 +758,7 @@ class Progress:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Raised:
-    """The wire's Raised, as the struct DSPyRb::Wire::Raised defines it."""
+    """The wire's Raised, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["raised"] = "raised"
@@ -683,7 +767,7 @@ class Raised:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Refused:
-    """The wire's Refused, as the struct DSPyRb::Wire::Refused defines it."""
+    """The wire's Refused, as its struct in DSPyRb::Wire defines it."""
 
     id: int | None = None
     kind: Literal["refused"] = "refused"
@@ -692,7 +776,7 @@ class Refused:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Result:
-    """The wire's Result, as the struct DSPyRb::Wire::Result defines it."""
+    """The wire's Result, as its struct in DSPyRb::Wire defines it."""
 
     prediction: Values
     score: Score
@@ -700,7 +784,7 @@ class Result:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Returned:
-    """The wire's Returned, as the struct DSPyRb::Wire::Returned defines it."""
+    """The wire's Returned, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["returned"] = "returned"
@@ -710,7 +794,7 @@ class Returned:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class RubyFailure:
-    """The wire's RubyFailure, as the struct DSPyRb::Wire::RubyFailure defines it."""
+    """The wire's RubyFailure, as its struct in DSPyRb::Wire defines it."""
 
     ruby_class: str
     message: str
@@ -720,7 +804,7 @@ class RubyFailure:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class RubyMetric:
-    """The wire's RubyMetric, as the struct DSPyRb::Wire::RubyMetric defines it."""
+    """The wire's RubyMetric, as its struct in DSPyRb::Wire defines it."""
 
     ruby: str
     parameters: list[Parameter]
@@ -728,7 +812,7 @@ class RubyMetric:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class RubyProgram:
-    """The wire's RubyProgram, as the struct DSPyRb::Wire::RubyProgram defines it."""
+    """The wire's RubyProgram, as its struct in DSPyRb::Wire defines it."""
 
     ruby: str
     parts: list[Part] | None = None
@@ -739,7 +823,7 @@ class RubyProgram:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class SaveState:
-    """The wire's SaveState, as the struct DSPyRb::Wire::SaveState defines it."""
+    """The wire's SaveState, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["save_state"] = "save_state"
@@ -750,7 +834,7 @@ class SaveState:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Score:
-    """The wire's Score, as the struct DSPyRb::Wire::Score defines it."""
+    """The wire's Score, as its struct in DSPyRb::Wire defines it."""
 
     value: JsonValue | None = None
     prediction: Values | None = None
@@ -758,7 +842,7 @@ class Score:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Settings:
-    """The wire's Settings, as the struct DSPyRb::Wire::Settings defines it."""
+    """The wire's Settings, as its struct in DSPyRb::Wire defines it."""
 
     temperature: float | None = None
     max_tokens: int | None = None
@@ -768,7 +852,7 @@ class Settings:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Split:
-    """The wire's Split, as the struct DSPyRb::Wire::Split defines it."""
+    """The wire's Split, as its struct in DSPyRb::Wire defines it."""
 
     name: str
     examples: list[Example] | None = None
@@ -777,7 +861,7 @@ class Split:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class StateLoaded:
-    """The wire's StateLoaded, as the struct DSPyRb::Wire::StateLoaded defines it."""
+    """The wire's StateLoaded, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["state_loaded"] = "state_loaded"
@@ -786,7 +870,7 @@ class StateLoaded:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class StateSaved:
-    """The wire's StateSaved, as the struct DSPyRb::Wire::StateSaved defines it."""
+    """The wire's StateSaved, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["state_saved"] = "state_saved"
@@ -794,14 +878,14 @@ class StateSaved:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class TeacherSettings:
-    """The wire's TeacherSettings, as the struct DSPyRb::Wire::TeacherSettings defines it."""
+    """The wire's TeacherSettings, as its struct in DSPyRb::Wire defines it."""
 
     lm: LM | DummyLM | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Tool:
-    """The wire's Tool, as the struct DSPyRb::Wire::Tool defines it."""
+    """The wire's Tool, as its struct in DSPyRb::Wire defines it."""
 
     name: str
     desc: str | None = None
@@ -810,7 +894,7 @@ class Tool:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class ToolArg:
-    """The wire's ToolArg, as the struct DSPyRb::Wire::ToolArg defines it."""
+    """The wire's ToolArg, as its struct in DSPyRb::Wire defines it."""
 
     name: str
     type: str | None = None
@@ -821,7 +905,7 @@ class ToolArg:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class ToolCall:
-    """The wire's ToolCall, as the struct DSPyRb::Wire::ToolCall defines it."""
+    """The wire's ToolCall, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["tool"] = "tool"
@@ -834,7 +918,7 @@ class ToolCall:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class ToolDescribed:
-    """The wire's ToolDescribed, as the struct DSPyRb::Wire::ToolDescribed defines it."""
+    """The wire's ToolDescribed, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["tool_described"] = "tool_described"
@@ -844,7 +928,7 @@ class ToolDescribed:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class TraceStep:
-    """The wire's TraceStep, as the struct DSPyRb::Wire::TraceStep defines it."""
+    """The wire's TraceStep, as its struct in DSPyRb::Wire defines it."""
 
     predictor: str | None = None
     inputs: Values
@@ -853,7 +937,7 @@ class TraceStep:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Unfit:
-    """The wire's Unfit, as the struct DSPyRb::Wire::Unfit defines it."""
+    """The wire's Unfit, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["unfit"] = "unfit"
@@ -864,7 +948,7 @@ class Unfit:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Usage:
-    """The wire's Usage, as the struct DSPyRb::Wire::Usage defines it."""
+    """The wire's Usage, as its struct in DSPyRb::Wire defines it."""
 
     prompt_tokens: int
     completion_tokens: int
@@ -875,7 +959,7 @@ class Usage:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Welcome:
-    """The wire's Welcome, as the struct DSPyRb::Wire::Welcome defines it."""
+    """The wire's Welcome, as its struct in DSPyRb::Wire defines it."""
 
     id: int
     kind: Literal["welcome"] = "welcome"
@@ -975,6 +1059,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Alive": Alive,
     "BootstrapFewShotCompile": BootstrapFewShotCompile,
     "BootstrapFewShotOptions": BootstrapFewShotOptions,
+    "BootstrapFewShotWithOptunaCompile": BootstrapFewShotWithOptunaCompile,
+    "BootstrapFewShotWithOptunaOptions": BootstrapFewShotWithOptunaOptions,
     "Call": Call,
     "CallRequest": CallRequest,
     "Cancel": Cancel,
@@ -1012,6 +1098,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Load": Load,
     "LoadState": LoadState,
     "Loaded": Loaded,
+    "MIPROv2Compile": MIPROv2Compile,
+    "MIPROv2Options": MIPROv2Options,
     "Measure": Measure,
     "Measured": Measured,
     "Message": Message,

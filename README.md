@@ -293,6 +293,15 @@ compiled.detailed_results[:best_idx]   # => 0
 
 `detailed_results` is DSPy's `to_dict()`, frozen, with DSPy's names; keys inside are text, so validation row 0 is `"0"`. Copies carry it, as in DSPy, and `save` doesn't write it. DSPy checks GEPA's options when you compile, such as its one budget and its `reflection_lm`, whose calls reach your gates and listeners. `log_dir:` keeps the run in a folder a later compile resumes from; GEPA reads back a pickle there, so give it a folder only your app writes.
 
+`MIPROv2` proposes instructions, then picks each predictor's instructions and demos by trials your metric scores. `BootstrapFewShotWithOptuna` picks among bootstrapped demos the same way:
+
+```ruby
+compiled = DSPyRb::MIPROv2[metric: method(:exact), auto: "light"].compile(Answer.new, trainset:)
+picked = DSPyRb::BootstrapFewShotWithOptuna[metric: method(:exact)].compile(Answer.new, trainset:, max_demos: 2)
+```
+
+To set MIPROv2's budgets yourself, give `auto: nil` and `num_candidates:`, and `num_trials:` to `compile`. MIPROv2 shows its proposer a description of your program made from its Python source. A `DSPyRb::Module` has none, so MIPROv2 proposes without one, as DSPy does, and prints why on your app's stderr; `program_aware_proposer: false` skips the attempt.
+
 Save what a compile gave as DSPy's own JSON file, and load it into a fresh program later:
 
 ```ruby
@@ -331,14 +340,14 @@ DSPyRb.context(on_call: ->(call) { puts call.usage }) do
 end
 ```
 
-Listeners can run on several threads at once. Each takes every call, outermost first. One that raises stops the whole call it was made under at once, an evaluate or a compile included; once every listener has taken that call, that call raises the first error.
+Listeners can run on several threads at once. Each takes every call, outermost first. One that raises stops the whole call it was made under at once, an evaluate or a compile included; once every listener has taken that call, that call raises the first error. Calls already sent still finish and are billed; a gate stops a call before it is sent.
 
 ### Budgets: gates
 
 A gate sees each model call before it is sent, and refuses it by raising. With a listener, it keeps a hard budget:
 
 ```ruby
-budget = JobBudget.new(limit: 0.50) # your own counter: reserve, settle, left
+budget = JobBudget.new(limit: BigDecimal("0.50")) # your own counter: reserve, settle, left
 
 DSPyRb.context(before_call: ->(pending) { budget.reserve(pending) }, # raises JobBudget::Exceeded when it won't fit
                on_call: ->(call) { budget.settle(call) }) do
@@ -395,7 +404,7 @@ end
 - A list's answers are used in order, one per model call. Keyed by text, an answer goes to the call whose last message holds its key, the first in the order given: `DSPyRb::DummyLM[{ "crashes" => { category: "bug", urgent: true } }]`. DSPy looks only at the last message, its own words in it included, so key by text your input there holds; an earlier message, such as a tool's result, isn't searched. Calls made on several threads take their answers by text.
 - An answer names the fields DSPy asks for. `ChainOfThought` reads its reasoning from `plan`, or from `reasoning` with `reasoning: :written`. Each `ReAct` turn is `next_thought` and `tool_calls`, the last calling `submit`.
 - Out of answers, DSPy answers `answer: "No more responses"`, and a predictor with other fields raises `DSPyRb::AdapterParseError`. A reply that fails to parse uses two answers.
-- `config.lm` and `DSPyRb.context(lm:)` take it as they take an `LM`. Its calls are in `spend`, with model `dummy`, no tokens and no cost.
+- `config.lm` and `DSPyRb.context(lm:)` take it as they take an `LM`. Its calls are in `spend`, with model `dummy`, 0 tokens and no price.
 
 ## Good to know
 

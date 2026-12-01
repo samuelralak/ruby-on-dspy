@@ -89,8 +89,90 @@ module DSPyRb
       attribute? :valset, Types::Strict::Array.of(Example)
     end
 
+    # DSPy's MIPROv2 options (dspy/teleprompt/mipro_optimizer_v2.py:61-79), by its name; left out, DSPy's default.
+    class MIPROv2Options < Shape
+      attribute :name, kind_type("mipro_v2")
+      attribute :metric, Metric | RubyMetric
+      attribute? :prompt_model, LM | DummyLM
+      attribute? :task_model, LM | DummyLM
+      attribute? :teacher_settings, TeacherSettings
+      attribute? :max_bootstrapped_demos, Types::Strict::Integer.meta(dspy_default: 4)
+      attribute? :max_labeled_demos, Types::Strict::Integer.meta(dspy_default: 4)
+      attribute? :auto, Types::Strict::String.enum("light", "medium", "heavy").meta(dspy_default: "light")
+      attribute? :num_candidates, Types::Strict::Integer
+      attribute? :num_threads, Types::Strict::Integer
+      attribute? :max_errors, Types::Strict::Integer
+      attribute? :seed, Types::Strict::Integer.meta(dspy_default: 9)
+      attribute? :init_temperature, Types::Number.meta(dspy_default: 1.0)
+      attribute? :verbose, Types::Strict::Bool.meta(dspy_default: false)
+      attribute? :track_stats, Types::Strict::Bool.meta(dspy_default: true)
+
+      # The folder DSPy saves each program it scores to, as JSON (dspy/teleprompt/utils.py:210-229).
+      attribute? :log_dir, Types::Path
+      attribute? :metric_threshold, Types::Number
+
+      # nil gives None: no auto, for budgets set by hand, and an unseeded run (mipro_optimizer_v2.py:154-171).
+      attribute? :none, Types::Strict::Array.of(Types::Strict::String.enum("auto", "seed"))
+    end
+
+    # What MIPROv2's compile takes beside the student and trainset (dspy/teleprompt/mipro_optimizer_v2.py:109-130).
+    class MIPROv2Compile < Shape
+      attribute :name, kind_type("mipro_v2")
+      attribute? :teacher, Predictor | RubyProgram
+      attribute? :valset, Types::Strict::Array.of(Example)
+      attribute? :num_trials, Types::Strict::Integer
+      attribute? :max_bootstrapped_demos, Types::Strict::Integer
+      attribute? :max_labeled_demos, Types::Strict::Integer
+      attribute? :seed, Types::Strict::Integer
+      attribute? :minibatch, Types::Strict::Bool.meta(dspy_default: true)
+      attribute? :minibatch_size, Types::Strict::Integer.meta(dspy_default: 35)
+      attribute? :minibatch_full_eval_steps, Types::Strict::Integer.meta(dspy_default: 5)
+      attribute? :program_aware_proposer, Types::Strict::Bool.meta(dspy_default: true)
+      attribute? :data_aware_proposer, Types::Strict::Bool.meta(dspy_default: true)
+      attribute? :view_data_batch_size, Types::Strict::Integer.meta(dspy_default: 10)
+      attribute? :tip_aware_proposer, Types::Strict::Bool.meta(dspy_default: true)
+      attribute? :fewshot_aware_proposer, Types::Strict::Bool.meta(dspy_default: true)
+
+      # true is refused by DSPy itself, before any call (mipro_optimizer_v2.py:131-136).
+      attribute? :requires_permission_to_run, Types::Strict::Bool
+      attribute? :provide_traceback, Types::Strict::Bool
+    end
+
+    # DSPy's BootstrapFewShotWithOptuna options (dspy/teleprompt/teleprompt_optuna.py:21-30), by its name.
+    class BootstrapFewShotWithOptunaOptions < Shape
+      attribute :name, kind_type("bootstrap_few_shot_with_optuna")
+      attribute :metric, Metric | RubyMetric
+      attribute? :teacher_settings, TeacherSettings
+      attribute? :max_bootstrapped_demos, Types::Strict::Integer.meta(dspy_default: 4)
+      attribute? :max_labeled_demos, Types::Strict::Integer.meta(dspy_default: 16)
+      attribute? :max_rounds, Types::Strict::Integer.meta(dspy_default: 1)
+      attribute? :num_candidate_programs, Types::Strict::Integer.meta(dspy_default: 16)
+      attribute? :num_threads, Types::Strict::Integer
+    end
+
+    # What its compile takes beside the student and trainset (dspy/teleprompt/teleprompt_optuna.py:68).
+    class BootstrapFewShotWithOptunaCompile < Shape
+      attribute :name, kind_type("bootstrap_few_shot_with_optuna")
+      attribute? :teacher, Predictor | RubyProgram
+      attribute :max_demos, Types::Strict::Integer
+      attribute? :valset, Types::Strict::Array.of(Example)
+    end
+
     # Every optimizer's options and its compile's, which a compile request takes.
-    OPTIMIZER_OPTIONS = [LabeledFewShotOptions, BootstrapFewShotOptions, GEPAOptions].freeze
-    COMPILE_OPTIONS = [LabeledFewShotCompile, BootstrapFewShotCompile, GEPACompile].freeze
+    OPTIMIZER_OPTIONS = [
+      LabeledFewShotOptions,
+      BootstrapFewShotOptions,
+      GEPAOptions,
+      MIPROv2Options,
+      BootstrapFewShotWithOptunaOptions
+    ].freeze
+
+    COMPILE_OPTIONS = [
+      LabeledFewShotCompile,
+      BootstrapFewShotCompile,
+      GEPACompile,
+      MIPROv2Compile,
+      BootstrapFewShotWithOptunaCompile
+    ].freeze
   end
 end

@@ -143,11 +143,18 @@ def test_a_metric_asked_outside_a_request_raises(peer: Peer) -> None:
         metric(EXAMPLE, dspy.Prediction(answer="x"))
 
 
-def test_a_program_is_a_module_of_a_class_named_as_rubys(peer: Peer) -> None:
+def test_a_program_is_a_module_of_a_class_named_as_rubys_shown_by_its_predictors(peer: Peer) -> None:
     program = standins.program("Answering", Ruby(peer.channel, Traffic(), serve=unserved), teacher=None)
+    answer = dspy.Predict("question -> answer")
+
+    # A part at its name, as the stand-in holds each of Ruby's.
+    vars(program)["answer"] = answer
 
     assert isinstance(program, dspy.Module)
     assert type(program).__name__ == "Answering"
+
+    # As DSPy prints a module, which BootstrapFewShotWithOptuna does with its best (teleprompt_optuna.py:88).
+    assert repr(program) == f"answer = {answer!r}"
 
 
 def test_a_program_asks_ruby_with_an_examples_inputs_and_gives_its_prediction(peer: Peer) -> None:

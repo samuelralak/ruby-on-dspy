@@ -18,6 +18,7 @@ from functools import partial
 from logging.handlers import BufferingHandler
 from pathlib import Path
 from typing import Any, Final, Literal, NotRequired, Optional, TypedDict, cast, final
+from warnings import filterwarnings
 
 import dspy
 import pydantic
@@ -26,6 +27,7 @@ from dspy.evaluate import SemanticF1
 from dspy.teleprompt import Teleprompter
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
 from dspy.utils.dummies import DummyLM
+from optuna.exceptions import ExperimentalWarning
 
 from dspy_rb.server.ruby import RubyError
 
@@ -348,15 +350,15 @@ class _Compiled(dspy.Module):
         return self.program.named_predictors()
 
     def forward(self, **inputs: object) -> dspy.Prediction:
-        """Compile the program, then call what it gave, with each predictor's demos, the mark and GEPA's results."""
-        optimizer = self.optimizer if isinstance(self.optimizer, Teleprompter) else self.optimizer()
-
-        # What DSPy prints as it bootstraps is dropped, apart from the answers this script writes.
+        """Compile the program, then call what it gave, with its instructions, demos, mark and GEPA's results."""
+        # What DSPy prints as it makes an optimizer and compiles is dropped, apart from the answers this script writes.
         with contextlib.redirect_stdout(io.StringIO()):
+            optimizer = self.optimizer if isinstance(self.optimizer, Teleprompter) else self.optimizer()
             compiled = optimizer.compile(self.program, trainset=LABELED, **self.compiling)
 
+        # A demo BootstrapFewShotWithOptuna picks is a dict (teleprompt_optuna.py:55), any other an Example.
         demos = {
-            name: [dict(cast("dspy.Example", demo).items(include_dspy=True)) for demo in leaf.demos]
+            name: [demo if isinstance(demo, dict) else dict(demo.items(include_dspy=True)) for demo in leaf.demos]
             for name, leaf in compiled.named_predictors()
         }
 
@@ -365,6 +367,7 @@ class _Compiled(dspy.Module):
 
         return dspy.Prediction(
             **dict(compiled(**inputs).items()),
+            instructions={name: leaf.signature.__doc__ for name, leaf in compiled.named_predictors()},
             demos=demos,
             compiled=compiled._compiled,  # noqa: SLF001 - DSPy's own mark, as the Ruby case reads it.
             **results,
@@ -423,6 +426,25 @@ def _evolved(seed: int = 0) -> dspy.Module:
         return dspy.GEPA(metric=_by_predictor, reflection_lm=dspy.settings.lm, track_stats=True, seed=seed, **options)
 
     return _Compiled(_TwoStep(), made, {"valset": LABELED[:2]})
+
+
+# TwoStep given MIPROv2's instructions and demos on LABELED, its first two rows the valset, in one trial.
+def _proposed() -> dspy.Module:
+    def made() -> Teleprompter:
+        return dspy.MIPROv2(metric=_by_predictor, auto=None, num_candidates=3)
+
+    # The program-aware proposer off, as DSPy turns it off where it can't read a source (grounded_proposer.py:283-291).
+    compiling: dict[str, object] = {"valset": LABELED[:2], "num_trials": 1, "minibatch": False}
+
+    return _Compiled(_TwoStep(), made, {**compiling, "program_aware_proposer": False})
+
+
+# TwoStep given BootstrapFewShotWithOptuna's pick, in one trial, of the one demo bootstrapped for each predictor.
+def _picked() -> dspy.Module:
+    def made() -> Teleprompter:
+        return dspy.BootstrapFewShotWithOptuna(metric=_by_predictor, max_labeled_demos=0, num_candidate_programs=1)
+
+    return _Compiled(_TwoStep(), made, {"max_demos": 1})
 
 
 # TwoStep bootstrapped on LABELED over two rounds, from a TwoStep of its own as the teacher, marked compiled if said.
@@ -785,6 +807,9 @@ def main() -> None:
     dspy.disable_logging()
     logging.getLogger("dspy").addHandler(logged)
 
+    # Nor is optuna's notice of the experimental sampler option MIPROv2 sets (mipro_optimizer_v2.py:658).
+    filterwarnings("ignore", category=ExperimentalWarning)
+
     for line in sys.stdin:
         case = cast("Case", json.loads(line))
 
@@ -974,6 +999,8 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.bootstrap_few_shot.marked": lambda _: _bootstrapped(_traced, marked=True),
     "optimizers.gepa": lambda _: _evolved(),
     "optimizers.gepa.seeded": lambda _: _evolved(seed=1),
+    "optimizers.mipro_v2": lambda _: _proposed(),
+    "optimizers.bootstrap_few_shot_with_optuna": lambda _: _picked(),
     "state.saved": lambda _: _saved(),
     "state.saved.prefix": lambda _: _saved(prefix=True),
     "state.saved.unloaded": lambda _: _saved(loads=False),

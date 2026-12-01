@@ -10,6 +10,7 @@ dependencies = [
     "dspy[litellm]==3.5.0",
     "gepa==0.1.4",
     "litellm==1.111.0",
+    "optuna==4.9.0",
 ]
 
 [dependency-groups]

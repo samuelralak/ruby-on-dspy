@@ -19,6 +19,7 @@ from dspy_rb.server.serve import Server
 from dspy_rb.wire.shapes import (
     LM,
     PROTOCOL,
+    Cancelled,
     Compiled,
     Completed,
     Described,
@@ -196,6 +197,30 @@ def test_a_gated_call_asks_ruby_before_its_model_call_goes_and_an_ungated_one_ne
 
     # Answered with no callback first.
     assert isinstance(peer.ask(call(6)), Completed)
+
+
+def test_a_cancelled_call_whose_code_caught_its_stop_still_answers_cancelled(
+    peer: Peer,
+    lms: Lms,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    called = dspy.Predict.__call__
+
+    # As code that catches the stop and goes on does, such as a library's handler of BaseException.
+    def caught(self: dspy.Predict, **inputs: object) -> dspy.Prediction:
+        try:
+            return called(self, **inputs)
+        except BaseException:  # noqa: BLE001 - catching the stop is the case.
+            return dspy.Prediction(answer="a partly built answer")
+
+    monkeypatch.setattr(dspy.Predict, "__call__", caught)
+    lms(standin=lm(Engine()))
+    running(Server(peer.channel))
+    peer.ask(call(5, gated=True))
+    peer.send_json({"kind": "cancel", "of": 5})
+
+    assert peer.reply_within(2) == Cancelled(id=5)
 
 
 def test_a_call_dspy_cannot_price_carries_dspys_reason_and_no_cost(peer: Peer, lms: Lms, running: Start) -> None:

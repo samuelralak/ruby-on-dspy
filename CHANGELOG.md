@@ -21,6 +21,8 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Compile with DSPy's `DSPyRb::GEPA`, which rewrites each predictor's instructions from your metric's feedback: `DSPyRb::GEPA[metric: method(:feedback), auto: "light", reflection_lm: DSPyRb::LM["openai/gpt-5"]].compile(program, trainset:, valset:)`. A GEPA metric takes five arguments, `(example, prediction, trace, pred_name, pred_trace)`, and returns a score or `DSPyRb::Prediction[score:, feedback:]`.
 - With `track_stats: true`, the copy GEPA gives has `detailed_results`: DSPy's own `to_dict()` as a frozen Hash, read with DSPy's names, as `detailed_results[:best_idx]`. Keys inside are text, so validation row 0 is `"0"`, and a best output is `[candidate, outputs]`. Copies carry it, as DSPy's do, and `save` doesn't write it, as in DSPy.
 - GEPA's `log_dir` keeps its run in that folder. A later compile there scores your program on the valset again, then picks the run up where it stopped, as in DSPy. `seed: nil` gives an unseeded run.
+- Compile with DSPy's `DSPyRb::MIPROv2`, which proposes instructions, then picks instructions and demos by trials your metric scores: `DSPyRb::MIPROv2[metric: method(:exact), auto: "light"].compile(program, trainset:)`. `prompt_model:` and `task_model:` take a `DSPyRb::LM`. To set the budgets yourself, give `auto: nil` and `num_candidates:`, and `num_trials:` to `compile`. `seed: nil` gives an unseeded run.
+- Compile with DSPy's `DSPyRb::BootstrapFewShotWithOptuna`, which bootstraps demos, then picks among them by trials your metric scores: `DSPyRb::BootstrapFewShotWithOptuna[metric: method(:exact)].compile(program, trainset:, max_demos: 2)`.
 - A metric gets what DSPy passes it. While bootstrapping, that is a third argument, the trace, as `[name, inputs, outputs]` steps, so give your metric an optional `trace = nil`. DSPy sees your metric's own parameters, so one that takes too few fails as a Python one would; a proc takes any number.
 - Save a program's instructions and demos to DSPy's own JSON file with `program.save("program.json")`, and load them back with `load`. A Module loads in place and returns itself, as in DSPy; a predictor's `load` returns a copy. Python's DSPy reads the files the gem writes, and the gem reads DSPy's.
 - Change the model, adapter or listener for one block with `DSPyRb.context`.
@@ -38,7 +40,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - A program's `spend` adds up every model call made inside it.
 - `on_call` listeners see each model call as it finishes. Every listener takes every call, outermost first.
 - A listener that raises stops the whole call it was made under at once, an evaluate or a compile included. The first error is raised once every listener has taken that call.
-- Every model call a compile makes, its teacher's and each round's included, reaches your gates and listeners.
+- Every model call a compile makes, its teacher's, each round's, and MIPROv2's proposals and trials included, reaches your gates and listeners.
 - Each model call has an `id`, unique across processes, the same in its gate and in its listeners.
 - A gate can refuse a call before it's sent, by raising any error. Nothing is sent, the whole call stops, and it raises the gate's own error. Gates are asked outermost first, and one that refuses ends the asking.
 - Every call a gate saw reaches your listeners once: as the call, or with outcome `"unsent"` when it was never sent, at no cost and in no `spend`. A few cases leave a call unreported, so give each reservation an expiry longer than your slowest call:
@@ -62,6 +64,7 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - Add `gem "dspy-rb"`, then run `bundle exec dspy-rb setup`. It installs Python 3.12 and DSPy 3.5.0, every package pinned, in a folder of their own. You need no Python or uv of your own.
 - `bundle exec dspy-rb doctor` checks the install without calling a model.
 - Most dataset loaders, and `Metric.math_metric`, need `setup --with data`. Without it they raise `DSPyRb::Refused`.
+- `setup` installs optuna too, which `MIPROv2` and `BootstrapFewShotWithOptuna` run their trials on.
 - The install lives in `~/.cache/dspy-rb`. Set `DSPY_RB_ENVIRONMENT` to move it, both for `setup` and for your app.
 - Each installed copy of the gem gets its own environment, so two apps on different commits never break each other.
 - `setup` removes environments whose copy of the gem is gone, naming each and its size. If the folder that held the copy is gone too, as with a removed Ruby or a deleted app, it keeps the environment and says so; delete it yourself if that Ruby or app is gone for good.
@@ -91,11 +94,13 @@ The first release. Ruby on DSPy gives you DSPy's API in Ruby, and the real DSPy 
 - GEPA's `instruction_proposer` and `code_proposer`, and its Weights & Biases and MLflow options, are refused.
 - GEPA's `log_dir` holds a pickle GEPA reads back to resume, so give it a folder only your app writes.
 - DSPy checks an optimizer's options itself, such as GEPA's need for exactly one budget and a `reflection_lm`, when you compile, not when you make the optimizer.
+- MIPROv2 describes a program from its Python source to the model that proposes instructions. A `DSPyRb::Module` has none, so MIPROv2 proposes without that description, as DSPy does when it can't read a source, and prints why on your app's stderr.
 - Input names DSPy keeps for itself are refused before anything is sent: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct also `max_iters` and `history`. They're refused in a signature, at a call, and in an example's inputs under `Evaluate` or a compile that calls a predictor, a valset's too; for a Module, that example fails at its predictor's call. Rename the input. A `Predict` can still take an input named `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
 - An around hook must run the block it's given exactly once; one that doesn't, or runs it again, fails that code with a `DSPyRb::Error`. A hook can't hide a gate's refusal or a listener's raise: the call is still refused or stopped, whatever the hook rescues. Around tools, metrics and `forward`, a hook is plain Ruby, so it may rescue an error and return a fallback.
 
 ### Not supported yet
 
-- DSPy's optimizers other than `LabeledFewShot`, `BootstrapFewShot` and `GEPA`. You can tune a program yourself by reading and replacing its instructions and demos.
+- DSPy's optimizers other than `LabeledFewShot`, `BootstrapFewShot`, `GEPA`, `MIPROv2` and `BootstrapFewShotWithOptuna`. You can tune a program yourself by reading and replacing its instructions and demos.
+- What MIPROv2 attaches to the program it gives, such as `score` and `trial_logs`.
 - Field types other than `String`, `Integer`, `Float`, `Types::Boolean`, and lists, dicts, optionals and literals of them.
 - Counting calls to an embedding model in `spend`.

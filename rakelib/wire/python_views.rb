@@ -53,7 +53,7 @@ module DSPyRb
           fields = keys.map { |key, rule| attribute(key, rule) }
 
           "@dataclass(frozen=True, kw_only=True, slots=True)\nclass #{shape}:\n    " \
-            "#{docstring("The wire's #{shape}, as the struct DSPyRb::Wire::#{shape} defines it.")}\n\n" \
+            "#{docstring("The wire's #{shape}, as its struct in DSPyRb::Wire defines it.")}\n\n" \
             "#{fields.join("\n")}"
         end
 
@@ -61,9 +61,18 @@ module DSPyRb
         def attribute(key, rule)
           line = "    #{key}: #{field(rule)}"
 
-          return line if line.size <= LINE || rule["value"]["type"] != "enum" || !rule["required"]
+          return line if line.size <= LINE
+          return members(key, rule) if rule["value"]["type"] == "union"
+          return line if rule["value"]["type"] != "enum" || !rule["required"]
 
           "    #{key}: Literal[\n#{rule["value"]["values"].map { "        #{JSON.generate(_1)},\n" }.join}    ]"
+        end
+
+        # A union too long for its line one member a line, None last where it may be left out, as ruff format writes it.
+        def members(key, rule)
+          forms = [*rule["value"]["of"].map { type(_1) }, *("None" unless rule["required"])]
+
+          "    #{key}: (\n        #{forms.join("\n        | ")}\n    )#{" = None" unless rule["required"]}"
         end
 
         # JSON escapes read the same in Python.

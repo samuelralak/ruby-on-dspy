@@ -271,6 +271,115 @@
         }
       }
     },
+    "BootstrapFewShotWithOptunaCompile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "bootstrap_few_shot_with_optuna"
+          ]
+        },
+        "default": "bootstrap_few_shot_with_optuna"
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "max_demos": {
+        "required": true,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "valset": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      }
+    },
+    "BootstrapFewShotWithOptunaOptions": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "bootstrap_few_shot_with_optuna"
+          ]
+        },
+        "default": "bootstrap_few_shot_with_optuna"
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
+        }
+      },
+      "teacher_settings": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "TeacherSettings"
+        }
+      },
+      "max_bootstrapped_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_labeled_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_rounds": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_candidate_programs": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
     "Call": {
       "id": {
         "required": true,
@@ -571,6 +680,14 @@
             {
               "type": "shape",
               "name": "GEPAOptions"
+            },
+            {
+              "type": "shape",
+              "name": "MIPROv2Options"
+            },
+            {
+              "type": "shape",
+              "name": "BootstrapFewShotWithOptunaOptions"
             }
           ]
         }
@@ -591,6 +708,14 @@
             {
               "type": "shape",
               "name": "GEPACompile"
+            },
+            {
+              "type": "shape",
+              "name": "MIPROv2Compile"
+            },
+            {
+              "type": "shape",
+              "name": "BootstrapFewShotWithOptunaCompile"
             }
           ]
         }
@@ -2271,6 +2396,301 @@
           }
         },
         "default": 0
+      }
+    },
+    "MIPROv2Compile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "mipro_v2"
+          ]
+        },
+        "default": "mipro_v2"
+      },
+      "teacher": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
+        }
+      },
+      "valset": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      },
+      "num_trials": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_bootstrapped_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_labeled_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "seed": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "minibatch": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "minibatch_size": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "minibatch_full_eval_steps": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "program_aware_proposer": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "data_aware_proposer": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "view_data_batch_size": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "tip_aware_proposer": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "fewshot_aware_proposer": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "requires_permission_to_run": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "provide_traceback": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "MIPROv2Options": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "mipro_v2"
+          ]
+        },
+        "default": "mipro_v2"
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
+        }
+      },
+      "prompt_model": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "task_model": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "teacher_settings": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "TeacherSettings"
+        }
+      },
+      "max_bootstrapped_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_labeled_demos": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "auto": {
+        "required": false,
+        "value": {
+          "type": "enum",
+          "values": [
+            "light",
+            "medium",
+            "heavy"
+          ]
+        }
+      },
+      "num_candidates": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "max_errors": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "seed": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "init_temperature": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "verbose": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "track_stats": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "log_dir": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "metric_threshold": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "none": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "enum",
+            "values": [
+              "auto",
+              "seed"
+            ]
+          }
+        }
       }
     },
     "Measure": {

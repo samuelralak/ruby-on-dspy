@@ -37,7 +37,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
     expect(DSPyRb::Wire::PythonViews.render(described_class.to_h)).to include(<<~PYTHON)
       @dataclass(frozen=True, kw_only=True, slots=True)
       class Refused:
-          """The wire's Refused, as the struct DSPyRb::Wire::Refused defines it."""
+          """The wire's Refused, as its struct in DSPyRb::Wire defines it."""
 
           id: int | None = None
           kind: Literal["refused"] = "refused"
@@ -69,13 +69,20 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
     expect(rendered).to include("type FromRuby = (\n    Hello\n    | Describe\n")
     expect([rendered, grouped].flat_map(&:lines).map { _1.chomp.size }.max).to be <= 120
   end
+end
 
-  it "renders a Literal too long for its line one value a line, as ruff does" do
+RSpec.describe DSPyRb::Wire::Manifest, "its fields too long for a line" do
+  it "renders a Literal one value a line, as ruff does" do
     rendered = DSPyRb::Wire::PythonViews.render(described_class.to_h)
 
     expect(rendered).to include("    name: Literal[\n        \"answer_exact_match\",\n")
     expect(rendered).to include("        \"math_metric\",\n    ]\n")
     expect(rendered).to include('    name: Literal["hot_pot_qa", "gsm8k", "math", "colors"]')
+  end
+
+  it "renders a union one member a line, as ruff does" do
+    expect(DSPyRb::Wire::PythonViews.render(described_class.to_h))
+      .to include("    compiling: (\n        LabeledFewShotCompile\n        | BootstrapFewShotCompile\n")
   end
 end
 

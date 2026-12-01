@@ -110,7 +110,8 @@ def gate(ruby: Ruby) -> Gate:
     return standin
 
 
-@dataclass(eq=False)
+# DSPy's own repr, by its predictors, not the dataclass's, which would print the server's state.
+@dataclass(eq=False, repr=False)
 class _Program(dspy.Module):
     """A Ruby program as DSPy calls one: each call asks Ruby with an example's inputs."""
 

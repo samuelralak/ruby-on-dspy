@@ -16,6 +16,8 @@ OPTIMIZERS: Final[dict[str, type[Teleprompter]]] = {
     "labeled_few_shot": dspy.LabeledFewShot,
     "bootstrap_few_shot": dspy.BootstrapFewShot,
     "gepa": dspy.GEPA,
+    "mipro_v2": dspy.MIPROv2,
+    "bootstrap_few_shot_with_optuna": dspy.BootstrapFewShotWithOptuna,
 }
 
 

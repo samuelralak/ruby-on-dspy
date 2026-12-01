@@ -186,7 +186,7 @@ class Server:
         recorder: facts.Recorder,
     ) -> tuple[Reply | None, BaseException | None]:
         try:
-            return self._handle(request, exchange, recorder), None
+            reply = self._handle(request, exchange, recorder)
         except Lost as lost:
             # Ruby has gone, so nothing is written.
             return None, lost
@@ -198,6 +198,9 @@ class Server:
             return Unfit(id=request.id, reason=str(unfit)), unfit
         except (RubyAbort, Exception) as error:  # noqa: BLE001 - a request that raised is answered as failed, with its class.
             return Failed(id=request.id, error=facts.failure(error)), error
+
+        # Stopped still, though code it ran caught the Halted and went on: what it gave was cut short.
+        return (Cancelled(id=request.id) if exchange.stopped() else reply), None
 
     def _handle(self, request: Request, exchange: Exchange, recorder: facts.Recorder) -> Reply:
         reply: Reply
