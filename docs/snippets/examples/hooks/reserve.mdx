@@ -21,8 +21,8 @@ end
 
 settle = lambda do |call|
   lock.synchronize do
-    reserved = held.delete(call.id)
-    spent += call.cache_hit ? 0 : call.cost || reserved
+    held.delete(call.id)
+    spent += call.cost || limit unless call.cache_hit
   end
 end
 

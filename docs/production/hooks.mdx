@@ -45,6 +45,7 @@ A gate, `before_call:`, can refuse a call before it's sent, by raising. This job
 <StopJobOutput />
 
 - The gate checks only what calls have already cost, so a job can go over its limit by one call.
+- An unknown cost, `nil`, counts as the whole budget, so the job stops rather than run free.
 - A call DSPy's cache answered was never billed, so it adds nothing.
 
 ## Give a tool the request's state
@@ -68,7 +69,7 @@ The simple budget is enough for a job that makes its calls one at a time. Each s
 <ReserveOutput />
 
 - A gate gets the pending call, whose `id` is the `id` its listener gets.
-- A `nil` cost means [unknown, never free](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost), so it's charged the estimate.
+- An unknown cost, `nil`, counts as the whole budget, as in the simple one: `nil` means [unknown, never free](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost).
 - A call a gate refused still reaches the listener, with `cost` `0.0`, which releases its estimate.
 - The gate runs on a thread of the gem's, so the budget's figures sit under a lock.
 
