@@ -82,7 +82,7 @@ chapter-8:
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
 chapter-9:
-  commit: 64ba88c030ef0c3ad789d1fc6110dd4f1bd17cd9
+  commit: bbdd07ed2cbe53b9df394f072d48c69df7d30fc5
   paths:
   - db/migrate/20261201090938_create_ledger_entries.rb
   - app/models/ledger_entry.rb
@@ -91,7 +91,7 @@ chapter-9:
   - app/views/ledger_entries/_ledger_entry.html.erb
   - app/views/tickets/show.html.erb
   - app/views/tickets/_ticket.html.erb
-  - db/migrate/20261201090959_remove_spend_from_tickets.rb
+  - db/migrate/20261201093059_remove_spend_from_tickets.rb
   - test/fixtures/ledger_entries.yml
   - test/models/ledger_entry_test.rb
   - test/models/ticket_test.rb

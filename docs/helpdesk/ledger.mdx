@@ -141,7 +141,7 @@ Replace `app/views/tickets/show.html.erb` with:
 No code reads or writes the three columns any more. Generate a migration that removes them, and run it:
 
 ```bash
-bin/rails generate migration RemoveSpendFromTickets model_calls:integer tokens:integer cost:decimal
+bin/rails generate migration RemoveSpendFromTickets model_calls:integer tokens:integer 'cost:decimal{10,6}'
 bin/rails db:migrate
 ```
 
