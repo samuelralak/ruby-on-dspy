@@ -99,7 +99,7 @@ module DSPyRb
   # Read from RUBY_ON_DSPY_ENVIRONMENT, so `ruby-on-dspy setup` and the app agree.
   setting :environment,
           default: ENV.fetch("RUBY_ON_DSPY_ENVIRONMENT", "~/.cache/ruby-on-dspy"),
-          constructor: ->(path) { File.expand_path(taking[:environment, Wire::Types::Strict::String][path]) }
+          constructor: taking[:environment, Wire::Types::Path]
   setting :threads, default: 8, constructor: taking[:threads, Wire::Types::Strict::Integer.constrained(gteq: 1)]
 
   # Keys go here: Python reads them once, as it starts, and none travels in a request.

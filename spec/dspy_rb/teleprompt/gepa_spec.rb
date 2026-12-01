@@ -113,3 +113,14 @@ RSpec.describe DSPyRb::GEPA, "stopped by a listener, by DSPy", :one_python, :qui
     expect(count).to eq(3)
   end
 end
+
+RSpec.describe DSPyRb::GEPA, "given a Pathname for log_dir" do
+  it "sends the folder in full, as for a String" do
+    allow(DSPyRb::Execution::Optimization).to receive(:new).and_return(spy)
+
+    described_class[metric: ->(*) { 1.0 }, log_dir: Pathname("runs")].compile(DSPyRb::Predict["q -> a"], trainset: [])
+
+    expect(DSPyRb::Execution::Optimization)
+      .to have_received(:new).with(have_attributes(log_dir: File.expand_path("runs")), any_args)
+  end
+end

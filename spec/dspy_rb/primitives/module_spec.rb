@@ -237,10 +237,27 @@ RSpec.describe DSPyRb::Module, "saving and loading a pickle" do
 
     ["~ruby-on-dspy-no-such-user/program.json", "program\0.json"].product(%i[save load]).each do |path, method|
       expect { program.public_send(method, path) }
-        .to raise_error(DSPyRb::Error, /\A#{program.class}##{method} can't use this path: .+, or holds a null byte\z/)
+        .to raise_error(DSPyRb::Error, /\A#{program.class}##{method} can't use this path: .+ null byte\z/)
     end
 
     expect(DSPyRb::Runtime::Registry.instance_variable_get(:@current)).to be_nil
+  end
+end
+
+RSpec.describe DSPyRb::Module, "saving and loading at a path object" do
+  include Support::Programs
+
+  it "takes anything with to_path or to_str, and refuses a to_path that gives no String as plainly as a bad path" do
+    program = nested_program
+    json = "DSPy's JSON state: the path must end in .json"
+
+    %i[to_path to_str].map { Struct.new(_1).new("program.pkl") }.each do |path|
+      expect { program.save(path) }.to raise_error(DSPyRb::Error, "#{program.class}#save writes #{json}")
+      expect { program.load(path) }.to raise_error(DSPyRb::Error, "#{program.class}#load reads #{json}")
+    end
+
+    expect { program.save(Struct.new(:to_path).new(42)) }
+      .to raise_error(DSPyRb::Error, /\A#{program.class}#save can't use this path: /)
   end
 end
 

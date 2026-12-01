@@ -6,4 +6,10 @@ RSpec.describe DSPyRb::Wire::Types, "Path" do
     expect(described_class::Path["/tmp/results.json"]).to eq("/tmp/results.json")
     expect(described_class::Path.valid?(42)).to be(false)
   end
+
+  it "takes a Pathname, or anything with to_path or to_str, as File does" do
+    given = [Pathname("out/a.json"), Struct.new(:to_path).new("out/a.json"), Struct.new(:to_str).new("out/a.json")]
+
+    expect(given.map { described_class::Path[_1] }).to eq([File.join(Dir.pwd, "out/a.json")] * 3)
+  end
 end

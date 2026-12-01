@@ -6,7 +6,9 @@ module DSPyRb
     class << self
       # Rows by split, or one split's list; a local folder goes in full, since Python's working folder may differ.
       def from_huggingface(dataset_name, *arguments, input_keys: nil, fields: nil, **options)
-        dataset_name = File.expand_path(dataset_name) if dataset_name.is_a?(::String) && File.exist?(dataset_name)
+        local = Wire::Types::Path.call(dataset_name) { nil }
+
+        dataset_name = local if local && File.exist?(local)
         arguments = Wire::Json.value(arguments, "DataLoader.from_huggingface's arguments")
         source = { dataset_name:, arguments:, options:, **names(input_keys:, fields:) }
 

@@ -8,10 +8,10 @@ RSpec.describe DSPyRb::DataLoader, "reading files", :one_python do
   let(:taken) { { fields: %i[ticket priority], input_keys: [:ticket] } }
 
   def read(kind)
-    described_class.public_send(:"from_#{kind}", File.join(fixtures, "tickets.#{kind}"), **taken)
+    described_class.public_send(:"from_#{kind}", Pathname(fixtures).join("tickets.#{kind}"), **taken)
   end
 
-  it "reads a CSV, a JSON lines and a Parquet file as DSPy's DataLoader does, with the fields and input keys given" do
+  it "reads a CSV, a JSON lines and a Parquet file at a Pathname as DSPy does, with the fields and input keys given" do
     read = %w[csv json parquet].map { read(_1) }
 
     expect(read.map { _1.first.to_h }).to eq([{ ticket: "The export button crashes the app.", priority: 2 }] * 3)
@@ -19,9 +19,9 @@ RSpec.describe DSPyRb::DataLoader, "reading files", :one_python do
     expect(read.map { _1.first.input_keys }).to eq([[:ticket]] * 3)
   end
 
-  it "loads a Hugging Face dataset by split, or as one list when one is named, a relative path named in full" do
+  it "loads a Hugging Face dataset by split, or as one list when one is named, a relative path or Pathname in full" do
     every = Dir.chdir(fixtures) { described_class.from_huggingface("hub", input_keys: [:text]) }
-    named = described_class.from_huggingface(File.join(fixtures, "hub"), split: "test", fields: [:text])
+    named = described_class.from_huggingface(Pathname(fixtures).join("hub"), split: "test", fields: [:text])
 
     expect(every.transform_values(&:size)).to eq(train: 2, test: 1)
     expect(every[:train].first.inputs.to_h).to eq(text: "Where is my card?")

@@ -190,6 +190,18 @@ RSpec.describe DSPyRb, "given a setting it cannot take" do
   end
 end
 
+RSpec.describe DSPyRb, "given a Pathname for its environment" do
+  it "names the folder in full, as for a String" do
+    saved = described_class.config.environment
+
+    described_class.config.environment = Pathname("~/dspy")
+
+    expect(described_class.config.environment).to eq(File.expand_path("~/dspy"))
+  ensure
+    described_class.config.environment = saved
+  end
+end
+
 RSpec.describe DSPyRb, "given a context it cannot take" do
   it "refuses a context's LM of no kind it takes, naming the context, though it has a description" do
     described = Struct.new(:description).new(DSPyRb::LM["openai/gpt-4.1-mini"].description)

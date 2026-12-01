@@ -16,8 +16,8 @@ module DSPyRb
       # Any one value JSON carries, as a Ruby callback returns it.
       JsonValue = Any.constructor { |value| Json.value(value) }
 
-      # A file Python writes or reads, named in full, since Python's working folder may not be Ruby's.
-      Path = Strict::String.constructor { |path| path.is_a?(::String) ? File.expand_path(path) : path }
+      # A file or folder Python uses, named in full, since Python's working folder may not be Ruby's.
+      Path = Strict::String.constructor { |path| File.expand_path(path) }
     end
   end
 end

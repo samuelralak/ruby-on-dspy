@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ["Samuel Ralak"]
   spec.summary = "Build LLM apps, agents and evals in Ruby with DSPy."
   spec.description = "Write programs in Ruby and tune them with DSPy's own optimizers. The real DSPy runs them, " \
-                     "installed and managed by the gem."
+                     "and the gem installs and manages it."
   spec.license = "MIT"
   spec.homepage = "https://ruby-on-dspy.ralak.co"
   spec.required_ruby_version = ">= 3.3.1"

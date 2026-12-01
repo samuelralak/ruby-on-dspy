@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Every method that takes a file or folder path takes a `Pathname` too, such as `Rails.root.join("tickets.csv")`.
+- Saving into a missing folder raises `DSPyRb::Error` since 0.1.1, where it used to raise `DSPyRb::DSPyError`, so code that rescued `DSPyRb::DSPyError` there should rescue `DSPyRb::Error`.
+
 ## 0.1.1 (2026-12-01)
 
 - `save` and `load` take a `Pathname`, such as `Rails.root.join("answer.json")`, as well as a String. Saving into a folder that doesn't exist raises `DSPyRb::Error`; create the folder first.

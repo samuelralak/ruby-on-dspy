@@ -88,9 +88,9 @@ RSpec.describe DSPyRb::Evaluate, "on a host" do
   include Support::EvaluatingHost
 
   it "sends the predictor, the devset and the metric by its name, and DSPy's two sets of options apart" do
-    evaluate = described_class[devset:, metric: method(:scored), num_threads: 8, save_as_json: "out.json"]
+    evaluate = described_class[devset:, metric: method(:scored), num_threads: 8, save_as_json: Pathname("out.json")]
 
-    evaluate.call(predict, num_threads: 2, save_as_csv: "out.csv", callback_metadata: { run: "nightly" })
+    evaluate.call(predict, num_threads: 2, save_as_csv: Pathname("out.csv"), callback_metadata: { run: "nightly" })
 
     expect(asked("evaluate").first.slice(:program, :devset, :metric, :options, :overrides, :component)).to match(
       program: { kind: "predict", fields: [{ name: "question", role: "input" }, { name: "answer", role: "output" }] },
