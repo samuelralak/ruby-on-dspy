@@ -49,7 +49,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "dspy-rb", github: "samuelralak/ruby-on-dspy", ref: "2d5a2a9"
+gem "ruby-on-dspy", github: "samuelralak/ruby-on-dspy", ref: "92f5155"
 ```
 
 Then install it:
@@ -63,8 +63,8 @@ bundle install
 The gem installs its own Python and DSPy, apart from any Python you have. Install them, then check the install:
 
 ```bash
-bundle exec dspy-rb setup
-bundle exec dspy-rb doctor
+bundle exec ruby-on-dspy setup
+bundle exec ruby-on-dspy doctor
 ```
 
 The first run downloads Python 3.12 and DSPy 3.5.0, which takes about a minute.
@@ -116,7 +116,7 @@ Rails' CI on GitHub runs these too, and a `system-test` job as well. The scaffol
 ## If something goes wrong
 
 <Warning>
-- `DSPyRb::SetupError`: DSPy isn't installed for the gem you have now, which happens after you add or update it. Run `bundle exec dspy-rb setup`.
+- `DSPyRb::SetupError`: DSPy isn't installed for the gem you have now, which happens after you add or update it. Run `bundle exec ruby-on-dspy setup`.
 - `DSPyRb::LMNotConfiguredError`: no key reached DSPy. Its message reads:
 
   ```text

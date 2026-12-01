@@ -123,14 +123,14 @@ rm test/controllers/tickets_controller_test.rb
 ```ruby bin/setup
   puts "== Installing dependencies =="
   system("bundle check") || system!("bundle install")
-  system! "bundle exec dspy-rb setup"
+  system! "bundle exec ruby-on-dspy setup"
 ```
 
 Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
 
 ```yaml .github/workflows/ci.yml
       - name: Install DSPy
-        run: bundle exec dspy-rb setup
+        run: bundle exec ruby-on-dspy setup
 
       - name: Run tests
 ```
