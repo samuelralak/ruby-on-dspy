@@ -77,13 +77,21 @@
           "helpdesk/cost",
           "helpdesk/agent",
           "helpdesk/another-reply",
-          "helpdesk/ledger"
+          "helpdesk/ledger",
+          "helpdesk/labels",
+          "helpdesk/evaluation"
         ]
       },
       {
         "group": "Production",
         "pages": [
           "production/hooks"
+        ]
+      },
+      {
+        "group": "Resources",
+        "pages": [
+          "resources/coming-from-dspy"
         ]
       }
     ]

@@ -7,11 +7,11 @@ import Initializer from "/snippets/examples/helpdesk/chapter-1/config/initialize
 
 After reading this guide, you will know:
 
-- how to add Ruby on DSPy to a Rails app and install DSPy;
-- how to give DSPy a model and your key;
-- how to make a first prediction in the console.
+- how to add Ruby on DSPy to a Rails app, with DSPy installed beside it;
+- how to give DSPy the model every call uses, and your key;
+- how to make a first prediction, the model's answers as typed values, in the console.
 
-In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, explains its triage, records what each ticket cost, and suggests replies from the help center when a support agent asks.
+In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, explains its triage, records what each ticket cost, and suggests replies from the help center. You also measure how often its triage is right.
 
 In this chapter, you create the app, add Ruby on DSPy and make a first prediction in the console.
 
@@ -40,36 +40,40 @@ bin/rails db:migrate
 
 ## 2. Add Ruby on DSPy
 
-Until Ruby on DSPy is on RubyGems, Bundler installs it from GitHub, pinned to the commit this tutorial was written with. Add it at the end of the `Gemfile`, after a blank line, so the file ends like this:
-
-```ruby Gemfile
-group :test do
-  # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara"
-  gem "selenium-webdriver"
-end
-
-gem "ruby-on-dspy", github: "samuelralak/ruby-on-dspy", ref: "92f5155"
-```
-
-Then install it:
+Add the gem with Bundler, which writes it at the end of the `Gemfile` and installs it:
 
 ```bash
-bundle install
+bundle add ruby-on-dspy
 ```
+
+The `Gemfile` now ends with `gem "ruby-on-dspy", "~> 0.1.1"`.
 
 ## 3. Install DSPy
 
-The gem installs its own Python and DSPy, apart from any Python you have. Install them, then check the install:
+The gem installs its own Python and DSPy, apart from any Python you have. Install them:
 
 ```bash
 bundle exec ruby-on-dspy setup
+```
+
+The first run downloads Python 3.12 and DSPy 3.5.0, which takes a minute or so. Run again, it takes a second or two.
+
+Then check the install, which calls no model:
+
+```bash
 bundle exec ruby-on-dspy doctor
 ```
 
-The first run downloads Python 3.12 and DSPy 3.5.0, which takes about a minute.
+```text Output
+ok   uv: 0.9.5 at ~/.local/bin/uv
+ok   python folder: ~/.cache/ruby-on-dspy/python
+ok   environment: ~/.cache/ruby-on-dspy/0.1.1/f024e88a8a6e/venv
+ok   data group: not installed: `ruby-on-dspy setup --with data` adds DSPy's dataset loaders
+ok   hello: ruby-on-dspy 0.1.1, DSPy 3.5.0, Python 3.12.12
+ok   describe: Given the fields `question`, produce the fields `answer`.
+```
 
-Each of `doctor`'s six lines should start with `ok`.
+Each line should start with `ok`. Yours shows your home folder where this shows `~`.
 
 ## 4. The model and your key
 
@@ -116,7 +120,11 @@ Rails' CI on GitHub runs these too, and a `system-test` job as well. The scaffol
 ## If something goes wrong
 
 <Warning>
-- `DSPyRb::SetupError`: DSPy isn't installed for the gem you have now, which happens after you add or update it. Run `bundle exec ruby-on-dspy setup`.
+- `DSPyRb::SetupError`: DSPy isn't installed for the gem you have now, which happens after you add or update it. Run `bundle exec ruby-on-dspy setup`. Its message reads, with your own paths:
+
+  ```text
+  no ruby-on-dspy environment for ~/.rbenv/versions/4.0.10/lib/ruby/gems/4.0.0/gems/ruby-on-dspy-0.1.1/python at ~/.cache/ruby-on-dspy/0.1.1/f024e88a8a6e/venv: run `ruby-on-dspy setup` with this bundle (RUBY_ON_DSPY_ENVIRONMENT says where)
+  ```
 - `DSPyRb::LMNotConfiguredError`: no key reached DSPy. Its message reads:
 
   ```text
@@ -151,5 +159,5 @@ A different Ruby or Rails version, or a newer `Gemfile.lock`, also shows in the 
 ## Next
 
 <Card title="Triage" icon="tags" href="/helpdesk/triage">
-  Label each new ticket with a category and an urgent flag, and show them on its page.
+  Triage each new ticket with a category and an urgent flag, and show them on its page.
 </Card>

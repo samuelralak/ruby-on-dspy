@@ -1,11 +1,11 @@
 # The Helpdesk app's files each chapter page shows, copied from its tag by `bundle exec rake "docs:helpdesk[CHECKOUT]"`,
 # with the commit the tag named then. The app's own tests prove them.
 chapter-1:
-  commit: e34b5c52c428c7197f518d1f2eaa287d8576a4b6
+  commit: e293aa522d47199a31c0944242c408d6c7a69b48
   paths:
   - config/initializers/dspy_rb.rb
 chapter-2:
-  commit: 7695cea2c48f5f4844efa13eb95ffabac97b049e
+  commit: 9c036f85af83c63b498a01d5b93937d7c095f5d6
   paths:
   - app/signatures/triage_ticket.rb
   - app/models/ticket.rb
@@ -13,86 +13,73 @@ chapter-2:
   - test/fixtures/files/ticket_answers.yml
   - test/test_helper.rb
   - test/models/ticket_test.rb
-  - test/integration/ticket_submission_test.rb
 chapter-3:
-  commit: 61e388e5c7e93de83429f99cb1cebff29debadee
+  commit: 5cfbcf3063afb58db493de281041a5b927c2bd58
   paths:
   - app/signatures/extract_details.rb
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb
   - test/fixtures/files/ticket_answers.yml
   - test/models/ticket_test.rb
-  - test/integration/ticket_submission_test.rb
 chapter-4:
-  commit: a295d4db81662a316ff08f1cd03a93e763fc4f90
+  commit: 10ed5bf1f96887e2e92bc833c903bc19d558c265
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb
   - test/fixtures/files/ticket_answers.yml
   - test/models/ticket_test.rb
-  - test/integration/ticket_submission_test.rb
 chapter-5:
-  commit: a82c9089ed938f86faf65c0850035dffd1ffa24f
+  commit: 04e8096a565e43f4f904affed120cee8b459847e
   paths:
   - app/programs/ticket_desk.rb
   - app/models/ticket.rb
   - test/test_helper.rb
   - test/programs/ticket_desk_test.rb
   - test/models/ticket_test.rb
-  - test/integration/ticket_submission_test.rb
 chapter-6:
-  commit: d17acd9af7678a8cf4c66bec28811fa0caf278ab
+  commit: 777c17a7d6a281b2d4ae47fc98f4df474a470da8
   paths:
   - app/models/ticket.rb
-  - app/views/tickets/_ticket.html.erb
   - test/models/ticket_test.rb
-  - test/integration/ticket_submission_test.rb
 chapter-7:
-  commit: bce7318f9e1692410d77e30aa6c35c6467b607b8
+  commit: da21e5fa94b1c298d38e96044d68827019f1e5dd
   paths:
   - db/seeds.rb
   - app/models/article.rb
   - test/fixtures/articles.yml
-  - test/models/article_test.rb
   - app/tools/search_articles.rb
   - test/tools/search_articles_test.rb
   - app/signatures/suggest_reply.rb
   - app/programs/reply_writer.rb
   - test/fixtures/files/reply_answers.yml
   - test/programs/reply_writer_test.rb
-  - app/models/suggested_reply.rb
   - test/fixtures/suggested_replies.yml
-  - test/models/suggested_reply_test.rb
   - app/models/ticket.rb
   - test/fixtures/tickets.yml
   - test/models/ticket_test.rb
-  - config/routes.rb
-  - app/controllers/suggested_replies_controller.rb
-  - app/views/tickets/show.html.erb
-  - app/views/suggested_replies/_suggested_reply.html.erb
   - test/test_helper.rb
-  - test/integration/ticket_submission_test.rb
 chapter-8:
-  commit: e3a16c000c7b20266391fc7002f61c930d1c1e19
+  commit: f1ee00a4e545ccb5108f12ce35cab5e53f1a2df5
   paths:
   - app/models/ticket.rb
-  - app/helpers/tickets_helper.rb
-  - app/views/tickets/show.html.erb
-  - test/helpers/tickets_helper_test.rb
   - test/models/ticket_test.rb
-  - test/integration/ticket_submission_test.rb
 chapter-9:
-  commit: b7d115f480d8340d5811e5bc21c997cb0acfdc75
+  commit: 9ce717981dd8eb49a8716ec7ab223e3d28135b6f
   paths:
   - db/migrate/20261201090938_create_ledger_entries.rb
   - app/models/ledger_entry.rb
   - app/models/ticket.rb
-  - app/helpers/tickets_helper.rb
-  - app/views/ledger_entries/_ledger_entry.html.erb
-  - app/views/tickets/show.html.erb
-  - app/views/tickets/_ticket.html.erb
   - test/fixtures/ledger_entries.yml
   - test/models/ledger_entry_test.rb
   - test/models/ticket_test.rb
-  - test/helpers/tickets_helper_test.rb
-  - test/integration/ticket_submission_test.rb
+chapter-10:
+  commit: eac3f38f02fab61efdab7dc46312ae6cf9f2a9bc
+  paths:
+  - db/devsets/triage.yml
+  - app/evaluation/devsets/triage.rb
+  - test/evaluation/devsets/triage_test.rb
+chapter-11:
+  commit: d5fd6e0e14dcb5a265c66628ec235e63e078b6d1
+  paths:
+  - app/evaluation/metrics/triage.rb
+  - test/evaluation/metrics/triage_test.rb

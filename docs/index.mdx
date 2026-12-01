@@ -9,9 +9,9 @@ import TriageOutput from "/snippets/examples/introduction/triage.output.mdx";
 
 After reading this guide, you will know:
 
-- what DSPy and Ruby on DSPy are, and why the gem runs DSPy itself;
-- what a few lines of Ruby on DSPy look like;
-- what a signature, a predictor and a prediction are.
+- what DSPy is, and why Ruby on DSPy runs DSPy itself rather than rewriting it;
+- how a signature, which declares a task's inputs and outputs, has a model triage a ticket in a few lines of Ruby;
+- how a predictor runs a signature and gives back a prediction, the model's answers as typed values.
 
 ## DSPy and Ruby on DSPy
 
@@ -19,17 +19,17 @@ After reading this guide, you will know:
 
 Ruby on DSPy runs DSPy from Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
 
-Because every call runs in DSPy itself, the prompts are exactly the ones DSPy sends from Python, and [DSPy's docs](https://dspy.ai) explain the ideas behind them.
+Every call runs in DSPy itself, so DSPy writes the prompts, and [DSPy's docs](https://dspy.ai) explain the ideas behind them. Their code is Python, and [Coming from DSPy](/resources/coming-from-dspy) gives their names in Ruby.
 
 The gem is `ruby-on-dspy`, and its module is `DSPyRb`. It's not [DSPy.rb](https://github.com/vicentereig/dspy.rb), a separate project that rewrites DSPy in Ruby.
 
 ## A first look
 
-Say your app receives support tickets, and you want a model to label each one with a category and whether it's urgent. With Ruby on DSPy, this is all the code:
+Say your app receives support tickets, and you want a model to give each one a category and say whether it's urgent. With Ruby on DSPy, this is all the code:
 
 <Triage />
 
-It prints the model's labels:
+It prints the model's answers:
 
 <TriageOutput />
 

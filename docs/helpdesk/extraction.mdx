@@ -8,13 +8,12 @@ import Ticket from "/snippets/examples/helpdesk/chapter-3/app/models/ticket.rb.m
 import TicketPartial from "/snippets/examples/helpdesk/chapter-3/app/views/tickets/_ticket.html.erb.mdx";
 import TicketAnswers from "/snippets/examples/helpdesk/chapter-3/test/fixtures/files/ticket_answers.yml.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-3/test/models/ticket_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-3/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
-- how to ask the model for a list;
+- how to ask the model for a list, such as every order number a ticket mentions;
 - how to add a second model call to a ticket's steps;
-- how to script two model calls in a test.
+- how to script two model calls in a test, one answer for each.
 
 Once a ticket is triaged, the team needs its details: which orders and which products it's about. In this chapter, the model finds every order number and product a new ticket mentions, and the ticket's page lists them.
 
@@ -79,13 +78,9 @@ Each new ticket now makes two model calls, triage first, so `DummyLM` needs two 
 
 <TicketAnswers />
 
-Each test file gains a test for the details. Replace `test/models/ticket_test.rb` with:
+The `Ticket` test gains a test for the details. Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
-
-And replace `test/integration/ticket_submission_test.rb` with:
-
-<TicketSubmissionTest />
 
 ## 8. Check your work
 
@@ -94,7 +89,7 @@ bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 4 tests.
+Both should pass, with no offenses and 2 tests.
 
 ## If something goes wrong
 

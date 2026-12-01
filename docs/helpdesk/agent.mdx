@@ -1,6 +1,6 @@
 ---
 title: "An agent suggests a reply"
-description: "Let DSPy's ReAct agent search the help center and suggest a reply when a support agent asks"
+description: "Let DSPy's ReAct agent search the help center and suggest a reply"
 ---
 
 import Seeds from "/snippets/examples/helpdesk/chapter-7/db/seeds.rb.mdx";
@@ -8,32 +8,24 @@ import Article from "/snippets/examples/helpdesk/chapter-7/app/models/article.rb
 import SearchArticles from "/snippets/examples/helpdesk/chapter-7/app/tools/search_articles.rb.mdx";
 import SuggestReply from "/snippets/examples/helpdesk/chapter-7/app/signatures/suggest_reply.rb.mdx";
 import ReplyWriter from "/snippets/examples/helpdesk/chapter-7/app/programs/reply_writer.rb.mdx";
-import SuggestedReply from "/snippets/examples/helpdesk/chapter-7/app/models/suggested_reply.rb.mdx";
 import Ticket from "/snippets/examples/helpdesk/chapter-7/app/models/ticket.rb.mdx";
-import Routes from "/snippets/examples/helpdesk/chapter-7/config/routes.rb.mdx";
-import SuggestedRepliesController from "/snippets/examples/helpdesk/chapter-7/app/controllers/suggested_replies_controller.rb.mdx";
-import TicketShow from "/snippets/examples/helpdesk/chapter-7/app/views/tickets/show.html.erb.mdx";
-import SuggestedReplyPartial from "/snippets/examples/helpdesk/chapter-7/app/views/suggested_replies/_suggested_reply.html.erb.mdx";
 import ReplyAnswers from "/snippets/examples/helpdesk/chapter-7/test/fixtures/files/reply_answers.yml.mdx";
 import ArticleFixtures from "/snippets/examples/helpdesk/chapter-7/test/fixtures/articles.yml.mdx";
 import TicketFixtures from "/snippets/examples/helpdesk/chapter-7/test/fixtures/tickets.yml.mdx";
 import SuggestedReplyFixtures from "/snippets/examples/helpdesk/chapter-7/test/fixtures/suggested_replies.yml.mdx";
 import TestHelper from "/snippets/examples/helpdesk/chapter-7/test/test_helper.rb.mdx";
-import ArticleTest from "/snippets/examples/helpdesk/chapter-7/test/models/article_test.rb.mdx";
 import SearchArticlesTest from "/snippets/examples/helpdesk/chapter-7/test/tools/search_articles_test.rb.mdx";
 import ReplyWriterTest from "/snippets/examples/helpdesk/chapter-7/test/programs/reply_writer_test.rb.mdx";
-import SuggestedReplyTest from "/snippets/examples/helpdesk/chapter-7/test/models/suggested_reply_test.rb.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-7/test/models/ticket_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-7/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
 - why one predictor can't answer from the help center;
-- what DSPy's ReAct agent is, and how to give it a `DSPyRb::Tool`;
-- how to read what an agent did, in its history;
+- how DSPy's ReAct agent, in which the model asks for your tools turn by turn, searches the help center for a reply;
+- how to read what an agent did, turn by turn;
 - how to test an agent on scripted turns.
 
-A support agent answers most tickets from the same few help center articles. In this chapter, the model drafts that answer when a support agent asks, for them to check and send.
+Each ticket now arrives triaged, with its details and cost, but a support agent still writes every answer, most from the same few help center articles. In this chapter, the model drafts that answer from the help center, for a support agent to check and send.
 
 ## 1. A reply from the ticket alone
 
@@ -49,7 +41,7 @@ helpdesk(dev)> DSPyRb::Predict["subject, body -> reply"].call(subject:, body:).r
 => "Dear Customer,\n\nThank you for reaching out. I’m sorry to hear you were charged twice for order 4417. We will investigate this issue promptly and ensure any duplicate charges are refunded.\n\nPlease allow us 1-2 business days to review your account and resolve the matter. We will update you as soon as possible.\n\nIf you have any further questions or details to provide, feel free to reply to this message.\n\nBest regards,  \nCustomer Support Team"
 ```
 
-The model doesn't know the shop's policies, so it guesses: "1-2 business days to review", where the help center says 5 business days. The reply needs the help center's articles.
+The model doesn't know the shop's policies, so it guesses: "1-2 business days to review", where the shop's refund policy is 5 business days. The reply needs the help center's articles.
 
 ## 2. Articles for the help center
 
@@ -128,7 +120,7 @@ The agent's outputs are the reply and the articles it rests on. Create `app/sign
 
 <SuggestReply />
 
-`article_ids` keeps the articles apart from the text the customer reads, so the app can show them.
+`article_ids` keeps the articles apart from the text the customer reads.
 
 ## 5. Try the agent in the console
 
@@ -184,7 +176,7 @@ helpdesk(dev)> result.spend.calls.map(&:cache_hit)
 => [true, true]
 ```
 
-DSPy's cache answered both calls, as in chapter 6, so the program gave step 5's reply at once, for nothing.
+DSPy's cache answered both calls, as in chapter 6, so the program gave step 5's reply at once, for free.
 
 ## 7. Keep each suggestion with its ticket
 
@@ -195,51 +187,45 @@ bin/rails generate model SuggestedReply ticket:references reply:text article_ids
 bin/rails db:migrate
 ```
 
-Replace `app/models/suggested_reply.rb` with:
-
-<SuggestedReply />
-
 Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
+`suggest_reply` runs the program and saves its reply with the articles it cites. A real app would call it from a button on the ticket's page.
+
 A ticket's model calls, tokens and cost still cover only its triage and details.
 
-## 8. The button
+## 8. Ask twice in the console
 
-A support agent asks for a suggestion from the ticket's page. Nest a route for it in the tickets' resources, so `config/routes.rb` reads:
+In a new console, ask for a suggestion for chapter 6's "Missing item" ticket:
 
-<Routes />
+```irb
+$ bin/rails console
+helpdesk(dev)> ticket = Ticket.last;
+helpdesk(dev)> first = ticket.suggest_reply;
+helpdesk(dev)> first.reply
+=> "We are sorry to hear that your order 6012 arrived without the charging cable. Please let us know this missing item, and we will send it to you within 2 business days."
+helpdesk(dev)> first.article_ids
+=> [6]
+```
 
-Create `app/controllers/suggested_replies_controller.rb`:
+Ask again:
 
-<SuggestedRepliesController />
+```irb
+helpdesk(dev)> again = ticket.suggest_reply;
+helpdesk(dev)> again.reply == first.reply
+=> true
+```
 
-The button and the suggestions go on the ticket's page, not in `_ticket`, which the list of tickets shows too. Replace `app/views/tickets/show.html.erb` with:
+The second came back at once, from DSPy's cache. A support agent who wanted a different suggestion gets the first one again.
 
-<TicketShow />
-
-Create `app/views/suggested_replies/_suggested_reply.html.erb`:
-
-<SuggestedReplyPartial />
-
-## 9. See it in the browser
-
-Start the server, open one of chapter 6's "Missing item" tickets, and click "Suggest a reply". The page shows a suggestion such as:
-
-> We are sorry to hear that your order 6012 arrived without the charging cable. Please let us know the missing item (in this case, the charging cable), and we will send it to you within 2 business days.
->
-> **Based on:** Missing items
-
-Click "Suggest a reply" again, and the same reply appears a second time, at once: DSPy answered it from its cache. A support agent who wanted a different suggestion gets the first one again.
-
-## 10. Scripted turns for the tests
+## 9. Scripted turns for the tests
 
 In the tests, the agent runs on `DummyLM`, which takes one scripted answer for each turn: the model's `next_thought`, and the `tool_calls` it asks for, with the doubled key from step 5. Create `test/fixtures/files/reply_answers.yml`:
 
 <ReplyAnswers />
 
-The tests also need articles, tickets and a suggestion to start from. Replace the generated `test/fixtures/articles.yml` with:
+The tests also need articles and tickets to start from. Replace the generated `test/fixtures/articles.yml` with:
 
 <ArticleFixtures />
 
@@ -247,7 +233,7 @@ Each article has a fixed id, so the scripted answers can cite it. Replace `test/
 
 <TicketFixtures />
 
-Replace the generated `test/fixtures/suggested_replies.yml` with:
+The generated `test/fixtures/suggested_replies.yml` names the scaffold's tickets, which are gone. Replace it with:
 
 <SuggestedReplyFixtures />
 
@@ -255,13 +241,9 @@ The tests now use two answer files, so `scripted_model` takes the file's name. I
 
 <TestHelper />
 
-## 11. Test the new pieces
+## 10. Test the new pieces
 
-Test the search, the tool and the program each on its own, so a failing test points at the piece that broke. Replace the generated `test/models/article_test.rb` with:
-
-<ArticleTest />
-
-Create `test/tools/search_articles_test.rb`:
+Test the tool and the program each on its own, so a failing test points at the piece that broke. Create `test/tools/search_articles_test.rb`:
 
 <SearchArticlesTest />
 
@@ -269,35 +251,27 @@ Create `test/programs/reply_writer_test.rb`:
 
 <ReplyWriterTest />
 
-Replace the generated `test/models/suggested_reply_test.rb` with:
-
-<SuggestedReplyTest />
-
 Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-Then test the button as a support agent uses it. Replace `test/integration/ticket_submission_test.rb` with:
-
-<TicketSubmissionTest />
-
-## 12. Check your work
+## 11. Check your work
 
 ```bash
 bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 18 tests.
+Both should pass, with no offenses and 8 tests.
 
 ## If something goes wrong
 
 <Warning>
 If you see a `NameError` naming `SearchArticles`, the server or console started before `app/tools` existed. Restart it.
 
-If no suggestion ever has a "Based on:" line, check that `bin/rails db:seed` ran.
+If every suggestion's `article_ids` is empty, check that `bin/rails db:seed` ran.
 
-If a suggestion fails, Rails shows its error page and saves no suggestion. The page names the error: `DSPyRb::LMNotConfiguredError` means no key reached DSPy, as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key).
+If `suggest_reply` raises, it saves no suggestion. `DSPyRb::LMNotConfiguredError` means no key reached DSPy, as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key).
 </Warning>
 
 ## Comparing with the tag

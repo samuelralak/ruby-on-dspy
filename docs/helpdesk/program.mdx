@@ -8,14 +8,13 @@ import Ticket from "/snippets/examples/helpdesk/chapter-5/app/models/ticket.rb.m
 import TestHelper from "/snippets/examples/helpdesk/chapter-5/test/test_helper.rb.mdx";
 import TicketDeskTest from "/snippets/examples/helpdesk/chapter-5/test/programs/ticket_desk_test.rb.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-5/test/models/ticket_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-5/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
-- what DSPy means by a module and a program;
-- how to write a program as a `DSPyRb::Module`;
-- how to run a ticket's whole job with one call;
-- how to test a program on its own.
+- what DSPy means by a module, a building block for programs that use language models, and a program, modules composed into one job;
+- how to write a ticket's whole job as a program;
+- how to run that job with one call;
+- how to test a program on its own, without saving a ticket.
 
 In chapters 3 and 4, the console tried each predictor on its own, never the whole job: the only way to run both is to save a ticket. In this chapter, the two become one program, which you can run on its own. It returns every output in one prediction, and `Ticket` makes a single call to it.
 
@@ -59,13 +58,13 @@ Let the program do each new ticket's work. Replace `app/models/ticket.rb` with:
 
 The steps now live in the program, so `process` calls it and saves each output in one `update!`.
 
-Nothing changes on the ticket's page, and chapter 4's tests still pass.
+Nothing changes for a new ticket, and chapter 4's tests still pass.
 
 ## 4. Test the program on its own
 
 The program exists so that a ticket's whole job runs without saving a ticket. Its own test checks that.
 
-Three test files now need the same scripted model, so it becomes a helper they all share. In `test/test_helper.rb`, add `scripted_model` under Rails' comment for helpers, so the file reads:
+Two test files now need the same scripted model, so it becomes a helper they share. In `test/test_helper.rb`, add `scripted_model` under Rails' comment for helpers, so the file reads:
 
 <TestHelper />
 
@@ -73,13 +72,9 @@ Create `test/programs/ticket_desk_test.rb`, which runs the program with no ticke
 
 <TicketDeskTest />
 
-The ticket tests now use the helper too. Replace `test/models/ticket_test.rb` with:
+The `Ticket` test now uses the helper too. Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
-
-And replace `test/integration/ticket_submission_test.rb` with:
-
-<TicketSubmissionTest />
 
 ## 5. Check your work
 
@@ -88,7 +83,7 @@ bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 7 tests.
+Both should pass, with no offenses and 4 tests.
 
 ## If something goes wrong
 
@@ -111,5 +106,5 @@ Expect the same files to differ as in chapter 1.
 ## Next
 
 <Card title="What a ticket cost" icon="coins" href="/helpdesk/cost">
-  Total each ticket's model calls, tokens and cost, and show them on its page.
+  Total each ticket's model calls, tokens and cost, and save them on the ticket.
 </Card>

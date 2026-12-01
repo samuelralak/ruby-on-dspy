@@ -10,9 +10,9 @@ import FirstCallOutput from "/snippets/examples/installation/first_call.output.m
 
 After reading this guide, you will know:
 
-- what Ruby on DSPy needs;
-- how to add the gem and install DSPy;
-- how to make a first call;
+- what Ruby on DSPy needs, with no Python of your own;
+- how to add the gem and install DSPy beside it;
+- how to make a first call, to check that DSPy reaches your model;
 - how to start DSPy with your app, and ship it in a Docker image.
 
 If you haven't yet, read the [Introduction](/) first: it explains the model, signatures, predictors and predictions this page uses.
@@ -29,10 +29,10 @@ You don't need Python. The gem installs its own.
 
 <Steps>
   <Step title="Add the gem">
-    Until Ruby on DSPy is on RubyGems, Bundler installs it from GitHub. Add it to your Gemfile:
+    Add it to your Gemfile:
 
     ```ruby Gemfile
-    gem "ruby-on-dspy", github: "samuelralak/ruby-on-dspy"
+    gem "ruby-on-dspy"
     ```
 
     Then install it:
@@ -48,7 +48,7 @@ You don't need Python. The gem installs its own.
 
     `ruby-on-dspy setup` installs Python 3.12 and DSPy 3.5.0 in `~/.cache/ruby-on-dspy`, without touching any Python you have. The first run downloads them, which takes about a minute.
 
-    Each copy of the gem you install, a release or a commit from GitHub, gets an environment of its own there, so after you update the gem, run `bundle exec ruby-on-dspy setup` again. Until you do, calls raise `DSPyRb::SetupError`.
+    Each copy of the gem you install gets an environment of its own there, so after you update the gem, run `bundle exec ruby-on-dspy setup` again. Until you do, calls raise `DSPyRb::SetupError`.
   </Step>
   <Step title="Check the install">
     ```bash

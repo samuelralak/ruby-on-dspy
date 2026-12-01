@@ -1,22 +1,20 @@
 ---
 title: "What a ticket cost"
-description: "Total each ticket's model calls, tokens and cost, and show them on its page"
+description: "Total each ticket's model calls, tokens and cost, and save them on the ticket"
 ---
 
 import Ticket from "/snippets/examples/helpdesk/chapter-6/app/models/ticket.rb.mdx";
-import TicketPartial from "/snippets/examples/helpdesk/chapter-6/app/views/tickets/_ticket.html.erb.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-6/test/models/ticket_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-6/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
-- what a prediction's `spend` records about each model call;
-- how DSPy's cache shows in that record;
-- how to total a ticket's model calls, tokens and cost, and show them on its page.
+- how to read what each model call cost, from the record every prediction carries;
+- how DSPy's cache, which answers a repeated call for free, shows in that record;
+- how to total a ticket's model calls, tokens and cost, and save them on the ticket.
 
-Since chapter 3, each new ticket makes two model calls, and the provider bills each one. A support team wants to see what each ticket cost, in tokens and dollars.
+Chapter 5's program still makes two model calls for each ticket, and the provider bills each one. A support team wants to see what each ticket cost, in tokens and dollars.
 
-In this chapter, the app adds up each ticket's model calls, tokens and cost, and the ticket's page shows them.
+In this chapter, the app adds up each ticket's model calls, tokens and cost, and saves them on the ticket.
 
 ## 1. Read the spend in the console
 
@@ -56,7 +54,7 @@ A call answered from the cache is marked `cache_hit`. It has no `usage`, and kee
 
 ## 3. Columns for the cost
 
-Give tickets a column for each figure the page will show: model calls, tokens and cost.
+Give tickets a column for each figure: model calls, tokens and cost.
 
 ```bash
 bin/rails generate migration AddSpendToTickets model_calls:integer tokens:integer 'cost:decimal{10,6}'
@@ -74,47 +72,50 @@ The three figures follow two rules:
 - They count only billed calls: `billed` leaves out calls marked `cache_hit`, since DSPy [doesn't count cached responses](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) as billed usage.
 - `total_cost` returns `nil` when DSPy has no price for a billed call, so an unknown cost never shows as free.
 
-## 5. Show the cost
+## 5. See a ticket's cost in the console
 
-Show the three figures at the end of the ticket's page, with the cost to six decimal places, since a call costs a fraction of a cent. Tickets created before this chapter have none, so show them only when they're there.
+Create a ticket in a new console, and read its three figures:
 
-Replace `app/views/tickets/_ticket.html.erb` with:
+```irb
+$ bin/rails console
+helpdesk(dev)> ticket = Ticket.create!(subject: "Missing item", body: "My order 6012 arrived without the charging cable.");
+helpdesk(dev)> ticket.slice(:model_calls, :tokens, :cost)
+=> {"model_calls" => 2, "tokens" => 611, "cost" => 0.354e-3}
+```
 
-<TicketPartial />
+Create the same ticket again:
 
-## 6. See it in the browser
+```irb
+helpdesk(dev)> again = Ticket.create!(subject: "Missing item", body: "My order 6012 arrived without the charging cable.");
+helpdesk(dev)> again.slice(:model_calls, :tokens, :cost)
+=> {"model_calls" => 0, "tokens" => 0, "cost" => 0.0}
+```
 
-Start the server, and create a ticket at http://localhost:3000/tickets/new with the subject "Missing item" and the body "My order 6012 arrived without the charging cable."
+The cache answered both calls, as in step 2.
 
-The ticket's page ends with what it cost, such as "Model calls: 2", "Tokens: 628" and "Cost: $0.000381".
+A real app would show these on the ticket's page.
 
-Create the same ticket again, and it shows "Model calls: 0", "Tokens: 0" and "Cost: $0.000000", since the cache answered both calls, as in step 2.
+## 6. The cost in the tests
 
-## 7. The cost in the tests
+A `DummyLM`'s calls are in `spend` too, each with 0 tokens and no price, and none is a cache hit. So in the tests, a new ticket records 2 model calls, 0 tokens and an unknown cost.
 
-A `DummyLM`'s calls are in `spend` too, each with 0 tokens and no price, and none is a cache hit. So in the tests, a new ticket shows 2 model calls, 0 tokens and an unknown cost.
-
-Both ticket test files gain a test for the new figures. Replace `test/models/ticket_test.rb` with:
+The `Ticket` test gains a test for the new figures. Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-And replace `test/integration/ticket_submission_test.rb` with:
-
-<TicketSubmissionTest />
-
-## 8. Check your work
+## 7. Check your work
 
 ```bash
 bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 9 tests.
+Both should pass, with no offenses and 5 tests.
 
 ## If something goes wrong
 
 <Warning>
-If the cost shows "unknown" with a real model, DSPy's price list has none for it. The README's [Usage and cost](https://github.com/samuelralak/ruby-on-dspy#usage-and-cost) shows how to give DSPy another list.
+If a ticket's `cost` is `nil` with a real model, DSPy's price list has none for it. The [README](https://github.com/samuelralak/ruby-on-dspy#cost) shows how to give DSPy another price list.
 </Warning>
 
 ## Comparing with the tag
@@ -132,5 +133,5 @@ Expect the same files to differ as in chapter 1.
 ## Next
 
 <Card title="An agent suggests a reply" icon="bot" href="/helpdesk/agent">
-  Let DSPy's ReAct agent search the help center and suggest a reply when a support agent asks.
+  Let DSPy's ReAct agent search the help center and suggest a reply.
 </Card>

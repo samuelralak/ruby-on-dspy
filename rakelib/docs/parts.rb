@@ -6,7 +6,7 @@ module Docs
     MARKER = /\A# part: (?<name>[\w-]+)\n?\z/
 
     # The fence each type of an app's file takes.
-    LANGUAGES = { ".rb" => "ruby", ".erb" => "erb", ".yml" => "yaml" }.freeze
+    LANGUAGES = { ".rb" => "ruby", ".rake" => "ruby", ".erb" => "erb", ".yml" => "yaml" }.freeze
 
     module_function
 

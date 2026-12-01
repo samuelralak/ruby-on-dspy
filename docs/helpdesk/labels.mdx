@@ -1,0 +1,119 @@
+---
+title: "Labels from the team"
+description: "Write down the team's right answers, and use them to tell when triage is wrong"
+---
+
+import Devset from "/snippets/examples/helpdesk/chapter-10/db/devsets/triage.yml.mdx";
+import TriageDevset from "/snippets/examples/helpdesk/chapter-10/app/evaluation/devsets/triage.rb.mdx";
+import TriageDevsetTest from "/snippets/examples/helpdesk/chapter-10/test/evaluation/devsets/triage_test.rb.mdx";
+
+After reading this guide, you will know:
+
+- how labelling, writing down the team's right answers, lets you tell when triage is wrong;
+- how to keep a devset, the fixed set of labelled tickets you check triage against, in a file in git;
+- how DSPy's examples split each labelled ticket into the inputs triage gets and its label;
+- how to test the examples, so triage never sees its label.
+
+Chapter 9's ledger records what triage costs, but not whether it's right.
+
+To check triage, you need the right answer for some tickets, from someone who knows: the support team. The team's right answer for a ticket is its **label**. With labels, you can check triage without rereading tickets.
+
+Writing labels down is **labelling**. A real app often gets its labels from people reviewing the model's work, such as support agents confirming or correcting triage. In this chapter, you put the team's labels in a file the app reads as DSPy examples, and use one to catch a triage mistake.
+
+## 1. A devset
+
+The team has labelled 20 tickets, chapter 9's "Wrong size" among them. They go in a [devset](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/overview.md): DSPy's name for the set of labelled tickets you check triage against.
+
+- It's fixed, so every check runs on the same tickets.
+- It's kept in a file in git, so each change to it is one you make on purpose, and can see.
+
+Create `db/devsets/triage.yml`:
+
+<Devset />
+
+Each entry is a **labelled ticket**, a ticket with its label: its `subject` and `body`, with the team's `category` and `urgent`.
+
+## 2. The devset as DSPy examples
+
+The devset is a YAML file, and DSPy checks a program on examples. A DSPy [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) holds one item of data, here a labelled ticket: the inputs the program gets, and the rest, its label. To turn the devset into examples, `Devsets::Triage` reads the file.
+
+Create `app/evaluation/devsets/triage.rb`:
+
+<TriageDevset />
+
+- `app/evaluation` holds the code that checks the app's work. Rails reads each folder inside it as a namespace, so this file defines `Devsets::Triage`.
+- `examples` reads the devset and turns each labelled ticket into a `DSPyRb::Example`.
+- `with_inputs(:subject, :body)` marks the inputs, the fields triage gets. The rest, the category and urgency, are the example's label.
+
+`app/evaluation` is a new folder, so restart any running server or console for Rails to load it. Then try it in a new console; this calls no model:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> devset = Devsets::Triage.examples;
+helpdesk(dev)> devset.size
+=> 20
+helpdesk(dev)> example = devset.find { |candidate| candidate.subject == "Delete my account" };
+helpdesk(dev)> example.inputs.to_h
+=>
+{subject: "Delete my account",
+ body: "Please delete my account and everything you hold about me."}
+helpdesk(dev)> example.labels.to_h
+=> {category: "account", urgent: false}
+```
+
+`labels` gives the example's label.
+
+## 3. Is triage right?
+
+With the label beside the inputs, you can check triage on any labelled ticket. Give triage the inputs of "Delete my account" and compare its answer with the label. This calls the real model twice, with the key from chapter 1, for a fraction of a cent:
+
+```irb
+helpdesk(dev)> prediction = TicketDesk.new.call(subject: example.subject, body: example.body);
+helpdesk(dev)> prediction.urgent
+=> true
+helpdesk(dev)> example.urgent
+=> false
+```
+
+Triage calls the ticket urgent, and its label says it can wait. The label caught the mistake, with nobody rereading the ticket.
+
+## 4. Test the examples
+
+Two slips in the devset would spoil every check: a label among the inputs, or a mistyped category. Create `test/evaluation/devsets/triage_test.rb`:
+
+<TriageDevsetTest />
+
+## 5. Check your work
+
+```bash
+bin/rubocop
+bin/rails test
+```
+
+Both should pass, with no offenses and 18 tests.
+
+## If something goes wrong
+
+<Warning>
+If you see a `NameError` naming `Devsets`, the server or console started before `app/evaluation` existed. Restart it.
+
+If step 3 raises `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add it as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then start a new console.
+</Warning>
+
+## Comparing with the tag
+
+The [`chapter-10` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-10) holds the app at the end of this chapter. To compare yours with it:
+
+```bash
+git fetch tutorial --tags --force
+git add --all
+git diff --cached chapter-10 --stat
+```
+
+Expect the same files to differ as in chapter 1.
+
+## Next
+
+<Card title="Is it any good?" icon="gauge" href="/helpdesk/evaluation">
+  Measure how often triage matches the team's labels.
+</Card>

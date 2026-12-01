@@ -4,18 +4,13 @@ description: "Get a fresh suggestion past DSPy's cache, with a rollout ID on a c
 ---
 
 import Ticket from "/snippets/examples/helpdesk/chapter-8/app/models/ticket.rb.mdx";
-import TicketsHelper from "/snippets/examples/helpdesk/chapter-8/app/helpers/tickets_helper.rb.mdx";
-import TicketShow from "/snippets/examples/helpdesk/chapter-8/app/views/tickets/show.html.erb.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-8/test/models/ticket_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-8/test/integration/ticket_submission_test.rb.mdx";
-import TicketsHelperTest from "/snippets/examples/helpdesk/chapter-8/test/helpers/tickets_helper_test.rb.mdx";
 
 After reading this guide, you will know:
 
 - why this chapter keeps DSPy's cache on;
-- what a rollout ID is, and how it gets a fresh reply past DSPy's cache;
-- how to call a copy of the model, with other options, for one block of code;
-- why a double click would be billed twice, and how Turbo prevents it.
+- how a rollout ID, part of each call's cache key, gets a fresh reply past DSPy's cache;
+- how to call a copy of the model, with other options, for one block of code.
 
 At the end of chapter 7, asking again for a reply to the same ticket brought back the first one, from DSPy's cache. In this chapter, each new suggestion asks the model afresh.
 
@@ -93,30 +88,22 @@ Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
-- Each suggestion asks with a random rollout ID, one of about two billion, so each click gets a fresh reply.
+- Each suggestion asks with a random rollout ID, one of about two billion, so each suggestion gets a fresh reply.
 - `model_for_next_suggestion` copies `DSPyRb.lm`, not `config.lm`, so in a test it copies the test's `DummyLM`, as step 2 said, and the copy keeps its scripted answers.
 
-## 5. The button asks for another
+## 5. Ask again in the console
 
-Once a ticket has a suggestion, its button should offer another. Replace `app/helpers/tickets_helper.rb` with:
+In a new console, ask for another suggestion for chapter 6's "Missing item" ticket:
 
-<TicketsHelper />
+```irb
+$ bin/rails console
+helpdesk(dev)> Ticket.last.suggest_reply.reply
+=> "We apologize for the inconvenience caused by the missing charging cable in your order 6012. Please confirm the missing item as the charging cable, and we will send the replacement within 2 business days."
+```
 
-A double click would ask for two fresh replies, both billed. Turbo disables a form's button while it submits, so one support agent can't send two by accident; chapter 7's button already did that.
+The model wrote it afresh: this suggestion asked with a rollout ID of its own.
 
-The view adds `data-turbo-submits-with`, which shows "Suggesting a reply..." meanwhile. Replace `app/views/tickets/show.html.erb` with:
-
-<TicketShow />
-
-## 6. See it in the browser
-
-Start the server, and open the "Missing item" ticket you asked for a reply in chapter 7. Its button now reads "Suggest another reply". Click it, and a fresh reply appears above the earlier ones, such as:
-
-> We are sorry to hear that your order 6012 arrived without the charging cable. Please confirm the missing item, and we will send it to you within 2 business days.
->
-> **Based on:** Missing items
-
-## 7. Test the fresh reply and the label
+## 6. Test the fresh reply
 
 A `DummyLM` never caches, so a test can't see a fresh reply. It checks the options each suggestion asks with instead.
 
@@ -124,7 +111,7 @@ A `DummyLM` never caches, so a test can't see a fresh reply. It checks the optio
 
 A context inside another keeps the outer one's listener, so the listener also runs for calls made with the inner one's model.
 
-Try both on the test's scripted answers, for nothing:
+Try both on the test's scripted answers, for free:
 
 ```irb
 $ bin/rails console
@@ -148,29 +135,19 @@ The test does the same: its context gives the `DummyLM` and the listener, and `s
 
 In `model_options_during_next_suggestion`, `uniq.sole` checks that every call of a suggestion asked with the same options.
 
-Replace `test/integration/ticket_submission_test.rb` with:
-
-<TicketSubmissionTest />
-
-Its "another reply" test starts from the ticket that already has a suggestion.
-
-The button's label has a test of its own. Create `test/helpers/tickets_helper_test.rb`:
-
-<TicketsHelperTest />
-
-## 8. Check your work
+## 7. Check your work
 
 ```bash
 bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 22 tests.
+Both should pass, with no offenses and 9 tests.
 
 ## If something goes wrong
 
 <Warning>
-If "Suggest another reply" gives the same reply again, check that `suggest_reply` runs the program inside `DSPyRb.context(lm: model_for_next_suggestion)`.
+If `suggest_reply` gives the same reply again, check that it runs the program inside `DSPyRb.context(lm: model_for_next_suggestion)`.
 </Warning>
 
 ## Comparing with the tag

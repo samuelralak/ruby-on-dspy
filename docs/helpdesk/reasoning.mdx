@@ -7,12 +7,11 @@ import Ticket from "/snippets/examples/helpdesk/chapter-4/app/models/ticket.rb.m
 import TicketPartial from "/snippets/examples/helpdesk/chapter-4/app/views/tickets/_ticket.html.erb.mdx";
 import TicketAnswers from "/snippets/examples/helpdesk/chapter-4/test/fixtures/files/ticket_answers.yml.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-4/test/models/ticket_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-4/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
-- how `ChainOfThought` has the model reason before it answers;
-- why `reasoning: :written` gets you written reasoning from any model;
+- how to have the model reason before it answers, so a support agent sees why it triaged a ticket as it did;
+- how to get written reasoning from any model, a reasoning model included;
 - how to script reasoning in a test.
 
 When a ticket is marked urgent, a support agent wants to know why before acting on it. In this chapter, the model reasons before it triages each new ticket, and the ticket's page shows that reasoning under "Why:".
@@ -89,13 +88,9 @@ With reasoning, triage's scripted answer needs a `reasoning` too. Replace `test/
 
 The scripted answer keeps chapter 2's verdict: the tests check what the app does with an answer, not which answer a model gives.
 
-Each test file gains a test for the reasoning. Replace `test/models/ticket_test.rb` with:
+The `Ticket` test gains a test for the reasoning. Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
-
-And replace `test/integration/ticket_submission_test.rb` with:
-
-<TicketSubmissionTest />
 
 ## 8. Check your work
 
@@ -104,7 +99,7 @@ bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 6 tests.
+Both should pass, with no offenses and 3 tests.
 
 ## If something goes wrong
 

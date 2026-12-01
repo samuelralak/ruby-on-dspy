@@ -1,0 +1,81 @@
+---
+- subject: Charged twice
+  body: I was charged twice for order 4417.
+  category: billing
+  urgent: true
+- subject: Refund still missing
+  body: You approved my refund for order 5120 a week ago, and it's still not on my card.
+  category: billing
+  urgent: false
+- subject: VAT number on invoice
+  body: Please add our VAT number to the invoice for order 6630.
+  category: billing
+  urgent: false
+- subject: Card declined
+  body: My card keeps getting declined, but my bank says nothing is wrong. I need this order placed today for a birthday.
+  category: billing
+  urgent: true
+- subject: Parcel running late
+  body: Order 3318 was due on Monday and hasn't arrived.
+  category: shipping
+  urgent: false
+- subject: Wrong address
+  body: I typed the wrong street for order 7781, which ships tomorrow. Can you change it?
+  category: shipping
+  urgent: true
+- subject: Marked delivered
+  body: Tracking for order 2205 says delivered, but nothing came.
+  category: shipping
+  urgent: true
+- subject: Shipping to Canada?
+  body: Before I order, do you ship to Canada?
+  category: shipping
+  urgent: false
+- subject: Return label
+  body: How do I print a return label for order 4489?
+  category: returns
+  urgent: false
+- subject: Damaged on arrival
+  body: The mug in order 8817 arrived cracked.
+  category: returns
+  urgent: false
+- subject: Can't log in
+  body: The reset link in my email says it has expired, and I can't get into my account.
+  category: account
+  urgent: true
+- subject: New email address
+  body: Please change the email on my account to the one I'm writing from.
+  category: account
+  urgent: false
+- subject: Delete my account
+  body: Please delete my account and everything you hold about me.
+  category: account
+  urgent: false
+- subject: Can't pay
+  body: When I press Pay, the page spins and nothing happens.
+  category: bug
+  urgent: true
+- subject: App closes
+  body: The app closes every time I open the photo gallery on my phone.
+  category: bug
+  urgent: false
+- subject: Wrong currency
+  body: The site shows prices in dollars though I chose shillings.
+  category: bug
+  urgent: false
+- subject: Gift wrap
+  body: Can you gift wrap order 9902?
+  category: other
+  urgent: false
+- subject: Thank you
+  body: Just wanted to say the grinder is great.
+  category: other
+  urgent: false
+- subject: Wrong size
+  body: I ordered a medium jacket in order 7120 and got a small.
+  category: returns
+  urgent: false
+- subject: Missing item
+  body: My order 6012 arrived without the charging cable.
+  category: shipping
+  urgent: false

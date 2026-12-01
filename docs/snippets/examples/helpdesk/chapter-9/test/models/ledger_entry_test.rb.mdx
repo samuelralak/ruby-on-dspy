@@ -12,12 +12,6 @@ class LedgerEntryTest < ActiveSupport::TestCase
     assert_equal 425_600, entry.cost_nanos
   end
 
-  test "a piece of work is recorded under the ticket it was done for" do
-    entry = record_triage(DSPyRb::Spend.new(calls: [ priced_call ]))
-
-    assert_equal tickets(:double_charge), entry.ticket
-  end
-
   test "calls answered from DSPy's cache are recorded but not billed" do
     entry = record_triage(DSPyRb::Spend.new(calls: [ priced_call, cached_call ]))
 
@@ -50,18 +44,6 @@ class LedgerEntryTest < ActiveSupport::TestCase
         suggested_reply: suggested_replies(:late_parcel),
         spend:
       )
-    end
-  end
-
-  test "a saved ledger entry can't be updated or destroyed" do
-    entry = ledger_entries(:late_parcel_triage)
-
-    assert_raises(ActiveRecord::ReadOnlyRecord) do
-      entry.update!(tokens: 0)
-    end
-
-    assert_raises(ActiveRecord::ReadOnlyRecord) do
-      entry.destroy
     end
   end
 

@@ -1,6 +1,6 @@
 ---
 title: "Triage"
-description: "Label each new ticket with a category and an urgent flag, and show them on its page"
+description: "Triage each new ticket with a category and an urgent flag, and show them on its page"
 ---
 
 import TriageTicket from "/snippets/examples/helpdesk/chapter-2/app/signatures/triage_ticket.rb.mdx";
@@ -9,13 +9,12 @@ import TicketPartial from "/snippets/examples/helpdesk/chapter-2/app/views/ticke
 import TestHelper from "/snippets/examples/helpdesk/chapter-2/test/test_helper.rb.mdx";
 import TicketAnswers from "/snippets/examples/helpdesk/chapter-2/test/fixtures/files/ticket_answers.yml.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-2/test/models/ticket_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-2/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
-- how a description tells the model what an output means;
-- how to run a predictor when a ticket is created, and save what it returns;
-- how to test model calls without calling a model.
+- how a description on an output tells the model what it means, such as what counts as urgent;
+- how to run a predictor when a ticket is created, and save its answers on the ticket;
+- how to test model calls without calling a model, on DSPy's stand-in model and its scripted answers.
 
 A support team's first questions about a new ticket are what it's about and whether it can wait. In this chapter, the model answers both for every new ticket: it gives the ticket a category and an urgent flag, and the ticket's page shows them.
 
@@ -94,9 +93,15 @@ So that no test reaches the real model by mistake, even with your key set, take 
 
 A model call outside `DSPyRb.context` now raises `DSPyRb::Error` ("no LM") at once, and sends nothing.
 
+The scaffold's controller test now fails, since its create test calls the model outside `DSPyRb.context`, and its six other tests cover only code the scaffold generated. Delete it:
+
+```bash
+rm test/controllers/tickets_controller_test.rb
+```
+
 ## 8. Test a new ticket
 
-A new ticket should arrive with the category and urgent flag the model gave it. To test that, `DummyLM` needs an answer to give, and the next step's test uses the same one, so keep it in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
+A new ticket should arrive with the category and urgent flag the model gave it. To test that, `DummyLM` needs an answer to give, so give it one in a fixture file. Create `test/fixtures/files/ticket_answers.yml`:
 
 <TicketAnswers />
 
@@ -104,19 +109,7 @@ Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-## 9. Test what a support agent sees
-
-The `Ticket` test checks what triage saves. This test checks what a support agent sees: it logs a ticket through the app and reads its page. Create `test/integration/ticket_submission_test.rb`:
-
-<TicketSubmissionTest />
-
-This replaces the scaffold's controller test. Its create test now calls the model outside `DSPyRb.context`, so it fails, and its six other tests cover only code the scaffold generated. Delete it:
-
-```bash
-rm test/controllers/tickets_controller_test.rb
-```
-
-## 10. Run the tests on any machine
+## 9. Run the tests on any machine
 
 `DummyLM` runs inside DSPy, so a new machine, or GitHub's, needs DSPy installed before the tests can run. Add the install to `bin/setup`, after its `bundle install` line:
 
@@ -135,14 +128,14 @@ Then add it to the `test` job in `.github/workflows/ci.yml`, before "Run tests":
       - name: Run tests
 ```
 
-## 11. Check your work
+## 10. Check your work
 
 ```bash
 bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 2 tests.
+Both should pass, with no offenses and 1 test.
 
 ## If something goes wrong
 

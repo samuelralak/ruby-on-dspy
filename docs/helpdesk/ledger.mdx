@@ -6,24 +6,18 @@ description: "Record what each piece of a ticket's model work cost, in a ledger 
 import CreateLedgerEntries from "/snippets/examples/helpdesk/chapter-9/db/migrate/20261201090938_create_ledger_entries.rb.mdx";
 import LedgerEntry from "/snippets/examples/helpdesk/chapter-9/app/models/ledger_entry.rb.mdx";
 import Ticket from "/snippets/examples/helpdesk/chapter-9/app/models/ticket.rb.mdx";
-import TicketsHelper from "/snippets/examples/helpdesk/chapter-9/app/helpers/tickets_helper.rb.mdx";
-import LedgerEntryPartial from "/snippets/examples/helpdesk/chapter-9/app/views/ledger_entries/_ledger_entry.html.erb.mdx";
-import TicketShow from "/snippets/examples/helpdesk/chapter-9/app/views/tickets/show.html.erb.mdx";
-import TicketPartial from "/snippets/examples/helpdesk/chapter-9/app/views/tickets/_ticket.html.erb.mdx";
 import LedgerEntryFixtures from "/snippets/examples/helpdesk/chapter-9/test/fixtures/ledger_entries.yml.mdx";
 import LedgerEntryTest from "/snippets/examples/helpdesk/chapter-9/test/models/ledger_entry_test.rb.mdx";
 import TicketTest from "/snippets/examples/helpdesk/chapter-9/test/models/ticket_test.rb.mdx";
-import TicketsHelperTest from "/snippets/examples/helpdesk/chapter-9/test/helpers/tickets_helper_test.rb.mdx";
-import TicketSubmissionTest from "/snippets/examples/helpdesk/chapter-9/test/integration/ticket_submission_test.rb.mdx";
 
 After reading this guide, you will know:
 
 - why a suggestion's cost can't go in chapter 6's columns;
-- how a ledger keeps model costs: one entry for each piece of work, never changed;
+- how a ledger, entries written once and never changed, keeps what each piece of model work cost;
 - how to store DSPy's cost estimate exactly, in whole nano-dollars with its currency;
 - how to test the ledger on priced, cached and unpriced calls.
 
-Chapter 6 saved what a ticket's triage and details cost. A suggested reply costs money too, and the app saves its cost nowhere. In this chapter, each piece of a ticket's model work is written to a ledger.
+Each fresh reply from chapter 8 is billed in full, and the app saves its cost nowhere. In this chapter, each piece of a ticket's model work is written to a ledger.
 
 ## 1. A suggestion's cost goes nowhere
 
@@ -34,7 +28,7 @@ The simplest fix adds each suggestion's figures to the ticket's three columns fr
 - The ticket can no longer tell which work cost what.
 - The `cost` column keeps six decimal places, too few to hold one call's cost.
 
-Assign the first cost from chapter 6's console, which calls no model:
+Assign chapter 6's first cost; this calls no model:
 
 ```irb
 $ bin/rails console
@@ -50,7 +44,7 @@ Another approach saves each suggestion's figures on its own `SuggestedReply`. Bu
 
 Money is kept in a [ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement): a table of entries, each written once and never changed. A total is added up from the entries, never stored.
 
-The app's ledger gets one entry for each piece of model work: a ticket's triage and details, or one suggested reply. An entry holds that work's billed calls, tokens and cost. It also counts the calls DSPy's cache answered, since chapter 6's repeated ticket showed "Model calls: 0" for work that ran.
+The app's ledger gets one entry for each piece of model work: a ticket's triage and details, or one suggested reply. An entry holds that work's billed calls, tokens and cost. It also counts the calls DSPy's cache answered, since chapter 6's repeated ticket recorded 0 model calls for work that ran.
 
 A payment ledger also corrects a mistake with new entries rather than an edit, and records each movement twice, out of one account and into another. This app corrects no entries and moves no money, so its ledger needs neither.
 
@@ -112,29 +106,9 @@ Each piece of work writes its entry as it saves its result. Replace `app/models/
 
 Work that fails before its entry is written isn't counted, so the ledger can miss calls the provider billed.
 
-## 6. Show the ledger
+A real app would show a ticket's entries and totals on its page.
 
-The ledger goes on the ticket's page, like chapter 7's suggestions.
-
-`dollars` shows nano-dollars as dollars, to six places as chapter 6 did, and an unknown cost as "unknown". A total adds up whole nano-dollars, so it's rounded only once, for display. Replace `app/helpers/tickets_helper.rb` with:
-
-<TicketsHelper />
-
-Create `app/views/ledger_entries/_ledger_entry.html.erb`:
-
-<LedgerEntryPartial />
-
-Replace `app/views/tickets/show.html.erb` with:
-
-<TicketShow />
-
-"Billed calls" is chapter 6's "Model calls", now that the calls from DSPy's cache are counted beside them.
-
-`_ticket` is the list's partial too, so it loses chapter 6's figures. Replace `app/views/tickets/_ticket.html.erb` with:
-
-<TicketPartial />
-
-## 7. Remove chapter 6's columns
+## 6. Remove chapter 6's columns
 
 No code reads or writes the three columns any more. Generate a migration that removes them, with chapter 6's types so a rollback restores them exactly, and run it:
 
@@ -145,45 +119,55 @@ bin/rails db:migrate
 
 Chapter 6's figures go with its columns, so tickets from before this chapter start with no ledger entries.
 
-## 8. See the ledger and try to change it
+## 7. See the ledger and try to change it
 
-Start the server, and create a ticket with the subject "Wrong size" and the body "I ordered a medium jacket in order 7120 and got a small." Click "Suggest a reply", then "Suggest another reply". Its "Model work" table shows figures such as these:
+In a new console, create a ticket and ask for two suggestions:
 
-| What | When | Billed calls | From DSPy's cache | Tokens | Cost |
-|---|---|---|---|---|---|
-| Triage and details | 01 Dec 09:16 | 2 | 0 | 632 | $0.000378 |
-| Suggested reply | 01 Dec 09:16 | 3 | 0 | 1663 | $0.000789 |
-| Suggested reply | 01 Dec 09:16 | 4 | 0 | 2476 | $0.001151 |
-| Total | | 9 | 0 | 4771 | $0.002318 |
+```irb
+$ bin/rails console
+helpdesk(dev)> ticket = Ticket.create!(subject: "Wrong size", body: "I ordered a medium jacket in order 7120 and got a small.");
+helpdesk(dev)> ticket.suggest_reply;
+helpdesk(dev)> ticket.suggest_reply;
+helpdesk(dev)> ticket.ledger_entries.pluck(:work, :billed_calls, :cached_calls, :tokens, :cost_nanos)
+=> [["triage and details", 2, 0, 660, 422400], ["suggested reply", 4, 0, 2383, 1103200], ["suggested reply", 3, 0, 1662, 787200]]
+helpdesk(dev)> ticket.ledger_total(:cost_nanos)
+=> 2312800
+```
 
 Each suggestion is billed in full, since each asks with a new rollout ID. The agent took a different number of turns each time.
 
-Create the same ticket again. DSPy answers its triage and details from its cache, so its row shows 0 billed calls, 2 from DSPy's cache, 0 tokens and $0.000000.
+Create the same ticket again, and read its entry:
+
+```irb
+helpdesk(dev)> again = Ticket.create!(subject: "Wrong size", body: "I ordered a medium jacket in order 7120 and got a small.");
+helpdesk(dev)> again.ledger_entries.pluck(:work, :billed_calls, :cached_calls, :tokens, :cost_nanos)
+=> [["triage and details", 0, 2, 0, 0]]
+```
+
+DSPy answered its triage and details from its cache: 0 billed calls, 2 from DSPy's cache, 0 tokens and a cost of 0.
 
 A saved entry can't be changed, even from the console:
 
 ```irb
-$ bin/rails console
 helpdesk(dev)> LedgerEntry.last.update!(tokens: 0)
-(helpdesk):1:in '<main>': LedgerEntry is marked as readonly (ActiveRecord::ReadOnlyRecord)
+(helpdesk):8:in '<main>': LedgerEntry is marked as readonly (ActiveRecord::ReadOnlyRecord)
 ```
 
-Deleting a ticket leaves its entries, so what it spent stays counted. Try it on `Ticket.last`, the repeated "Wrong size" ticket:
+Deleting a ticket leaves its entries, so what it spent stays counted. Try it on the repeated ticket:
 
 ```irb
-helpdesk(dev)> ticket = Ticket.last;
-helpdesk(dev)> ticket.destroy;
-helpdesk(dev)> LedgerEntry.where(ticket_id: ticket.id).count
+helpdesk(dev)> again.destroy;
+helpdesk(dev)> LedgerEntry.where(ticket_id: again.id).count
 => 1
 ```
 
-## 9. Test the ledger
+## 8. Test the ledger
 
 The tests need entries to start from. Replace the generated `test/fixtures/ledger_entries.yml` with:
 
 <LedgerEntryFixtures />
 
-A `DummyLM`'s calls have 0 tokens and no price, and none is a cache hit. So the ledger's own tests build each `spend` with `DSPyRb::Spend`, from calls that are priced, cached or unpriced, as DSPy gives them.
+As in chapter 6, a `DummyLM`'s calls have 0 tokens and no price, and none is a cache hit. So the ledger's own tests build each `spend` with `DSPyRb::Spend`, from calls that are priced, cached or unpriced, as DSPy gives them.
 
 `DSPyRb::Spend` refuses a call without the fields every real one has, so `priced_call` gives those, plus `usage` and `cost`. The ledger reads only `usage`, `cache_hit` and `cost`. Replace the generated `test/models/ledger_entry_test.rb` with:
 
@@ -193,29 +177,21 @@ Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-Replace `test/helpers/tickets_helper_test.rb` with:
+"a new ticket's triage and details are written to its ledger" takes the place of chapter 6's test of the three columns.
 
-<TicketsHelperTest />
-
-Replace `test/integration/ticket_submission_test.rb` with:
-
-<TicketSubmissionTest />
-
-"a new ticket's triage and details are written to its ledger" and "a support agent sees what each piece of work cost and the ticket's total" take the place of chapter 6's tests of the three columns.
-
-## 10. Check your work
+## 9. Check your work
 
 ```bash
 bin/rubocop
 bin/rails test
 ```
 
-Both should pass, with no offenses and 35 tests.
+Both should pass, with no offenses and 16 tests.
 
 ## If something goes wrong
 
 <Warning>
-If `bin/rails test` fails before step 9 with "NOT NULL constraint failed: ledger_entries.ticket_id", the fixtures `generate model` wrote are still in place. Step 9 replaces them.
+If `bin/rails test` fails before step 8 with "NOT NULL constraint failed: ledger_entries.ticket_id", the fixtures `generate model` wrote are still in place. Step 8 replaces them.
 </Warning>
 
 ## Comparing with the tag
@@ -230,29 +206,8 @@ git diff --cached chapter-9 --stat
 
 Expect the same files to differ as in chapter 1.
 
-## Reading DSPy's docs
-
-[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs and agents. Their code is Python, and its names map to Ruby like this:
-
-- `dspy.LM(...)` is `DSPyRb::LM[...]`
-- `dspy.configure(lm=...)` is `DSPyRb.configure do |config| config.lm = ... end`
-- `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
-- `dspy.settings.lm` is `DSPyRb.lm`
-- `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
-- `lm.kwargs["rollout_id"]` is `lm.kwargs[:rollout_id]`
-- `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
-- `dspy.Predict` is `DSPyRb::Predict`
-- `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
-- `rationale_field_type=str` is `reasoning: :written`
-- `dspy.Module`, the class your programs subclass, is `DSPyRb::Module`
-- `dspy.Prediction` is `DSPyRb::Prediction`
-- `dspy.ReAct(signature, tools=[...], max_iters=...)` is `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]`
-- a DSPy tool, a Python function with a docstring, is a `DSPyRb::Tool` subclass: its docstring is `desc`, each parameter an `arg`, and its body `call`
-- `result.history.messages` is `result.history["messages"]`
-- `dspy.utils.DummyLM` is `DSPyRb::DummyLM`
-
 ## Next
 
-<Card title="Hooks around model calls" icon="webhook" href="/production/hooks">
-  Check each model call before it's sent, and see it once it ends.
+<Card title="Labels from the team" icon="user-check" href="/helpdesk/labels">
+  Write down the team's right answers, and use them to tell when triage is wrong.
 </Card>

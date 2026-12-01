@@ -24,10 +24,12 @@ class TicketTest < ActiveSupport::TestCase
     assert_match "needs a reply today", ticket.reasoning
   end
 
-  test "a new ticket records how many model calls it took" do
+  test "a new ticket records its model calls, tokens and cost" do
     ticket = create_ticket
 
     assert_equal 2, ticket.model_calls
+    assert_equal 0, ticket.tokens
+    assert_nil ticket.cost
   end
 
   test "asking for a reply saves the suggestion with its articles" do

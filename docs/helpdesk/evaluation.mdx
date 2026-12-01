@@ -1,0 +1,219 @@
+---
+title: "Is it any good?"
+description: "Measure how often triage matches the team's labels"
+---
+
+import TriageMetric from "/snippets/examples/helpdesk/chapter-11/app/evaluation/metrics/triage.rb.mdx";
+import TriageMetricTest from "/snippets/examples/helpdesk/chapter-11/test/evaluation/metrics/triage_test.rb.mdx";
+import ValidateAnswer from "/snippets/examples/dspy/metrics/validate_answer.mdx";
+import ValidateAnswerOutput from "/snippets/examples/dspy/metrics/validate_answer.output.mdx";
+import ValidateContextAndAnswer from "/snippets/examples/dspy/metrics/validate_context_and_answer.mdx";
+import ValidateContextAndAnswerOutput from "/snippets/examples/dspy/metrics/validate_context_and_answer.output.mdx";
+
+After reading this guide, you will know:
+
+- how to score triage against the team's labels, and find where it goes wrong;
+- what a metric is: a rule, in code, that scores an answer against its label;
+- how to write a metric for triage, and why the rule is yours to choose;
+- how DSPy's `Evaluate` scores every example at once, and how far to trust one score;
+- how to test a metric on plain values, with no model.
+
+In chapter 10 you compared one example's label with triage's answer by eye: triage called "Delete my account" urgent, and its label says it can wait. This chapter puts that comparison in code, so it runs on every example. By the end, triage has a score (how often it matches the labels), and you know what to fix first.
+
+## 1. What a metric is
+
+Code can't judge by eye: it needs a rule for "right". A DSPy [metric](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) is that rule, as code. Every metric works the same way:
+
+- **Takes:** an example (with its label) and the program's prediction.
+- **Checks:** the prediction against the label.
+- **Returns:** a score, `true` or `false`, or a number from 0 to 1.
+
+The simplest metric, from DSPy's metrics page, scores a quiz question, "What is the capital of France?", labelled "Paris". An answer is right when it matches the label, ignoring case. Try it in the console, where it calls no model:
+
+<ValidateAnswer />
+
+<ValidateAnswerOutput />
+
+`validate_answer` is a lambda, run with `call` on the example and a prediction.
+
+## 2. A score from 0 to 1
+
+A score can be a number, too. Another metric from DSPy's page gives half a point if the answer matches the label, and half if it's in a passage the program looked up. Try it in the console too:
+
+<ValidateContextAndAnswer />
+
+<ValidateContextAndAnswerOutput />
+
+"oxygen" is wrong, but it's in the passage, so it scores 0.5.
+
+## 3. A metric for triage
+
+The quiz's rule checks one field. Triage's checks two: triage is right when both category and urgency match the label.
+
+Create `app/evaluation/metrics/triage.rb`:
+
+<TriageMetric />
+
+`self.call` lets you run `Metrics::Triage` with `call`, like `validate_answer`.
+
+`app/evaluation/metrics` is a new folder, so restart the console for Rails to load it. Then run the metric on chapter 10's example. Chapter 10 gave triage the same inputs, so DSPy answers from its cache, for free:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> devset = Devsets::Triage.examples;
+helpdesk(dev)> example = devset.find { |candidate| candidate.subject == "Delete my account" };
+helpdesk(dev)> desk = TicketDesk.new;
+helpdesk(dev)> prediction = desk.call(subject: example.subject, body: example.body);
+helpdesk(dev)> Metrics::Triage.call(example, prediction)
+=> false
+```
+
+The ticket you saw triage get wrong scores `false`.
+
+## 4. The rule is a choice
+
+`false` hides the right category. Another rule averages the two fields, like the passages metric:
+
+```irb
+helpdesk(dev)> half_credit = lambda do |example, prediction|
+helpdesk(dev)*   matches = [example.category == prediction.category, example.urgent == prediction.urgent]
+helpdesk(dev)*   matches.count(true) / 2.0
+helpdesk(dev)*   end;
+helpdesk(dev)> half_credit.call(example, prediction)
+=> 0.5
+```
+
+Triage got the category right and the urgency wrong: wrong by the first rule, half right by the second. The rule is a choice: it says what "right" means for the team. The app keeps the strict rule, because a ticket with the wrong urgency is a real miss.
+
+## 5. Every ticket, in a loop
+
+One example isn't a measure. The simplest way to score them all is a [plain loop](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md): run the program on each example's inputs, then the metric on its prediction.
+
+The loop calls the real model up to 40 times, two for each ticket, since `TicketDesk` also extracts details. It costs about $0.01:
+
+```irb
+helpdesk(dev)> scores = devset.map do |example|
+helpdesk(dev)*   prediction = desk.call(subject: example.subject, body: example.body)
+helpdesk(dev)*   Metrics::Triage.call(example, prediction)
+helpdesk(dev)*   end;
+helpdesk(dev)> scores.count(true)
+=> 9
+```
+
+Your count can differ: the app's model leaves temperature to the provider (chapter 8), so its answers vary.
+
+The loop runs one ticket at a time, so you wait for each call in turn.
+
+## 6. Every ticket, with Evaluate
+
+[`Evaluate`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) is DSPy's form of the same loop. It runs the program on eight tickets at once.
+
+Your loop's answers are in DSPy's cache, so this run is free and scores the same:
+
+```irb
+helpdesk(dev)> result = DSPyRb::Evaluate[devset:, metric: Metrics::Triage, max_errors: 1].call(desk);
+2026/12/02 01:36:49 INFO dspy.evaluate.evaluate: Average Metric: 9 / 20 (45.0%)
+helpdesk(dev)> result.score
+=> 45.0
+```
+
+- `devset:` is the examples from step 3. `Evaluate` calls the program with each one's inputs, the fields `with_inputs` marked in chapter 10.
+- `metric:` is the rule, which `Evaluate` runs with `call` on each example and its prediction.
+- [`max_errors: 1`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py) stops the run at the first ticket whose call fails, with DSPy's error and no score. By default, DSPy scores each failed call as a miss and stops only once 10 have failed, so a few failures would quietly lower the score.
+- `call(desk)` runs it on `TicketDesk`, and `result.score` is the average score, as a percentage.
+
+Score the same answers with step 4's half credit. Only the rule changes:
+
+```irb
+helpdesk(dev)> DSPyRb::Evaluate[devset:, metric: half_credit, max_errors: 1].call(desk).score
+2026/12/02 01:48:26 INFO dspy.evaluate.evaluate: Average Metric: 14.5 / 20 (72.5%)
+=> 72.5
+```
+
+## 7. Read the misses
+
+A score says how often triage is wrong, not where. `result.results` holds each example, what triage gave, and its score. The misses are the ones that scored `false`. Print them, and you'll see lines such as these:
+
+```irb
+helpdesk(dev)> misses = result.results.reject { |_example, _prediction, score| score };
+helpdesk(dev)> misses.each do |example, prediction, _score|
+helpdesk(dev)*   puts "#{example.subject}: labelled #{example.category}, urgent #{example.urgent}"
+helpdesk(dev)*   puts "  triaged #{prediction.category}, urgent #{prediction.urgent}"
+helpdesk(dev)*   end;
+Refund still missing: labelled billing, urgent false
+  triaged billing, urgent true
+VAT number on invoice: labelled billing, urgent false
+  triaged billing, urgent true
+Parcel running late: labelled shipping, urgent false
+  triaged shipping, urgent true
+Marked delivered: labelled shipping, urgent true
+  triaged shipping, urgent false
+Damaged on arrival: labelled returns, urgent false
+  triaged returns, urgent true
+Delete my account: labelled account, urgent false
+  triaged account, urgent true
+Can't pay: labelled bug, urgent true
+  triaged billing, urgent true
+App closes: labelled bug, urgent false
+  triaged bug, urgent true
+Gift wrap: labelled other, urgent false
+  triaged shipping, urgent false
+Wrong size: labelled returns, urgent false
+  triaged returns, urgent true
+Missing item: labelled shipping, urgent false
+  triaged shipping, urgent true
+```
+
+Most misses are tickets triage called urgent that don't need a reply today. The model's idea of urgent isn't the team's.
+
+A miss is usually triage's mistake. If the team finds the label was wrong instead, fix it in `db/devsets/triage.yml`, but never to make it match triage.
+
+The score and the misses each have a use:
+
+- The misses say what to fix: how triage decides urgency.
+- The score is what a changed triage is measured against. One run is rough, though: scored again on fresh answers, these tickets score anywhere from 45% to 85%.
+
+## 8. Test the metric
+
+A metric that checks only one field would skew every score. It calls no model, so its test is plain Ruby. Create `test/evaluation/metrics/triage_test.rb`:
+
+<TriageMetricTest />
+
+## 9. Check your work
+
+```bash
+bin/rubocop
+bin/rails test
+```
+
+Both should pass, with no offenses and 19 tests.
+
+## If something goes wrong
+
+<Warning>
+If you see a `NameError` naming `Metrics`, the console started before `app/evaluation/metrics` existed. Restart it.
+
+If the loop raises `DSPyRb::LMNotConfiguredError`, or `Evaluate` stops with "Execution cancelled due to errors or interruption" after an error that reads "no API key found for provider 'openai'", no key reached DSPy. Add it as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then start a new console.
+</Warning>
+
+## Comparing with the tag
+
+The [`chapter-11` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-11) holds the app at the end of this chapter. To compare yours with it:
+
+```bash
+git fetch tutorial --tags --force
+git add --all
+git diff --cached chapter-11 --stat
+```
+
+Expect the same files to differ as in chapter 1.
+
+## Reading DSPy's docs
+
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs, agents and evaluation, and [Coming from DSPy](/resources/coming-from-dspy) gives their names in Ruby.
+
+## Next
+
+<Card title="Hooks around model calls" icon="webhook" href="/production/hooks">
+  Check each model call before it's sent, and see it once it ends.
+</Card>

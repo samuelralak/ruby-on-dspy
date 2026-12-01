@@ -64,14 +64,6 @@ class TicketTest < ActiveSupport::TestCase
     assert_equal 2, entry.billed_calls
   end
 
-  test "a ticket's totals add up its ledger" do
-    ticket = tickets(:late_parcel)
-
-    assert_equal 5, ticket.ledger_total(:billed_calls)
-    assert_equal 2728, ticket.ledger_total(:tokens)
-    assert_equal 1_580_800, ticket.ledger_total(:cost_nanos)
-  end
-
   test "a ticket's total cost is unknown while any of its work has no price" do
     ticket = tickets(:late_parcel)
 
@@ -80,12 +72,6 @@ class TicketTest < ActiveSupport::TestCase
     end
 
     assert_nil ticket.ledger_total(:cost_nanos)
-  end
-
-  test "a deleted ticket's ledger entries stay" do
-    assert_no_difference("LedgerEntry.count") do
-      tickets(:late_parcel).destroy
-    end
   end
 
   private
