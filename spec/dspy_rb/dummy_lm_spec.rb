@@ -232,19 +232,22 @@ RSpec.describe DSPyRb::DummyLM, "copied, by DSPy", :one_python do
 end
 
 RSpec.describe DSPyRb::DummyLM, "read by a listener, by DSPy", :one_python do
-  include Support::Programs
+  # One Python thread, so a read queued behind the call in flight would never be answered.
+  before(:context) { DSPyRb.config.threads = 1 }
 
   it "gives DSPy's kwargs of the copy in force, on the caller's thread and a callback's, as no model call" do
-    ruby = program { define_method(:forward) { |question:| @answer.call(question:) } }
+    ruby = Support::Programs::Answering.new
     evaluate = DSPyRb::Evaluate[devset: [DSPyRb::Example[question: "q"].with_inputs(:question)], metric: ->(*) { 1 }]
     asker = Thread.current
     read = []
-    listener = ->(_) { read << [Thread.current == asker, DSPyRb.lm.kwargs[:rollout_id], DSPyRb.lm.kwargs] }
+    listener = ->(_) { read << [Thread.current == asker, DSPyRb.lm.kwargs] }
 
     DSPyRb.context(lm: described_class[[{ answer: "a" }, { answer: "b" }]], on_call: listener) do
       DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)) { ruby.call(question: "q") }
 
-      DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0)) { evaluate.call(ruby) }
+      DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0)) do
+        Support.quietly { evaluate.call(ruby) }.value
+      end
     end
 
     dspys = Support.python_json(<<~PYTHON)
@@ -253,7 +256,7 @@ RSpec.describe DSPyRb::DummyLM, "read by a listener, by DSPy", :one_python do
       print(json.dumps([DummyLM([]).copy(rollout_id=n, temperature=1.0).kwargs for n in (1, 2)]))
     PYTHON
 
-    expect(read.map { _1.take(2) }).to eq([[true, 1], [false, 2]])
+    expect(read.map { [_1.first, _1.last[:rollout_id]] }).to eq([[true, 1], [false, 2]])
     expect(read.map { _1.last.transform_keys(&:to_s) }).to eq(dspys)
   end
 end

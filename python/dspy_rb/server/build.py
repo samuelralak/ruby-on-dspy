@@ -1,13 +1,12 @@
 """Descriptions into DSPy's own objects: a fresh predictor, DummyLM or program stand-in per call, and built LMs."""
 
-import dataclasses
 import functools
 import hashlib
 import json
 import os
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final, assert_never, cast
 
 import dspy
@@ -107,9 +106,7 @@ def lm(description: LM) -> dspy.LM:
 def kwargs(description: LM | DummyLM, ruby: Ruby) -> Values:
     """DSPy's own lm.kwargs of the LM a call builds from `description`, as JSON; an LM's key is never read for it."""
     built = (
-        dummy_lm(description, ruby)
-        if isinstance(description, DummyLM)
-        else lm(dataclasses.replace(description, api_key_env=None))
+        dummy_lm(description, ruby) if isinstance(description, DummyLM) else lm(replace(description, api_key_env=None))
     )
 
     return {name: conversion.value(item, f"kwargs.{name}") for name, item in built.kwargs.items()}

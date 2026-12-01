@@ -36,7 +36,7 @@ module DSPyRb
       self.class.new(description.new(copies: [*description.copies, options]))
     end
 
-    # DSPy's lm.kwargs, frozen: the options each call sends, a copy's included; never a key, key-like values hidden.
+    # DSPy's lm.kwargs, frozen: each call's default options, a copy's included; never a key, key-like values hidden.
     def kwargs
       Execution::Step.new.kwargs(self)
     end
