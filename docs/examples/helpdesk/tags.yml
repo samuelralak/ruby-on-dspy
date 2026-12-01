@@ -81,3 +81,19 @@ chapter-8:
   - test/helpers/tickets_helper_test.rb
   - test/models/ticket_test.rb
   - test/integration/ticket_submission_test.rb
+chapter-9:
+  commit: de49d2b2126c26ab534bf423dd9bf6cc7d8ff774
+  paths:
+  - db/migrate/20261201083421_create_ledger_entries.rb
+  - app/models/ledger_entry.rb
+  - app/models/ticket.rb
+  - app/helpers/tickets_helper.rb
+  - app/views/ledger_entries/_ledger_entry.html.erb
+  - app/views/tickets/show.html.erb
+  - app/views/tickets/_ticket.html.erb
+  - db/migrate/20261201083453_move_ticket_spend_into_ledger.rb
+  - test/fixtures/ledger_entries.yml
+  - test/models/ledger_entry_test.rb
+  - test/models/ticket_test.rb
+  - test/helpers/tickets_helper_test.rb
+  - test/integration/ticket_submission_test.rb
