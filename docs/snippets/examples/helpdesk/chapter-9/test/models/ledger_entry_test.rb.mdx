@@ -8,8 +8,14 @@ class LedgerEntryTest < ActiveSupport::TestCase
     entry = record_triage(DSPyRb::Spend.new(calls: [ priced_call, priced_call ]))
 
     assert_equal 2, entry.billed_calls
-    assert_equal 516, entry.tokens
-    assert_equal 285_600, entry.cost_nanos
+    assert_equal 866, entry.tokens
+    assert_equal 425_600, entry.cost_nanos
+  end
+
+  test "a piece of work is recorded under the ticket it was done for" do
+    entry = record_triage(DSPyRb::Spend.new(calls: [ priced_call ]))
+
+    assert_equal tickets(:double_charge), entry.ticket
   end
 
   test "calls answered from DSPy's cache are recorded but not billed" do
@@ -17,31 +23,21 @@ class LedgerEntryTest < ActiveSupport::TestCase
 
     assert_equal 1, entry.billed_calls
     assert_equal 1, entry.cached_calls
-    assert_equal 258, entry.tokens
-    assert_equal 142_800, entry.cost_nanos
+    assert_equal 433, entry.tokens
+    assert_equal 212_800, entry.cost_nanos
   end
 
-  test "a call with no price leaves the cost unknown, with DSPy's reason" do
+  test "a call with no price leaves the cost unknown" do
     entry = record_triage(DSPyRb::Spend.new(calls: [ priced_call, unpriced_call ]))
 
     assert_nil entry.cost_nanos
-    assert_equal "no matching pricing entry", entry.unknown_cost_reason
-  end
-
-  test "calls that hadn't finished or weren't recorded leave every figure unknown" do
-    entry = record_triage(DSPyRb::Spend.new(calls: [ priced_call ], running: 1))
-
-    assert_nil entry.billed_calls
-    assert_nil entry.tokens
-    assert_nil entry.cost_nanos
-    assert_equal "some calls hadn't finished or weren't recorded", entry.unknown_cost_reason
   end
 
   test "a ticket's triage and details are recorded once" do
     spend = DSPyRb::Spend.new(calls: [ priced_call ])
 
     assert_raises(ActiveRecord::RecordNotUnique) do
-      LedgerEntry.record!(ticket: tickets(:late_parcel), work: LedgerEntry::TRIAGE_AND_DETAILS, spend:)
+      tickets(:late_parcel).ledger_entries.record!(work: LedgerEntry::TRIAGE_AND_DETAILS, spend:)
     end
   end
 
@@ -49,8 +45,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
     spend = DSPyRb::Spend.new(calls: [ priced_call ])
 
     assert_raises(ActiveRecord::RecordNotUnique) do
-      LedgerEntry.record!(
-        ticket: tickets(:late_parcel),
+      tickets(:late_parcel).ledger_entries.record!(
         work: LedgerEntry::SUGGESTED_REPLY,
         suggested_reply: suggested_replies(:late_parcel),
         spend:
@@ -58,7 +53,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
     end
   end
 
-  test "a ledger entry can't be changed or deleted once written" do
+  test "a saved ledger entry can't be updated or destroyed" do
     entry = ledger_entries(:late_parcel_triage)
 
     assert_raises(ActiveRecord::ReadOnlyRecord) do
@@ -72,7 +67,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
 
   private
     def record_triage(spend)
-      LedgerEntry.record!(ticket: tickets(:double_charge), work: LedgerEntry::TRIAGE_AND_DETAILS, spend:)
+      tickets(:double_charge).ledger_entries.record!(work: LedgerEntry::TRIAGE_AND_DETAILS, spend:)
     end
 
     def priced_call
@@ -80,12 +75,12 @@ class LedgerEntryTest < ActiveSupport::TestCase
         id: SecureRandom.uuid,
         model: "openai/gpt-4.1-mini",
         messages: [],
-        usage: { prompt_tokens: 225, completion_tokens: 33, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 },
+        usage: { prompt_tokens: 400, completion_tokens: 33, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 },
         settings: {},
         cache_hit: false,
         duration_ms: 900,
         outcome: "completed",
-        cost: 0.0001428,
+        cost: 0.00021279999999999997,
         cost_details: { kind: "estimate", currency: "USD" }
       }
     end

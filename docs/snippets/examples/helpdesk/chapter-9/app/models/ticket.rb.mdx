@@ -15,7 +15,7 @@ class Ticket < ApplicationRecord
 
     transaction do
       suggested_reply = suggested_replies.create!(reply: result.reply, article_ids: result.article_ids)
-      LedgerEntry.record!(ticket: self, work: LedgerEntry::SUGGESTED_REPLY, suggested_reply:, spend: result.spend)
+      ledger_entries.record!(work: LedgerEntry::SUGGESTED_REPLY, suggested_reply:, spend: result.spend)
 
       suggested_reply
     end
@@ -38,7 +38,7 @@ class Ticket < ApplicationRecord
           products: result.products
         )
 
-        LedgerEntry.record!(ticket: self, work: LedgerEntry::TRIAGE_AND_DETAILS, spend: result.spend)
+        ledger_entries.record!(work: LedgerEntry::TRIAGE_AND_DETAILS, spend: result.spend)
       end
     end
 

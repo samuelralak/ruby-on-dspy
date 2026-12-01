@@ -1,13 +1,8 @@
 <tr>
   <td><%= ledger_entry.work.capitalize %></td>
   <td><%= l ledger_entry.created_at, format: :short %></td>
-  <td><%= ledger_entry.billed_calls || "unknown" %></td>
-  <td><%= ledger_entry.cached_calls || "unknown" %></td>
-  <td><%= ledger_entry.tokens || "unknown" %></td>
-  <td>
-    <%= dollars(ledger_entry.cost_nanos) %>
-    <% if ledger_entry.unknown_cost_reason %>
-      <small><%= ledger_entry.unknown_cost_reason %></small>
-    <% end %>
-  </td>
+  <td><%= ledger_entry.billed_calls %></td>
+  <td><%= ledger_entry.cached_calls %></td>
+  <td><%= ledger_entry.tokens %></td>
+  <td><%= dollars(ledger_entry.cost_nanos) %></td>
 </tr>

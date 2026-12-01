@@ -25,9 +25,9 @@
       <tr>
         <th>Total</th>
         <td></td>
-        <td><%= @ticket.ledger_total(:billed_calls) || "unknown" %></td>
-        <td><%= @ticket.ledger_total(:cached_calls) || "unknown" %></td>
-        <td><%= @ticket.ledger_total(:tokens) || "unknown" %></td>
+        <td><%= @ticket.ledger_total(:billed_calls) %></td>
+        <td><%= @ticket.ledger_total(:cached_calls) %></td>
+        <td><%= @ticket.ledger_total(:tokens) %></td>
         <td><%= dollars(@ticket.ledger_total(:cost_nanos)) %></td>
       </tr>
     </tfoot>

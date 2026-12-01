@@ -30,7 +30,6 @@ class TicketTest < ActiveSupport::TestCase
     assert_equal LedgerEntry::TRIAGE_AND_DETAILS, entry.work
     assert_equal 2, entry.billed_calls
     assert_nil entry.cost_nanos
-    assert_equal "custom engine has no pricing provider", entry.unknown_cost_reason
   end
 
   test "asking for a reply saves the suggestion with its articles" do
