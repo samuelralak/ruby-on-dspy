@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-01)
 
 - `save` and `load` take a `Pathname`, such as `Rails.root.join("answer.json")`, as well as a String. Saving into a folder that doesn't exist raises `DSPyRb::Error`; create the folder first.
 

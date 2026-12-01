@@ -18,6 +18,7 @@ from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
 from dspy_rb.wire.shapes import (
     LM,
+    PACKAGE,
     PROTOCOL,
     Cancelled,
     Compiled,
@@ -88,7 +89,7 @@ def test_hello_welcomes_with_versions(peer: Peer, running: Start) -> None:
     reply = peer.ask({"id": 1, "kind": "hello", "protocol": 1})
 
     assert isinstance(reply, Welcome)
-    assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, PROTOCOL, "0.1.0", "3.5.0")
+    assert (reply.id, reply.protocol, reply.package, reply.dspy) == (1, PROTOCOL, PACKAGE, "3.5.0")
     assert reply.python.startswith("3.12.")
 
 

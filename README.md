@@ -4,7 +4,7 @@ Ruby bindings for [DSPy](https://dspy.ai).
 
 > **Under active development.** Until 1.0, a minor release may change the API; the [CHANGELOG](CHANGELOG.md) says what changed and what to do.
 
-Ruby on DSPy (`ruby-on-dspy`) gives you DSPy's API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them, so you get DSPy's exact prompts, behaviour and results without leaving Ruby.
+Ruby on DSPy (`ruby-on-dspy`) gives you DSPy's API in Ruby. Signatures, predictors, programs, tools and evaluations are Ruby classes, and the real DSPy 3.5.0 runs them, so your programs get DSPy's own prompts, adapters and optimizers without leaving Ruby.
 
 Unlike [DSPy.rb](https://github.com/vicentereig/dspy.rb), a Ruby reimplementation, it runs DSPy itself.
 
