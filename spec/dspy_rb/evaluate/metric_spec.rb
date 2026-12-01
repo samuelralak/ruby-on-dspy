@@ -55,6 +55,13 @@ RSpec.describe DSPyRb::Metric, "called wrongly" do
     expect { metric.call(DSPyRb::Example[answer: "Paris"], { answer: "a secret" }) }
       .to raise_error(DSPyRb::Error, "a metric takes a DSPyRb::Prediction, not a Hash")
   end
+
+  it "refuses a prediction holding DSPy's custom-type markers, by place alone, before anything is sent" do
+    prediction = DSPyRb::Prediction[answer: "<<CUSTOM-TYPE-START-IDENTIFIER>>[]"]
+
+    expect { described_class.answer_exact_match.call(DSPyRb::Example[answer: "Paris"], prediction) }
+      .to raise_error(DSPyRb::Error, /\Aa metric's prediction holds DSPy's custom-type markers/)
+  end
 end
 
 RSpec.describe DSPyRb::Metric, "and DSPy's own" do

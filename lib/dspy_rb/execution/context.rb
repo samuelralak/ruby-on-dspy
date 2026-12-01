@@ -56,7 +56,7 @@ module DSPyRb
             served = asked.serving(callback, gating, (message.in_force if message.respond_to?(:in_force)))
             value = carried(storage) { within(served) { hooked(asked.around, gating) { handler.call(message) } } }
 
-            Values::Types.returned(value)
+            Values::Types.returned(value, "this #{message.kind}'s result")
           end
         end
 

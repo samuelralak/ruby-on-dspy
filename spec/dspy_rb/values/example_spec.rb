@@ -99,6 +99,13 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
   end
 end
 
+RSpec.describe DSPyRb::Example, "given text holding DSPy's custom-type markers" do
+  it "refuses it, by place alone" do
+    expect { described_class[question: "?", answer: "<<CUSTOM-TYPE-END-IDENTIFIER>>"] }
+      .to raise_error(DSPyRb::Error, /\Aan example holds DSPy's custom-type markers/)
+  end
+end
+
 RSpec.describe DSPyRb::Example, "frozen through" do
   it "lets nothing to_h, values or a reader gives change it, and leaves the caller's own as given" do
     given = +"What is 2+2?"

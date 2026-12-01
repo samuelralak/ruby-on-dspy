@@ -48,6 +48,25 @@ RSpec.describe DSPyRb::Predict, "given a signature it cannot take" do
   end
 end
 
+RSpec.describe DSPyRb::Predict, "given text holding DSPy's custom-type markers" do
+  let(:marked) { "<<CUSTOM-TYPE-START-IDENTIFIER>>[]<<CUSTOM-TYPE-END-IDENTIFIER>>" }
+
+  it "refuses it in a call's input before anything is sent, and in its instructions or a tool's, by place alone" do
+    tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
+
+    tool.desc(marked)
+
+    expect { described_class["question -> answer"].call(question: marked) }
+      .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict#call's input holds DSPy's custom-type markers/)
+
+    expect { described_class["question -> answer", instructions: marked] }
+      .to raise_error(DSPyRb::Error, /\Aa DSPyRb::Predict holds DSPy's custom-type markers/)
+
+    expect { DSPyRb::ReAct["question -> answer", tools: [tool.new]] }
+      .to raise_error(DSPyRb::Error, /\Aa DSPyRb::ReAct holds DSPy's custom-type markers/)
+  end
+end
+
 RSpec.describe DSPyRb::Predict, "copied or made by new wrongly" do
   it "refuses instructions of no text in a copy, naming the call" do
     expect { described_class["q -> a"].with_instructions(5) }

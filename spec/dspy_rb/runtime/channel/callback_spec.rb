@@ -120,6 +120,17 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a va
     expect(answered(->(_, _) { raise error }).first).to include("fatal" => false, "of" => 5)
   end
 
+  it "answers an exception whose class or message holds DSPy's custom-type markers with plain ones in their place" do
+    named = Class.new(StandardError)
+
+    named.define_singleton_method(:name) { "<<CUSTOM-TYPE-END-IDENTIFIER>>" }
+
+    expect(answered(->(_, _) { raise named, "no <<CUSTOM-TYPE-START-IDENTIFIER>>[]" }).first).to include(
+      "ruby_class" => "DSPyRb::Error",
+      "message" => DSPyRb::Values::Types.marked("the exception's message")
+    )
+  end
+
   it "answers a value JSON cannot carry as an exception, naming where" do
     expect(answered(->(_, _) { { value: Time.at(0) } }).first)
       .to include("ruby_class" => "DSPyRb::Error", "message" => "value is a Time, which JSON cannot carry")

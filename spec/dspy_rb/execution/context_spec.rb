@@ -182,7 +182,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback on a thread with 
 
     after = Thread.new do
       Fiber[:own] = "kept"
-      serve.call(nil, nil)
+      serve.call(nil, DSPyRb::Wire::NextCall.new(id: 1, request: 2))
 
       %i[app_user own scratch].map { Fiber[_1] }
     end.value

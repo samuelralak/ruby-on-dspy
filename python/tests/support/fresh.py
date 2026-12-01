@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 import dspy
 from dspy.clients import execution
+from dspy.lm15 import Request
 
 from dspy_rb.server import calls, facts
 from dspy_rb.server.traffic import Exchange
@@ -73,6 +74,30 @@ def moved() -> dict[str, object]:
     return {"refused": None}
 
 
+def unchecked() -> dict[str, object]:
+    """Install on a DSPy that takes a request as its snapshot found once, before the check sees it."""
+    validate, snapshot = execution.validate_request, execution.snapshot_request
+
+    def taken(request: Request) -> None:
+        validate(request)
+        snapshot(request)
+
+    setattr(execution, "validate_request", taken)  # noqa: B010 - a module's function replaced, which no type checker types.
+
+    try:
+        calls.install()
+    except RuntimeError as refused:
+        return {
+            "refused": str(refused),
+            "put_back": execution.snapshot_request is snapshot,
+            "installed": calls.SEAMS.installed,
+        }
+    finally:
+        setattr(execution, "validate_request", validate)  # noqa: B010 - as above.
+
+    return {"refused": None}
+
+
 def _recorder() -> tuple[facts.Recorder, Callable[[], int]]:
     # A recorder on a pipe the case reads back, counting the lines it holds, the gem installed as a server would.
     requests, replies = os.pipe()
@@ -90,6 +115,6 @@ def _recorder() -> tuple[facts.Recorder, Callable[[], int]]:
 
 def main() -> None:
     """Run the case named by the first argument, printing what it saw."""
-    seen = {"fork": forked, "moved": moved}[sys.argv[1]]()
+    seen = {"fork": forked, "moved": moved, "unchecked": unchecked}[sys.argv[1]]()
 
     sys.stdout.write(json.dumps(seen) + "\n")

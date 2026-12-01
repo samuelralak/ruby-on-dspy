@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -12,9 +13,11 @@ from typing import Final, cast
 
 import dspy
 import pytest
-from dspy.lm15 import RateLimitError, Request, Response
+from dspy.clients import execution
+from dspy.lm15 import ImagePart, Message, RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
+from dspy_rb.server import calls
 from dspy_rb.wire.shapes import JsonValue, PendingCall
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import AsyncEngine, AsyncPaced, Engine, Paced
@@ -282,3 +285,33 @@ def test_the_installation_refuses_a_dspy_whose_call_no_longer_reaches_the_mark_a
         "put_back": True,
         "installed": False,
     }
+
+
+def test_the_installation_refuses_a_dspy_whose_request_is_taken_before_the_check_and_puts_it_back() -> None:
+    """The self-test prepares a request the check refuses: one taken before the check refuses, DSPy left as found."""
+    assert fresh("unchecked") == {
+        "refused": "DSPy 3.5.0's requests do not pass ruby-on-dspy's check as it relies on",
+        "put_back": True,
+        "installed": False,
+    }
+
+
+def test_a_media_part_dspys_own_types_never_make_is_refused_wherever_it_is() -> None:
+    """In the system's parts, a message's or a tool result's; parts in the forms DSPy's types make go as they were."""
+    calls.install()
+    model = named("standin/model", Engine(raw="ok"))
+    unmade = ImagePart(path=Path(os.devnull, "image.png"))
+    requests = [
+        Request(model=model.model, messages=(Message.user("Hello."),), system=(unmade,)),
+        Request(model=model.model, messages=(Message.user([unmade]),)),
+        Request(model=model.model, messages=(Message.tool("t", [unmade]),)),
+    ]
+
+    for request in requests:
+        with pytest.raises(PermissionError, match="custom-type markers"):
+            execution.prepare(model, request, {})
+
+    made = Message.user([ImagePart(url="https://example.com/a.png"), ImagePart(data="aGk=")])
+    request = Request(model=model.model, messages=(made,))
+
+    assert execution.prepare(model, request, {}).request is request

@@ -20,7 +20,9 @@ module DSPyRb
 
       # Its fields as JSON carries them, DSPy's own types kept, none hidden by its readers, copied and frozen through.
       def self.recorded(fields)
-        Types.frozen(Types.shown(Types.retyped(Wire::Json.values(fields), Types.typed(fields)), Example, "a field"))
+        values = Types.refuse_marked(Wire::Json.values(fields), "an example")
+
+        Types.frozen(Types.shown(Types.retyped(values, Types.typed(fields)), Example, "a field"))
       end
 
       def self.named(names)

@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 class Reasoning:
     effort: str
@@ -13,14 +14,23 @@ class TextPart:
     text: str
     def __init__(self, text: str) -> None: ...
 
+class ImagePart:
+    def __init__(self, *, data: str | None = None, url: str | None = None, path: Path | None = None) -> None: ...
+
 class Message:
     parts: tuple[object, ...]
+    @staticmethod
+    def user(content: str | list[object]) -> Message: ...
+    @staticmethod
+    def tool(results: str, output: list[object] | None = None, *, is_error: bool = False) -> Message: ...
     @staticmethod
     def assistant(content: str | list[TextPart]) -> Message: ...
 
 class Request:
     config: Config
     messages: tuple[Message, ...]
+    system: str | tuple[object, ...] | None
+    def __init__(self, model: str, messages: tuple[Message, ...], system: tuple[object, ...] | None = None) -> None: ...
 
 class Usage:
     def __init__(

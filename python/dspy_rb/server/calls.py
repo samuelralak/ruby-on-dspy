@@ -1,4 +1,4 @@
-"""Each model call counted as it goes out and recorded as it ends, at the one place DSPy sends it."""
+"""DSPy's seams around a model call: its request checked as it is made, counted as it goes out, recorded as it ends."""
 
 import asyncio
 import functools
@@ -6,12 +6,14 @@ import os
 import threading
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Final
 
 import dspy
 from dspy.clients import execution
 from dspy.clients.call_result import CallResult
 from dspy.clients.execution import PreparedCall
+from dspy.lm15 import ImagePart, Message, Request
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import facts
@@ -24,8 +26,11 @@ KEY: Final = "dspy_rb_recorder"
 # The self-test's calls: one sync, one async.
 CHECKS: Final = 2
 
+REFUSED: Final = "text held DSPy's custom-type markers, so the call was not sent: remove the markers from the text"
+
 type Execute = Callable[[dspy.BaseLM, PreparedCall], CallResult]
 type AExecute = Callable[[dspy.BaseLM, PreparedCall], Awaitable[CallResult]]
+type Snapshot = Callable[[Request], Request]
 
 # Each seam as its owner, its name, and what it holds.
 type Seams = tuple[tuple[object, str, object], ...]
@@ -33,7 +38,7 @@ type Seams = tuple[tuple[object, str, object], ...]
 
 @dataclass
 class _Seams:
-    """DSPy's two send points in this process: wrapped once, by the first server to run."""
+    """DSPy's seams in this process: wrapped once, by the first server to run."""
 
     installed: bool = False
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -43,15 +48,20 @@ SEAMS: Final = _Seams()
 
 
 def install() -> None:
-    """Mark DSPy's two send points once in this process, then prove them with a call of its own, or put them back."""
+    """Wrap DSPy's seams once in this process, then prove them with calls of its own, or put them back."""
     with SEAMS.lock:
         if SEAMS.installed:
             return
 
-        found: Seams = ((execution, "execute", execution.execute), (execution, "aexecute", execution.aexecute))
+        found: Seams = (
+            (execution, "execute", execution.execute),
+            (execution, "aexecute", execution.aexecute),
+            (execution, "snapshot_request", execution.snapshot_request),
+        )
         marked: Seams = (
             (execution, "execute", _marked(execution.execute)),
             (execution, "aexecute", _amarked(execution.aexecute)),
+            (execution, "snapshot_request", _checked(execution.snapshot_request)),
         )
 
         _put(marked)
@@ -131,6 +141,24 @@ def _amarked(aexecute: AExecute) -> AExecute:
     return amarked
 
 
+def _checked(snapshot: Snapshot) -> Snapshot:
+    @functools.wraps(snapshot)
+    def checked(request: Request) -> Request:
+        system = request.system if isinstance(request.system, tuple) else ()
+
+        if _unmade(system) or any(_unmade(message.parts) for message in request.messages):
+            raise PermissionError(REFUSED)
+
+        return snapshot(request)
+
+    return checked
+
+
+def _unmade(parts: tuple[object, ...]) -> bool:
+    # A media part in a form DSPy's own types never make, a tool result's own parts included.
+    return any(getattr(part, "path", None) is not None or _unmade(getattr(part, "content", ())) for part in parts)
+
+
 def _prove() -> None:
     # A call and an acall through BaseLM's own (clients/base_lm.py:206, 223), each counted at its mark as one line.
     probe = DummyLM([{"answer": "ok"}, {"answer": "ok"}], adapter=dspy.ChatAdapter())
@@ -168,3 +196,20 @@ def _prove() -> None:
         )
 
         raise RuntimeError(message)
+
+    _prove_checked(probe)
+
+
+def _prove_checked(probe: DummyLM) -> None:
+    # A part in a form DSPy's types never make, refused before DSPy's snapshot takes it.
+    request = Request(model=probe.model, messages=(Message.user([ImagePart(path=Path(os.devnull, "check"))]),))
+
+    try:
+        execution.prepare(probe, request, {})
+    except OSError as raised:
+        if raised.args == (REFUSED,):
+            return
+
+    message = f"DSPy {dspy.__version__}'s requests do not pass ruby-on-dspy's check as it relies on"
+
+    raise RuntimeError(message)

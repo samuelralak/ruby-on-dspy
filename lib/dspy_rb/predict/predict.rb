@@ -28,7 +28,7 @@ module DSPyRb
 
     # The description `new` takes for `kind`; anything else refused, naming its builder, as ReAct[signature, tools:].
     def self.described(given, kind)
-      return given if given.is_a?(Wire::Predictor)
+      return Values::Types.refuse_marked(given, "a #{kind.name}") if given.is_a?(Wire::Predictor)
 
       parameters = kind.method(:[]).parameters
       needed = parameters.filter_map { |form, argument| { req: argument, keyreq: "#{argument}:" }[form] }

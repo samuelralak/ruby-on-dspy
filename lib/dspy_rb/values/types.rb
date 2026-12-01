@@ -19,6 +19,9 @@ module DSPyRb
       # DSPy's own types a value crosses as, by name, each held in Ruby as a class of its own.
       DSPY_TYPES = { "Reasoning" => Reasoning, "History" => History }.freeze
 
+      # DSPy's custom-type markers (dspy/adapters/types/base_type.py:15-16), which DSPy reserves for its own types.
+      MARKERS = %w[<<CUSTOM-TYPE-START-IDENTIFIER>> <<CUSTOM-TYPE-END-IDENTIFIER>>].freeze
+
       class << self
         # Raised by name and kind alone, never quoting what was given.
         def examples(items)
@@ -53,6 +56,7 @@ module DSPyRb
 
         # The first of `inputs` a predictor of `kind` has DSPy take as its own, refused at `place` before it is sent.
         def refuse_reserved(inputs, place, kind = nil)
+          refuse_marked(inputs, "#{place}'s input")
           refuse_predicted(inputs, place)
 
           name = inputs.keys.map(&:to_s).find { (kind == "react" ? REACT_RESERVED : RESERVED).include?(_1) }
@@ -77,8 +81,31 @@ module DSPyRb
         end
 
         # A value as it goes back to DSPy: a Prediction as its outputs, naming where they hold DSPy's types.
-        def returned(value)
+        def returned(value, place)
+          refuse_marked(value, place)
           value.is_a?(Prediction) ? { prediction: value.to_h, typed: typed(value.to_h) }.compact : { value: }
+        end
+
+        # `value`, refused at `place` alone when its text holds DSPy's markers, which the refusal never quotes.
+        def refuse_marked(value, place)
+          return value unless marked?(value)
+
+          raise Error, marked(place)
+        end
+
+        def marked(place)
+          "#{place} holds DSPy's custom-type markers, which DSPy reserves for its own types: " \
+            "remove the markers from the text"
+        end
+
+        # Text in an encoding ASCII can't be found in is left to Wire::Json, which refuses it.
+        def marked?(value)
+          case value
+          when ::String, ::Symbol then value.encoding.ascii_compatible? && MARKERS.any? { value.to_s.include?(_1) }
+          when ::Hash, ::Array then value.to_a.any? { marked?(_1) }
+          when Dry::Struct then marked?(value.to_h)
+          else false
+          end
         end
 
         # Where `value` holds one of DSPy's own types, each by its path of keys and indexes as JSON carries them.

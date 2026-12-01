@@ -35,7 +35,7 @@ dspy\.(ChainOfThought|History|Module|Predict|ReAct|Reasoning|Signature|Tool|Tool
 dspy\.evaluate\.(CompleteAndGrounded|SemanticF1)
 
 # lm15's records are read for their fields; the stub builds only the few the tests make.
-dspy\.lm15\.(Config|Message|Reasoning|Request|Response|TextPart|Usage)\.__init__
+dspy\.lm15\.(Config|ImagePart|Message|Reasoning|Request|Response|TextPart|Usage)\.__init__
 
 # GEPA's adapter is built only to apply a candidate's texts, as its build_program does; its generic base's
 # metaclass adds nothing the type checkers read.

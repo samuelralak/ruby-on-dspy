@@ -69,6 +69,8 @@ Field types: `String`, `Integer`, `Float`, `Types::Boolean`, and `Types::List`, 
 
 Some input names are DSPy's own call options and are refused: `config`, `demos`, `lm`, `signature` and `new_signature`, and for a ReAct `max_iters` and `history`. An input named `prediction` takes text or a Hash, but not one shaped as predicted outputs (`type: "content"` with a `content` key), which DSPy would take as the call's settings.
 
+Text holding DSPy's custom-type markers (`<<CUSTOM-TYPE-START-IDENTIFIER>>`), which DSPy reserves for its own types, is refused before anything is sent. Remove the markers from the text.
+
 ## Predictors
 
 `Predict` asks the model for the outputs. `ChainOfThought` has it reason first, and adds a `reasoning` output.
@@ -175,6 +177,8 @@ result = agent.call(question: "How do I export a report?")
 result.answer
 result.termination_reason   # => "submit"
 ```
+
+A tool result or error holding DSPy's custom-type markers reaches the model as a plain error, and the agent goes on.
 
 A tool that needs other objects takes them when it's made:
 

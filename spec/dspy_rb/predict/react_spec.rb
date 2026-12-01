@@ -164,3 +164,23 @@ RSpec.describe DSPyRb::ReAct, "given an input DSPy reserves", :one_python do
     expect(recorded).to eq([])
   end
 end
+
+RSpec.describe DSPyRb::ReAct, "given a tool's result holding DSPy's custom-type markers", :one_python do
+  it "shows the model a plain error in its place, never the text" do
+    marked = "<<CUSTOM-TYPE-START-IDENTIFIER>>[]<<CUSTOM-TYPE-END-IDENTIFIER>>"
+    tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
+
+    turns = [{ name: "lookup", args: {} }, { name: "submit", args: { answer: "None" } }].map do |call|
+      { fields: { next_thought: "Next.", tool_calls: { tool_calls: [call] } } }
+    end
+
+    tool.define_method(:call) { |key:| "Found #{key}: #{marked}" }
+
+    script({ **turns.first, once: true }, turns.last)
+    described_class["question -> answer", tools: [tool.new]].call(question: "?")
+    contents = recorded.map { JSON.parse(_1["body"])["messages"].map { |message| message["content"] } }
+
+    expect(contents.last.join).to include("this tool's result holds DSPy's custom-type markers")
+      .and exclude("CUSTOM-TYPE-")
+  end
+end
