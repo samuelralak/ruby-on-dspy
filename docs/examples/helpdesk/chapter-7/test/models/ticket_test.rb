@@ -27,7 +27,7 @@ class TicketTest < ActiveSupport::TestCase
     assert_equal 2, ticket.model_calls
   end
 
-  test "a suggested reply is saved with the articles it is based on" do
+  test "asking for a reply saves the suggestion with its articles" do
     suggested_reply = DSPyRb.context(lm: scripted_model("reply_answers.yml")) do
       tickets(:double_charge).suggest_reply
     end
@@ -38,23 +38,23 @@ class TicketTest < ActiveSupport::TestCase
   test "each suggested reply for a ticket is asked for afresh" do
     ticket = tickets(:double_charge)
 
-    asked = 2.times.map do
-      rollout_and_temperature_of_next_suggestion(ticket)
-    end
+    first = model_options_of_next_suggestion(ticket)
+    second = model_options_of_next_suggestion(ticket)
 
-    assert_equal [ [ 0, 1.0 ], [ 1, 1.0 ] ], asked
+    assert_equal [ 0, 1.0 ], first
+    assert_equal [ 1, 1.0 ], second
   end
 
   private
-    def rollout_and_temperature_of_next_suggestion(ticket)
-      asked = []
-      listener = ->(call) { asked << [ DSPyRb.lm.description.copies.last[:rollout_id], call.settings.temperature ] }
+    def model_options_of_next_suggestion(ticket)
+      options = []
+      listener = ->(_call) { options << DSPyRb.lm.kwargs.values_at(:rollout_id, :temperature) }
 
       DSPyRb.context(lm: scripted_model("reply_answers.yml"), on_call: listener) do
         ticket.suggest_reply
       end
 
-      asked.uniq.sole
+      options.uniq.sole
     end
 
     def create_ticket

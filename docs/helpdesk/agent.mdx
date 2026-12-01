@@ -270,7 +270,9 @@ Replace the generated `test/models/suggested_reply_test.rb` with:
 
 <SuggestedReplyTest />
 
-The ticket's tests check that each suggestion asks with its own rollout number. `DSPyRb.context`'s `on_call:` hands each model call to a block as it finishes, so a test can see what the call asked with. Replace `test/models/ticket_test.rb` with:
+The ticket's tests check that each suggestion asks with its own rollout number. `DSPyRb.context`'s `on_call:` hands each model call to a block as it finishes, and inside that block `DSPyRb.lm.kwargs`, DSPy's own `lm.kwargs`, holds the `rollout_id` and `temperature` the model in force was copied with.
+
+Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
@@ -320,6 +322,7 @@ The gem's [README](https://github.com/samuelralak/ruby-on-dspy) covers the rest 
 - `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
 - `dspy.settings.lm` is `DSPyRb.lm`
 - `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
+- `lm.kwargs` is `lm.kwargs`
 - `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
 - `dspy.Predict` is `DSPyRb::Predict`
 - `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
