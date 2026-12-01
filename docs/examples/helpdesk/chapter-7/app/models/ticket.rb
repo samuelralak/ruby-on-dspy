@@ -1,21 +1,20 @@
 class Ticket < ApplicationRecord
-  DESK = TicketDesk.new
-  WRITER = ReplyWriter.new
-
   has_many :suggested_replies, dependent: :destroy
 
   # After the commit, so slow model calls never hold a database transaction open.
   after_create_commit :process
 
   def suggest_reply
-    result = WRITER.call(subject:, body:)
+    result = DSPyRb.context(lm: model_for_next_suggestion) do
+      ReplyWriter.new.call(subject:, body:)
+    end
 
     suggested_replies.create!(reply: result.reply, article_ids: result.article_ids)
   end
 
   private
     def process
-      result = DESK.call(subject:, body:)
+      result = TicketDesk.new.call(subject:, body:)
       billed = result.spend.calls.reject(&:cache_hit)
 
       update!(
@@ -38,5 +37,9 @@ class Ticket < ApplicationRecord
 
     def total_cost(calls)
       calls.sum(&:cost) if calls.all?(&:cost)
+    end
+
+    def model_for_next_suggestion
+      DSPyRb.lm.copy(rollout_id: suggested_replies.count, temperature: 1.0)
     end
 end

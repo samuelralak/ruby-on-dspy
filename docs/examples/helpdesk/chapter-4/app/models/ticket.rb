@@ -1,8 +1,4 @@
 class Ticket < ApplicationRecord
-  # Written reasoning explains the triage on any model; DSPy's own may be a plan, or empty.
-  TRIAGE = DSPyRb::ChainOfThought[TriageTicket, reasoning: :written]
-  DETAILS = DSPyRb::Predict[ExtractDetails]
-
   # After the commit, so slow model calls never hold a database transaction open.
   after_create_commit :process
 
@@ -15,7 +11,8 @@ class Ticket < ApplicationRecord
     end
 
     def triage(ticket)
-      result = TRIAGE.call(subject: ticket.subject, body: ticket.body)
+      # Written reasoning explains the triage on any model; DSPy's own may be a plan, or empty.
+      result = DSPyRb::ChainOfThought[TriageTicket, reasoning: :written].call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|
         t.assign_attributes(
@@ -27,7 +24,7 @@ class Ticket < ApplicationRecord
     end
 
     def details(ticket)
-      result = DETAILS.call(subject: ticket.subject, body: ticket.body)
+      result = DSPyRb::Predict[ExtractDetails].call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|
         t.assign_attributes(order_numbers: result.order_numbers, products: result.products)

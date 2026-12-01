@@ -2,13 +2,11 @@
 
 ```ruby app/tools/search_articles.rb
 class SearchArticles < DSPyRb::Tool
-  desc "Search the help center's articles. Gives each match's id, title and body."
-  arg :query, String, desc: "Words for what the customer asks about"
+  desc "Search the help center for articles that mention a word. Gives each one's id, title and body."
+  arg :word, String, desc: "One word the customer's question is about, such as refund"
 
-  def call(query:)
-    Article.search(query).map do |article|
-      { id: article.id, title: article.title, body: article.body }
-    end
+  def call(word:)
+    Article.mentioning(word).limit(3).as_json(only: %i[ id title body ])
   end
 end
 ```

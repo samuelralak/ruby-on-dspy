@@ -1,6 +1,4 @@
 class Ticket < ApplicationRecord
-  TRIAGE = DSPyRb::Predict[TriageTicket]
-
   # After the commit, so a slow model call never holds a database transaction open.
   after_create_commit :process
 
@@ -12,7 +10,7 @@ class Ticket < ApplicationRecord
     end
 
     def triage(ticket)
-      result = TRIAGE.call(subject: ticket.subject, body: ticket.body)
+      result = DSPyRb::Predict[TriageTicket].call(subject: ticket.subject, body: ticket.body)
 
       ticket.tap do |t|
         t.assign_attributes(category: result.category, urgent: result.urgent)
