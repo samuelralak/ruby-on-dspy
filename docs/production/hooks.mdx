@@ -8,18 +8,16 @@ import Listener from "/snippets/examples/hooks/listener.mdx";
 import ListenerOutput from "/snippets/examples/hooks/listener.output.mdx";
 import Gate from "/snippets/examples/hooks/gate.mdx";
 import GateOutput from "/snippets/examples/hooks/gate.output.mdx";
-import JobBudget from "/snippets/examples/hooks/app/models/job_budget.mdx";
+import JobBudget from "/snippets/examples/hooks/job_budget.mdx";
 import Worker from "/snippets/examples/hooks/worker.mdx";
 import WorkerOutput from "/snippets/examples/hooks/worker.output.mdx";
-import Initializer from "/snippets/examples/hooks/config/initializers/dspy_rb.mdx";
-import ApplicationJob from "/snippets/examples/hooks/app/jobs/application_job.mdx";
-import SummarizeTicketJob from "/snippets/examples/hooks/app/jobs/summarize_ticket_job.mdx";
-import Console from "/snippets/examples/hooks/console.mdx";
-import ConsoleOutput from "/snippets/examples/hooks/console.output.mdx";
-import TracedCalls from "/snippets/examples/hooks/traced_calls.listener.mdx";
-import TracedCallsUse from "/snippets/examples/hooks/traced_calls.use.mdx";
-import Current from "/snippets/examples/hooks/app/models/current.mdx";
-import SearchArticles from "/snippets/examples/hooks/app/tools/search_articles.mdx";
+import Outside from "/snippets/examples/hooks/outside.mdx";
+import OutsideOutput from "/snippets/examples/hooks/outside.output.mdx";
+import LoggedCalls from "/snippets/examples/hooks/logged_calls.listener.mdx";
+import LoggedCallsUse from "/snippets/examples/hooks/logged_calls.use.mdx";
+import LoggedCallsOutput from "/snippets/examples/hooks/logged_calls.output.mdx";
+import Current from "/snippets/examples/hooks/current.mdx";
+import SearchArticles from "/snippets/examples/hooks/search_articles.mdx";
 import NewThread from "/snippets/examples/hooks/new_thread.mdx";
 import NewThreadOutput from "/snippets/examples/hooks/new_thread.output.mdx";
 import Request from "/snippets/examples/hooks/request_state.mdx";
@@ -29,10 +27,10 @@ After reading this guide, you will know:
 
 - how a gate and a listener keep each job inside a budget;
 - where to open a context, so that every model call runs inside a budget;
-- how to trace each model call without stopping the work;
+- how to log each model call without stopping the work;
 - how a tool reads the request it serves.
 
-An app that makes model calls for its users has to see each one, to keep its spending inside a budget and to trace it.
+An app that makes model calls for its users has to see each one, to keep its spending inside a budget and to log it.
 
 `DSPyRb.context` takes three hooks for this: a gate before each call, a listener after it, and `around:` for your code that the gem runs on its own threads. What to do in them is your app's choice.
 
@@ -70,8 +68,6 @@ So the budget's gate, `reserve`, holds an estimate for each call it lets go, a *
 - A cached repeat is charged nothing. Its `cost` is that of the call it repeats, though nothing was billed.
 - A call a gate let go that was never sent, because a later gate refused it or the work stopped first, comes with `outcome` `"unsent"` and `cost` `0.0`, since nothing was billed. Its reservation is released.
 
-In `app/models/job_budget.rb`:
-
 <JobBudget />
 
 The gate and the listener run on different threads, so the budget keeps its figures under a lock. Its money is `BigDecimal`, which adds exactly.
@@ -107,32 +103,21 @@ A refused call's `"unsent"` report can reach the listener a moment after the job
 
 The worker opens a budget around each job. A call made anywhere else, from a console, a rake task, or a job that forgot, runs with no budget at all.
 
-`config.before_call` is the gate for calls made where no context sets one. Add one to the tutorial's initializer, `config/initializers/dspy_rb.rb`, to refuse them:
+`config.before_call` is the gate for calls made where no context sets one. Make it refuse:
 
-<Initializer />
+<Outside />
+
+<OutsideOutput />
 
 A refusing default fits only an app whose model calls all run inside a context. Helpdesk makes its calls in `Ticket#process` and a controller, so it isn't one yet.
 
-In Rails, Active Job's `around_perform` runs around every job, on any queue adapter. Open each job's budget there, in `app/jobs/application_job.rb`:
+In Rails, a job's work starts in `perform`, and Active Job's [`around_perform`](https://guides.rubyonrails.org/v8.1.4.1/active_job_basics.html#callbacks) runs around it, on any queue adapter. Open each job's budget there, in `ApplicationJob`, as the worker above does around each job.
 
-<ApplicationJob />
-
-`discard_on` drops a job its budget refused: each perform gets a new budget, so a retry would only try again.
-
-A job needs nothing of its own, and one that needs more overrides `model_call_budget`. In `app/jobs/summarize_ticket_job.rb`:
-
-<SummarizeTicketJob />
-
-A job's call goes through its budget, and a call made outside any job is refused:
-
-<Console />
-
-<ConsoleOutput />
+Add [`discard_on JobBudget::Exceeded`](https://guides.rubyonrails.org/v8.1.4.1/active_job_basics.html#retrying-or-discarding-failed-jobs) to drop a job its budget refused: each perform gets a new budget, so a retry would only try again.
 
 Work starts in other places too, and each opens its context the same way:
 
 - A web request opens it in a controller's `around_action`.
-- A plain Ruby worker opens it around each job, as the worker above does.
 - A thread your job starts with `Thread.new` takes the job's context with it.
 - A thread pool's thread keeps the context of the code it first ran for, another job's or none, so wrap the work you hand one in `DSPyRb.capture { ... }`.
 
@@ -151,43 +136,44 @@ How your app runs its work changes where DSPy starts, and what waits:
 - **Tests** open the context their code needs, or leave `config.before_call` unset in the test environment. On `DSPyRb::DummyLM`, gates and listeners run as they do for a real model. Each call has 0 tokens and no price, so a budget charges its estimate.
 </Note>
 
-## Trace each model call
+## Log each model call
 
-You want each model call in your traces, inside the work that made it. But a listener that raises stops the whole call it was made under, paid work included.
+You want a line in your logs for each model call. But a listener that raises stops the whole call it was made under, paid work included.
 
-This [OpenTelemetry](https://opentelemetry.io/docs/languages/ruby/) listener makes each call a span, and never raises:
+This listener logs each call, and never raises:
 
-<TracedCalls />
+<LoggedCalls />
 
-- It rescues its own errors and hands them to OpenTelemetry, so tracing never stops the work.
+- It rescues its own errors, so logging never stops the work.
 - It skips calls with `outcome` `"unsent"`, which were never sent.
-- It takes its parent span when it's made, since some calls reach it later, on the gem's own threads, where your current span isn't set. A prediction's `spend` counts such calls as `running`.
-- A listener takes each call as it ends, so the span starts `duration_ms` earlier.
-- The span leaves out tokens and cost. Add them from `model_call.usage` and `model_call.cost`.
 
-Make it inside the work's span, so the calls trace under it:
+Give it your logger:
 
-<TracedCallsUse />
+<LoggedCallsUse />
+
+<LoggedCallsOutput />
+
+A listener for [OpenTelemetry](https://opentelemetry.io/docs/languages/ruby/instrumentation/) starts a span for each call, from `duration_ms` before the call ended, and hands its own errors to `OpenTelemetry.handle_error`. It takes its parent span when it's made: some calls reach a listener later, on the gem's own threads, where your current span isn't set, and a prediction's `spend` counts them as `running`.
 
 ## Give a tool the request's state
 
-A tool often needs the request it serves, such as the account it's for. In Rails, `Current` holds it, in `app/models/current.rb`:
+A tool often needs the request it serves, such as the account it's for. This app keeps it on the request's thread, as Rails keeps its `Current` attributes:
 
 <Current />
 
-The tutorial's [SearchArticles](/helpdesk/agent) can search the current account's articles instead of all of them, in `app/tools/search_articles.rb`:
+The tutorial's [SearchArticles](/helpdesk/agent) can search the current account's articles, which this app keeps in memory:
 
 <SearchArticles />
 
-But the gem calls a tool on a thread of its own, and a new thread starts with no `Current`:
+But the gem calls a tool on a thread of its own, and a new thread starts with no account:
 
 <NewThread />
 
 <NewThreadOutput />
 
-So the tool fails, and since an agent hands a tool's error to the model and goes on, it answers without the account's articles.
+So the tool finds nothing, and the agent answers without the account's articles.
 
-Gates, and listeners called off your thread, run on the gem's threads too. They see your `Fiber[]` values, but not your thread's own state, where Rails keeps `Current` and OpenTelemetry its current span.
+Gates, and listeners called off your thread, run on the gem's threads too. They see your `Fiber[]` values, but not your thread's own state.
 
 `around:` wraps the code the gem runs on its threads. Its hook takes a block, sets your state around it, and runs it once. Here the tutorial's `ReplyWriter` runs with one, and the tool's result is read from the agent's history:
 

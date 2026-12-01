@@ -1,4 +1,0 @@
-loads:
-  - hooks/app/models/job_budget.rb
-answers: {}
-prints: ""

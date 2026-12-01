@@ -3,10 +3,10 @@
 ```ruby
 # frozen_string_literal: true
 
-account = Account.find_by!(name: "Acme")
-set_account = ->(&run) { Current.set(account:, &run) }
+result = Current.with_account("Acme") do
+  account = Current.account
+  set_account = ->(&run) { Current.with_account(account, &run) }
 
-result = Current.set(account:) do
   DSPyRb.context(around: set_account) do
     ReplyWriter.new.call(subject: "Charged twice", body: "I was charged twice for order 4417.")
   end

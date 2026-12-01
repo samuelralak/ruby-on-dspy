@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "bigdecimal/util"
 
 # A job's budget for model calls, in US dollars.
@@ -36,13 +38,14 @@ class JobBudget
   end
 
   private
-    def available
-      @limit - @charges.values.sum - @reservations.values.sum
-    end
 
-    def charge(call, reserved)
-      return 0 if call.cache_hit
+  def available
+    @limit - @charges.values.sum - @reservations.values.sum
+  end
 
-      call.cost&.to_d || reserved
-    end
+  def charge(call, reserved)
+    return 0 if call.cache_hit
+
+    call.cost&.to_d || reserved
+  end
 end

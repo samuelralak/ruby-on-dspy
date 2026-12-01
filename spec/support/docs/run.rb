@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "stringio"
-require_relative "stand_ins"
 
 module Docs
   # A docs example run as a reader runs it, offline: each model it names answers from the run's script, all of it.
@@ -71,11 +70,9 @@ module Docs
       Support.configure(**saved)
     end
 
-    # The example and what it builds on, in a module of their own that names the stand-ins.
+    # The example and what it builds on, in a module of their own.
     def loaded
       wrap = Module.new
-
-      Docs::STAND_INS.each { |name, stand_in| wrap.const_set(name, stand_in) }
 
       [*loads, file].each { load(_1, wrap) }
     end

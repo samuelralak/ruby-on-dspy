@@ -92,14 +92,6 @@ RSpec.describe Docs::Run, "as it loads an example" do
     expect(run("puts Greeting\n", {}, loads: [base]).printed).to eq("Paris\n")
     expect(Object.const_defined?(:Greeting)).to be(false)
   end
-
-  it "names the stand-ins for what a page's code uses in the example, and nowhere else" do
-    names = Docs::STAND_INS.keys
-    printed = run("puts #{names.join(", ")}\n", {}).printed
-
-    expect(printed.lines(chomp: true)).to eq(Docs::STAND_INS.values.map(&:name))
-    expect(names.select { Object.const_defined?(_1) }).to be_empty
-  end
 end
 
 RSpec.describe Docs::Run, "as it checks the answers are used" do

@@ -1,7 +1,7 @@
 loads:
   - hooks/model.rb
-  - hooks/app/models/current.rb
-  - hooks/app/tools/search_articles.rb
+  - hooks/current.rb
+  - hooks/search_articles.rb
   - helpdesk/chapter-7/app/signatures/suggest_reply.rb
   - helpdesk/chapter-7/app/programs/reply_writer.rb
 # The word is the one the model chose for this ticket, tool and signature in chapter 7's run.

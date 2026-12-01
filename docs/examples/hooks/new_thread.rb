@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-account = Account.find_by!(name: "Acme")
-
-Current.set(account:) do
+Current.with_account("Acme") do
   p Thread.new { Current.account }.value
 end

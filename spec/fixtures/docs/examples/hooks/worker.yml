@@ -3,7 +3,7 @@ priced: true
 usage: [141, 28]
 loads:
   - hooks/model.rb
-  - hooks/app/models/job_budget.rb
+  - hooks/job_budget.rb
 answers:
   openai/gpt-4.1-mini:
     - summary: Customer reports being charged twice for order 4521 and is requesting a refund for one of the charges.

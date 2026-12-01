@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 require "securerandom"
-require_relative "../../../../../support/docs/run"
+require_relative "../../../support/docs/run"
 
-RSpec.describe "docs/examples/hooks/app/models/job_budget.rb", :python do
+RSpec.describe "docs/examples/hooks/job_budget.rb", :python do
   # The page's budget class, loaded in a module of its own.
   let(:job_budget) do
     wrap = Module.new
 
-    load(File.join(Docs::Run::EXAMPLES, "hooks", "app", "models", "job_budget.rb"), wrap)
+    load(File.join(Docs::Run::EXAMPLES, "hooks", "job_budget.rb"), wrap)
     wrap::JobBudget
   end
 

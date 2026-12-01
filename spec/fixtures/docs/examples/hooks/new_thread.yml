@@ -1,5 +1,5 @@
 loads:
-  - hooks/app/models/current.rb
+  - hooks/current.rb
 answers: {}
 prints: |
   nil
