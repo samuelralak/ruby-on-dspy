@@ -13,7 +13,7 @@ import NamesOutput from "/snippets/examples/reference/module/names.output.mdx";
 
 A DSPy [module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) is a building block for programs that use language models, and modules can be composed into bigger modules, called programs.
 
-[`Predict`](/reference/predict), `ChainOfThought` and [`ReAct`](/reference/react) are DSPy's built-in modules. A program calls them in any [control flow](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md#how-do-i-compose-multiple-modules-into-a-bigger-program) you write, so a job of several steps is one thing you call. Each step keeps its own predictor: you can run one alone, and DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) tune each apart to improve the whole program.
+A program calls DSPy's built-in modules, such as [`Predict`](/reference/predict) and [`ReAct`](/reference/react), in any [control flow](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md#how-do-i-compose-multiple-modules-into-a-bigger-program) you write, so a job of several steps is one call. Each step keeps its own predictor, which you can run alone and [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) tune.
 
 In Ruby, a program is a `DSPyRb::Module`: it holds its predictors in instance variables and calls them in `forward`, which returns a prediction.
 
@@ -23,51 +23,49 @@ In Ruby, a program is a `DSPyRb::Module`: it holds its predictors in instance va
 
 ## How it runs
 
-The tutorial's `TicketDesk`, from [A program](/helpdesk/program), runs two steps, triage and extraction, and builds one prediction from both:
+The tutorial's [`TicketDesk`](/helpdesk/program) runs triage and extraction, and builds one prediction from both:
 
 <TicketDesk />
 
-One call on that chapter's ticket gives all five outputs, and the prediction's `spend` lists both model calls:
+One call on that chapter's ticket gives five outputs, and `spend` lists both model calls:
 
 <Desk />
 
 <DeskOutput />
 
-- `call` takes the inputs as keywords, runs `forward` with them, and returns its prediction.
-- `forward` returns a `DSPyRb::Prediction`: a predictor's, or one you build with `DSPyRb::Prediction[...]`, naming each output.
-- A program can hold other programs, each in an instance variable of its own, and call them in `forward` as it calls predictors.
+- `call` takes the inputs as keywords and runs `forward` with them.
+- `forward` returns a predictor's prediction, or one it builds with `DSPyRb::Prediction[...]`.
+- A program can hold and call other programs as it does predictors.
 
 ## Predictors by name
 
-Each predictor in a program has a name. You and DSPy's optimizers read and replace its instructions and demos by that name:
+You and optimizers read and replace each predictor's instructions and demos by its name:
 
 <Names />
 
 <NamesOutput />
 
-- A predictor's name is the path to its instance variable, without the `@`: `summarize`, or `inner.summarize` for one in a program held at `@inner`.
-- A `ChainOfThought` holds its predictor at `predict`, as in DSPy, so `@triage`'s is `triage.predict`.
+- A name is the path to the predictor's instance variable, without the `@`: `inner.summarize` for `@summarize` in a program held at `@inner`.
+- A `ChainOfThought`'s predictor is at `predict`, as in DSPy: `triage.predict`.
 - A predictor held at two variables takes the first one's name.
-- `named_predictors` gives `[name, predictor]` pairs, and `instructions` each predictor's instructions by name, DSPy's default where none were given.
-- `with_instructions("details" => "...")` gives a copy with new instructions for the predictors named. `demos` and `with_demos("triage.predict" => [...])` do the same for demos.
-
-A copy shares every instance variable that isn't a predictor, such as a cache or a log, with the program it came from.
+- `named_predictors` gives `[name, predictor]` pairs, and `instructions` each one's instructions, DSPy's default where none were given.
+- `with_instructions("details" => "...")` gives a copy with new instructions for the predictors named, and `demos` and `with_demos("triage.predict" => [...])` do the same for demos.
+- A copy shares its other instance variables, such as a cache, with the original.
 
 ## Errors
 
-- A `forward` that returns anything but a prediction raises `DSPyRb::Error`: `Summarize#forward returned a String, not a DSPyRb::Prediction`.
-- Calling a program with no `forward` raises `DSPyRb::Error`.
-- A predictor called in `forward` that the program doesn't hold in an instance variable raises `DSPyRb::Error`.
-- Predictors held inside an Array or a Hash raise `DSPyRb::Error`, since DSPy would name them by position: hold each in its own variable.
+- A program with no `forward`, or one returning anything but a prediction, raises `DSPyRb::Error`: `Summarize#forward returned a String, not a DSPyRb::Prediction`.
+- Calling a predictor the program doesn't hold in an instance variable raises `DSPyRb::Error`.
+- Predictors inside an Array or a Hash raise `DSPyRb::Error`: hold each in its own variable.
 - A name `with_instructions` or `with_demos` can't find raises `DSPyRb::Error`.
-- An error from a predictor comes out of `call` as it is, unless `forward` rescues it. A [gate's refusal or a listener's error](/production/hooks#see-every-model-call) stops the whole call, even if `forward` rescues it.
+- A predictor's error comes out of `call` unless `forward` rescues it, but a [gate's refusal or a listener's error](/production/hooks#see-every-model-call) stops the whole call regardless.
 
 ## Good to know
 
 <Note>
-- Under `Evaluate` or an optimizer's `compile`, DSPy calls `forward` back on the gem's own threads, `Evaluate` on several at once. Keep the state it shares thread-safe, and give it your request's state as [Hooks around model calls](/production/hooks) shows.
+- Under `Evaluate` or `compile`, DSPy calls `forward` on the gem's threads, several at once under `Evaluate`: keep its shared state thread-safe, and pass it your request's state as [Hooks around model calls](/production/hooks) shows.
 </Note>
 
 ## In DSPy
 
-`DSPyRb::Module` is DSPy's [`dspy.Module`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Module.md). Predictors take their names as DSPy's [`named_parameters`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L24-L68) gives them.
+`DSPyRb::Module` is DSPy's [`dspy.Module`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Module.md), and predictors take their names as DSPy's [`named_parameters`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L24-L68) gives them.
