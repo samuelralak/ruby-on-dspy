@@ -124,10 +124,10 @@ agent.call(question: "How do I export a report?").answer
 
 Type an input `DSPyRb::Types::Image`, `Types::Audio` or `Types::File`, and pass a value DSPy makes: `DSPyRb::Image.from_path("photo.png")`, `DSPyRb::Image["https://..."]`, `DSPyRb::Audio.from_array(samples, sampling_rate: 16_000)` or `DSPyRb::Types::File.from_path("contract.pdf")`.
 
-- Each value is made in DSPy when you call it, so make it where you call, not when your app loads.
-- A value holds its bytes, so don't save or log it whole. `image.to_blob` and `image.media_type` give them to a Ruby image library.
+- Each value is made in DSPy when you build it, which starts DSPy, so build it where you call, not when your app loads.
+- A value made from a file, bytes or samples holds its bytes, so don't save or log it whole; `DSPyRb::Image[url]` holds the URL and downloads nothing. `image.to_blob` and `image.media_type` give the bytes to a Ruby image library.
 - `from_url` downloads the file with no check of the host, as DSPy's does, so give it only URLs you trust.
-- An input that isn't the type its field declares makes DSPy print a "Type mismatch" warning with the whole value.
+- DSPy never converts an input to its field's type: a data-URI String, a Hash or a path given to an image input goes to the model as text, with a "Type mismatch" warning in which the gem shows the value shortened, never whole.
 
 ## Evaluate
 

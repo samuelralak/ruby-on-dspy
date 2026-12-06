@@ -242,6 +242,29 @@ def test_main_applies_dspys_logging_as_ruby_passes_it(
     assert ("Average Metric: 1 / 1" in capsys.readouterr().err) == logged
 
 
+def test_dspys_type_mismatch_warning_shows_a_medium_by_dspys_own_repr() -> None:
+    image = dspy.Image(f"data:image/png;base64,{'A' * 96}")
+    warning = "Type mismatch for field '%s': the provided value is incompatible: %s."
+    record = logging.LogRecord("dspy.predict.predict", logging.WARNING, __file__, 1, warning, ("photo", image), None)
+
+    assert entry.shown(record)
+    assert record.getMessage() == (
+        "Type mismatch for field 'photo': the provided value is incompatible: "
+        "Image(url=data:image/png;base64,<IMAGE_BASE_64_ENCODED(96)>)."
+    )
+
+
+def test_dspys_type_mismatch_warning_shows_long_text_by_its_start_and_length() -> None:
+    photo = f"data:image/png;base64,{'A' * 4096}"
+    warning = "Type mismatch for field '%s': the provided value is incompatible: %s."
+    record = logging.LogRecord("dspy.predict.predict", logging.WARNING, __file__, 1, warning, ("photo", photo), None)
+
+    assert entry.shown(record)
+    assert record.getMessage() == (
+        f"Type mismatch for field 'photo': the provided value is incompatible: {photo[:40]}... (4118 characters)."
+    )
+
+
 def test_spawned_python_waits_out_an_idle_pipe_and_writes_a_reply_past_64_kb(child: Child) -> None:
     time.sleep(1)
     child.send({"id": 1, "kind": "hello", "protocol": 1})

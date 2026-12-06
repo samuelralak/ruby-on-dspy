@@ -1,6 +1,7 @@
 """The spawned entry: `python -I -m dspy_rb --threads N`, on the two pipes Ruby passes."""
 
 import argparse
+import logging
 import os
 import sys
 import threading
@@ -23,6 +24,11 @@ LITELLM_OFFLINE: Final = {
 DONE: Final = 0
 FAILED: Final = 1
 
+# DSPy's logger whose "Type mismatch" warning prints a mistyped input whole (dspy/predict/predict.py:222-229).
+INPUTS: Final = logging.getLogger("dspy.predict.predict")
+MEDIA: Final = (dspy.Image, dspy.Audio, dspy.File)
+LONG: Final = 200
+
 
 def main() -> None:
     """Serve the spawning Ruby process until its requests end, then exit at once."""
@@ -36,6 +42,8 @@ def main() -> None:
     # Ruby's DSPyRb.config.logging, by DSPy's own switch (dspy/utils/logging_utils.py:40), before DSPy logs a line.
     if not settings.logging:
         dspy.disable_logging()
+
+    INPUTS.addFilter(shown)
 
     # A spawned Python lives as long as its owner, and its DSPy is its own to bound.
     keep_history(settings.threads)
@@ -58,6 +66,19 @@ def keep_history(calls: int) -> None:
     base_lm.MAX_HISTORY_SIZE = calls
 
     del base_lm.GLOBAL_HISTORY[: max(0, len(base_lm.GLOBAL_HISTORY) - calls)]
+
+
+def shown(record: logging.LogRecord) -> bool:
+    """Show a log line's media by DSPy's own repr and any long text by its start and length, never whole."""
+    if isinstance(record.args, tuple):
+        record.args = tuple(short(repr(each) if isinstance(each, MEDIA) else each) for each in record.args)
+
+    return True
+
+
+def short(value: object) -> object:
+    """Text past LONG characters, such as a photo's base64, cut to its start and its length."""
+    return f"{value[:40]}... ({len(value)} characters)" if isinstance(value, str) and len(value) > LONG else value
 
 
 def _settings() -> Spawning:
