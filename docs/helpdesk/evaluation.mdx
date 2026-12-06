@@ -100,7 +100,7 @@ helpdesk(dev)> scores.count(true)
 => 14
 ```
 
-Your count can differ: the app's model leaves temperature to the provider (chapter 8), so its answers vary.
+Your count can differ, since the model's answers vary from call to call.
 
 The loop runs one ticket at a time, so you wait for each call in turn.
 
@@ -198,12 +198,8 @@ git diff --cached chapter-11 --stat
 
 Expect the same files to differ as in chapter 1.
 
-## Reading DSPy's docs
-
-[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs, agents and evaluation, and [Coming from DSPy](/resources/coming-from-dspy) gives their names in Ruby.
-
 ## Next
 
-<Card title="Hooks around model calls" icon="webhook" href="/production/hooks">
-  Check each model call before it's sent, and see it once it ends.
+<Card title="A score you can trust" icon="scale" href="/helpdesk/trusted-score">
+  Decide whether private reasoning makes triage better, from the misses that repeat rather than one score.
 </Card>

@@ -95,3 +95,8 @@ chapter-11:
   paths:
   - app/evaluation/metrics/triage.rb
   - test/evaluation/metrics/triage_test.rb
+chapter-12:
+  commit: 8558143acb199d5ba5c3e334cecfdef53ff3ebce
+  paths:
+  - db/devsets/triage.yml
+  - config/initializers/dspy_rb.rb

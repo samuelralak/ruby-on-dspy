@@ -79,7 +79,8 @@
           "helpdesk/another-reply",
           "helpdesk/ledger",
           "helpdesk/labels",
-          "helpdesk/evaluation"
+          "helpdesk/evaluation",
+          "helpdesk/trusted-score"
         ]
       },
       {

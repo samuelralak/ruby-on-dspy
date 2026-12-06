@@ -1,0 +1,241 @@
+---
+- subject: Charged twice
+  body: I was charged twice for order 4417.
+  category: billing
+  urgent: true
+- subject: Refund still missing
+  body: You approved my refund for order 5120 a week ago, and it's still not on my card.
+  category: billing
+  urgent: false
+- subject: VAT number on invoice
+  body: Please add our VAT number to the invoice for order 6630.
+  category: billing
+  urgent: false
+- subject: Card declined
+  body: My card keeps getting declined, but my bank says nothing is wrong. I need this order placed today for a birthday.
+  category: billing
+  urgent: true
+- subject: Parcel running late
+  body: Order 3318 was due on Monday and hasn't arrived.
+  category: shipping
+  urgent: false
+- subject: Wrong address
+  body: I typed the wrong street for order 7781, which ships tomorrow. Can you change it?
+  category: shipping
+  urgent: true
+- subject: Marked delivered
+  body: Tracking for order 2205 says delivered, but nothing came.
+  category: shipping
+  urgent: true
+- subject: Shipping to Canada?
+  body: Before I order, do you ship to Canada?
+  category: shipping
+  urgent: false
+- subject: Return label
+  body: How do I print a return label for order 4489?
+  category: returns
+  urgent: false
+- subject: Damaged on arrival
+  body: The mug in order 8817 arrived cracked.
+  category: returns
+  urgent: false
+- subject: Can't log in
+  body: The reset link in my email says it has expired, and I can't get into my account.
+  category: account
+  urgent: true
+- subject: New email address
+  body: Please change the email on my account to the one I'm writing from.
+  category: account
+  urgent: false
+- subject: Delete my account
+  body: Please delete my account and everything you hold about me.
+  category: account
+  urgent: false
+- subject: Can't pay
+  body: When I press Pay, the page spins and nothing happens.
+  category: bug
+  urgent: true
+- subject: App closes
+  body: The app closes every time I open the photo gallery on my phone.
+  category: bug
+  urgent: false
+- subject: Wrong currency
+  body: The site shows prices in dollars though I chose shillings.
+  category: bug
+  urgent: false
+- subject: Gift wrap
+  body: Can you gift wrap order 9902?
+  category: other
+  urgent: false
+- subject: Thank you
+  body: Just wanted to say the grinder is great.
+  category: other
+  urgent: false
+- subject: Wrong size
+  body: I ordered a medium jacket in order 7120 and got a small.
+  category: returns
+  urgent: false
+- subject: Missing item
+  body: My order 6012 arrived without the charging cable.
+  category: shipping
+  urgent: false
+- subject: Paid but no order
+  body: The money for my mugs left my account on Friday, but there's no order on your site and no confirmation email.
+  category: billing
+  urgent: true
+- subject: Charges keep coming
+  body: My card has been charged 850 shillings six times since this morning, and the charges keep coming.
+  category: billing
+  urgent: true
+- subject: Gift card balance
+  body: How do I find out what's left on the gift card my sister gave me?
+  category: billing
+  urgent: false
+- subject: Paid too much
+  body: I paid for order 2167 by bank transfer and sent 500 shillings too much. Can you keep it as credit for my next order?
+  category: billing
+  urgent: false
+- subject: Skip a month
+  body: My coffee bean subscription renews next week. Can I skip one month without cancelling?
+  category: billing
+  urgent: false
+- subject: Price dropped
+  body: I was charged full price for the kettle in order 7395, and it went on sale two days later. Can I get the difference back?
+  category: billing
+  urgent: false
+- subject: Refunded by mistake
+  body: You refunded order 2187, but I never sent the lamp back. I'd like to pay for it.
+  category: billing
+  urgent: false
+- subject: Two tracking numbers
+  body: I got two tracking numbers for order 3355. Is it coming in two parcels?
+  category: shipping
+  urgent: false
+- subject: Which courier?
+  body: Which courier is bringing order 6602? I'd like to look out for their van.
+  category: shipping
+  urgent: false
+- subject: Tracking email deleted
+  body: I deleted the shipping email for order 3982. Can you send the tracking link again?
+  category: shipping
+  urgent: false
+- subject: Rude courier
+  body: The courier who brought order 7514 was very rude to my mother at the door. Please use someone else for my orders.
+  category: shipping
+  urgent: false
+- subject: Courier fee text
+  body: I got a text from a courier asking me to pay a fee before they release order 5277. Is it really from you?
+  category: shipping
+  urgent: true
+- subject: Going back to you
+  body: Tracking says order 8091 goes back to you tomorrow as undeliverable, but my address is right.
+  category: shipping
+  urgent: true
+- subject: Delivery code
+  body: The courier is at my door asking for a delivery code for order 5940, and I never got one.
+  category: shipping
+  urgent: true
+- subject: Swap sold out
+  body: I want to swap the blue scarf from order 3920 for the grey one, but the grey is sold out. Can I wait for it?
+  category: returns
+  urgent: false
+- subject: Returning a present
+  body: I was given a teapot from your shop as a present. Can I return it without the giver finding out?
+  category: returns
+  urgent: false
+- subject: Return not collected
+  body: The courier was booked to collect my return for order 5512 yesterday, but nobody came.
+  category: returns
+  urgent: false
+- subject: Return postage
+  body: Do I pay the postage to send back order 6394, or do you?
+  category: returns
+  urgent: false
+- subject: My own jacket
+  body: I packed my own jacket by mistake when I returned order 4719. Can you send it back to me?
+  category: returns
+  urgent: false
+- subject: Blender recall
+  body: I read that the blender from order 2730 is being recalled. Should I stop using it and send it back?
+  category: returns
+  urgent: true
+- subject: Part of a set
+  body: Can I return two of the six glasses from order 3187 and keep the rest?
+  category: returns
+  urgent: false
+- subject: New phone
+  body: I'm getting a new phone next week. How do I move my sign-in codes to it?
+  category: account
+  urgent: false
+- subject: Order I didn't place
+  body: Someone has used my account. There's an order on it from a week ago for a speaker I never bought.
+  category: account
+  urgent: true
+- subject: Two accounts
+  body: I have two accounts by mistake. Can you merge them into the one with my orders?
+  category: account
+  urgent: false
+- subject: Stop the texts
+  body: I got three of your offers by text today. Please stop sending them.
+  category: account
+  urgent: false
+- subject: Old account
+  body: I haven't used my account for three years. Is it still there?
+  category: account
+  urgent: false
+- subject: Account blocked
+  body: Your system blocked my account for suspicious activity right after I paid for order 7731, and now I can't see the order.
+  category: account
+  urgent: true
+- subject: Order history
+  body: Can I download a list of everything I've bought from you this year?
+  category: account
+  urgent: false
+- subject: Videos won't play
+  body: The product videos on your site won't play on my phone.
+  category: bug
+  urgent: false
+- subject: Same notification
+  body: The app keeps sending me the same notification about order 2218, every few minutes.
+  category: bug
+  urgent: false
+- subject: Review won't post
+  body: When I post a review of the grinder, it vanishes and never appears.
+  category: bug
+  urgent: false
+- subject: Print invoice
+  body: The Print invoice button on my order page does nothing.
+  category: bug
+  urgent: false
+- subject: Card number on my order page
+  body: My order page shows my full card number.
+  category: bug
+  urgent: true
+- subject: Someone else's details
+  body: When I sign in, I see someone else's name, address and orders instead of mine.
+  category: bug
+  urgent: true
+- subject: Nut allergy
+  body: My son has a nut allergy and has just eaten a biscuit from your coffee gift box. Does it contain nuts?
+  category: other
+  urgent: true
+- subject: Café orders
+  body: We run a small café. Could someone call me this week about grinders at trade prices?
+  category: other
+  urgent: false
+- subject: Cooking videos
+  body: I make cooking videos and would like to feature your kettles. Who should I talk to?
+  category: other
+  urgent: false
+- subject: Two grinders
+  body: What's the difference between your two coffee grinders, apart from the price?
+  category: other
+  urgent: false
+- subject: Raffle prize
+  body: Our school raffle is next month. Would you donate a kettle as a prize?
+  category: other
+  urgent: false
+- subject: Back in stock?
+  body: I checked again today. When will the green mug be back in stock?
+  category: other
+  urgent: false
