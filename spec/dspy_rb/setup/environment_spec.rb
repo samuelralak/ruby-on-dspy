@@ -9,8 +9,8 @@ RSpec.describe DSPyRb::Setup::Environment, "its folders" do
     isolated do
       expect(described_class.python_folder).to eq(File.join(root, "python"))
 
-      # The folder's SHA-256, by shasum, so the path is the same in every process.
-      expect(described_class.venv).to eq(File.join(root, DSPyRb::VERSION, "da04d161636d", "venv"))
+      # By shasum, of the folder and its two files' text, none here, so the path is the same in every process.
+      expect(described_class.venv).to eq(File.join(root, DSPyRb::VERSION, "af9a6a2bd943", "venv"))
       expect(described_class.uv_path).to eq(managed_uv)
     end
   end
@@ -48,6 +48,24 @@ RSpec.describe DSPyRb::Setup::Environment, "for two gem folders on one version" 
     end
 
     expect(pythons.uniq.size).to eq(2)
+  end
+end
+
+RSpec.describe DSPyRb::Setup::Environment, "for a gem folder whose lock changes in place" do
+  include Support::Setups
+
+  it "gives it a new environment when its uv.lock or pyproject.toml changes, and the same one back with both" do
+    project = FileUtils.mkdir_p(File.join(root, "app", "python")).first
+
+    stub_const("#{described_class}::PROJECT", project)
+
+    venvs = [%w[a a], %w[b a], %w[b b], %w[a a]].map do |lock, pyproject|
+      File.write(File.join(project, "uv.lock"), lock)
+      File.write(File.join(project, "pyproject.toml"), pyproject)
+      venv
+    end
+
+    expect(venvs.map { venvs.index(_1) }).to eq([0, 1, 2, 0])
   end
 end
 

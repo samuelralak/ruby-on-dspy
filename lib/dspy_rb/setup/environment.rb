@@ -22,9 +22,9 @@ module DSPyRb
           File.join(root, "python")
         end
 
-        # One per gem folder too: Bundler checks out each git commit of the gem to a folder of its own.
+        # One per gem folder and lock, as a git commit gets a folder of its own but a path: gem's lock changes in place.
         def venv
-          File.join(root, VERSION, Digest::SHA256.hexdigest(PROJECT)[0, 12], "venv")
+          File.join(root, VERSION, key, "venv")
         end
 
         # A uv placed here beforehand serves offline.
@@ -69,6 +69,14 @@ module DSPyRb
         end
 
         private
+
+        # A file gone with its gem folder reads as empty, so the environment is not found and setup is asked for.
+        def key
+          files = %w[pyproject.toml uv.lock].map { File.join(PROJECT, _1) }
+          digests = files.map { File.file?(_1) ? Digest::SHA256.file(_1).hexdigest : "" }
+
+          Digest::SHA256.hexdigest([PROJECT, *digests].join("\0"))[0, 12]
+        end
 
         # Before anything runs: a platform DSPy can't load on, or a group the lock doesn't hold.
         def refuse(groups)
