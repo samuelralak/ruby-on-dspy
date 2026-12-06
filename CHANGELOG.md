@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-06)
 
 - On Claude Opus 5.5 and Sonnet 5.5, a ReAct whose turns run out now ends at `max_iters` instead of failing, and on these and other Claude models, such as Opus 4.8, `n:` above 1 works without `temperature: 1.0`. On Fable 5.2, add it to your model list as the README shows and give ReAct's LM `thinking: { type: "adaptive" }`; for Claude on Bedrock, Vertex AI or Azure, pass `drop_params: true`.
 - A call's `adaptations` list what went out other than asked: the gem's changes and DSPy's own, such as a `max_tokens` it filled in.
@@ -20,6 +20,7 @@
 - When the Python process ends before it is ready, such as when it can't load DSPy, the first call raises `DSPyRb::Unavailable` at once rather than after 120 s; the Python's stderr says why.
 - A Ruby error's message and the source MIPROv2 and SIMBA send hide more keys by their prefix, such as GitHub's, Slack's, Hugging Face's `hf_`, Groq's `gsk_`, xAI's `xai-` and Stripe's restricted keys, and JWTs.
 - When the gem's `python/uv.lock` or `python/pyproject.toml` changes in a `path:` checkout, run `ruby-on-dspy setup` again. Until you do, calls raise `DSPyRb::SetupError`, where 0.2.0 went on with the old packages. The old environment stays under `~/.cache/ruby-on-dspy`, as after a version bump; delete it once no app uses it.
+- A Module's `load` returns the Module, where DSPy's returns `None`; the 0.1.0 notes wrongly said it does as DSPy does.
 
 ## 0.2.0 (2026-12-06)
 
