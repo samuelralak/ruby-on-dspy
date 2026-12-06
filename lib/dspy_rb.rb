@@ -131,8 +131,13 @@ module DSPyRb
     memory_max_entries?: Wire::Types::Strict::Integer.constrained(gteq: 1)
   ).strict
 
-  # DSPy's cache, set by its own configure_cache once as Python starts; unset, DSPy keeps its defaults.
-  setting :cache, default: {}, constructor: taking[:cache, cache]
+  cached = taking[:cache, cache]
+
+  # Applied as Python starts by DSPy's configure_cache; frozen, so nothing skips the check; JSON, as its flag is.
+  setting :cache,
+          default: {},
+          mutable: false,
+          constructor: ->(given) { Ractor.make_shareable(Wire::Json.values(cached.call(given), "DSPyRb.config.cache")) }
 
   # The gate every model call asks where no context sets one, such as one that refuses: none by default.
   setting :before_call, constructor: taking[:before_call, Wire::Types.Interface(:call).optional]

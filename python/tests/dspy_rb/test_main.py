@@ -242,19 +242,16 @@ def test_main_applies_dspys_logging_as_ruby_passes_it(
     assert ("Average Metric: 1 / 1" in capsys.readouterr().err) == logged
 
 
-def test_main_configures_dspys_cache_once_with_the_keywords_ruby_passes_and_never_unset(
+def test_main_builds_dspys_cache_once_with_the_keywords_ruby_passes_and_never_unset(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    calls: list[dict[str, object]] = []
-
-    def configure_cache(**keywords: object) -> None:
-        calls.append(keywords)
+    calls: list[object] = []
 
     # Stopped before it serves, at the history bound that follows.
     def served(_: int) -> None:
         raise SystemExit
 
-    monkeypatch.setattr(dspy, "configure_cache", configure_cache)
+    monkeypatch.setattr(entry, "build_cache", calls.append)
     monkeypatch.setattr(entry, "keep_history", served)
 
     for flags in ([], ["--cache", '{"memory_max_entries": 1000, "enable_disk_cache": false}']):
@@ -264,6 +261,26 @@ def test_main_configures_dspys_cache_once_with_the_keywords_ruby_passes_and_neve
             entry.main()
 
     assert calls == [{"memory_max_entries": 1000, "enable_disk_cache": False}]
+
+
+def test_a_cache_whose_disk_wont_open_keeps_to_memory_with_its_cap_and_dspys_warning(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    # DSPy's cache, put back after and read by the module's own names, since no stub lists it.
+    monkeypatch.setitem(vars(dspy), "cache", None)
+    tmp_path.chmod(0o500)
+
+    try:
+        entry.build_cache({"memory_max_entries": 7, "disk_cache_dir": str(tmp_path / "answers")})
+    finally:
+        tmp_path.chmod(0o700)
+
+    cache = vars(dspy)["cache"]
+
+    assert (cache.enable_disk_cache, cache.memory_cache.maxsize) == (False, 7)
+    assert "falling back to memory-only cache" in caplog.text
 
 
 def test_dspys_type_mismatch_warning_shows_a_medium_by_dspys_own_repr() -> None:

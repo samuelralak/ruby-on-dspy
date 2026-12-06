@@ -1259,7 +1259,10 @@
       "file_path": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "fields": {
@@ -1671,13 +1674,19 @@
       "save_as_csv": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "save_as_json": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       }
     },
@@ -1717,13 +1726,19 @@
       "save_as_csv": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "save_as_json": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       }
     },
@@ -2115,7 +2130,10 @@
       "log_dir": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "track_stats": {
@@ -2623,7 +2641,10 @@
       "path": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "within": {
@@ -2961,7 +2982,10 @@
       "log_dir": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "metric_threshold": {
@@ -3073,7 +3097,10 @@
       "path": {
         "required": false,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "bytes": {
@@ -4354,7 +4381,10 @@
       "path": {
         "required": true,
         "value": {
-          "type": "string"
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
         }
       },
       "within": {

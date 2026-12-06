@@ -30,6 +30,9 @@ INPUTS: Final = logging.getLogger("dspy.predict.predict")
 MEDIA: Final = (dspy.Image, dspy.Audio, dspy.File)
 LONG: Final = 200
 
+# DSPy's logger whose warning its own cache build logs when the disk won't open (dspy/clients/__init__.py:13, 75).
+CACHE_LOG: Final = logging.getLogger("dspy.clients")
+
 
 def main() -> None:
     """Serve the spawning Ruby process until its requests end, then exit at once."""
@@ -48,7 +51,7 @@ def main() -> None:
 
     # Ruby's DSPyRb.config.cache, once, as DSPy starts; unset, DSPy builds its default cache when first read.
     if settings.cache is not None:
-        dspy.configure_cache(**settings.cache)
+        build_cache(settings.cache)
 
     # A spawned Python lives as long as its owner, and its DSPy is its own to bound.
     keep_history(settings.threads)
@@ -71,6 +74,17 @@ def keep_history(calls: int) -> None:
     base_lm.MAX_HISTORY_SIZE = calls
 
     del base_lm.GLOBAL_HISTORY[: max(0, len(base_lm.GLOBAL_HISTORY) - calls)]
+
+
+def build_cache(given: CacheOptions) -> None:
+    """Build DSPy's cache as given, on memory alone where its disk won't open, as DSPy's default build falls back."""
+    try:
+        dspy.configure_cache(**given)
+    except Exception as failed:  # noqa: BLE001 - as DSPy's own build catches it (dspy/clients/__init__.py:73-82).
+        CACHE_LOG.warning("Failed to initialize disk cache, falling back to memory-only cache: %s", failed)
+        memory: CacheOptions = {**given, "enable_disk_cache": False}
+
+        dspy.configure_cache(**memory)
 
 
 def shown(record: logging.LogRecord) -> bool:

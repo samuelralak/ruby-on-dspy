@@ -12,4 +12,8 @@ RSpec.describe DSPyRb::Wire::Types, "Path" do
 
     expect(given.map { described_class::Path[_1] }).to eq([File.join(Dir.pwd, "out/a.json")] * 3)
   end
+
+  it "refuses an empty path, which would name Ruby's working folder" do
+    expect(["", Pathname("")].map { described_class::Path.valid?(_1) }).to eq([false, false])
+  end
 end

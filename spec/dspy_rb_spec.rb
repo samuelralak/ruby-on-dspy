@@ -167,7 +167,7 @@ end
 
 RSpec.describe DSPyRb, "given a setting it cannot take" do
   around do |example|
-    saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging, :grace, :before_call, :cache)
+    saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging, :grace, :before_call)
 
     example.run
   ensure
@@ -187,12 +187,36 @@ RSpec.describe DSPyRb, "given a setting it cannot take" do
     ["30", nil, -1, -0.5].each do |grace|
       expect { described_class.config.grace = grace }.to raise_error(DSPyRb::Error, refused[:grace])
     end
+  end
+end
 
-    caches = [nil, { memory_max_entrie: 1 }, { memory_max_entries: 0 }, { disk_cache_dir: nil }, { safe_types: [] }]
+RSpec.describe DSPyRb, "given DSPy's cache options it cannot take" do
+  it "refuses each by its key, and any change in place" do
+    saved = described_class.config.cache
+    refusals = {
+      nil => "DSPyRb.config.cache cannot take the value given",
+      { memory_max_entrie: 1 } => "DSPyRb.config.cache takes no memory_max_entrie",
+      { safe_types: [] } => "DSPyRb.config.cache takes no safe_types",
+      { "memory_max_entries" => 1 } => "DSPyRb.config.cache takes memory_max_entries as a Symbol",
+      { memory_max_entries: 0 } => "DSPyRb.config.cache cannot take memory_max_entries as given",
+      { disk_size_limit_bytes: -1 } => "DSPyRb.config.cache cannot take disk_size_limit_bytes as given",
+      { enable_disk_cache: nil } => "DSPyRb.config.cache cannot take enable_disk_cache as given",
+      { disk_cache_dir: "" } => "DSPyRb.config.cache cannot take disk_cache_dir as given",
+      { disk_cache_dir: "caf\xE9".b } => "DSPyRb.config.cache's disk_cache_dir is not text in UTF-8 (ASCII-8BIT)"
+    }
 
-    caches.each do |cache|
-      expect { described_class.config.cache = cache }.to raise_error(DSPyRb::Error, refused[:cache])
+    refusals.each do |cache, refusal|
+      expect { described_class.config.cache = cache }.to raise_error(DSPyRb::Error, refusal)
     end
+
+    # The default as a config's first read gives it (dry-configurable's config.rb:58), never a copy open to change.
+    expect { described_class.settings[:cache].to_value[:memory_max_entries] = 0 }.to raise_error(FrozenError)
+
+    described_class.config.cache = { disk_cache_dir: "~/answers" }
+
+    expect { described_class.config.cache[:disk_cache_dir] << "/elsewhere" }.to raise_error(FrozenError)
+  ensure
+    described_class.config.cache = saved
   end
 end
 

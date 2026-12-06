@@ -33,7 +33,7 @@ module DSPyRb
         new(::Process.spawn(env.variables, *command, ends))
       end
 
-      # DSPy's cache options only when given, so an unset cache starts Python as before.
+      # DSPy's cache options only when given: an unset cache adds no flag.
       def self.flags(threads:, logging:, cache:)
         given = cache.empty? ? [] : ["--cache", JSON.generate(cache)]
 
