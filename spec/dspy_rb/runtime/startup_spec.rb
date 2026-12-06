@@ -24,3 +24,18 @@ RSpec.describe DSPyRb::Runtime::Startup, "interrupted while it greets Python" do
     kept&.each(&:close)
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Startup, "with a Python that ends before it greets" do
+  it "raises at once, its reason on stderr, rather than waiting out the greeting's window" do
+    Dir.mktmpdir do |folder|
+      python = File.join(folder, "python")
+
+      File.write(python, "#!/bin/sh\necho 'No module named dspy' >&2\nexit 1\n")
+      File.chmod(0o755, python)
+      allow(DSPyRb::Setup::Environment).to receive(:python).and_return(python)
+
+      expect { Support.quietly { described_class.start(threads: 1, env: DSPyRb.config.env, logging: false) }.value }
+        .to raise_error(DSPyRb::Unavailable).and output(/No module named dspy/).to_stderr_from_any_process
+    end
+  end
+end

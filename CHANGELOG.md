@@ -15,6 +15,7 @@
 - As in DSPy, a list or Hash you change after giving it to a predictor reaches the trace as it ended, and so the demos, your metric and the optimizers, so a demo can show a step what was added after it answered. Give each call a copy, such as `steps.dup`, to keep each demo to what its step saw. Add with `<<` or `concat` where Python uses `append`, `extend` or `+=`, since Ruby's `+=` makes a new Array, which the trace never sees. Text edited in place inside it, such as `steps[0] << "more"`, shows only when something else in it changed too. If anything changed holds DSPy's custom-type markers or can't be sent, such as a `Time` or the list itself, it stays as DSPy last had it. Your trainset rows are never changed, though Python's would be.
 - A Hash key or a name must be UTF-8 text, as a value must, so encode one that isn't to UTF-8, even plain ASCII in a binary String such as `"plain".b`, which 0.2.0 sent. A tool or `forward` that returned such a key left its call waiting forever.
 - A value more than 90 lists or Hashes deep is refused, naming where, since JSON can't carry it. A tool or `forward` that returned one left its call waiting forever.
+- When the Python process ends before it starts, such as when it can't load DSPy, the first call fails at once rather than after 120 s; its stderr says why.
 
 ## 0.2.0 (2026-12-06)
 

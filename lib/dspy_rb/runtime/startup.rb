@@ -10,6 +10,9 @@ module DSPyRb
           reader, replies = IO.pipe(Encoding::UTF_8)
           child = Child.spawn(env, requests, replies, threads:, logging:)
 
+          # Ruby's copies of the child's ends, closed once it holds its own, so a child that dies ends its replies.
+          [requests, replies].each(&:close)
+
           # A lost child is ended in the background, so the caller learns of the loss at once.
           on_loss = ->(lost) { Thread.new { Python.finish(lost, child) } }
 
