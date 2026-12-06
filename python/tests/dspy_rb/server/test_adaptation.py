@@ -126,6 +126,13 @@ def test_reacts_last_step_lets_a_model_choose_submit_where_the_list_says_it_refu
     assert (sent(bodies), made) == (unforced, [forced, DEFAULTED])
 
 
+def test_reacts_last_step_keeps_one_tool_call_at_a_time_when_the_lm_asks(provider: str) -> None:
+    """With `parallel_tool_calls: False`, the forced step goes as `auto`, still one call at a time."""
+    bodies, _ = run(provider, OPUS, {"parallel_tool_calls": False}, FORCED)
+
+    assert [body["tool_choice"] for body in sent(bodies)] == [{"type": "auto", "disable_parallel_tool_use": True}]
+
+
 @pytest.mark.parametrize(("options", "program"), [({"top_p": 0.9, "top_k": 5}, TWO), ({"temperature": 0.0}, ONE)])
 def test_dspys_and_a_users_sampling_values_are_left_out_where_the_list_says_the_model_refuses_them(
     provider: str,
