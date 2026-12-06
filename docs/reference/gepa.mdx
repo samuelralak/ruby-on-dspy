@@ -4,68 +4,71 @@ description: "Tune a program's instructions from your metric's feedback, written
 ---
 
 import AnswerFeedback from "/snippets/examples/reference/gepa/answer_feedback.mdx";
+import Feedback from "/snippets/examples/reference/gepa/feedback.mdx";
+import FeedbackOutput from "/snippets/examples/reference/gepa/feedback.output.mdx";
 import Gepa from "/snippets/examples/reference/gepa/gepa.mdx";
+import GepaOutput from "/snippets/examples/reference/gepa/gepa.output.mdx";
 
-`DSPyRb::GEPA` is an [optimizer](/reference/few-shot) that rewrites each predictor's instructions. It runs your program on the trainset, and a reflection model reads the runs, with your metric's feedback on each, then proposes new instructions for one predictor at a time. GEPA keeps the candidates that score best on the valset, and builds the next ones from them.
+`DSPyRb::GEPA` is an [optimizer](/reference/few-shot) that rewrites each predictor's instructions. A reflection model reads your program's runs on the trainset, with your metric's feedback on each, and proposes new instructions for one predictor at a time. GEPA keeps the candidates that score best on the valset, and builds the next from them.
 
-Where [`MIPROv2`](/reference/mipro-v2) picks among proposals by score alone, GEPA learns from feedback: text that says why an answer got its score. So its metric gives feedback beside the score:
+Where [`MIPROv2`](/reference/mipro-v2) picks proposals by score alone, GEPA learns from feedback: text that says why an answer got its score, given by its metric:
 
 <AnswerFeedback />
 
-A compile then takes the metric and a reflection model. This page shows the compile alone, since the new instructions come from a model:
+GEPA scores a run with two or three arguments, and asks about one predictor by adding its name, `"self"` for a lone one:
+
+<Feedback />
+
+<FeedbackOutput />
+
+A compile takes the metric and a reflection model:
 
 <Gepa />
 
-[Compiling](/reference/few-shot#compiling) gives what every optimizer shares, such as the copy `compile` returns.
+<GepaOutput />
+
+On a stand-in model that answers Kenya wrong whatever the prompt, no proposal scores better, so the run's only candidate is your program, scoring two in three.
 
 ## The metric
 
-A GEPA metric takes five arguments: the example, the prediction, the program's trace, and, when GEPA asks about one predictor, that predictor's name as `pred_name` and its own steps as `pred_trace`.
-
-- It returns a score, or `DSPyRb::Prediction[score:, feedback:]` with text for the reflection model.
-- Feedback about the predictor GEPA names helps it most. With no feedback, DSPy writes "This trajectory got a score of" and the score.
-- DSPy checks that the metric takes five arguments, and GEPA calls it with two or three as it scores runs, so give the last three defaults, as `AnswerFeedback` does.
+- DSPy checks that it takes five arguments, the last two the predictor's name and its own steps, so give the last three defaults.
+- Feedback on the named predictor helps most. Without feedback, DSPy writes "This trajectory got a score of" and the score.
 
 ## Budget and reflection
 
-- Give exactly one budget: `auto:`, as `"light"`, `"medium"` or `"heavy"`; `max_full_evals:`, a number of full passes over the trainset and valset; or `max_metric_calls:`.
-- `reflection_lm:` is the model that reads the runs and writes the instructions. GEPA needs one, and works best with a strong model.
+- Give one budget: `auto:`, as `"light"`, `"medium"` or `"heavy"`; `max_full_evals:`; or `max_metric_calls:`.
+- `reflection_lm:`, required, writes the instructions, best on a strong model.
 - `reflection_minibatch_size:` is how many examples each reflection reads, 3 by default.
-- `compile`'s `valset:` is what GEPA scores candidates on, the trainset unless given. GEPA does best with [a large trainset](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md), and a valset just large enough to stand for the tasks the program will see.
+- Candidates score on `compile`'s `valset:`, else the trainset. GEPA does best with [a large trainset](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md) and a small, representative valset.
 
 ## Detailed results
 
-With `track_stats: true`, the copy GEPA gives has `detailed_results`:
+`track_stats: true` gives the copy `detailed_results`, DSPy's `to_dict()` of the run, as a frozen Hash:
 
-- It's DSPy's own `to_dict()` of the run, as a frozen Hash with DSPy's names, such as `detailed_results[:best_idx]`, `[:candidates]` and `[:val_aggregate_scores]`.
 - Keys inside it are text, so validation example 0 is `"0"`.
-- `track_best_outputs: true` adds `best_outputs_valset`, each best output as `[candidate, outputs]`.
-- Copies of the program carry it, as in DSPy, and [`save`](/reference/save-and-load) doesn't write it.
-
-`detailed_results` is `nil` without `track_stats`, and on any program GEPA didn't give.
+- `track_best_outputs: true` adds `best_outputs_valset`.
+- Copies carry it, and [`save`](/reference/save-and-load) doesn't. Other programs' is `nil`.
 
 ## Resuming a run
 
-`log_dir:` keeps GEPA's run in that folder. A later compile with the same folder scores your program on the valset again, then goes on where the run stopped. GEPA reads a pickle back from that folder, so give it one only your app writes.
+`log_dir:` keeps the run in that folder, and a later compile with it goes on where the run stopped.
 
 ## Other options
 
 - `seed:` is 0 by default, and `nil` gives an unseeded run.
-- `candidate_selection_strategy:`, `skip_perfect_score:`, `add_format_failure_as_feedback:`, `component_selector:`, `use_merge:`, `max_merge_invocations:`, `num_threads:`, `failure_score:`, `perfect_score:`, `warn_on_score_mismatch:` and `gepa_kwargs:` are DSPy's options for GEPA.
-- DSPy's proposer options take Python code, and its run tracking is a vendor's, so the gem doesn't take them.
+- It takes DSPy's other options, such as `num_threads:` and `use_merge:`, except those taking Python code or a vendor's tracking.
 
 ## Errors
 
-- DSPy checks GEPA as you compile. A metric that doesn't take five arguments, no budget or more than one, no `reflection_lm:`, an empty trainset or a `teacher:` raises `DSPyRb::DSPyError` from `compile`.
+- A metric without five arguments, no budget or more than one, no `reflection_lm:`, an empty trainset or a `teacher:` raises `DSPyRb::DSPyError` from `compile`.
 - The errors every optimizer shares are in [LabeledFewShot and Bootstrap](/reference/few-shot#errors).
 
 ## Good to know
 
 <Note>
-- The reflection model's calls reach your gates and listeners, as every call a compile makes does.
-- A compile prints DSPy's progress to standard error.
+- GEPA reads a pickle back from `log_dir:`, so give it a folder only your app writes.
 </Note>
 
 ## In DSPy
 
-`DSPyRb::GEPA` is DSPy's [`dspy.GEPA`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/overview.md), whose [advanced guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/GEPA_Advanced.md) covers its options in depth.
+`DSPyRb::GEPA` is DSPy's [`dspy.GEPA`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/overview.md), and its [advanced guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/GEPA_Advanced.md) covers its options.

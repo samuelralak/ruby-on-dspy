@@ -1,4 +1,4 @@
-# Never printed: the page shows the compile alone.
+# Every run of a question gets the same answer, so SIMBA finds nothing to change.
 quiet: true
 loads:
   - reference/configuration/configure.rb
@@ -7,4 +7,6 @@ answers:
     France: {answer: Paris}
     Japan: {answer: Tokyo}
     Kenya: {answer: Nairobi}
-prints: ""
+prints: |
+  Given the fields `question`, produce the fields `answer`.
+  []

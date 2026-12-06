@@ -9,5 +9,6 @@ trainset = [
 program = DSPyRb::Predict["question -> answer"]
 compiled = DSPyRb::LabeledFewShot[k: 2].compile(program, trainset:)
 
-p compiled.demos.map(&:answer)
 p program.demos
+p compiled.demos.map(&:answer)
+p compiled.compiled?

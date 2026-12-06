@@ -1,4 +1,4 @@
-# Never printed: the page shows the compile alone. One answer is wrong, so GEPA reflects.
+# One answer is wrong, so GEPA reflects; the answers never change, so no proposal beats the program.
 quiet: true
 loads:
   - reference/configuration/configure.rb
@@ -10,4 +10,6 @@ answers:
     Kenya: {answer: Mombasa}
   openai/gpt-5:
     current_instruction: {new_instruction: "Answer with the capital city's name alone."}
-prints: ""
+prints: |
+  Given the fields `question`, produce the fields `answer`.
+  [0.6666666666666666]

@@ -4,61 +4,61 @@ description: "Tune a program's instructions and demos together, proposed from yo
 ---
 
 import MiproV2 from "/snippets/examples/reference/mipro-v2/mipro_v2.mdx";
+import MiproV2Output from "/snippets/examples/reference/mipro-v2/mipro_v2.output.mdx";
 
-`DSPyRb::MIPROv2` is an [optimizer](/reference/few-shot) that tunes each predictor's instructions and demos together, against your metric on a trainset. It works in three stages:
+`DSPyRb::MIPROv2` is an [optimizer](/reference/few-shot) that tunes each predictor's instructions and demos together, in three stages:
 
 1. It bootstraps sets of demos, as [`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) does.
-2. A model proposes instructions, from your data, your program and those demos.
-3. Trials try combinations of instructions and demos on a valset, scored by your metric, and a search model picks each next trial from the scores so far. It keeps the best.
+2. A model proposes instructions from your data, your program and those demos.
+3. Trials score combinations on a valset, Optuna choosing each from the scores so far.
 
-Where `BootstrapFewShot` tunes demos alone and [`GEPA`](/reference/gepa) rewrites instructions from feedback, MIPROv2 searches over both. This page shows the compile alone, since its proposals come from a model:
+Where `BootstrapFewShot` tunes demos and [`GEPA`](/reference/gepa) instructions, MIPROv2 searches both. The copy `compile` returns holds the best combination:
 
 <MiproV2 />
 
-[Compiling](/reference/few-shot#compiling) gives what every optimizer shares, such as the copy `compile` returns.
+<MiproV2Output />
+
+On a stand-in model that answers each question the same whatever the prompt, no combination beats your program's own, so the copy keeps them.
 
 ## Budgets
 
-- `auto:` sets the budget, `"light"` by default, or `"medium"` or `"heavy"`. It sets how many candidates MIPROv2 proposes, how many trials it runs, and how many examples it scores them on.
-- To set them yourself, give `auto: nil` and `num_candidates:`, and `num_trials:` to `compile`.
-- `max_bootstrapped_demos:` and `max_labeled_demos:` cap each predictor's demos, 4 each by default, given to `[]` or to `compile`. With 0 for both, MIPROv2 tunes instructions alone, and the program keeps no demos.
-- `compile`'s `valset:` is what trials score on. Without one, MIPROv2 keeps the last 80% of the trainset to score on, and learns from the rest.
-- `minibatch:`, true by default, scores trials on batches of `minibatch_size:` examples, 35 by default, and the best so far on the whole valset every `minibatch_full_eval_steps:` trials. Under `auto:`, it scores on batches only when the valset has more than 50 examples.
+- `auto:`, `"light"` by default, `"medium"` or `"heavy"`, sets the number of candidates, trials and examples.
+- For your own budget, give `auto: nil`, `num_candidates:`, and `compile`'s `num_trials:`.
+- `max_bootstrapped_demos:` and `max_labeled_demos:`, 4 each, cap each predictor's demos. With 0 for both, it tunes instructions alone.
+- Trials score on `compile`'s `valset:`, else on the last 80% of the trainset, leaving the rest to learn from.
+- `minibatch:`, true by default, scores trials on batches of `minibatch_size:`, 35, and the best on the whole valset every `minibatch_full_eval_steps:` trials. Under `auto:`, only a valset over 50 examples is batched.
 
 ## Models
 
-- `prompt_model:` proposes the instructions, and `task_model:` runs your program. Each is the model in force unless given.
-- `teacher_settings: { lm: }` bootstraps demos on another model.
-- Every call reaches your gates and listeners, the proposals' included.
+- `prompt_model:` proposes instructions, and `task_model:` runs your program, each the model in force unless given.
+- `teacher_settings: { lm: }` bootstraps on another model.
 
 ## Source sent to the prompt model
 
-DSPy's proposer reads a program's code. For a `DSPyRb::Module`, MIPROv2 sends its Ruby source to the prompt model, as DSPy sends a Python program's: the Module's class, and the signature and Module classes it holds, as written in their files.
+DSPy's proposer reads a program's code, so for a `DSPyRb::Module`, MIPROv2 sends the prompt model its Ruby source and that of the classes it holds.
 
-- A string after a name such as `api_key`, and text that starts like a key, such as `sk-`, show as `[hidden]`. Any other key goes as written, so keep keys out of your source.
-- `program_aware_proposer: false`, given to `compile`, keeps the source out.
-- A lone predictor has no source to send.
+- Text after a name such as `api_key`, or that starts like a key, such as `sk-`, shows as `[hidden]`. Keep other keys out of your source.
+- `compile`'s `program_aware_proposer: false` keeps the source out.
 
 ## Other options
 
 - `seed:` is 9 by default, and `nil` gives an unseeded run.
-- `log_dir:` is a folder DSPy saves each program it scores to, as JSON.
-- `metric_threshold:`, `num_threads:`, `max_errors:`, `init_temperature:`, `verbose:` and `track_stats:` are DSPy's options for MIPROv2, and `data_aware_proposer:`, `tip_aware_proposer:`, `fewshot_aware_proposer:`, `view_data_batch_size:` and `provide_traceback:` DSPy's options for its `compile`.
+- `log_dir:` is a folder for each program it scores, as JSON.
+- It takes DSPy's other options, such as `num_threads:` and `max_errors:`, and `compile` DSPy's, such as `data_aware_proposer:`.
 
 ## Errors
 
-- DSPy checks the budget as you compile: `num_candidates:` or `num_trials:` with `auto:` set, or `auto: nil` without both, raises `DSPyRb::DSPyError` from `compile`.
-- With no `valset:`, a trainset of fewer than two examples raises `DSPyRb::DSPyError`.
-- `requires_permission_to_run: true` raises `DSPyRb::DSPyError`, since DSPy has removed it.
+- `num_candidates:` or `num_trials:` with `auto:`, or `auto: nil` without both, raises `DSPyRb::DSPyError`.
+- With no `valset:`, a trainset of under two examples raises `DSPyRb::DSPyError`.
+- `requires_permission_to_run: true` raises `DSPyRb::DSPyError`: DSPy removed it.
 - The errors every optimizer shares are in [LabeledFewShot and Bootstrap](/reference/few-shot#errors).
 
 ## Good to know
 
 <Note>
-- DSPy suggests MIPROv2 for longer runs, 40 trials or more, with 200 examples or more, and with no demos to tune instructions alone, as [Which optimizer to start with](/reference/few-shot#which-optimizer-to-start-with) lists.
-- A compile prints DSPy's progress to standard error, and Optuna, which runs the search, warns that one of its features is experimental.
+- Optuna warns on standard error that a feature is experimental.
 </Note>
 
 ## In DSPy
 
-`DSPyRb::MIPROv2` is DSPy's [`dspy.MIPROv2`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/MIPROv2.md), and DSPy's [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) describes its stages.
+`DSPyRb::MIPROv2` is DSPy's [`dspy.MIPROv2`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/MIPROv2.md).

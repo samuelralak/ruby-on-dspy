@@ -1,0 +1,6 @@
+loads:
+  - reference/gepa/answer_feedback.rb
+answers: {}
+prints: |
+  0.0
+  {score: 0.0, feedback: "The answer is Nairobi."}

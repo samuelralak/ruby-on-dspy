@@ -1,10 +1,13 @@
-# Never printed: the page shows the compile alone.
+# Gift wrap is never asked: the compile stops once two runs pass.
 quiet: true
 loads:
   - reference/configuration/configure.rb
+  - reference/signatures/triage_ticket.rb
 answers:
   openai/gpt-4.1-mini:
-    France: {answer: Paris}
-    Japan: {answer: Tokyo}
-    Kenya: {answer: Nairobi}
-prints: ""
+    Charged twice: {category: billing, urgent: true}
+    Return label: {category: returns, urgent: false}
+prints: |
+  {augmented: true, subject: "Charged twice", body: "I was charged twice for order 4417.", category: "billing", urgent: true}
+  {augmented: true, subject: "Return label", body: "How do I print a return label for order 4489?", category: "returns", urgent: false}
+  true

@@ -1,4 +1,5 @@
 answers: {}
 prints: |
-  ["Tokyo", "Nairobi"]
   []
+  ["Tokyo", "Nairobi"]
+  false

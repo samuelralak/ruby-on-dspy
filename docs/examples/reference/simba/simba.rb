@@ -9,5 +9,7 @@ trainset = [
 exact = ->(example, prediction) { prediction&.answer == example.answer }
 
 optimizer = DSPyRb::SIMBA[metric: exact, bsize: 3]
+compiled = optimizer.compile(DSPyRb::Predict["question -> answer"], trainset:)
 
-optimizer.compile(DSPyRb::Predict["question -> answer"], trainset:)
+puts compiled.instruction
+p compiled.demos

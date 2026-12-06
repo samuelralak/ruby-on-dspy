@@ -9,5 +9,7 @@ trainset = [
 exact = ->(example, prediction, _trace = nil) { example.answer == prediction.answer }
 
 optimizer = DSPyRb::MIPROv2[metric: exact, auto: "light"]
+compiled = optimizer.compile(DSPyRb::Predict["question -> answer"], trainset:)
 
-optimizer.compile(DSPyRb::Predict["question -> answer"], trainset:)
+puts compiled.instruction
+p compiled.demos

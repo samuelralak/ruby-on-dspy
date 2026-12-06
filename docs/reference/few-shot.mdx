@@ -6,17 +6,16 @@ description: "Tune a program's demos, from labelled examples or from runs your m
 import Labeled from "/snippets/examples/reference/few-shot/labeled.mdx";
 import LabeledOutput from "/snippets/examples/reference/few-shot/labeled.output.mdx";
 import Bootstrap from "/snippets/examples/reference/few-shot/bootstrap.mdx";
+import BootstrapOutput from "/snippets/examples/reference/few-shot/bootstrap.output.mdx";
 
-A DSPy [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) tunes a program so it scores better on your [metric](/reference/evaluate#metrics), a rule, in code, that scores an answer against its label. What it tunes is each [predictor](/reference/predict)'s instructions and demos, the worked examples DSPy shows the model before the inputs. It learns them from a trainset, an Array of [examples](/reference/example) like a devset, and its `compile` returns a tuned copy of the program, leaving yours as it was.
+A DSPy [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) tunes a program to score better on your [metric](/reference/evaluate#metrics), a rule, in code, that scores the program's answer against the example's label. It tunes each [predictor](/reference/predict)'s instructions and demos, the worked examples DSPy shows the model, from a trainset of labelled [examples](/reference/example), and `compile` returns a tuned copy.
 
-Each optimizer tunes in its own way:
-
-- `LabeledFewShot`, `BootstrapFewShot`, `BootstrapFewShotWithRandomSearch` and `BootstrapFewShotWithOptuna`, on this page, choose demos.
-- [`MIPROv2`](/reference/mipro-v2) proposes instructions, and picks them with demos by trials.
+- `LabeledFewShot` and `BootstrapFewShot`, on this page, choose demos.
+- [`MIPROv2`](/reference/mipro-v2) picks instructions and demos by trials.
 - [`GEPA`](/reference/gepa) rewrites instructions from your metric's feedback.
-- [`SIMBA`](/reference/simba) adds demos and rules where runs of one example score differently.
+- [`SIMBA`](/reference/simba) learns from runs of one example that score differently.
 
-`DSPyRb::LabeledFewShot`, the simplest, gives each predictor labelled examples from the trainset as its demos, and calls no model:
+`DSPyRb::LabeledFewShot`, the simplest, takes demos from the trainset, calling no model:
 
 <Labeled />
 
@@ -24,78 +23,69 @@ Each optimizer tunes in its own way:
 
 ## Compiling
 
-What every optimizer shares:
-
-- `compile(program, trainset:)` takes a `DSPyRb::Predict`, `ChainOfThought`, `ReAct` or [`DSPyRb::Module`](/reference/module), and returns a copy of the same kind. Read its instructions and demos by each predictor's name, as [Predictors by name](/reference/module#predictors-by-name) shows.
-- `[]` takes DSPy's options for the optimizer, and `compile` DSPy's options for compiling, each as a keyword. An option left out, or given as `nil`, keeps DSPy's default.
-- DSPy calls your program's `forward`, its tools and your metric back on the gem's threads while it compiles, and every model call it makes reaches your [gates and listeners](/production/hooks).
-- [Save](/reference/save-and-load) the copy, and load it where the program runs.
+- `compile(program, trainset:)` takes a predictor or a [`DSPyRb::Module`](/reference/module), and returns a copy of the same kind, to read by [predictor name](/reference/module#predictors-by-name) and [save](/reference/save-and-load).
+- `[]` and `compile` take DSPy's options as keywords. One left out, or `nil`, keeps DSPy's default.
+- Your `forward`, tools and metric run on the gem's threads, and every model call reaches your [gates and listeners](/production/hooks).
 
 ## LabeledFewShot
 
-- `k:` is how many demos each predictor gets, 16 by default.
-- `compile` draws them from the trainset as DSPy does, the same draw every time. `sample: false` takes the first `k` instead.
-- The copy drops the demos the program held, as DSPy's copy does, so an empty trainset gives a copy with none.
+- `k:`, 16 by default, is how many demos each predictor gets, drawn the same way each time, or the first `k` with `sample: false`.
+- The copy drops the program's demos.
 
 ## BootstrapFewShot
 
-`DSPyRb::BootstrapFewShot` runs a teacher program on each example of the trainset, and keeps each run your metric passes as demos, one for each predictor the run went through. This page shows the compile alone, since its demos come from a model's answers:
+`DSPyRb::BootstrapFewShot` keeps each run of a teacher program that your metric passes as a demo. On a stand-in model scripted to triage each ticket right:
 
 <Bootstrap />
 
-- The teacher is a copy of your program, unless `compile` gets `teacher:`, a program with the same predictors. A teacher that isn't compiled first gets labelled demos, as `LabeledFewShot` gives them.
-- `metric:` passes a run. While it bootstraps, DSPy passes the metric a third argument, the trace, so give it `trace = nil`. The trace lists each step of the run as `[name, inputs, prediction]`, and a metric can judge more strictly with one, as DSPy's [metrics guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) shows.
-- `metric_threshold:` passes a run whose score reaches it, for a metric that returns a number.
-- `max_bootstrapped_demos:` caps a predictor's demos from runs, 4 by default. `max_labeled_demos:` caps its demos in all, filling the rest with labelled examples, 16 by default.
-- `max_rounds:` is how many times it tries an example, 1 by default. Each later round runs on a copy of the model at temperature 1.0, with a new rollout ID.
-- `teacher_settings: { lm: }` runs the teacher on another model, and `max_errors:` is how many failed runs stop the compile, DSPy's setting of 10 by default.
-- A demo from a run holds `augmented: true`.
+<BootstrapOutput />
+
+`augmented: true` marks a demo from a run.
+
+- `metric:` also gets the run's [trace](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md), so give it `trace = nil`. `metric_threshold:` passes a numeric score that reaches it.
+- `max_bootstrapped_demos:`, 4 by default, caps demos from runs, and ends the runs there. `max_labeled_demos:`, 16, caps all demos, filling with labelled ones.
+- `max_rounds:`, 1 by default, retries an example on a model copy at temperature 1.0.
+- The teacher is a copy of your program, or `compile`'s `teacher:`. `teacher_settings: { lm: }` runs it on another model.
+- `max_errors:`, 10 by default, is how many failed runs stop the compile.
 
 ## BootstrapFewShotWithRandomSearch
 
-`DSPyRb::BootstrapFewShotWithRandomSearch` tries several sets of demos and keeps the program that scores best:
-
-- It scores your program with no demos, with labelled demos alone and with `BootstrapFewShot`'s, then `num_candidate_programs:` more, 16 by default, each bootstrapped from a shuffled trainset with up to `max_bootstrapped_demos:` demos.
-- It scores each with `Evaluate` on `compile`'s `valset:`, else the trainset.
-- `stop_at_score:` stops once one reaches that score, as a percentage.
-- It takes `BootstrapFewShot`'s options and `num_threads:`, as in `DSPyRb::BootstrapFewShotWithRandomSearch[metric: exact, num_candidate_programs: 8]`.
+`DSPyRb::BootstrapFewShotWithRandomSearch` takes `BootstrapFewShot`'s options and `num_threads:`. It tries your program with no demos, labelled demos and bootstrapped ones, then `num_candidate_programs:` more sets, 16 by default, from shuffled trainsets. It keeps the best on `compile`'s `valset:`, else the trainset, stopping at `stop_at_score:`, a percentage.
 
 ## BootstrapFewShotWithOptuna
 
-`DSPyRb::BootstrapFewShotWithOptuna` bootstraps demos with `BootstrapFewShot`, up to `compile`'s `max_demos:`, which it requires. Then it runs `num_candidate_programs:` trials with Optuna, 16 by default, each giving every predictor one of those demos and scoring the program on the valset, and keeps the best: `compile(program, trainset:, max_demos: 2)`.
+`DSPyRb::BootstrapFewShotWithOptuna` bootstraps up to `compile`'s required `max_demos:`, then keeps the best of `num_candidate_programs:` Optuna trials, 16 by default, each giving every predictor one of those demos.
 
 ## Compiled programs
 
-- `compiled?` says whether DSPy marked a program compiled. `BootstrapFewShot` marks the copy it gives, and `LabeledFewShot` doesn't.
-- A compiled module held inside a program, such as a `ChainOfThought` or a `DSPyRb::Module`, is left as it is: `named_predictors`, `instructions`, `demos` and later compiles leave its predictors out, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L41-L45). A compiled `Predict` held there is tuned like any other.
-- `BootstrapFewShot` refuses to compile a compiled program.
+- `compiled?` says whether DSPy marked a program compiled. `BootstrapFewShot` refuses a compiled one.
+- A compiled `ChainOfThought` or Module inside a program is [left as it is](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L41-L45), unlisted and untuned, but a compiled `Predict` there is tuned.
 
 ## Which optimizer to start with
 
-DSPy's [guidance](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md#L87-L90), in short:
+DSPy's [guidance](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md#L87-L90):
 
-- With very few examples, around 10, start with `BootstrapFewShot`.
-- With 50 examples or more, try `BootstrapFewShotWithRandomSearch`.
-- To tune instructions alone, keeping the program without demos, use `MIPROv2` with no demos.
-- For longer runs, 40 trials or more, with 200 examples or more, try `MIPROv2`.
+- About 10 examples: `BootstrapFewShot`.
+- 50 or more: `BootstrapFewShotWithRandomSearch`.
+- Instructions alone: `MIPROv2` with no demos.
+- 40 trials or more on 200 examples or more: `MIPROv2`.
 
 ## Errors
 
-- A misspelled option, or one the optimizer or its `compile` doesn't take, raises `DSPyRb::Error`, naming it: `DSPyRb::LabeledFewShot#compile takes no valset`.
-- A program that isn't a predictor or a `DSPyRb::Module`, or a `teacher:` that isn't one, raises `DSPyRb::Error`.
-- An example whose input name DSPy reserves raises `DSPyRb::Error` before anything is sent, naming it: `DSPyRb::BootstrapFewShot#compile's example 0 takes no input named lm: DSPy reserves that name`.
-- A check DSPy makes itself, such as a compiled program given to `BootstrapFewShot`, raises `DSPyRb::DSPyError` from `compile`.
-- A gate's refusal, or a listener's error, stops the whole compile at once.
-- In tests, two `DummyLM`s that each answer from a list, such as the one in force and a teacher's, raise `DSPyRb::Error`. Give one its answers by text.
+- An option the optimizer doesn't take raises `DSPyRb::Error`: `DSPyRb::LabeledFewShot#compile takes no valset`.
+- A program or `teacher:` that isn't a predictor or a Module, or an input name DSPy reserves, such as `lm`, raises `DSPyRb::Error`.
+- DSPy's own checks raise `DSPyRb::DSPyError`.
+- A gate's refusal, or a listener's error, stops the compile.
+- In tests, two `DummyLM`s answering from lists, such as yours and a teacher's, raise `DSPyRb::Error`: key one's by text.
 
 ## Good to know
 
 <Note>
-- An optimizer runs copies of your program, which share its instance variables that aren't predictors, so keep each run's state out of them.
-- A compile prints DSPy's progress to standard error, as DSPy does in Python.
-- Examples, demos and optimizers can't hold an image, audio or a file yet.
+- Copies of your program share its other instance variables: keep each run's state out of them.
+- A compile prints DSPy's progress to standard error.
+- Optimizers can't take an image, audio or a file yet.
 </Note>
 
 ## In DSPy
 
-These are DSPy's [`LabeledFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/LabeledFewShot.md), [`BootstrapFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShot.md), [`BootstrapFewShotWithRandomSearch`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShotWithRandomSearch.md) and [`BootstrapFewShotWithOptuna`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/teleprompt_optuna.py), and DSPy's [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) explains optimizers.
+These are DSPy's [`LabeledFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/LabeledFewShot.md), [`BootstrapFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShot.md), [`BootstrapFewShotWithRandomSearch`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShotWithRandomSearch.md) and [`BootstrapFewShotWithOptuna`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/teleprompt_optuna.py).

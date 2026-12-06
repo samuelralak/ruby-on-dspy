@@ -1,4 +1,4 @@
-# Never printed: the page shows the compile alone. Each proposer's prompt is keyed before the questions it quotes.
+# Each proposer's prompt is keyed before the questions it quotes. Its answers never change, so no trial beats the program.
 quiet: true
 loads:
   - reference/configuration/configure.rb
@@ -12,4 +12,6 @@ answers:
     France: {answer: Paris}
     Japan: {answer: Tokyo}
     Kenya: {answer: Nairobi}
-prints: ""
+prints: |
+  Given the fields `question`, produce the fields `answer`.
+  []
