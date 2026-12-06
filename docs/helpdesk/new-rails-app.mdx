@@ -46,7 +46,7 @@ Add the gem with Bundler, which writes it at the end of the `Gemfile` and instal
 bundle add ruby-on-dspy
 ```
 
-The `Gemfile` now ends with `gem "ruby-on-dspy", "~> 0.1.1"`.
+The `Gemfile` now ends with `gem "ruby-on-dspy", "~> 0.2.0"`.
 
 ## 3. Install DSPy
 
@@ -67,9 +67,9 @@ bundle exec ruby-on-dspy doctor
 ```text Output
 ok   uv: 0.9.5 at ~/.local/bin/uv
 ok   python folder: ~/.cache/ruby-on-dspy/python
-ok   environment: ~/.cache/ruby-on-dspy/0.1.1/f024e88a8a6e/venv
+ok   environment: ~/.cache/ruby-on-dspy/0.2.0/2d0e20eb7085/venv
 ok   data group: not installed: `ruby-on-dspy setup --with data` adds DSPy's dataset loaders
-ok   hello: ruby-on-dspy 0.1.1, DSPy 3.5.0, Python 3.12.12
+ok   hello: ruby-on-dspy 0.2.0, DSPy 3.5.0, Python 3.12.12
 ok   describe: Given the fields `question`, produce the fields `answer`.
 ```
 
@@ -123,7 +123,7 @@ Rails' CI on GitHub runs these too, and a `system-test` job as well. The scaffol
 - `DSPyRb::SetupError`: DSPy isn't installed for the gem you have now, which happens after you add or update it. Run `bundle exec ruby-on-dspy setup`. Its message reads, with your own paths:
 
   ```text
-  no ruby-on-dspy environment for ~/.rbenv/versions/4.0.10/lib/ruby/gems/4.0.0/gems/ruby-on-dspy-0.1.1/python at ~/.cache/ruby-on-dspy/0.1.1/f024e88a8a6e/venv: run `ruby-on-dspy setup` with this bundle (RUBY_ON_DSPY_ENVIRONMENT says where)
+  no ruby-on-dspy environment for ~/.rbenv/versions/4.0.10/lib/ruby/gems/4.0.0/gems/ruby-on-dspy-0.2.0/python at ~/.cache/ruby-on-dspy/0.2.0/2d0e20eb7085/venv: run `ruby-on-dspy setup` with this bundle (RUBY_ON_DSPY_ENVIRONMENT says where)
   ```
 - `DSPyRb::LMNotConfiguredError`: no key reached DSPy. Its message reads:
 

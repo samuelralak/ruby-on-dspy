@@ -19,7 +19,7 @@ description: "DSPy's Python names, and their names in Ruby on DSPy"
 - `dspy.Prediction` is `DSPyRb::Prediction`
 - `dspy.ReAct(signature, tools=[...], max_iters=...)` is `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]`
 - a DSPy tool, a Python function with a docstring, is a `DSPyRb::Tool` subclass: its docstring is `desc`, each parameter an `arg`, and its body `call`
-- `result.history.messages` is `result.history["messages"]`
+- `dspy.History(messages=[...])` is `DSPyRb::History[messages: [...]]`, and a `dspy.History` input is `input :history, DSPyRb::Types::History`; `history.messages` keeps its name, on a ReAct's `result.history` too
 - `dspy.utils.DummyLM` is `DSPyRb::DummyLM`
 - `dspy.Example(...).with_inputs(...)` is `DSPyRb::Example[...].with_inputs(...)`
 - a devset, a Python list of examples, is a Ruby array of `DSPyRb::Example`s

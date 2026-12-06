@@ -145,16 +145,16 @@ helpdesk(dev)> result.article_ids
 => [1]
 helpdesk(dev)> result.termination_reason
 => "submit"
-helpdesk(dev)> result.history["messages"].size
+helpdesk(dev)> result.history.messages.size
 => 2
-helpdesk(dev)> result.history["messages"].first.dig("tool_calls", "tool_calls")
+helpdesk(dev)> result.history.messages.first.dig("tool_calls", "tool_calls")
 => [{"id" => "call_gBOrsabs5VWfKJ1LoK2Oup08", "name" => "search_articles", "args" => {"word" => "charged"}}]
 ```
 
 Unlike step 1's, this reply says what the refunds article says, and cites it. The model chose "charged" itself, the word step 2 showed matters.
 
 - `termination_reason` is `"submit"` when the model submitted, and `"forced_submit"` when DSPy had to ask for it.
-- `history["messages"]` holds a message for each turn: the model's thought, the tool calls it asked for, and their results.
+- `history.messages` holds a message for each turn: the model's thought, the tool calls it asked for, and their results.
 
 A turn's `"tool_calls"` is DSPy's `ToolCalls`, which keeps its list under `"tool_calls"` too, so the key appears twice.
 
