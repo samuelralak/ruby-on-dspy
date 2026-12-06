@@ -1,0 +1,13 @@
+# The answer is never printed: the page shows only the demo the call sent.
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini:
+    - answer: Tokyo
+prints: |
+  user: <question>
+  What is the capital of France?
+  </question>
+  assistant: <answer>
+  Paris
+  </answer>

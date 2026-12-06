@@ -1,0 +1,5 @@
+answers: {}
+prints: |
+  {question: "What is the capital of Japan?", answer: "Tokyo"}
+  {question: "What is the capital of Japan?"}
+  {question: "What is the capital of France?"}

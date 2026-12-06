@@ -1,51 +1,87 @@
 ---
 title: "Example"
-description: "One case of a task, with its inputs and its right answer"
+description: "One case of a task, written down with its answer"
 ---
 
 import Example from "/snippets/examples/reference/example/example.mdx";
 import ExampleOutput from "/snippets/examples/reference/example/example.output.mdx";
+import Ticket from "/snippets/examples/reference/example/ticket.mdx";
+import TicketOutput from "/snippets/examples/reference/example/ticket.output.mdx";
+import Devset from "/snippets/examples/reference/example/devset.mdx";
+import DevsetOutput from "/snippets/examples/reference/example/devset.output.mdx";
+import Demos from "/snippets/examples/reference/example/demos.mdx";
+import DemosOutput from "/snippets/examples/reference/example/demos.output.mdx";
+import Copies from "/snippets/examples/reference/example/copies.mdx";
+import CopiesOutput from "/snippets/examples/reference/example/copies.output.mdx";
 
-A DSPy [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) is one case of a task: the inputs a program gets, and its label, the right answer for them.
+A DSPy [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) is one case of a task, written down with its answer. Some of its fields are the inputs a program gets; the rest are the answer the program should give, called the label.
 
-Examples are DSPy's core type for data, since DSPy measures and improves a program on sets of them:
-
-- A devset, the set of labelled examples you check a program against, is what [`Evaluate`](/helpdesk/evaluation#6-every-ticket-with-evaluate) scores it on: a metric checks each answer against its label.
-- A training set is what DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) tune a program on, given to `compile` as `trainset:`.
-- [Demos](#as-demos), the worked examples a predictor shows the model, are examples too.
-
-`DSPyRb::Example[...]` makes one from its fields, and `with_inputs` names the inputs. Every other field is its label, as `answer` is here:
+The question about France is the input, and "Paris" is the label:
 
 <Example />
 
 <ExampleOutput />
 
-[Labels from the team](/helpdesk/labels#2-the-devset-as-dspy-examples) turns a devset of labelled tickets into examples: each ticket's `subject` and `body` are its inputs, and the team's `category` and `urgent` its label.
+`with_inputs` names the inputs, and every other field is the label.
+
+Examples are DSPy's core type for data. DSPy uses them three ways:
+
+- a [devset](#a-devset), the fixed set of labelled examples you check a program against;
+- a training set, the examples an [optimizer](/reference/few-shot) tunes a program on;
+- [demos](#demos), the worked examples DSPy shows the model before the inputs.
+
+## Inputs and labels
+
+A labelled ticket from [Labels from the team](/helpdesk/labels#2-the-devset-as-dspy-examples) has two inputs, `subject` and `body`, and a label of two fields, `category` and `urgent`:
+
+<Ticket />
+
+<TicketOutput />
+
+- `with_inputs(*names)` gives a copy with those fields as its inputs.
+- `inputs` gives an example of the input fields alone, in the example's own order, and `labels` one of every other field.
+
+## A devset
+
+A devset is an Array of examples, and a metric is a rule, in code, that scores an answer against its label:
+
+<Devset />
+
+<DevsetOutput />
+
+[`Evaluate`](/reference/evaluate) runs a program on every example's inputs and scores each prediction this way, as [chapter 11](/helpdesk/evaluation#6-every-ticket-with-evaluate) does for triage.
+
+## Demos
+
+A predictor given examples as [`demos:`](/reference/predict#options) sends each one as two messages, [right after](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L385-L393) DSPy's system message:
+
+<Demos />
+
+<DemosOutput />
+
+The model sees each demo as an earlier exchange: its inputs from the user, and its label as the reply.
+
+- A demo's fields are [matched to the signature's](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L511-L538) by name, so it needs no `with_inputs`.
+- A program takes demos by predictor name with [`with_demos`](/reference/module#predictors-by-name), and an optimizer chooses them from a training set, as [LabeledFewShot](/reference/few-shot) shows.
+
+## Copies
+
+To change an example, make a copy:
+
+<Copies />
+
+<CopiesOutput />
+
+- `copy(**fields)` changes or adds those fields, and `without(*names)` drops them.
+- Both keep the example's inputs.
 
 ## Fields
 
-- `example.answer` reads a field by name.
-- `example[:answer]` reads it as DSPy's `get` does, `nil` when it's missing. `fetch(:answer)` raises `KeyError` when it's missing, unless given a default.
+- `example[:answer]` reads a field as DSPy's `get` does, `nil` when it's missing. `fetch(:answer)` raises `KeyError` when it's missing, unless given a default.
 - `key?`, `keys`, `values`, `items` and `size` read its fields as DSPy's do, leaving out fields named `dspy_...` unless given `include_dspy: true`.
 - `to_h` gives every field as a Hash.
 - Two examples are equal when their fields are, whatever their inputs.
 - Its fields hold text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::History`, and they're frozen.
-
-## Inputs and labels
-
-- `with_inputs(*names)` gives a copy with those fields as its inputs.
-- `inputs` gives an example of the input fields alone, in the example's own order.
-- `labels` gives an example of every other field.
-
-## Copies
-
-- `copy(**fields)` gives a copy with those fields changed or added.
-- `without(*names)` gives a copy without those fields.
-- Both keep the example's inputs.
-
-## As demos
-
-A demo is an example DSPy shows the model before the inputs, as a worked example. A predictor takes them as [`demos:`](/reference/predict#options), and a program takes them by predictor name with [`with_demos`](/reference/module#predictors-by-name).
 
 ## Errors
 
@@ -58,6 +94,7 @@ A demo is an example DSPy shows the model before the inputs, as a worked example
 ## Good to know
 
 <Note>
+- An example can hold [inputs alone](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md), with no label.
 - An example can't hold an image, audio or a file yet.
 </Note>
 
