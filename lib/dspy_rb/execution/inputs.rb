@@ -27,7 +27,7 @@ module DSPyRb
 
         # The first of `inputs` a predictor of `kind` has DSPy take as its own, refused at `place` before it is sent.
         def refuse_reserved(inputs, place, kind = nil)
-          Values::Types.refuse_marked(inputs, "#{place}'s input")
+          Values::Markers.refuse_marked(inputs, "#{place}'s input")
           refuse_predicted(inputs, place)
 
           name = inputs.keys.map(&:to_s).find { (kind == "react" ? REACT_RESERVED : RESERVED).include?(_1) }

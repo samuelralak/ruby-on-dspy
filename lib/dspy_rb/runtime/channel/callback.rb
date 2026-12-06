@@ -127,8 +127,8 @@ module DSPyRb
           text, ruby_class = [message, ruby_class].map { _1.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub }
 
           # DSPy shows both to the model as a tool's result (dspy/predict/react.py:251).
-          text = Values::Types.marked("the exception's message") if Values::Types.marked?(text)
-          ruby_class = Error.name if Values::Types.marked?(ruby_class)
+          text = Values::Markers.marked("the exception's message") if Values::Markers.marked?(text)
+          ruby_class = Error.name if Values::Markers.marked?(ruby_class)
           error = Wire::RubyFailure.new({ ruby_class:, message: Secrets.redacted(text), fatal:, of: }.compact)
 
           Wire::Raised.new(id:, error:)

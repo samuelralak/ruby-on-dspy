@@ -27,7 +27,7 @@ module DSPyRb
         def changed
           holders.filter_map do |item, inputs|
             # Marked text is left as sent, as a call refuses it (execution/inputs.rb:30); so is what can't be sent.
-            next if Values::Types.marked?(item)
+            next if Values::Markers.marked?(item)
 
             typed = Values::Types.typed(value: item)
 

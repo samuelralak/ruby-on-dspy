@@ -23,7 +23,7 @@ module DSPyRb
         typed = Types.typed(fields)
 
         refuse_media(typed)
-        values = Types.refuse_marked(Wire::Json.values(Types.carried(fields)), "an example")
+        values = Markers.refuse_marked(Wire::Json.values(Types.carried(fields)), "an example")
 
         Types.frozen(Types.shown(Types.retyped(values, typed), Example, "a field"))
       end

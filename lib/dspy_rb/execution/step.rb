@@ -49,7 +49,7 @@ module DSPyRb
         options = Wire::Json.values(arguments.except(:path, :samples).compact, place)
         fields = Context.reply(Wire::Make, Wire::Made, type:, constructor:, options:, **given).fields
 
-        Values::Types.refuse_marked(fields, "#{place}'s value")
+        Values::Markers.refuse_marked(fields, "#{place}'s value")
         Values::Types::DSPY_TYPES.fetch(type).new(fields).freeze
       end
 

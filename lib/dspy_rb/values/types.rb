@@ -23,9 +23,6 @@ module DSPyRb
       # A name Python takes for a field or an argument.
       NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/
 
-      # DSPy's custom-type markers (dspy/adapters/types/base_type.py:15-16), which DSPy reserves for its own types.
-      MARKERS = %w[<<CUSTOM-TYPE-START-IDENTIFIER>> <<CUSTOM-TYPE-END-IDENTIFIER>>].freeze
-
       class << self
         # Raised by name and kind alone, never quoting what was given.
         def examples(items)
@@ -71,38 +68,17 @@ module DSPyRb
 
         # A value as it goes back to DSPy, a Prediction as its outputs, DSPy's types in it carried and named.
         def returned(value, place)
-          refuse_marked(value, place)
+          Markers.refuse_marked(value, place)
           key, held = value.is_a?(Prediction) ? [:prediction, value.to_h] : [:value, value]
 
           { key => carried(held), typed: typed(held) }.compact
         end
 
-        # `value`, refused at `place` alone when its text holds DSPy's markers, which the refusal never quotes.
-        def refuse_marked(value, place)
-          return value unless marked?(value)
-
-          raise Error, marked(place)
-        end
-
-        def marked(place)
-          "#{place} holds DSPy's custom-type markers, which DSPy reserves for its own types: " \
-            "remove the markers from the text"
-        end
-
-        # A key read by its to_s, as Wire::Json writes it; text ASCII can't be found in is left to Wire::Json.
-        def marked?(value)
-          case value
-          when ::String, ::Symbol then value.encoding.ascii_compatible? && MARKERS.any? { value.to_s.include?(_1) }
-          when ::Hash then marked?(value.flat_map { |key, item| [key.to_s, item] })
-          when ::Array then value.any? { marked?(_1) }
-          when Dry::Struct then marked?(value.to_h)
-          else false
-          end
-        end
-
         # Where `value` holds one of DSPy's own types, each by its path of keys and indexes as JSON carries them.
         def typed(value)
-          paths(value).then { _1 unless _1.empty? }
+          found = paths(value)
+
+          found unless found.empty?
         end
 
         # `value` as JSON carries it, each medium and Prediction as its fields, every Hash and Array on the way copied.

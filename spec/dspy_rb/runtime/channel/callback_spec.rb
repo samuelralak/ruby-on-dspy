@@ -148,7 +148,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a va
 
     expect(answered(->(_, _) { raise named, "no <<CUSTOM-TYPE-START-IDENTIFIER>>[]" }).first).to include(
       "ruby_class" => "DSPyRb::Error",
-      "message" => DSPyRb::Values::Types.marked("the exception's message")
+      "message" => DSPyRb::Values::Markers.marked("the exception's message")
     )
   end
 
