@@ -5,10 +5,12 @@ description: "Keep a program's instructions and demos in DSPy's JSON file, and l
 
 import Save from "/snippets/examples/reference/save-and-load/save.mdx";
 import SaveOutput from "/snippets/examples/reference/save-and-load/save.output.mdx";
+import ChangedField from "/snippets/examples/reference/save-and-load/changed_field.mdx";
+import ChangedFieldOutput from "/snippets/examples/reference/save-and-load/changed_field.output.mdx";
 
-A program's state is what DSPy keeps of each of its [predictors](/reference/predict): its signature, with its instructions, and its demos, the worked examples it shows the model. An [optimizer](/reference/few-shot) tunes it, in many model calls, so you save the state it gives once and load it wherever the program runs, rather than compiling again.
+A program's state is what DSPy keeps of each [predictor](/reference/predict) in it: its instructions, its fields and its demos, worked examples for the model. An [optimizer](/reference/few-shot) tunes it in many model calls, so you save what a compile gives and load it where the program runs.
 
-`save` writes the state to DSPy's own JSON file, and `load` reads it back into a program built the same way:
+`save` writes the state to DSPy's JSON file, and `load` reads it into a program built the same way:
 
 <Save />
 
@@ -16,35 +18,41 @@ A program's state is what DSPy keeps of each of its [predictors](/reference/pred
 
 ## Saving
 
-- `save(path)` writes the state of a predictor or a [`DSPyRb::Module`](/reference/module), and returns `nil`.
-- The file holds each predictor by its [name](/reference/module#predictors-by-name): its instructions, its signature's fields and its demos, with the versions of DSPy and Python that wrote it.
-- The path is a String or a Pathname, such as `Rails.root.join("config/answer.json")`. It ends in `.json`, and its folder must already exist.
-- Python's DSPy loads the files the gem saves, and the gem loads the files DSPy saves as JSON.
+- `save(path)` works on a predictor or a [`DSPyRb::Module`](/reference/module), and returns `nil`.
+- A Module's file holds each predictor's state under its [name](/reference/module#predictors-by-name).
+- The path is a String or a Pathname, such as `Rails.root.join("config/triage.json")`. It ends in `.json`, in a folder that exists.
+- Python's DSPy loads the gem's files, and the gem loads DSPy's JSON files.
 
 ## Loading
 
-- `load(path)` on a `DSPyRb::Module` changes the program in place, as DSPy's does, and returns the program. A copy made before keeps what it had.
-- On a predictor, `load` returns a copy holding the saved state, and leaves the predictor as it was.
-- Load into a program built as the saved one was: the same predictors, under the same names, with the same fields.
+- On a `DSPyRb::Module`, `load(path)` changes the program in place and returns it. Earlier copies keep their own.
+- On a predictor, `load` returns a copy holding the saved state.
+- Load into a program built like the saved one: the same predictors, names and fields.
+
+A file saved before you changed a field, even its description, raises `DSPyRb::StateError`. Here the file's `urgent` has a description, and the loading predictor's has none:
+
+<ChangedField />
+
+<ChangedFieldOutput />
 
 ## What the file leaves out
 
-- Whether a program is compiled: a loaded program keeps its own [`compiled?`](/reference/few-shot#compiled-programs).
-- GEPA's [`detailed_results`](/reference/gepa#detailed-results), which DSPy doesn't save either.
-- The program itself. DSPy can also save a whole program, or its state, as a pickle, which can run code as it loads. The gem never writes or reads a pickle.
+- Whether a program is [compiled](/reference/few-shot#compiled-programs): a loaded program keeps its own.
+- GEPA's [`detailed_results`](/reference/gepa#detailed-results), as in DSPy.
+- The program itself: DSPy can save one as a pickle, which can run code as it loads, and the gem never writes or reads one.
 
 ## Errors
 
-- A path that doesn't end in `.json` raises `DSPyRb::Error`, before DSPy starts: `DSPyRb::Predict#save writes DSPy's JSON state: the path must end in .json`.
-- `save_program: true` raises `DSPyRb::Error`, and so does a path that's neither a String nor a Pathname.
-- `save` into a folder that isn't there raises `DSPyRb::Error`, and writes nothing: `DSPyRb::Predict#save finds no folder for the path: create it first`.
-- `load` of a file that isn't there raises `DSPyRb::DSPyError`.
-- A file whose predictors have other fields raises `DSPyRb::StateError`, and one whose predictors have other names raises `DSPyRb::DSPyError`. Either way, the program is left as it was.
+- A path that doesn't end in `.json` raises `DSPyRb::Error` before DSPy starts: `DSPyRb::Predict#save writes DSPy's JSON state: the path must end in .json`.
+- `save_program: true`, or a path that's neither a String nor a Pathname, raises `DSPyRb::Error`.
+- `save` into a missing folder raises `DSPyRb::Error`, and writes nothing: `DSPyRb::Predict#save finds no folder for the path: create it first`.
+- `load` of a missing file raises `DSPyRb::DSPyError`.
+- A file with other predictor names raises `DSPyRb::DSPyError`. A failed load leaves the program as it was.
 
 ## Good to know
 
 <Note>
-- `save` and `load` run in DSPy, so each starts DSPy if it isn't running.
+- `save` and `load` start DSPy if needed.
 - A saved program can't hold an image, audio or a file yet.
 </Note>
 

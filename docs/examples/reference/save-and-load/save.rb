@@ -2,11 +2,22 @@
 
 require "tmpdir"
 
-answer = DSPyRb::Predict["question -> answer", instructions: "Answer in one word."]
+charged_twice = DSPyRb::Example[
+  subject: "Charged twice",
+  body: "I was charged twice for order 4417.",
+  category: "billing",
+  urgent: true
+].with_inputs(:subject, :body)
+
+triage = DSPyRb::Predict[TriageTicket, demos: [charged_twice]]
 
 Dir.mktmpdir do |folder|
-  path = File.join(folder, "answer.json")
+  path = File.join(folder, "triage.json")
 
-  answer.save(path)
-  puts DSPyRb::Predict["question -> answer"].load(path).instruction
+  triage.save(path)
+  puts File.read(path)
+
+  loaded = DSPyRb::Predict[TriageTicket].load(path)
+
+  p loaded.demos.map(&:subject)
 end

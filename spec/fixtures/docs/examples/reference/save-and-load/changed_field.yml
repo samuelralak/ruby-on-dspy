@@ -1,0 +1,5 @@
+loads:
+  - reference/signatures/triage_ticket.rb
+answers: {}
+prints: |
+  a Ruby program cannot hold the loaded signature's fields[3].description
