@@ -3,10 +3,11 @@
 ```ruby
 # frozen_string_literal: true
 
-photo = DSPyRb::Image["https://example.com/photos/4521.jpg"]
-
 begin
-  DSPyRb::Example[photo:, damage: "The handle is cracked."]
+  Class.new(DSPyRb::Signature) do
+    input :damage, String
+    output :sketch, DSPyRb::Types::Image
+  end
 rescue DSPyRb::Error => e
   puts e.class
 end
