@@ -23,13 +23,7 @@ module DSPyRb
             raise Error, "#{refusal} a Hash, not #{Error.class_of(hash)}"
           end
 
-          hash.transform_keys do |key|
-            next utf8(key.to_s, "a name").to_sym if key.is_a?(::String) || key.is_a?(::Symbol)
-
-            refusal = place ? "#{place} takes a name as" : "a name is"
-
-            raise Error, "#{refusal} a String or a Symbol, not #{Error.class_of(key)}"
-          end
+          hash.transform_keys { named(_1, place) }
         end
 
         # Names as the wire carries them, a Symbol as its text; any other item left for the wire to refuse, never to_s.
@@ -56,6 +50,17 @@ module DSPyRb
         end
 
         private
+
+        # A key as the Symbol of its text in UTF-8; a key of another class or text refused, naming `place`.
+        def named(key, place)
+          unless key.is_a?(::String) || key.is_a?(::Symbol)
+            refusal = place ? "#{place} takes a name as" : "a name is"
+
+            raise Error, "#{refusal} a String or a Symbol, not #{Error.class_of(key)}"
+          end
+
+          utf8(key.to_s, place ? "#{place}'s name" : "a name").to_sym
+        end
 
         # Two keys JSON writes the same, such as :a and "a", refused rather than one dropped, as Python refuses them.
         def once(written, given, path)
