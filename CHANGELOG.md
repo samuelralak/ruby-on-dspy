@@ -4,7 +4,7 @@
 
 - The README now uses `openai/gpt-6-luna` with `reasoning_effort: "none"`, as OpenAI retires `gpt-4.1-mini`, `gpt-4.1` and `gpt-4o-mini` on January 14, 2027. At its default effort it takes no `temperature` or 1.0, as every reasoning model does, and a predictor with `n:` above 1 then needs `temperature: 1.0`. With reasoning off, it takes other temperatures too, such as 0.
 - The Python process uses about 100 MB on Linux, not the 250 MB earlier notes said, and about 300 MB for a provider DSPy reaches through LiteLLM. DSPy's cache grows it a few KB with each new call; `cache: false` turns that off.
-- Linux means Linux with glibc, such as Debian or Ubuntu. On Alpine, DSPy can't load its compiled packages.
+- Linux means Linux with glibc, such as Debian or Ubuntu. On Alpine and other musl Linux, DSPy can't load its compiled packages, so `ruby-on-dspy setup` refuses them.
 - Claude Fable 5.2 has no price in the list DSPy ships, so its calls show `cost` nil. The README shows how to add it.
 - A ReAct's history holds the images, audio and files it was given or its tools returned, as DSPy's does; `inspect` shows them short.
 - A Ruby tool can return images, audio and files, alone or in arrays and hashes; the model gets them as DSPy sends them.

@@ -26,9 +26,7 @@ module DSPyRb
         "aarch64-apple-darwin" => "dc098ff224d78ed418e121fd374f655949d2c7031a70f6f6604eaf016a130433",
         "x86_64-apple-darwin" => "58b1d4a25aa8ff99147c2550b33dcf730207fe7e0f9a0d5d36a1bbf36b845aca",
         "aarch64-unknown-linux-gnu" => "9db0c2f6683099f86bfeea47f4134e915f382512278de95b2a0e625957594ff3",
-        "x86_64-unknown-linux-gnu" => "2cf10babba653310606f8b49876cfb679928669e7ddaa1fb41fb00ce73e64f66",
-        "aarch64-unknown-linux-musl" => "42b9b83933a289fe9c0e48f4973dee49ce0dfb95e19ea0b525ca0dbca3bce71f",
-        "x86_64-unknown-linux-musl" => "3665ffb6c429c31ad6c778ac0489b7746e691acf025cf530b3510b2f9b1660ff"
+        "x86_64-unknown-linux-gnu" => "2cf10babba653310606f8b49876cfb679928669e7ddaa1fb41fb00ce73e64f66"
       }.freeze
       OPEN_TIMEOUT = 30
       READ_TIMEOUT = 120
@@ -82,7 +80,7 @@ module DSPyRb
 
           case RbConfig::CONFIG["host_os"]
           when /darwin/ then "#{cpu}-apple-darwin"
-          when /linux/ then "#{cpu}-unknown-linux-#{Dir.glob("/lib/ld-musl-*").empty? ? "gnu" : "musl"}"
+          when /linux/ then "#{cpu}-unknown-linux-gnu"
           else raise SetupError, "uv publishes no binary ruby-on-dspy can use on #{RbConfig::CONFIG["host_os"]}"
           end
         end

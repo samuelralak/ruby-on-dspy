@@ -11,6 +11,8 @@ module DSPyRb
       # Each optional group of python/pyproject.toml, by the packages it adds, which setup installs only when asked.
       GROUPS = { "data" => %w[datasets math_equivalence] }.freeze
 
+      MUSL = "Alpine and other musl Linux aren't supported; use a glibc Linux such as Debian or Ubuntu"
+
       class << self
         def root
           DSPyRb.config.environment
@@ -48,7 +50,7 @@ module DSPyRb
         end
 
         def setup(out: $stdout, releases: Uv::RELEASES, checksums: Uv::CHECKSUMS, groups: [])
-          refuse_unknown(groups)
+          refuse(groups)
           uv = Uv.found(uv_path) || fetch_uv(releases, checksums, out)
 
           out.puts("ruby-on-dspy setup: uv #{Uv.version(uv)} at #{uv}")
@@ -68,9 +70,12 @@ module DSPyRb
 
         private
 
-        def refuse_unknown(groups)
+        # Before anything runs: a platform DSPy can't load on, or a group the lock doesn't hold.
+        def refuse(groups)
           unknown = groups - GROUPS.keys
 
+          # uv's CPython for musl looks for glibc-named modules, so none of DSPy's compiled packages would load.
+          raise SetupError, MUSL if RUBY_PLATFORM.include?("musl")
           raise SetupError, "no group #{unknown.join(", ")}: #{GROUPS.keys.join(", ")} can be added" if unknown.any?
         end
 
