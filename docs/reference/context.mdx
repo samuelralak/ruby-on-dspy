@@ -1,0 +1,61 @@
+---
+title: "Context"
+description: "Change the model, the adapter or the hooks for one block of code"
+---
+
+import Context from "/snippets/examples/reference/context/context.mdx";
+import ContextOutput from "/snippets/examples/reference/context/context.output.mdx";
+import Stacking from "/snippets/examples/reference/context/stacking.mdx";
+import StackingOutput from "/snippets/examples/reference/context/stacking.output.mdx";
+
+`DSPyRb.context` changes what calls use for one block of code: the model, the adapter, and hooks around each model call. After the block, calls use what they did before, and `DSPyRb.context` returns the block's value.
+
+<Context />
+
+<ContextOutput />
+
+## Options
+
+- `lm:` is the model the block's calls use, a `DSPyRb::LM` or a `DSPyRb::DummyLM`.
+- `adapter:` is the adapter they use, as in [Configuration](/reference/configuration#settings).
+- `on_call:` is a listener, which runs after each model call with what the call did.
+- `before_call:` is a gate, which runs before each model call is sent, and refuses it by raising.
+- `around:` is a hook that wraps the code the gem runs for you on its own threads: tools, metrics, a program's `forward`, gates and listeners.
+
+Each hook is anything with `call`, such as a lambda. [Hooks around model calls](/production/hooks) shows each one at work: logging calls, a budget, and your request's state.
+
+## Contexts inside contexts
+
+A context inside another adds to it:
+
+<Stacking />
+
+<StackingOutput />
+
+- `lm:` and `adapter:` come from the innermost context that gives them. One you leave out keeps the outer value, else the configured one.
+- Listeners, gates and around hooks stack. Each call reaches every one in force, outermost first.
+- `config.before_call` is the gate only where no context sets one.
+
+## Threads
+
+- A context holds on its own thread, and on the threads started inside its block.
+- A thread pool's thread keeps the context of the code it first ran, so wrap the work you hand one in `DSPyRb.capture { ... }`, which carries the caller's context.
+- Hooks running on the gem's threads see your `Fiber[]` values. For anything else, such as Rails' `Current` attributes, set it with `around:`.
+
+## Errors
+
+- A hook that doesn't take `call`, or an `lm:` that is no LM, raises `DSPyRb::Error`: `DSPyRb.context cannot take on_call as given`.
+- An around hook runs its block exactly once. One that skips it, or runs it twice, makes the code it wraps raise `DSPyRb::Error`.
+- A gate can't make model calls. One that tries raises `DSPyRb::Error`.
+- A gate's refusal, or a listener's error, stops the whole call the block makes, and the call raises it.
+
+## Good to know
+
+<Note>
+- Around tools, metrics and `forward`, an around hook is plain Ruby: it may rescue an error and return a fallback. It can't hide a gate's refusal or a listener's error.
+- Gates and listeners can run on several threads at once, as under `Evaluate`, so keep the state they share thread-safe.
+</Note>
+
+## In DSPy
+
+`DSPyRb.context` with `lm:` and `adapter:` is DSPy's [`dspy.context`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/context.md). Listeners, gates and around hooks are Ruby on DSPy's own.

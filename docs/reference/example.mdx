@@ -1,0 +1,58 @@
+---
+title: "Example"
+description: "Hold one item of data, with its inputs and its label"
+---
+
+import Example from "/snippets/examples/reference/example/example.mdx";
+import ExampleOutput from "/snippets/examples/reference/example/example.output.mdx";
+
+A DSPy example holds one item of data: the inputs a program gets, and the rest, its label. `DSPyRb::Example[...]` makes one from its fields, and `with_inputs` marks which are inputs:
+
+<Example />
+
+<ExampleOutput />
+
+[Labels from the team](/helpdesk/labels#2-the-devset-as-dspy-examples) turns a devset of labelled tickets into examples.
+
+## Fields
+
+- `example.answer` reads a field by name.
+- `example[:answer]` reads it as DSPy's `get` does, `nil` when it's missing. `fetch(:answer)` raises `KeyError` when it's missing, unless given a default.
+- `key?`, `keys`, `values`, `items` and `size` read its fields as DSPy's do, leaving out fields named `dspy_...` unless given `include_dspy: true`.
+- `to_h` gives every field as a Hash.
+- Two examples are equal when their fields are, whatever their inputs.
+- Its fields hold text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::History`, and they're frozen.
+
+## Inputs and labels
+
+- `with_inputs(*names)` gives a copy with those fields as its inputs.
+- `inputs` gives an example of the input fields alone, in the example's own order.
+- `labels` gives an example of every other field.
+
+## Copies
+
+- `copy(**fields)` gives a copy with those fields changed or added.
+- `without(*names)` gives a copy without those fields.
+- Both keep the example's inputs.
+
+## As demos
+
+A demo is an example DSPy shows the model before the inputs, as a worked example. A predictor takes them as [`demos:`](/reference/predict#options), and a program takes them by predictor name with [`with_demos`](/reference/module#predictors-by-name).
+
+## Errors
+
+- A field named for one of an example's own methods, such as `values`, `keys` or `size`, raises `DSPyRb::Error`, since it would hide that method.
+- A value JSON can't carry raises `DSPyRb::Error`, naming its field: `when is a Time, which JSON cannot carry`.
+- `inputs` or `labels` before `with_inputs` raise `DSPyRb::Error`.
+- `without` a field the example doesn't have raises `KeyError`, as in DSPy.
+- Text holding DSPy's custom-type markers raises `DSPyRb::Error`, as in a [signature](/reference/signatures#errors).
+
+## Good to know
+
+<Note>
+- An example can't hold an image, audio or a file yet.
+</Note>
+
+## In DSPy
+
+`DSPyRb::Example` is DSPy's [`dspy.Example`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Example.md), and DSPy's [data guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) explains examples.

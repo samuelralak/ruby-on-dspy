@@ -94,7 +94,11 @@
           "reference/configuration",
           "reference/signatures",
           "reference/predict",
-          "reference/module"
+          "reference/module",
+          "reference/lm",
+          "reference/context",
+          "reference/example",
+          "reference/react"
         ]
       },
       {

@@ -1,0 +1,6 @@
+loads:
+  - reference/react/order_status.rb
+answers: {}
+prints: |
+  "order_status"
+  {order_number: {"type" => "string", "description" => "The order number, digits only"}}

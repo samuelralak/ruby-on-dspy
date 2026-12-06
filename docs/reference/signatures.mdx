@@ -56,7 +56,7 @@ Inputs also take four of DSPy's own types:
 
 - A field's name is letters, digits and underscores, not starting with a digit, and not a Python keyword such as `from`, `class` or `if`.
 - A signature declares each name once.
-- DSPy takes some inputs as its own call options, so these input names are refused: `config`, `demos`, `lm`, `signature` and `new_signature`. A `ReAct` refuses `max_iters` and `history` too.
+- DSPy takes some inputs as its own call options, so these input names are refused: `config`, `demos`, `lm`, `signature` and `new_signature`. A `ReAct` refuses more, as [Tool and ReAct](/reference/react#errors) lists.
 - An output can't take the name of a prediction's own method, such as `spend`, `values` or `to_h`, which would hide its reader.
 - An input named `prediction` takes text or a Hash, but not a Hash shaped as DSPy's predicted outputs, with `type: "content"` and a `content` key, which DSPy would take as the call's settings.
 

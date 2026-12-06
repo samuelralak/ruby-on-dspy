@@ -1,0 +1,70 @@
+---
+title: "Tool and ReAct"
+description: "Give the model Ruby tools, and let DSPy's agent call them"
+---
+
+import OrderStatus from "/snippets/examples/reference/react/order_status.mdx";
+import Describe from "/snippets/examples/reference/react/describe.mdx";
+import DescribeOutput from "/snippets/examples/reference/react/describe.output.mdx";
+import Agent from "/snippets/examples/reference/react/agent.mdx";
+
+A tool is a function the model can ask DSPy to run. In Ruby on DSPy, it's a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.
+
+<OrderStatus />
+
+`DSPyRb::ReAct` is DSPy's agent: the model asks for tools, turn by turn, until it calls `submit` with the signature's outputs.
+
+<Agent />
+
+[An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) shows an agent answering a ticket, with the turns it took.
+
+## Tools
+
+- `desc` gives DSPy the tool's description as written.
+- `arg name, type, default:, desc:` declares an argument, typed as a [signature's field](/reference/signatures#types) is. `default:` makes it optional, and `desc:` describes it to the model.
+- `call` takes every declared argument, and only those, as a required keyword. Defaults live in `arg` alone: an argument the model leaves out arrives with its default.
+- The model knows a tool by its class's name in snake case, `order_status`. `tool_name "..."` gives it another, and a class with no name needs one.
+- A tool is an object of your class, so it can take what it needs as you make it, such as a database scope.
+
+`args` gives DSPy's description of the arguments, and `text` the whole tool as DSPy shows it to a model that calls tools by text. Neither calls a model:
+
+<Describe />
+
+<DescribeOutput />
+
+## What a tool gives back
+
+- `call` returns text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::Prediction`, which reaches the model as a Hash of its fields.
+- Anything else reaches the model as an error, and the agent goes on.
+- When `call` raises, the model sees only the error's class and message, such as `ArgumentError: unknown order 9999`, and the agent goes on. A key in the message shows as `[hidden]`.
+- A result or an error holding DSPy's custom-type markers reaches the model as a plain error in its place.
+- An `Interrupt` or `SystemExit` raised in a tool ends the agent, and the call raises it.
+
+## ReAct
+
+- `DSPyRb::ReAct[signature, tools: [...], max_iters: 4]` takes a signature, its tools as `DSPyRb::Tool` instances, and `max_iters`, which caps the turns. Without `max_iters`, DSPy allows 20.
+- The signature's instructions become the agent's task, in DSPy's own instructions for it.
+- `call` returns the signature's outputs, `history`, and `termination_reason`, which [An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) explains.
+- `history` is a `DSPyRb::History`, and `history.messages` gives a message for each turn: the model's thought, the tool calls it asked for, and their results.
+- In a [program](/reference/module#predictors-by-name), a ReAct's name ends in `.react`, as `agent.react` for one held at `@agent`.
+- A ReAct has a predictor's [instructions and demos methods](/reference/predict#instructions-and-demos), and its copies keep its tools.
+
+## Errors
+
+- A `call` that doesn't take each declared argument as a required keyword raises `DSPyRb::Error` when the tool is given to a ReAct.
+- An argument declared twice, named for a Python keyword, or typed `Types::History`, `Types::Image`, `Types::Audio` or `Types::File` raises `DSPyRb::Error` where it's declared.
+- A ReAct with no `tools:` raises `ArgumentError`, and tools that aren't `DSPyRb::Tool` instances raise `DSPyRb::Error`.
+- An input named `max_iters` or `history` raises `DSPyRb::Error` before anything is sent.
+- DSPy itself refuses inputs named `tools` or `turn_budget`, outputs named `history` or `termination_reason`, and a tool named `submit`. Each raises `DSPyRb::DSPyError` from the call, before any model call.
+
+## Good to know
+
+<Note>
+- Under `Evaluate`, a tool can run on several threads at once, so keep the state it shares thread-safe. Tools run on the gem's threads, which [`around:`](/reference/context#threads) can give your request's state.
+- Two tools of the same name leave the last one, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L74).
+- A ReAct can take an image, audio or a file as an input, but its history gives that value back as text. Media in a ReAct isn't supported yet.
+</Note>
+
+## In DSPy
+
+`DSPyRb::ReAct` is DSPy's [`dspy.ReAct`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ReAct.md), and a tool is what DSPy's [`dspy.Tool`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Tool.md) wraps. DSPy's [tools guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/tools.md) explains them.

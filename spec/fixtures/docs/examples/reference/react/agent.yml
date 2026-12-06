@@ -1,0 +1,19 @@
+# Never printed: the page shows the call alone.
+loads:
+  - reference/configuration/configure.rb
+  - reference/react/order_status.rb
+answers:
+  openai/gpt-4.1-mini:
+    - next_thought: Look up the order.
+      tool_calls:
+        tool_calls:
+          - name: order_status
+            args:
+              order_number: "4417"
+    - next_thought: The order has shipped.
+      tool_calls:
+        tool_calls:
+          - name: submit
+            args:
+              answer: Order 4417 has shipped.
+prints: ""
