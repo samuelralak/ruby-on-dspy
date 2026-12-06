@@ -18,7 +18,7 @@ Say your app receives support tickets, and you want a model to label each one wi
 require "ruby-on-dspy"
 
 DSPyRb.configure do |config|
-  config.lm = DSPyRb::LM["openai/gpt-4.1-mini"]
+  config.lm = DSPyRb::LM["openai/gpt-6-luna"]
 end
 
 # Labels a support ticket with a category and an urgent flag.

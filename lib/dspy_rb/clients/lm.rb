@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DSPyRb
-  # DSPy's LM, which Python builds from its description and calls: DSPyRb::LM["openai/gpt-4.1-mini"].call("Hi").
+  # DSPy's LM, which Python builds from its description and calls: DSPyRb::LM["openai/gpt-6-luna"].call("Hi").
   class LM
     extend Dry::Initializer
 

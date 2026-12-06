@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The README now uses `openai/gpt-6-luna`, as OpenAI retires `gpt-4.1-mini`, `gpt-4.1` and `gpt-4o-mini` on January 14, 2027. With it, use no `temperature` or 1.0, and give a predictor with `n:` above 1 `temperature: 1.0`. BootstrapFewShot, SIMBA and MIPROv2 work with it as they are.
 - A ReAct's history holds the images, audio and files it was given or its tools returned, as DSPy's does; `inspect` shows them short.
 - A Ruby tool can return images, audio and files, alone or in arrays and hashes; the model gets them as DSPy sends them.
 - A tool's `DSPyRb::Prediction` stays a `DSPyRb::Prediction` in a ReAct's history, where 0.2.0 gave a Hash of its fields, so read its fields by name, not with `dig`. Pass that history on and the model gets what DSPy sends.
