@@ -1,0 +1,91 @@
+---
+title: "DummyLM"
+description: "Answer model calls from a script in tests, with no key and no provider"
+---
+
+import List from "/snippets/examples/reference/dummy-lm/list.mdx";
+import ListOutput from "/snippets/examples/reference/dummy-lm/list.output.mdx";
+import ByText from "/snippets/examples/reference/dummy-lm/by_text.mdx";
+import ByTextOutput from "/snippets/examples/reference/dummy-lm/by_text.output.mdx";
+
+`DSPyRb::DummyLM` is DSPy's own stand-in model. It returns the answers you give it, one per call, in order, and never calls a provider.
+
+A test can't know a real model's answer in advance, and each call costs money and needs your key. A `DummyLM` takes the model's place, so a test runs your code on answers it chose.
+
+DSPy calls it as it calls a real model. DSPy writes the prompt from your [signature](/reference/signatures), the `DummyLM` writes its answer in the format the [adapter](/reference/configuration#settings) reads, and DSPy reads it back as typed values. So your program, its tools, and your gates and listeners all run as they do with a real model.
+
+Give it to the code under test with [`DSPyRb.context`](/reference/context)'s `lm:`, or as `config.lm`:
+
+<List />
+
+<ListOutput />
+
+[Triage](/helpdesk/triage#7-tests-without-a-real-model) tests the tutorial's app this way, with its answers in a fixture file.
+
+## Options
+
+`DSPyRb::DummyLM[answers]` takes its answers, a list or a Hash [by text](#answers-by-text), and DSPy's three options:
+
+- `follow_examples: true` answers with the outputs of the [demo](/reference/predict#instructions-and-demos) that matches the call's inputs, when there is one.
+- `reasoning: true` adds `"Some reasoning"` to each reply, as a reasoning model's own reasoning.
+- `adapter:` writes its answers in that adapter's format, such as `DSPyRb::Adapter.json`, in place of the adapter in force.
+
+Make one with `[]`, never `new`.
+
+## A list of answers
+
+- Each call takes the next answer, across every predictor and program the `DummyLM` answers.
+- Each answer goes to exactly one call, whatever thread asks. Under `Evaluate`, which runs examples on several threads, the order they take answers in isn't fixed, so give those tests answers by text.
+- A copy made with `copy` goes on with the same list.
+- A `DummyLM` never caches, so the same call again takes the next answer.
+
+## Answers by text
+
+A Hash keyed by text gives each call the answer whose text is in the call's last message:
+
+<ByText />
+
+<ByTextOutput />
+
+- The first key the message holds wins, in the order the Hash gives them.
+- DSPy searches the last message alone, DSPy's own words in it included, such as each output's name. So key by text your inputs hold there. An earlier message, such as a tool's result, isn't searched.
+- Answers by text suit calls on several threads, since each finds its own answer.
+
+## Field names
+
+Each answer names the fields DSPy asks the model for:
+
+- a signature's outputs, by name;
+- `plan` for a [`ChainOfThought`](/reference/predict#chainofthought), which DSPy reads back as `reasoning`, or `reasoning` itself with `reasoning: :written`;
+- `next_thought` and `tool_calls` for each turn of a [`ReAct`](/reference/react), with the last turn calling `submit` and the signature's outputs as its `args`, as [An agent suggests a reply](/helpdesk/agent#10-scripted-turns-for-the-tests) scripts it.
+
+A tool's own predictor call takes the next answer of the same list.
+
+## Running out
+
+- Out of answers, DSPy answers `answer: "No more responses"`. A predictor whose output is `answer` gets that text, and any other raises `DSPyRb::AdapterParseError`.
+- A call no key matches raises `DSPyRb::AdapterParseError`.
+- A reply that doesn't fit takes two answers, since DSPy asks again in JSON before it raises.
+
+## Its spend
+
+A `DummyLM`'s calls are in [`spend`](/reference/spend), and reach your gates and listeners, with model `dummy`, 0 tokens and `cost` `nil`. None is a cache hit. To test what your app does with costs, build a spend with `DSPyRb::Spend.new`, as [A ledger of model work](/helpdesk/ledger#9-test-the-ledger) does.
+
+## Errors
+
+- `DSPyRb::DummyLM.new` raises `DSPyRb::Error`, which says to use `[]`.
+- Answers that are neither a list nor a Hash, an answer that isn't a Hash, or a value JSON can't carry raise `DSPyRb::Error`, such as `DSPyRb::DummyLM's answers[0] takes values as a Hash, not a String`.
+- A text given twice, as a Symbol and as a String, raises `DSPyRb::Error`.
+- A misspelled option raises `ArgumentError`.
+- An optimizer given two `DummyLM`s that each answer from a list, such as the one in force and a teacher's, raises `DSPyRb::Error` before anything is sent, since it can't tell their lists apart. Use the same `DummyLM` in both places, or give the other its answers by text.
+
+## Good to know
+
+<Note>
+- `DummyLM` runs inside DSPy, so a machine that runs your tests needs `bundle exec ruby-on-dspy setup`, as [Triage](/helpdesk/triage#9-run-the-tests-on-any-machine) adds to CI.
+- `call` answers a direct call too, formatted by the adapter in force, and `kwargs` gives its own defaults, `{temperature: 0.0, max_tokens: 1000}`.
+</Note>
+
+## In DSPy
+
+`DSPyRb::DummyLM` is DSPy's [`DummyLM`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/dummies.py#L16-L124), from `dspy.utils`.

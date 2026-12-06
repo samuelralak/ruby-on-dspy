@@ -1,0 +1,6 @@
+loads:
+  - reference/signatures/triage_ticket.rb
+answers: {}
+prints: |
+  billing
+  bug

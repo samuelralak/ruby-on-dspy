@@ -113,7 +113,9 @@
           "reference/save-and-load",
           "reference/spend",
           "reference/gates",
-          "reference/errors"
+          "reference/errors",
+          "reference/dummy-lm",
+          "reference/process"
         ]
       },
       {
