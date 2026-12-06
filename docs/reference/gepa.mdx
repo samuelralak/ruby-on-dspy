@@ -16,6 +16,8 @@ import GepaOutput from "/snippets/examples/reference/gepa/gepa.output.mdx";
 3. has a reflection model rewrite one predictor's instructions from those runs, taking the predictors in turn;
 4. [keeps the new candidate](https://github.com/gepa-ai/gepa/blob/v0.1.4/src/gepa/core/engine.py#L403-L422) only if it beats its parent on those three, then scores it on the whole valset.
 
+By default, it also tries [merging](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/overview.md?plain=1#L137-L139) the best predictors of two candidates. `compile` returns the candidate with the best average score on the valset.
+
 Where [`MIPROv2`](/reference/mipro-v2) picks proposals by score alone, GEPA learns from feedback: text from your metric that says why an answer got its score:
 
 <AnswerFeedback />

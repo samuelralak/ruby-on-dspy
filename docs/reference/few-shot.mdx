@@ -31,7 +31,7 @@ DSPy's other optimizers, such as `COPRO`, aren't in Ruby on DSPy yet: [Coming fr
 
 ## LabeledFewShot
 
-- `k:`, 16 by default, is how many demos each predictor gets, drawn the same way each time, or the first `k` with `sample: false`.
+- `k:`, 16 by default, is how many demos each predictor gets, drawn the same way each time, or the first `k` with `compile`'s `sample: false`.
 - The copy drops the program's demos.
 
 ## BootstrapFewShot
@@ -50,7 +50,7 @@ On a [stand-in model](/reference/dummy-lm) scripted to triage each ticket right:
 - `max_bootstrapped_demos:`, 4 by default, caps demos from runs, and ends the runs there.
 - `max_labeled_demos:`, 16 by default, adds labelled examples after the demos from runs, until a predictor has that many. It never drops a demo from a run, so with 0 a predictor gets those alone.
 - The teacher runs with up to `max_labeled_demos:` labelled examples as its demos, never the one it's running, unless you give a compiled teacher.
-- `max_rounds:`, 1 by default, is how many tries an example gets. Each retry [runs on a copy of the model](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/bootstrap.py#L162-L167) at temperature 1.0 with a new rollout ID.
+- `max_rounds:`, 1 by default, is how many tries an example gets. Each retry [runs on a copy of the model](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/bootstrap.py#L191-L195) at temperature 1.0 with a new rollout ID.
 - `compile`'s `teacher:` gives a teacher of your own, and `teacher_settings: { lm: }` runs it on another model.
 - `max_errors:`, 10 by default, is how many failed runs stop the compile.
 
@@ -70,16 +70,18 @@ It keeps the best on `compile`'s `valset:`, the examples an optimizer scores its
 ## Compiled programs
 
 - `compiled?` says whether DSPy marked a program compiled. `BootstrapFewShot` refuses a compiled one.
-- A compiled `ChainOfThought` or Module inside a program is [left as it is](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L41-L45), unlisted and untuned, but a compiled `Predict` there is tuned.
+- A compiled `ChainOfThought` or Module inside a program is [left as it is](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L41-L58), unlisted and untuned, but a compiled `Predict` there is tuned.
 
 ## Which optimizer to start with
 
-DSPy's [guidance](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md#L87-L90):
+DSPy's [guidance](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md?plain=1#L87-L90):
 
 - About 10 examples: `BootstrapFewShot`.
 - 50 or more: `BootstrapFewShotWithRandomSearch`.
 - Instructions alone: `MIPROv2` with no demos.
 - 40 trials or more on 200 examples or more: `MIPROv2`.
+
+DSPy's [guide to choosing one](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md#selection-cheat-sheet) also suggests `GEPA` when the instructions look wrong, and `SIMBA` when failures share a pattern.
 
 ## Errors
 
@@ -92,11 +94,11 @@ DSPy's [guidance](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn
 ## Good to know
 
 <Note>
-- Copies of your program share its other instance variables: keep each run's state out of them.
+- Copies of your program share its other instance variables, unlike DSPy's copies: keep each run's state out of them.
 - A compile prints DSPy's progress to standard error.
 - Optimizers can't take an image, audio or a file yet.
 </Note>
 
 ## In DSPy
 
-These are DSPy's [`LabeledFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/LabeledFewShot.md), [`BootstrapFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShot.md), [`BootstrapFewShotWithRandomSearch`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShotWithRandomSearch.md) and [`BootstrapFewShotWithOptuna`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/teleprompt_optuna.py).
+These are DSPy's [`LabeledFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/LabeledFewShot.md), [`BootstrapFewShot`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShot.md), [`BootstrapFewShotWithRandomSearch`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapFewShotWithRandomSearch.md) and [`BootstrapFewShotWithOptuna`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/teleprompt_optuna.py). DSPy also names `BootstrapFewShotWithRandomSearch` [`dspy.BootstrapRS`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/BootstrapRS.md).

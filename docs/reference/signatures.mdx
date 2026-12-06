@@ -43,7 +43,7 @@ A task that needs no types or descriptions can be a string of names, inputs befo
 
 <StringFormOutput />
 
-A typed string, such as `"question: str -> answer"`, is refused.
+A typed string, such as `"question: str -> answer"`, is refused, though DSPy takes one: give types in the class form.
 
 ## Types
 
@@ -90,4 +90,4 @@ DSPy's other field types, such as Pydantic models and `dspy.Code`, aren't in Rub
 
 ## In DSPy
 
-A signature is DSPy's [`dspy.Signature`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/signatures/Signature.md), explained in DSPy's [signatures guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md). [Coming from DSPy](/resources/coming-from-dspy) gives its names in Python.
+A signature is DSPy's [`dspy.Signature`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/signatures/Signature.md), and `input` and `output` are [`dspy.InputField`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/signatures/InputField.md) and [`dspy.OutputField`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/signatures/OutputField.md). DSPy's [signatures guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md) explains them, and [Coming from DSPy](/resources/coming-from-dspy) gives their names in Python.

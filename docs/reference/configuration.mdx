@@ -38,7 +38,7 @@ The adapter writes DSPy's prompts and reads the replies. `DSPyRb::Adapter.json` 
 | `env` | More variables for DSPy's process, as a Hash of Strings | None |
 | `threads` | How many calls DSPy runs at once | `8` |
 | `grace` | Seconds running calls get to finish as DSPy stops | `30` |
-| `logging` | `false` silences DSPy's logs on standard error | `true` |
+| `logging` | `false` silences DSPy's log lines, but not an optimizer's progress | `true` |
 | `before_call` | A [gate](/reference/gates) where no `DSPyRb.context` sets one | None |
 
 - The default adapter is `DSPyRb::Adapter.xml(use_native_function_calling: true)`, which gives a [ReAct](/reference/react)'s tools to a model that supports tool calls natively. `DSPyRb::Adapter.xml` alone sends them as text.
@@ -83,4 +83,4 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 
 ## In DSPy
 
-`DSPyRb.configure` is DSPy's [`dspy.configure`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md), and the adapters are DSPy's [chat, JSON and XML adapters](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/adapters.md).
+`DSPyRb.configure` is DSPy's [`dspy.configure`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md), `logging: false` is DSPy's [`dspy.disable_logging()`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/disable_logging.md), and the adapters are DSPy's [chat, JSON and XML adapters](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/adapters.md).

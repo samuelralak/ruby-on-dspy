@@ -62,12 +62,12 @@ A program's spend covers every call made inside it, each named by its predictor:
 
 ## Prices
 
-DSPy prices calls from the list it ships, so a newer model may have none. To use another, name it in `config.env`:
+DSPy prices calls from a list of models. The gem has it use the copy DSPy ships, so a newer model may have no price. To use another list, name it in `config.env`:
 
 <Prices />
 
 - Without the URL, DSPy fetches LiteLLM's current list, keeping its own if that fails.
-- DSPy also keeps its own if yours names under half as many models, so extend a full copy.
+- DSPy also keeps its own if yours names under half as many models, or under 100, so extend a full copy.
 - `env` is read as DSPy's process [starts](/reference/configuration#when-a-change-takes-effect).
 
 ## A spend for tests
@@ -92,4 +92,4 @@ DSPy prices calls from the list it ships, so a newer model may have none. To use
 
 ## In DSPy
 
-`spend` is Ruby on DSPy's own. Its figures are those DSPy keeps for each call in its [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L549-L570), priced by DSPy's [cost estimate](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/costs.py).
+`spend` is Ruby on DSPy's own. Its figures are those DSPy keeps for each call in its [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L549-L570), priced by DSPy's [cost estimate](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/costs.py). The closest in DSPy are [`track_usage=True`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md) with a prediction's [`get_lm_usage()`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Prediction.md), and [`dspy.inspect_history`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/inspect_history.md).

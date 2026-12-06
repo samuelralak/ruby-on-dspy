@@ -34,7 +34,7 @@ Splitting, sampling and shuffling work without it. `bundle exec ruby-on-dspy doc
 
 ## Datasets that come with DSPy
 
-- `Dataset.hot_pot_qa` loads HotPotQA's multi-article questions, taking `only_hard_examples:`, `keep_details:` and `unofficial_dev:`.
+- `Dataset.hot_pot_qa` loads HotPotQA's multi-article questions, taking `keep_details:`, `unofficial_dev:` and `only_hard_examples:`, which DSPy allows only as `true`.
 - `Dataset.gsm8k` loads GSM8K's math word problems.
 - `Dataset.math(subset:)` loads one subset of MATH's problems, such as `"algebra"`.
 - `Dataset.colors` takes `sort_by_suffix:`.
@@ -62,7 +62,7 @@ Splitting, sampling and shuffling work without it. `bundle exec ruby-on-dspy doc
 <SplitOutput />
 
 - `train_size:`, 0.75 by default, and `test_size:` are each a share, as a Float, or a count.
-- `random_state:` seeds the shuffle.
+- `random_state:` seeds the shuffle through DSPy's shared random, so it also fixes what `DataLoader.sample` draws next.
 
 `DataLoader.sample(examples, count)` draws from DSPy's shared random, differing on each call.
 
@@ -94,4 +94,4 @@ DSPy's [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/do
 
 ## In DSPy
 
-`DSPyRb::Dataset` and `DSPyRb::DataLoader` are DSPy's [datasets](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/dataset.py) and [`DataLoader`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/dataloader.py). `PythonRandom` is Python's [`random.Random`](https://docs.python.org/3.12/library/random.html).
+`DSPyRb::Dataset` and `DSPyRb::DataLoader` are DSPy's [datasets](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/dataset.py) and [`DataLoader`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/dataloader.py). The loaders are DSPy's `dspy.datasets.HotPotQA`, `dspy.datasets.gsm8k.GSM8K`, `dspy.datasets.MATH` and `dspy.datasets.Colors`. `PythonRandom` is Python's [`random.Random`](https://docs.python.org/3.12/library/random.html).

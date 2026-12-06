@@ -25,7 +25,7 @@ On a [stand-in model](/reference/dummy-lm) that answers the same whatever the pr
 - `auto:`, `"light"` by default, `"medium"` or `"heavy"`, sets the number of candidates, trials and examples.
 - For your own budget, give `auto: nil`, `num_candidates:`, and `compile`'s `num_trials:`.
 - `max_bootstrapped_demos:` and `max_labeled_demos:`, 4 each, cap each predictor's demos. With 0 for both, it tunes instructions alone.
-- Trials score on `compile`'s `valset:`, else on the last 80% of the trainset, leaving the rest to learn from.
+- Trials score on `compile`'s `valset:`, else on the last 80% of the trainset, up to 1,000 examples, leaving the rest to learn from.
 - `minibatch:`, true by default, scores trials on batches of `minibatch_size:`, 35, and the best on the whole valset every `minibatch_full_eval_steps:` trials. Under `auto:`, only a valset over 50 examples is batched.
 
 ## Models

@@ -61,7 +61,7 @@ On a stand-in model whose reply to Kenya has no answer, the program raises `DSPy
 <FailuresOutput />
 
 - Kenya's row holds an empty prediction, scored [`failure_score`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L181) like a wrong answer.
-- Once failures reach `max_errors:`, here 1, the run [stops and raises](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/parallelizer.py#L123-L125) `DSPyRb::DSPyError`, with no score.
+- Once failures reach `max_errors:`, here 1, the run [stops and raises](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/parallelizer.py#L84-L87) `DSPyRb::DSPyError`, with no score.
 
 ## Options
 
@@ -87,10 +87,10 @@ On a stand-in model whose reply to Kenya has no answer, the program raises `DSPy
 - `answer_exact_match` compares `answer`s, ignoring case, punctuation and articles. The label can be an Array of texts, and `frac:` below 1 passes a word overlap with at least that F1.
 - `answer_passage_match` passes when a passage in the prediction's `context` holds the example's `answer`.
 - `semantic_f1` needs the example's `question` and `response`, and the prediction's `response`. The model judges how much each response covers the other, as an F1; `decompositional: true` lists key ideas first.
-- `complete_and_grounded` has the model judge how much of the example's `response` the prediction's covers, and how much of it the prediction's `context` supports, as an F1.
+- `complete_and_grounded` needs the example's `question` and `response`, and the prediction's `response` and `context`. The model judges how much of the example's response the prediction's covers, and how much of the prediction's response its context supports, as an F1.
 - `gsm8k_metric` and `math_metric` grade the GSM8K and MATH datasets' `answer`s. `math_metric` needs [the data group](/reference/datasets#the-data-group).
 
-Given a trace, `semantic_f1` and `complete_and_grounded` [pass a score](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/auto_evaluation.py#L58-L62) that reaches `threshold:`, 0.66 by default.
+Given a trace, [`semantic_f1`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/auto_evaluation.py#L58-L62) and [`complete_and_grounded`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/auto_evaluation.py#L114-L123) pass a score that reaches `threshold:`, 0.66 by default.
 
 ## Errors
 
@@ -109,4 +109,10 @@ Given a trace, `semantic_f1` and `complete_and_grounded` [pass a score](https://
 
 ## In DSPy
 
-`DSPyRb::Evaluate` is DSPy's [`dspy.Evaluate`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/evaluation/Evaluate.md), and the built-in metrics are its [evaluation functions and modules](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/evaluation/index.md). DSPy's [metrics guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) explains metrics.
+`DSPyRb::Evaluate` is DSPy's [`dspy.Evaluate`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/evaluation/Evaluate.md), and its result is DSPy's [`EvaluationResult`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/evaluation/EvaluationResult.md). The built-in metrics are DSPy's own:
+
+- `answer_exact_match`, `answer_passage_match`, `semantic_f1` and `complete_and_grounded` are among its [evaluation functions and modules](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/evaluation/index.md);
+- `gsm8k_metric` is [`dspy.datasets.gsm8k.gsm8k_metric`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/gsm8k.py#L79-L80);
+- `math_metric` is the [`metric`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/math.py#L27-L33) of `dspy.datasets.MATH`.
+
+DSPy's [metrics guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) explains metrics.
