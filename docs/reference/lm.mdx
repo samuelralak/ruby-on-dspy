@@ -4,64 +4,64 @@ description: "Name the language model DSPy calls, its options, and its copies"
 ---
 
 import Call from "/snippets/examples/reference/lm/call.mdx";
+import Copy from "/snippets/examples/reference/lm/copy.mdx";
+import CopyOutput from "/snippets/examples/reference/lm/copy.output.mdx";
 
 `DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it.
 
-A DSPy [LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L144-L153) is a language model for DSPy's modules to call. It holds what belongs to that model: options such as `temperature` and `max_tokens`, its retries, and whether DSPy's [cache](#the-cache) answers a repeated call.
+A DSPy [LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L144-L153) holds what belongs to one model: options such as `temperature`, its retries, and whether DSPy's [cache](#the-cache) answers a repeat. These [live on each LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md#8-some-knobs-live-on-dspylm-not-settings), and DSPy's [settings](/reference/configuration) say which LM your calls use.
 
-A program can use several models, so these options [live on each LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md#8-some-knobs-live-on-dspylm-not-settings), not in DSPy's [settings](/reference/configuration), which say which LM your calls use.
-
-A [predictor](/reference/predict) sends an LM the prompt DSPy writes from a signature. `call` sends it one you write:
+A [predictor](/reference/predict) sends an LM the prompt DSPy writes from a signature. `call` sends one you write:
 
 <Call />
 
-`call` returns the model's outputs in an Array, one for each candidate.
-
 ## Options
 
-- The model is `provider/model`, as [DSPy's language model guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) names them.
-- Every other keyword is one of DSPy's LM options, passed as given, such as `temperature:`, `max_tokens:`, `cache:`, `timeout:` and `num_retries:`. DSPy checks them when it first uses the LM.
-- `timeout:` and `num_retries:` limit how long a call can take. The gem itself never cuts a call short.
-- `api_key_env:` names the variable the key is in, and `api_key:` is refused, as [Configuration](/reference/configuration#keys) explains.
+- [DSPy's language model guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) names the models.
+- Every other keyword is a DSPy LM option, such as `temperature:`, `max_tokens:` or `cache:`, checked when DSPy first uses the LM.
+- `timeout:` and `num_retries:` limit how long a call takes; the gem never cuts one short.
+- Keys are in [Configuration](/reference/configuration#keys).
 
 Make an LM with `[]`, never `new`.
 
 ## Calling it directly
 
-- `call(prompt, **options)` sends the prompt as it is, as DSPy's `lm(prompt)` does: no signature, and no adapter formats it.
-- Each output is text, or a Hash where DSPy returns one, and the Array is frozen.
-- Options given to `call` apply to that call alone.
-- The outputs carry no `spend`. A [listener](/reference/context#options) sees the call, and inside a [program](/reference/module), the program's `spend` counts it.
+- `call(prompt, **options)` sends the prompt as it is, with no signature or adapter, and options for that call alone.
+- It returns a frozen Array of outputs, one for each candidate, each text or a Hash.
+- [Listeners](/reference/context#options) and a [program](/reference/module)'s `spend` see the call, but its outputs carry no `spend`.
 
 ## The model in force
 
-`DSPyRb.lm` is the LM your calls use: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`. [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) reads it in the console.
-
-In code DSPy calls back, such as a program's `forward` under an optimizer, `DSPyRb.lm` is the LM DSPy has in force there, such as a teacher's.
+`DSPyRb.lm` is the LM your calls use: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`. Under an optimizer, in code DSPy calls back, it's the LM DSPy uses there, such as a teacher's.
 
 ## Copies and options
 
-- `copy(**options)` gives a new LM with those options changed, as DSPy's `lm.copy` does. The LM it came from keeps its own.
-- `kwargs` gives an LM's default call options, frozen, as DSPy's `lm.kwargs`. It never gives the key, and a value that looks like one shows as `"[hidden]"`.
-- A copy keeps its LM's model, host and key. So `copy` refuses `model:`, `kwargs:`, `api_key:`, `api_key_env:` and every option that changes the host, provider or account, such as `api_base:`, `custom_llm_provider:`, `organization:` or `headers:`. For another model or host, make a new LM.
+`kwargs` gives an LM's default options for each call, and `copy` a new LM with some changed:
+
+<Copy />
+
+<CopyOutput />
+
+- `kwargs` is frozen, never gives the key, and shows a value that looks like one as `"[hidden]"`.
+- A copy keeps its LM's model, host and key, so `copy` refuses `model:`, `kwargs:`, the key's options, and any that change the host, provider or account, such as `api_base:` or `headers:`.
+- [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) gets each fresh suggestion this way.
 
 ## The cache
 
-- DSPy keeps each call's answer, and answers the same call again from its cache, with nothing billed. `cache: false` turns it off, for an LM or for one call.
-- A rollout ID, `rollout_id:`, is part of the cache key, so a new one reaches the model, as [Another reply](/helpdesk/another-reply#1-past-the-cache) explains.
-- DSPy [reads the cache before a call and writes it after](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L255-L271), so two identical calls sent at the same moment are both sent and billed.
+- DSPy answers a repeated call from its cache, unbilled. `cache: false`, on an LM or one call, turns it off.
+- A new `rollout_id:`, part of the cache key, reaches the model, as [Another reply](/helpdesk/another-reply#1-past-the-cache) explains.
+- DSPy [reads the cache before a call and writes it after](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L255-L271), so two identical calls at once are both billed.
 
 ## Errors
 
-- A value JSON can't carry, or `api_key:`, raises `DSPyRb::Error` as the LM is made: `DSPyRb::LM's temperature is a Time, which JSON cannot carry`.
-- `copy` given an option it refuses raises `DSPyRb::Error`, naming the option.
-- `call` given a prompt that isn't text raises `DSPyRb::Error`.
-- An option DSPy refuses, or a model call that fails, raises DSPy's own error from the call, such as `DSPyRb::LMRateLimitError`.
+- A value JSON can't carry, or `api_key:`, raises `DSPyRb::Error` at once: `DSPyRb::LM's temperature is a Time, which JSON cannot carry`.
+- `copy` given an option it refuses, or `call` given a prompt that isn't text, raises `DSPyRb::Error`.
+- An option DSPy refuses, or a failed model call, raises DSPy's own error, such as `DSPyRb::LMRateLimitError`.
 
 ## Good to know
 
 <Note>
-- A rollout ID at temperature 0 makes DSPy [warn](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L325-L330) on standard error that it "has no effect", when an LM is made or called with both.
+- A rollout ID at temperature 0 makes DSPy [warn](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L325-L330) that it "has no effect".
 </Note>
 
 ## In DSPy

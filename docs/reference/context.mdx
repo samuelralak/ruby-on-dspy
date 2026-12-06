@@ -7,12 +7,16 @@ import Context from "/snippets/examples/reference/context/context.mdx";
 import ContextOutput from "/snippets/examples/reference/context/context.output.mdx";
 import Stacking from "/snippets/examples/reference/context/stacking.mdx";
 import StackingOutput from "/snippets/examples/reference/context/stacking.output.mdx";
+import Hooks from "/snippets/examples/reference/context/hooks.mdx";
+import HooksOutput from "/snippets/examples/reference/context/hooks.output.mdx";
+import Capture from "/snippets/examples/reference/context/capture.mdx";
+import CaptureOutput from "/snippets/examples/reference/context/capture.output.mdx";
 
-`DSPyRb.context` changes what calls use for one block of code: the model, the adapter, and hooks around each model call. After the block, calls use what they did before, and `DSPyRb.context` returns the block's value.
+`DSPyRb.context` changes what calls use for one block of code: the model, the adapter, and hooks around each model call. It returns the block's value.
 
-Where [Configuration](/reference/configuration) sets your app's defaults, a context overrides DSPy's [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md) for its block alone. A test hands its `DummyLM` to the code it tests this way, and [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) runs one suggestion on a copy of the model.
+It overrides DSPy's [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md), which [Configuration](/reference/configuration) sets, for its block alone. A test hands its `DummyLM` to the code it tests this way, and [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) runs a suggestion on a copy of the model.
 
-A context is also where Ruby on DSPy's hooks go: listeners, gates and around hooks, which hold for the block in the same way.
+The block's call goes to a `DummyLM` scripted with one answer, and the next to the configured model:
 
 <Context />
 
@@ -20,13 +24,19 @@ A context is also where Ruby on DSPy's hooks go: listeners, gates and around hoo
 
 ## Options
 
-- `lm:` is the model the block's calls use, a `DSPyRb::LM` or a `DSPyRb::DummyLM`.
-- `adapter:` is the adapter they use, as in [Configuration](/reference/configuration#settings).
-- `on_call:` is a listener, which runs after each model call with what the call did.
-- `before_call:` is a gate, which runs before each model call is sent, and refuses it by raising.
-- `around:` is a hook that wraps the code the gem runs for you on its own threads: tools, metrics, a program's `forward`, gates and listeners.
+- `lm:`, a `DSPyRb::LM` or `DSPyRb::DummyLM`, is the block's model.
+- `adapter:` is its [adapter](/reference/configuration#settings).
+- `on_call:`, a listener, runs after each model call with what it did.
+- `before_call:`, a gate, runs before each call is sent, and refuses it by raising.
+- `around:` wraps the code the gem runs on its own threads: tools, metrics, a program's `forward`, gates and listeners.
 
-Each hook is anything with `call`, such as a lambda. [Hooks around model calls](/production/hooks) shows each one at work: logging calls, a budget, and your request's state.
+Each hook is anything with `call`, such as a lambda. Here a listener prints each call, and a gate refuses the second block's:
+
+<Hooks />
+
+<HooksOutput />
+
+[Hooks around model calls](/production/hooks) shows each hook at work.
 
 ## Contexts inside contexts
 
@@ -36,28 +46,32 @@ A context inside another adds to it:
 
 <StackingOutput />
 
-- `lm:` and `adapter:` come from the innermost context that gives them. One you leave out keeps the outer value, else the configured one.
-- Listeners, gates and around hooks stack. Each call reaches every one in force, outermost first.
+- `lm:` and `adapter:` come from the innermost context that gives them, so the call goes to the outer one's `DummyLM`, which DSPy names `dummy`.
+- Listeners, gates and around hooks stack, and each call reaches every one in force, outermost first.
 - `config.before_call` is the gate only where no context sets one.
 
 ## Threads
 
-- A context holds on its own thread, and on the threads started inside its block.
-- A thread pool's thread keeps the context of the code it first ran, so wrap the work you hand one in `DSPyRb.capture { ... }`, which carries the caller's context.
-- Hooks running on the gem's threads see your `Fiber[]` values. For anything else, such as Rails' `Current` attributes, set it with `around:`.
+A context holds on its thread and those started in its block. A pool's thread keeps the context it started in, so hand it work wrapped in `DSPyRb.capture { ... }`, which carries yours:
+
+<Capture />
+
+<CaptureOutput />
+
+Hooks on the gem's threads see your `Fiber[]` values. Set anything else, such as Rails' `Current` attributes, with `around:`.
 
 ## Errors
 
 - A hook that doesn't take `call`, or an `lm:` that is no LM, raises `DSPyRb::Error`: `DSPyRb.context cannot take on_call as given`.
-- An around hook runs its block exactly once. One that skips it, or runs it twice, makes the code it wraps raise `DSPyRb::Error`.
-- A gate can't make model calls. One that tries raises `DSPyRb::Error`.
-- A gate's refusal, or a listener's error, stops the whole call the block makes, and the call raises it.
+- An around hook that skips its block, or runs it twice, makes that code raise `DSPyRb::Error`.
+- A gate that makes a model call raises `DSPyRb::Error`.
+- A gate's refusal, or a listener's error, stops the call, which raises it.
 
 ## Good to know
 
 <Note>
-- Around tools, metrics and `forward`, an around hook is plain Ruby: it may rescue an error and return a fallback. It can't hide a gate's refusal or a listener's error.
-- Gates and listeners can run on several threads at once, as under `Evaluate`, so keep the state they share thread-safe.
+- Around tools, metrics and `forward`, an around hook may rescue an error and return a fallback. It can't hide a gate's refusal or a listener's error.
+- Gates and listeners can run on several threads at once, as under `Evaluate`: keep their shared state thread-safe.
 </Note>
 
 ## In DSPy

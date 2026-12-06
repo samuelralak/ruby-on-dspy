@@ -1,0 +1,5 @@
+answers: {}
+prints: |
+  8
+  16
+  #<DSPyRb::Values::Env HF_HOME>
