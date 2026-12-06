@@ -45,7 +45,7 @@ helpdesk(dev)> subject = "Wrong size"
 helpdesk(dev)> body = "Order 5521 came with a medium shirt, but I ordered a large."
 => "Order 5521 came with a medium shirt, but I ordered a large."
 helpdesk(dev)> TicketDesk.new.call(subject:, body:).to_h
-=> {reasoning: "The customer received the wrong size shirt compared to what they ordered. This issue relates to the contents of the shipment and may require a return or replacement process.", category: "returns", urgent: true, order_numbers: ["5521"], products: ["shirt"]}
+=> {reasoning: "The customer received the wrong shirt size and likely needs an exchange or return.", category: "returns", urgent: false, order_numbers: ["5521"], products: ["shirt"]}
 ```
 
 One call to the program gives all five outputs, though it still makes two model calls, one for each predictor.

@@ -89,6 +89,8 @@ Then create `config/initializers/dspy_rb.rb`. It sets the model every call uses,
 
 <Initializer />
 
+The model is OpenAI's `gpt-6-luna`, a reasoning model: it can reason privately before it answers. `reasoning_effort: "none"` turns that off, so it answers directly, which is quicker and costs less.
+
 ## 5. A first prediction
 
 With a model in place, try a first task: summing up a ticket. The signature is the string `"ticket -> summary"`.
@@ -101,7 +103,7 @@ Loading development environment (Rails 8.1.4.1)
 helpdesk(dev)> ticket = "Hi, I was charged twice for order 4521. Please refund one of the charges."
 => "Hi, I was charged twice for order 4521. Please refund one of the charges."
 helpdesk(dev)> DSPyRb::Predict["ticket -> summary"].call(ticket:).summary
-=> "Customer reports being charged twice for order 4521 and requests a refund for one of the charges."
+=> "Customer requests a refund for one of two charges for order 4521."
 ```
 
 The first call takes a few seconds, while DSPy starts.
@@ -128,7 +130,7 @@ Rails' CI on GitHub runs these too, and a `system-test` job as well. The scaffol
 - `DSPyRb::LMNotConfiguredError`: no key reached DSPy. Its message reads:
 
   ```text
-  LMNotConfiguredError: [openai/gpt-4.1-mini] no API key (set OPENAI_API_KEY in your environment or in DSPyRb.config.env)
+  LMNotConfiguredError: [openai/gpt-6-luna] no API key (set OPENAI_API_KEY in your environment or in DSPyRb.config.env)
   ```
 
   Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts.

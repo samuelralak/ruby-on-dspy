@@ -43,10 +43,10 @@ helpdesk(dev)> subject = "Charged twice"
 helpdesk(dev)> body = "I was charged twice for order 4417."
 => "I was charged twice for order 4417."
 helpdesk(dev)> DSPyRb::Predict["subject, body -> reply"].call(subject:, body:).reply
-=> "Dear Customer,\n\nThank you for reaching out. I’m sorry to hear you were charged twice for order 4417. We will investigate this issue promptly and ensure any duplicate charges are refunded.\n\nPlease allow us 1-2 business days to review your account and resolve the matter. We will update you as soon as possible.\n\nIf you have any further questions or details to provide, feel free to reply to this message.\n\nBest regards,  \nCustomer Support Team"
+=> "I’m sorry about that. I can help look into the duplicate charge for order 4417. Please share the dates and amounts of both charges, and whether either one is still pending. For your security, don’t send full payment card details."
 ```
 
-The model doesn't know the shop's policies, so it guesses: "1-2 business days to review", where the shop's refund policy is 5 business days. The reply needs the help center's articles.
+The model doesn't know the shop's policies, so it can't say when the refund comes. It asks for the charges' details and offers to "look into" the charge, steps the shop's policy doesn't have: the shop refunds the extra charge within 5 business days. The reply needs the help center's articles.
 
 ## 2. Articles for the help center
 
@@ -140,7 +140,7 @@ helpdesk(dev)> body = "I was charged twice for order 4417."
 helpdesk(dev)> agent = DSPyRb::ReAct[SuggestReply, tools: [ SearchArticles.new ], max_iters: 5];
 helpdesk(dev)> result = agent.call(subject:, body:);
 helpdesk(dev)> result.reply
-=> "We have identified that you were charged twice for your order #4417. According to our refund policy, we will refund the extra charge to your card within 5 business days. If you do not see the refund after this period, please contact us again for further assistance."
+=> "Sorry about the duplicate charge for order 4417. We refund the extra charge to your card within 5 business days."
 helpdesk(dev)> result.article_ids
 => [1]
 helpdesk(dev)> result.termination_reason
@@ -148,7 +148,7 @@ helpdesk(dev)> result.termination_reason
 helpdesk(dev)> result.history.messages.size
 => 2
 helpdesk(dev)> result.history.messages.first.dig("tool_calls", "tool_calls")
-=> [{"id" => "call_gBOrsabs5VWfKJ1LoK2Oup08", "name" => "search_articles", "args" => {"word" => "charged"}}]
+=> [{"id" => "call_0e864896e96e4ebca447ec5991fff5ba", "name" => "search_articles", "args" => {"word" => "charged"}}]
 ```
 
 Unlike step 1's, this reply says what the refunds article says, and cites it. The model chose "charged" itself, the word step 2 showed matters.
@@ -176,7 +176,7 @@ helpdesk(dev)> body = "I was charged twice for order 4417."
 => "I was charged twice for order 4417."
 helpdesk(dev)> result = ReplyWriter.new.call(subject:, body:);
 helpdesk(dev)> result.reply
-=> "We have identified that you were charged twice for your order #4417. According to our refund policy, we will refund the extra charge to your card within 5 business days. If you do not see the refund after this period, please contact us again for further assistance."
+=> "Sorry about the duplicate charge for order 4417. We refund the extra charge to your card within 5 business days."
 helpdesk(dev)> result.spend.calls.map(&:cache_hit)
 => [true, true]
 ```
@@ -226,7 +226,7 @@ Create `app/views/suggested_replies/_suggested_reply.html.erb`:
 
 Start the server and open one of chapter 6's "Missing item" tickets. Click "Suggest a reply". A suggestion appears, such as:
 
-> We are sorry to hear that your order 6012 arrived without the charging cable. Please let us know the missing item (in this case, the charging cable), and we will send it to you within 2 business days.
+> Sorry the charging cable was missing from order 6012. We’ll send it within 2 business days.
 >
 > **Based on:** Missing items
 

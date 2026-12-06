@@ -45,7 +45,7 @@ helpdesk(dev)> subject = "Refund for order #1234"
 helpdesk(dev)> body = "I was charged twice for my coffee grinder."
 => "I was charged twice for my coffee grinder."
 helpdesk(dev)> DSPyRb::Predict[TriageTicket].call(subject:, body:).to_h
-=> {category: "billing", urgent: true}
+=> {category: "billing", urgent: false}
 ```
 
 `to_h` shows all of a prediction's outputs at once, which suits the console. The app reads each one by name instead, as in `result.category`.

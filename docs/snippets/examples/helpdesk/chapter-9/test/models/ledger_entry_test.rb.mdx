@@ -55,7 +55,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
     def priced_call
       {
         id: SecureRandom.uuid,
-        model: "openai/gpt-4.1-mini",
+        model: "openai/gpt-6-luna",
         messages: [],
         usage: { prompt_tokens: 400, completion_tokens: 33, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 },
         settings: {},

@@ -32,12 +32,12 @@ The simplest fix adds each suggestion's figures to the ticket's three columns fr
 - The ticket can no longer tell which work cost what.
 - The `cost` column keeps six decimal places, too few to hold one call's cost.
 
-Assign chapter 6's first cost; this calls no model:
+Assign chapter 6's second cost; this calls no model:
 
 ```irb
 $ bin/rails console
-helpdesk(dev)> Ticket.new(cost: 0.00021279999999999997).cost
-=> 0.213e-3
+helpdesk(dev)> Ticket.new(cost: 3.95e-05).cost
+=> 0.4e-4
 ```
 
 Rails rounds it to the column's six places, and each figure added in would round again. More places wouldn't make it exact: Rails hands SQLite a `decimal` as a floating-point number.
@@ -54,13 +54,13 @@ A payment ledger also corrects a mistake with new entries rather than an edit, a
 
 ## 3. The ledger's table
 
-The ledger keeps each cost in nano-dollars, billionths of a dollar. gpt-4.1-mini charges 400 of them for a prompt token and 1,600 for a completion token, so a cost is a whole number, and whole numbers add up exactly.
+The ledger keeps each cost in nano-dollars, billionths of a dollar. gpt-6-luna charges 100 of them for a prompt token and 500 for a completion token, so a cost is a whole number, and whole numbers add up exactly.
 
 Step 1's cost, in the same console:
 
 ```irb
-helpdesk(dev)> (0.00021279999999999997.to_d * 1_000_000_000).round
-=> 212800
+helpdesk(dev)> (3.95e-05.to_d * 1_000_000_000).round
+=> 39500
 ```
 
 The ledger is a table of its own. Generate its model:
@@ -151,12 +151,12 @@ Click "Suggest a reply", then "Suggest another reply". The ticket's "Model work"
 
 | What | When | Billed calls | From DSPy's cache | Tokens | Cost |
 |---|---|---|---|---|---|
-| Triage and details | 01 Dec 09:16 | 2 | 0 | 632 | $0.000378 |
-| Suggested reply | 01 Dec 09:16 | 3 | 0 | 1663 | $0.000789 |
-| Suggested reply | 01 Dec 09:16 | 4 | 0 | 2476 | $0.001151 |
-| Total | | 9 | 0 | 4771 | $0.002318 |
+| Triage and details | 06 Dec 14:27 | 2 | 0 | 618 | $0.000099 |
+| Suggested reply | 06 Dec 14:28 | 3 | 0 | 1683 | $0.000204 |
+| Suggested reply | 06 Dec 14:28 | 3 | 0 | 1685 | $0.000205 |
+| Total | | 8 | 0 | 3986 | $0.000508 |
 
-Each suggestion is billed in full, since each asks with a new rollout ID. The agent took a different number of turns each time.
+Each suggestion is billed in full, since each asks with a new rollout ID.
 
 Create the same ticket again. DSPy answers its triage and details from its cache, so its row shows 0 billed calls, 2 from DSPy's cache, 0 tokens and $0.000000.
 

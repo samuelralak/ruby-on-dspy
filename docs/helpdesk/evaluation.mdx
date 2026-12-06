@@ -13,12 +13,12 @@ import ValidateContextAndAnswerOutput from "/snippets/examples/dspy/metrics/vali
 After reading this guide, you will know:
 
 - how to score triage against the team's labels, and find where it goes wrong;
-- what a metric is: a rule, in code, that scores an answer against its label;
+- what a metric is: a rule, in code, that scores the program's answer against the example's label;
 - how to write a metric for triage, and why the rule is yours to choose;
 - how DSPy's `Evaluate` scores every example at once, and how far to trust one score;
 - how to test a metric on plain values, with no model.
 
-In chapter 10 you compared one example's label with triage's answer by eye: triage called "Delete my account" urgent, and its label says it can wait. This chapter puts that comparison in code, so it runs on every example. By the end, triage has a score (how often it matches the labels), and you know what to fix first.
+In chapter 10 you compared one example's label with triage's answer by eye: triage said "Charged twice" can wait, and its label says it needs a reply today. This chapter puts that comparison in code, so it runs on every example. By the end, triage has a score (how often it matches the labels), and you know what to fix first.
 
 ## 1. What a metric is
 
@@ -61,7 +61,7 @@ Create `app/evaluation/metrics/triage.rb`:
 ```irb
 $ bin/rails console
 helpdesk(dev)> devset = Devsets::Triage.examples;
-helpdesk(dev)> example = devset.find { |candidate| candidate.subject == "Delete my account" };
+helpdesk(dev)> example = devset.find { |candidate| candidate.subject == "Charged twice" };
 helpdesk(dev)> desk = TicketDesk.new;
 helpdesk(dev)> prediction = desk.call(subject: example.subject, body: example.body);
 helpdesk(dev)> Metrics::Triage.call(example, prediction)
@@ -89,7 +89,7 @@ Triage got the category right and the urgency wrong: wrong by the first rule, ha
 
 One example isn't a measure. The simplest way to score them all is a [plain loop](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md): run the program on each example's inputs, then the metric on its prediction.
 
-The loop calls the real model up to 40 times, two for each ticket, since `TicketDesk` also extracts details. It costs about $0.01:
+The loop calls the real model up to 40 times, two for each ticket, since `TicketDesk` also extracts details. It costs about $0.002:
 
 ```irb
 helpdesk(dev)> scores = devset.map do |example|
@@ -97,7 +97,7 @@ helpdesk(dev)*   prediction = desk.call(subject: example.subject, body: example.
 helpdesk(dev)*   Metrics::Triage.call(example, prediction)
 helpdesk(dev)*   end;
 helpdesk(dev)> scores.count(true)
-=> 9
+=> 14
 ```
 
 Your count can differ: the app's model leaves temperature to the provider (chapter 8), so its answers vary.
@@ -112,9 +112,9 @@ Your loop's answers are in DSPy's cache, so this run is free and scores the same
 
 ```irb
 helpdesk(dev)> result = DSPyRb::Evaluate[devset:, metric: Metrics::Triage, max_errors: 1].call(desk);
-2026/12/02 01:36:49 INFO dspy.evaluate.evaluate: Average Metric: 9 / 20 (45.0%)
+2026/12/06 17:29:24 INFO dspy.evaluate.evaluate: Average Metric: 14 / 20 (70.0%)
 helpdesk(dev)> result.score
-=> 45.0
+=> 70.0
 ```
 
 - `devset:` is the examples from step 3. `Evaluate` calls the program with each one's inputs, the fields `with_inputs` marked in chapter 10.
@@ -126,8 +126,8 @@ Score the same answers with step 4's half credit. Only the rule changes:
 
 ```irb
 helpdesk(dev)> DSPyRb::Evaluate[devset:, metric: half_credit, max_errors: 1].call(desk).score
-2026/12/02 01:48:26 INFO dspy.evaluate.evaluate: Average Metric: 14.5 / 20 (72.5%)
-=> 72.5
+2026/12/06 17:29:24 INFO dspy.evaluate.evaluate: Average Metric: 17.0 / 20 (85.0%)
+=> 85.0
 ```
 
 ## 7. Read the misses
@@ -140,38 +140,28 @@ helpdesk(dev)> misses.each do |example, prediction, _score|
 helpdesk(dev)*   puts "#{example.subject}: labelled #{example.category}, urgent #{example.urgent}"
 helpdesk(dev)*   puts "  triaged #{prediction.category}, urgent #{prediction.urgent}"
 helpdesk(dev)*   end;
+Charged twice: labelled billing, urgent true
+  triaged billing, urgent false
 Refund still missing: labelled billing, urgent false
   triaged billing, urgent true
-VAT number on invoice: labelled billing, urgent false
-  triaged billing, urgent true
-Parcel running late: labelled shipping, urgent false
-  triaged shipping, urgent true
 Marked delivered: labelled shipping, urgent true
   triaged shipping, urgent false
-Damaged on arrival: labelled returns, urgent false
-  triaged returns, urgent true
-Delete my account: labelled account, urgent false
-  triaged account, urgent true
+Can't log in: labelled account, urgent true
+  triaged account, urgent false
 Can't pay: labelled bug, urgent true
-  triaged billing, urgent true
-App closes: labelled bug, urgent false
-  triaged bug, urgent true
+  triaged bug, urgent false
 Gift wrap: labelled other, urgent false
   triaged shipping, urgent false
-Wrong size: labelled returns, urgent false
-  triaged returns, urgent true
-Missing item: labelled shipping, urgent false
-  triaged shipping, urgent true
 ```
 
-Most misses are tickets triage called urgent that don't need a reply today. The model's idea of urgent isn't the team's.
+Most misses are on urgency, in both directions: triage says "Charged twice" can wait, though it needs a reply today, and calls "Refund still missing" urgent, though it can wait. The model's idea of urgent isn't the team's.
 
 A miss is usually triage's mistake. If the team finds the label was wrong instead, fix it in `db/devsets/triage.yml`, but never to make it match triage.
 
 The score and the misses each have a use:
 
 - The misses say what to fix: how triage decides urgency.
-- The score is what a changed triage is measured against. One run is rough, though: scored again on fresh answers, these tickets score anywhere from 45% to 85%.
+- The score is what a changed triage is measured against. One run is rough, though: scored again on fresh answers, these tickets score anywhere from 65% to 85%.
 
 ## 8. Test the metric
 

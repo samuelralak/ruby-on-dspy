@@ -35,7 +35,9 @@ Each entry is a **labelled ticket**, a ticket with its label: its `subject` and 
 
 ## 2. The devset as DSPy examples
 
-The devset is a YAML file, and DSPy checks a program on examples. A DSPy [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) holds one item of data, here a labelled ticket: the inputs the program gets, and the rest, its label. To turn the devset into examples, `Devsets::Triage` reads the file.
+The devset is a YAML file, and DSPy checks a program on examples. A DSPy [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) is one case of a task, written down with its answer: here a labelled ticket. Some of its fields are the inputs a program gets; the rest are the answer the program should give, called the label.
+
+To turn the devset into examples, `Devsets::Triage` reads the file.
 
 Create `app/evaluation/devsets/triage.rb`:
 
@@ -52,30 +54,28 @@ $ bin/rails console
 helpdesk(dev)> devset = Devsets::Triage.examples;
 helpdesk(dev)> devset.size
 => 20
-helpdesk(dev)> example = devset.find { |candidate| candidate.subject == "Delete my account" };
+helpdesk(dev)> example = devset.find { |candidate| candidate.subject == "Charged twice" };
 helpdesk(dev)> example.inputs.to_h
-=>
-{subject: "Delete my account",
- body: "Please delete my account and everything you hold about me."}
+=> {subject: "Charged twice", body: "I was charged twice for order 4417."}
 helpdesk(dev)> example.labels.to_h
-=> {category: "account", urgent: false}
+=> {category: "billing", urgent: true}
 ```
 
 `labels` gives the example's label.
 
 ## 3. Is triage right?
 
-With the label beside the inputs, you can check triage on any labelled ticket. Give triage the inputs of "Delete my account" and compare its answer with the label. This calls the real model twice, with the key from chapter 1, for a fraction of a cent:
+With the label beside the inputs, you can check triage on any labelled ticket. Give triage the inputs of "Charged twice" and compare its answer with the label. This calls the real model twice, with the key from chapter 1, for a fraction of a cent:
 
 ```irb
 helpdesk(dev)> prediction = TicketDesk.new.call(subject: example.subject, body: example.body);
 helpdesk(dev)> prediction.urgent
-=> true
-helpdesk(dev)> example.urgent
 => false
+helpdesk(dev)> example.urgent
+=> true
 ```
 
-Triage calls the ticket urgent, and its label says it can wait. The label caught the mistake, with nobody rereading the ticket.
+Triage says the ticket can wait, and its label says it needs a reply today. The label caught the mistake, with nobody rereading the ticket.
 
 ## 4. Test the examples
 

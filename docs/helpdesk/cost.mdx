@@ -34,9 +34,9 @@ helpdesk(dev)> body = "The mug in order 8817 arrived cracked."
 => "The mug in order 8817 arrived cracked."
 helpdesk(dev)> result = TicketDesk.new.call(subject:, body:);
 helpdesk(dev)> result.spend.calls.map(&:cost)
-=> [0.00021279999999999997, 0.0001432]
+=> [5.4e-05, 3.95e-05]
 helpdesk(dev)> result.spend.calls.first.usage.to_h.slice(:prompt_tokens, :completion_tokens)
-=> {prompt_tokens: 296, completion_tokens: 59}
+=> {prompt_tokens: 295, completion_tokens: 49}
 ```
 
 The first call is triage's, and the second the details'.
@@ -85,7 +85,7 @@ Replace `app/views/tickets/_ticket.html.erb` with:
 
 Start the server, and create a ticket at http://localhost:3000/tickets/new with the subject "Missing item" and the body "My order 6012 arrived without the charging cable."
 
-The ticket's page shows what it cost, such as "Model calls: 2", "Tokens: 628" and "Cost: $0.000381".
+The ticket's page shows what it cost, such as "Model calls: 2", "Tokens: 609" and "Cost: $0.000097".
 
 Create the same ticket again. It shows "Model calls: 0", "Tokens: 0" and "Cost: $0.000000", since the cache answered both calls, as in step 2.
 

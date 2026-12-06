@@ -1,11 +1,11 @@
 # The Helpdesk app's files each chapter page shows, copied from its tag by `bundle exec rake "docs:helpdesk[CHECKOUT]"`,
 # with the commit the tag named then. The app's own tests prove them.
 chapter-1:
-  commit: 866e7eac3453f7ae77a799bdea1d8e3e41c2ecbf
+  commit: 6b96420122805ac6652d38c1af4643557bd6436b
   paths:
   - config/initializers/dspy_rb.rb
 chapter-2:
-  commit: 1024cde937b4e3f5f3f1f8daf99dcd876f8dbaac
+  commit: ffaa09b5615b537ae11cbd20188f3cfb9682dd53
   paths:
   - app/signatures/triage_ticket.rb
   - app/models/ticket.rb
@@ -14,7 +14,7 @@ chapter-2:
   - test/test_helper.rb
   - test/models/ticket_test.rb
 chapter-3:
-  commit: 3a050abd07883ee09f201af7220fa050d40382ad
+  commit: 2d1e79c1f080b61cee9891a916da84cd9ea9e0eb
   paths:
   - app/signatures/extract_details.rb
   - app/models/ticket.rb
@@ -22,14 +22,14 @@ chapter-3:
   - test/fixtures/files/ticket_answers.yml
   - test/models/ticket_test.rb
 chapter-4:
-  commit: c7385da46e778f3f1b4c504d73acd5b0d65925fd
+  commit: 0c03a736dbfb2e606761064c1bc918f03d51ef8e
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb
   - test/fixtures/files/ticket_answers.yml
   - test/models/ticket_test.rb
 chapter-5:
-  commit: 613a12e9c610eec35c6c35e0175d5af48fcd533b
+  commit: ea86c8e6233da74b1fcbdcc94cc242ac2fa5d72a
   paths:
   - app/programs/ticket_desk.rb
   - app/models/ticket.rb
@@ -37,13 +37,13 @@ chapter-5:
   - test/programs/ticket_desk_test.rb
   - test/models/ticket_test.rb
 chapter-6:
-  commit: 1cd952b622cb3ad155f15ca93d02c5baed50e915
+  commit: 78ff76dfaf1c27ab699d65cb61bdfbfc59b5b06f
   paths:
   - app/models/ticket.rb
   - app/views/tickets/_ticket.html.erb
   - test/models/ticket_test.rb
 chapter-7:
-  commit: 0d43f9d057036b141b33d97ef354518d7f7050a2
+  commit: 7c2536fe3a7e5cf91acd2226c0f03ca29b10d128
   paths:
   - db/seeds.rb
   - app/models/article.rb
@@ -65,14 +65,14 @@ chapter-7:
   - app/views/suggested_replies/_suggested_reply.html.erb
   - test/test_helper.rb
 chapter-8:
-  commit: 0671b6a2ecda86f31e3774f911a0613dc257689e
+  commit: efabe0ef183c97bb4717edd5401d032c53913cd1
   paths:
   - app/models/ticket.rb
   - app/helpers/tickets_helper.rb
   - app/views/tickets/show.html.erb
   - test/models/ticket_test.rb
 chapter-9:
-  commit: 15e0066951a91cb976d419d7c92045a439f18192
+  commit: 9963d0de68305e74299d871a1d62593fa1382b64
   paths:
   - db/migrate/20261201090938_create_ledger_entries.rb
   - app/models/ledger_entry.rb
@@ -85,13 +85,13 @@ chapter-9:
   - test/models/ledger_entry_test.rb
   - test/models/ticket_test.rb
 chapter-10:
-  commit: b856395484f5246d131a7e7711f8296b4895b8bf
+  commit: b0fb01c47f167b68674af4dfab1a21e8aa4d7b60
   paths:
   - db/devsets/triage.yml
   - app/evaluation/devsets/triage.rb
   - test/evaluation/devsets/triage_test.rb
 chapter-11:
-  commit: 998061db32deb1630328f1141c5bbe6a89f0ca23
+  commit: 53ba6777bc3024e6e31b27f3266cec9add6dab92
   paths:
   - app/evaluation/metrics/triage.rb
   - test/evaluation/metrics/triage_test.rb

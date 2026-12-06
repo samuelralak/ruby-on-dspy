@@ -33,7 +33,7 @@ Every call uses the app's one model, so a suggestion needs a copy of it with a r
 ```irb
 $ bin/rails console
 helpdesk(dev)> DSPyRb.lm.kwargs
-=> {temperature: nil, max_tokens: nil}
+=> {temperature: nil, max_tokens: nil, reasoning_effort: "none"}
 ```
 
 `copy` makes a new model with some options changed. The original keeps its own:
@@ -41,18 +41,18 @@ helpdesk(dev)> DSPyRb.lm.kwargs
 ```irb
 helpdesk(dev)> first_try = DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0);
 helpdesk(dev)> first_try.kwargs
-=> {temperature: 1.0, max_tokens: nil, rollout_id: 1}
+=> {temperature: 1.0, max_tokens: nil, reasoning_effort: "none", rollout_id: 1}
 helpdesk(dev)> DSPyRb.lm.kwargs
-=> {temperature: nil, max_tokens: nil}
+=> {temperature: nil, max_tokens: nil, reasoning_effort: "none"}
 ```
 
 `DSPyRb.context(lm: ...)`, which your tests have used since chapter 2, makes the calls in its block use another model. After the block, they use the app's model again:
 
 ```irb
 helpdesk(dev)> DSPyRb.context(lm: first_try) { DSPyRb.lm.kwargs }
-=> {temperature: 1.0, max_tokens: nil, rollout_id: 1}
+=> {temperature: 1.0, max_tokens: nil, reasoning_effort: "none", rollout_id: 1}
 helpdesk(dev)> DSPyRb.lm.kwargs
-=> {temperature: nil, max_tokens: nil}
+=> {temperature: nil, max_tokens: nil, reasoning_effort: "none"}
 ```
 
 None of this calls the model. In DSPy, these are [`dspy.settings.lm`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/dsp/utils/settings.py), [`lm.copy`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py) and [`dspy.context`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/dsp/utils/settings.py).
@@ -68,18 +68,18 @@ helpdesk(dev)> body = "I was charged twice for order 4417."
 => "I was charged twice for order 4417."
 helpdesk(dev)> first = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) };
 helpdesk(dev)> first.reply
-=> "We apologize for the inconvenience of being charged twice for your order #4417. According to our policy, the extra charge will be refunded to your card within 5 business days. If you do not see the refund by then, please contact us again for further assistance."
+=> "Sorry about the duplicate charge on order 4417. We refund the extra charge to your card within 5 business days."
 helpdesk(dev)> again = DSPyRb.context(lm: first_try) { ReplyWriter.new.call(subject:, body:) };
 helpdesk(dev)> again.reply == first.reply
 => true
 helpdesk(dev)> again.spend.calls.map(&:cache_hit)
-=> [true, true]
+=> [true, true, true]
 helpdesk(dev)> second_try = DSPyRb.lm.copy(rollout_id: 2, temperature: 1.0);
 helpdesk(dev)> another = DSPyRb.context(lm: second_try) { ReplyWriter.new.call(subject:, body:) };
 helpdesk(dev)> another.reply
-=> "We understand that you were charged twice for order 4417. If you were charged twice for one order, we refund the extra charge to your card within 5 business days. Please check your bank statement after this period, and let us know if the refund has not appeared.\n\nThank you for your patience."
+=> "Sorry about the duplicate charge for order 4417. If you were charged twice for one order, we refund the extra charge to your card within 5 business days."
 helpdesk(dev)> another.spend.calls.map(&:cache_hit)
-=> [false, false]
+=> [false, false, false]
 ```
 
 So each suggestion needs a new rollout ID.
@@ -111,7 +111,7 @@ Start the server and open the "Missing item" ticket with chapter 7's suggestions
 
 Click it. A fresh reply appears above the earlier ones, such as:
 
-> We are sorry to hear that your order 6012 arrived without the charging cable. Please confirm the missing item, and we will send it to you within 2 business days.
+> Sorry your order 6012 arrived without the charging cable. We’ll send the missing item within 2 business days.
 >
 > **Based on:** Missing items
 
