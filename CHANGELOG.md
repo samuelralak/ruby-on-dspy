@@ -3,6 +3,7 @@
 ## Unreleased
 
 - On Anthropic's API, for a model DSPy's model list says always thinks, such as Claude Opus 5.5 and Sonnet 5.5, `reasoning_effort: "none"` now shows in a call's `adaptations` as `dropped`. The request is unchanged, so these models may still think, at the provider's default.
+- `config.cache` takes DSPy's own cache options, the keywords of `dspy.configure_cache`, as DSPy starts. In a long-running app, `config.cache = { memory_max_entries: 1_000 }` keeps DSPy's process the same size and the cache on. Unset, DSPy's defaults stay.
 
 ## 0.3.0 (2026-12-06)
 

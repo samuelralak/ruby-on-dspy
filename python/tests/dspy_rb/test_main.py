@@ -242,6 +242,30 @@ def test_main_applies_dspys_logging_as_ruby_passes_it(
     assert ("Average Metric: 1 / 1" in capsys.readouterr().err) == logged
 
 
+def test_main_configures_dspys_cache_once_with_the_keywords_ruby_passes_and_never_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, object]] = []
+
+    def configure_cache(**keywords: object) -> None:
+        calls.append(keywords)
+
+    # Stopped before it serves, at the history bound that follows.
+    def served(_: int) -> None:
+        raise SystemExit
+
+    monkeypatch.setattr(dspy, "configure_cache", configure_cache)
+    monkeypatch.setattr(entry, "keep_history", served)
+
+    for flags in ([], ["--cache", '{"memory_max_entries": 1000, "enable_disk_cache": false}']):
+        monkeypatch.setattr(sys, "argv", ["python -m dspy_rb", "--threads", str(THREADS), *flags])
+
+        with pytest.raises(SystemExit):
+            entry.main()
+
+    assert calls == [{"memory_max_entries": 1000, "enable_disk_cache": False}]
+
+
 def test_dspys_type_mismatch_warning_shows_a_medium_by_dspys_own_repr() -> None:
     image = dspy.Image(f"data:image/png;base64,{'A' * 96}")
     warning = "Type mismatch for field '%s': the provided value is incompatible: %s."

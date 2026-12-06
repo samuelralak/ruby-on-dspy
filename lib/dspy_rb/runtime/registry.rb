@@ -10,7 +10,7 @@ module DSPyRb
         def current
           @lock.synchronize do
             @current = nil if @current&.replaceable?
-            @current ||= Startup.start(**DSPyRb.config.to_h.slice(:threads, :env, :logging))
+            @current ||= Startup.start(**DSPyRb.config.to_h.slice(:threads, :env, :logging, :cache))
           end
         end
 

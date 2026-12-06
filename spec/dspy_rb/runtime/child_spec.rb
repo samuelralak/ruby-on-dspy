@@ -43,6 +43,33 @@ RSpec.describe DSPyRb::Runtime::Child, "spawned" do
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's cache options" do
+  # Whether DSPy's cache answered a question, another, then the first again, on an LM that caches, in a new Python.
+  def answered(cache)
+    lm = DSPyRb::LM["openai/gpt-4.1-mini", **Support.openai.description.options.except(:cache)]
+    question, other = Array.new(2) { "Capital of #{SecureRandom.uuid}?" }
+
+    predictions = fresh_python(lm:, threads: 2, cache:) do
+      [question, other, question].map { DSPyRb::Predict["question -> answer"].call(question: _1) }
+    end
+
+    predictions.map { _1.spend.calls[0].cache_hit }
+  end
+
+  it "starts Python as before when unset, and with the options given as one flag, which DSPy's cache keeps to" do
+    script({ fields: { answer: "Paris" } })
+    spawned = []
+    unset = [DSPyRb::Setup::Environment.python, "-I", "-u", "-m", "dspy_rb", "--threads", "2", "--no-logging"]
+    flag = ["--cache", '{"memory_max_entries":1,"enable_disk_cache":false}']
+
+    allow(Process).to(receive(:spawn).and_wrap_original { |spawn, *given| spawn.call(*given).tap { spawned << given } })
+
+    expect([answered({}), answered({ memory_max_entries: 1, enable_disk_cache: false })])
+      .to eq([[false, false, true], [false, false, false]])
+    expect(spawned.map { _1[1..-2] }).to eq([unset, [*unset, *flag]])
+  end
+end
+
 RSpec.shared_context "with a spawned Python's stderr" do
   # What the spawned Python wrote to stderr while the block ran, its own exit included.
   def logged

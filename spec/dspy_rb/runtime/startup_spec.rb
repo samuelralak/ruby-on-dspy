@@ -33,8 +33,9 @@ RSpec.describe DSPyRb::Runtime::Startup, "with a Python that ends before it gree
       File.write(python, "#!/bin/sh\necho 'No module named dspy' >&2\nexit 1\n")
       File.chmod(0o755, python)
       allow(DSPyRb::Setup::Environment).to receive(:python).and_return(python)
+      start = -> { described_class.start(threads: 1, env: DSPyRb.config.env, logging: false, cache: {}) }
 
-      expect { Support.quietly { described_class.start(threads: 1, env: DSPyRb.config.env, logging: false) }.value }
+      expect { Support.quietly(&start).value }
         .to raise_error(DSPyRb::Unavailable).and output(/No module named dspy/).to_stderr_from_any_process
     end
   end

@@ -167,7 +167,7 @@ end
 
 RSpec.describe DSPyRb, "given a setting it cannot take" do
   around do |example|
-    saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging, :grace, :before_call)
+    saved = described_class.config.to_h.slice(:lm, :threads, :env, :environment, :logging, :grace, :before_call, :cache)
 
     example.run
   ensure
@@ -187,18 +187,26 @@ RSpec.describe DSPyRb, "given a setting it cannot take" do
     ["30", nil, -1, -0.5].each do |grace|
       expect { described_class.config.grace = grace }.to raise_error(DSPyRb::Error, refused[:grace])
     end
+
+    caches = [nil, { memory_max_entrie: 1 }, { memory_max_entries: 0 }, { disk_cache_dir: nil }, { safe_types: [] }]
+
+    caches.each do |cache|
+      expect { described_class.config.cache = cache }.to raise_error(DSPyRb::Error, refused[:cache])
+    end
   end
 end
 
-RSpec.describe DSPyRb, "given a Pathname for its environment" do
+RSpec.describe DSPyRb, "given a Pathname for its environment or its cache's folder" do
   it "names the folder in full, as for a String" do
-    saved = described_class.config.environment
+    saved = described_class.config.to_h.slice(:environment, :cache)
 
     described_class.config.environment = Pathname("~/dspy")
+    described_class.config.cache = { disk_cache_dir: Pathname("~/answers") }
 
     expect(described_class.config.environment).to eq(File.expand_path("~/dspy"))
+    expect(described_class.config.cache).to eq(disk_cache_dir: File.expand_path("~/answers"))
   ensure
-    described_class.config.environment = saved
+    Support.configure(**saved)
   end
 end
 

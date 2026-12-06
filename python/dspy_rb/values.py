@@ -1,17 +1,28 @@
 """The Python side's values: data, immutable, beside the wire's generated views."""
 
 from dataclasses import dataclass
-from typing import override
+from typing import TypedDict, override
 
 from dspy_rb.wire.shapes import Refused
 
 
+class CacheOptions(TypedDict, total=False):
+    """The keywords for `dspy.configure_cache` that Ruby's DSPyRb.config.cache takes, given ones only."""
+
+    enable_disk_cache: bool
+    enable_memory_cache: bool
+    disk_cache_dir: str
+    disk_size_limit_bytes: int
+    memory_max_entries: int
+
+
 @dataclass(frozen=True, kw_only=True)
 class Spawning:
-    """A spawned server's settings, as Ruby passes them: its threads, and whether DSPy logs."""
+    """A spawned server's settings, as Ruby passes them: its threads, whether DSPy logs, and its cache when given."""
 
     threads: int
     logging: bool
+    cache: CacheOptions | None
 
 
 @dataclass(frozen=True)

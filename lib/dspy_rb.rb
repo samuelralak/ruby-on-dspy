@@ -122,6 +122,18 @@ module DSPyRb
   # DSPy's own logs to stderr, on by default as in DSPy; Python applies it as it starts.
   setting :logging, default: true, constructor: taking[:logging, Wire::Types::Strict::Bool]
 
+  # dspy.configure_cache's keywords, all but restrict_pickle and safe_types, which control the Python types unpickled.
+  cache = Wire::Types::Strict::Hash.schema(
+    enable_disk_cache?: Wire::Types::Strict::Bool,
+    enable_memory_cache?: Wire::Types::Strict::Bool,
+    disk_cache_dir?: Wire::Types::Path,
+    disk_size_limit_bytes?: Wire::Types::Count,
+    memory_max_entries?: Wire::Types::Strict::Integer.constrained(gteq: 1)
+  ).strict
+
+  # DSPy's cache, set by its own configure_cache once as Python starts; unset, DSPy keeps its defaults.
+  setting :cache, default: {}, constructor: taking[:cache, cache]
+
   # The gate every model call asks where no context sets one, such as one that refuses: none by default.
   setting :before_call, constructor: taking[:before_call, Wire::Types.Interface(:call).optional]
 

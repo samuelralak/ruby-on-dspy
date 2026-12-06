@@ -42,7 +42,7 @@ module Support
   # The specs' settings for a Python of its own, which the next call starts; gives back the settings they replace.
   def start_python(**settings)
     DSPyRb::Runtime::Registry.shutdown
-    saved = DSPyRb.config.to_h.slice(:lm, :adapter, :env, :threads, :logging, :environment)
+    saved = DSPyRb.config.to_h.slice(:lm, :adapter, :env, :threads, :logging, :environment, :cache)
 
     configure(adapter: DSPyRb::Adapter.chat, env: KEYS.merge(HUGGING_FACE), **settings)
     saved

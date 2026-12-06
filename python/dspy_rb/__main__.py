@@ -1,6 +1,7 @@
 """The spawned entry: `python -I -m dspy_rb --threads N`, on the two pipes Ruby passes."""
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -12,7 +13,7 @@ import tqdm
 from dspy.clients import base_lm
 
 from dspy_rb.server.serve import Server
-from dspy_rb.values import Spawning
+from dspy_rb.values import CacheOptions, Spawning
 from dspy_rb.wire.channel import Channel
 
 # Unset, LiteLLM fetches its cost map and beta headers from GitHub as it loads, changing requests.
@@ -44,6 +45,10 @@ def main() -> None:
         dspy.disable_logging()
 
     INPUTS.addFilter(shown)
+
+    # Ruby's DSPyRb.config.cache, once, as DSPy starts; unset, DSPy builds its default cache when first read.
+    if settings.cache is not None:
+        dspy.configure_cache(**settings.cache)
 
     # A spawned Python lives as long as its owner, and its DSPy is its own to bound.
     keep_history(settings.threads)
@@ -86,11 +91,13 @@ def _settings() -> Spawning:
 
     parser.add_argument("--threads", type=int, required=True)
     parser.add_argument("--logging", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--cache", type=json.loads)
     arguments = parser.parse_args()
     threads: int = arguments.threads
     logging: bool = arguments.logging
+    cache: CacheOptions | None = arguments.cache
 
-    return Spawning(threads=threads, logging=logging)
+    return Spawning(threads=threads, logging=logging, cache=cache)
 
 
 if __name__ == "__main__":

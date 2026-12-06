@@ -5,10 +5,10 @@ module DSPyRb
     # Spawns a Python and checks its welcome.
     module Startup
       class << self
-        def start(threads:, env:, logging:)
+        def start(threads:, env:, logging:, cache:)
           requests, writer = IO.pipe(Encoding::UTF_8)
           reader, replies = IO.pipe(Encoding::UTF_8)
-          child = Child.spawn(env, requests, replies, threads:, logging:)
+          child = Child.spawn(env, requests, replies, threads:, logging:, cache:)
 
           # Ruby's copies of the child's ends, closed once it holds its own, so a child that dies ends its replies.
           [requests, replies].each(&:close)
