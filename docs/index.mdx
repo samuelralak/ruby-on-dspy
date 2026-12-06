@@ -13,13 +13,15 @@ After reading this guide, you will know:
 - how a signature, which declares a task's inputs and outputs, has a model triage a ticket in a few lines of Ruby;
 - how a predictor runs a signature and gives back a prediction, the model's answers as typed values.
 
-## DSPy and Ruby on DSPy
+## Why Ruby on DSPy
 
-[DSPy](https://dspy.ai) is a Python library for programming language models: you declare what a task takes in and gives back, and DSPy writes the prompt, calls the model and reads the reply back as typed values.
+[DSPy](https://dspy.ai) is a Python library for programming language models: you declare what a task takes in and gives back, and DSPy writes the prompt, calls the model and reads the reply back as typed values. Because each task is declared rather than written as a prompt, you can measure how well it does, switch models, and let DSPy's optimizers improve it.
 
-Ruby on DSPy runs DSPy from Ruby. The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby.
+Ruby on DSPy brings DSPy itself to Ruby, not a rewrite of it:
 
-Every call runs in DSPy itself, so DSPy writes the prompts, and [DSPy's docs](https://dspy.ai) explain the ideas behind them. Their code is Python, and [Coming from DSPy](/resources/coming-from-dspy) gives their names in Ruby.
+- You write only Ruby. The gem installs DSPy and runs it in a Python process of its own.
+- Every call runs in DSPy, so the model gets exactly what DSPy sends. The gem's tests compare each request with DSPy's, byte for byte.
+- So DSPy's [docs](https://dspy.ai), examples and optimizers apply as they are. Their code is Python; [Coming from DSPy](/resources/coming-from-dspy) gives each name in Ruby.
 
 The gem is `ruby-on-dspy`, and its module is `DSPyRb`. It's not [DSPy.rb](https://github.com/vicentereig/dspy.rb), a separate project that rewrites DSPy in Ruby.
 
