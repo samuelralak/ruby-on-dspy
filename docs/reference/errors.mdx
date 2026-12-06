@@ -14,7 +14,7 @@ import SpendOutput from "/snippets/examples/reference/errors/spend.output.mdx";
 import Ruby from "/snippets/examples/reference/errors/ruby.mdx";
 import RubyOutput from "/snippets/examples/reference/errors/ruby.output.mdx";
 
-Every error Ruby on DSPy raises is a `DSPyRb::Error`, and an error DSPy raises comes back under DSPy's own name, such as `DSPyRb::LMRateLimitError`.
+An error from DSPy, or from the gem's own checks, is a `DSPyRb::Error`, and one DSPy raises keeps DSPy's name, such as `DSPyRb::LMRateLimitError`. Ruby's own errors, dry-struct's and those from your own code [keep their class](#errors-that-keep-their-class).
 
 An error from outside DSPy's tree, such as Python's `ValueError` from DSPy's check of an empty devset, comes back as `DSPyRb::DSPyError` itself:
 
@@ -34,7 +34,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
 
 - `DSPyRb::SetupError`: DSPy isn't installed for this gem version, or setup failed; run `bundle exec ruby-on-dspy setup`.
 - `DSPyRb::RequestError`: a call failed in DSPy, or between Ruby and DSPy's process. Under it:
-  - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error. Its subclasses keep [DSPy's names](#errors-from-dspy).
+  - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error, such as when `Evaluate`'s failures reach [`max_errors:`](/reference/evaluate#when-an-example-fails). Its subclasses keep [DSPy's names](#errors-from-dspy).
   - `DSPyRb::Refused`: DSPy's process refused the call before it ran, such as for an unset `api_key_env:` or a loader needing `setup --with data`.
   - `DSPyRb::StateError`: a compile or a [saved file](/reference/save-and-load#errors) gave predictors other fields than your program's, so nothing is applied.
   - `DSPyRb::Unavailable`: DSPy's process was lost, silent for 30 seconds mid-call, or stopped as `grace` ran out, or no DSPy thread came free within an hour. The next call restarts DSPy.
@@ -60,7 +60,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
 
 ## What an error carries
 
-A [`DummyLM`](/reference/dummy-lm) answer without [`TriageTicket`](/reference/signatures)'s `urgent` fails to parse, and the error carries DSPy's two tries:
+A [`DummyLM`](/reference/dummy-lm) answer without [`TriageTicket`](/reference/signatures)'s `urgent` fails to parse, and the error carries both of DSPy's tries, its first and [its second in JSON](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/chat_adapter.py#L86-L94):
 
 <Spend />
 
@@ -71,15 +71,16 @@ A [`DummyLM`](/reference/dummy-lm) answer without [`TriageTicket`](/reference/si
 - `message` is plain: for a `DSPyError`, Python's class name, then DSPy's first line, with anything key-like hidden.
 - `python_class` names the Python class, and `ancestry` it and every class above it. One the gem has no name for raises as its nearest ancestor the gem names.
 
-## Ruby's own errors
+## Errors that keep their class
 
-A misspelled keyword raises `ArgumentError`, and `[]` of a missing output raises `KeyError`:
+A misspelled keyword raises Ruby's `ArgumentError`, and `[]` of a missing output raises `KeyError`:
 
 <Ruby />
 
 <RubyOutput />
 
-Your gate's or listener's error stops the call, which raises it as it is; a tool's goes to the model instead, as [Tool and ReAct](/reference/react#what-a-tool-gives-back) explains.
+- [`DSPyRb::Spend.new`](/reference/spend#a-spend-for-tests) given a call it can't build raises dry-struct's `Dry::Struct::Error`.
+- Your gate's or listener's error stops the call, which raises it as it is. A tool's goes to the model instead, as [Tool and ReAct](/reference/react#what-a-tool-gives-back) explains.
 
 ## Good to know
 

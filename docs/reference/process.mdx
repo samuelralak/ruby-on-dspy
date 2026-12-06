@@ -3,53 +3,28 @@ title: "Threads and the process"
 description: "How your threads share DSPy's process, and how long a call can take"
 ---
 
-import Capture from "/snippets/examples/reference/process/capture.mdx";
-import CaptureOutput from "/snippets/examples/reference/process/capture.output.mdx";
-
 The gem installs DSPy and runs it in a Python process of its own, so you write only Ruby. Each Ruby process starts its own DSPy process on its first call, and all its threads send their calls to it.
 
 Running the real DSPy, not a copy, means the model gets exactly what DSPy sends. [Configuration](/reference/configuration#start-and-stop) starts and stops it.
 
-Each thread calls under its own [context](/reference/context). `DSPyRb.capture` carries a context to a thread started before it, such as a pool's:
-
-<Capture />
-
-<CaptureOutput />
-
-The worker started outside the context, so only the captured job's call reaches the listener.
-
-## DSPyRb.capture
-
-- `DSPyRb.capture { ... }` returns a proc that runs the block under the context where `capture` was called, passing its arguments through and returning the block's value.
-- A thread started inside a context's block takes the context with it, but a pool's thread keeps the context it first ran under.
-
 ## Threads
 
 - DSPy runs `config.threads` calls at a time, 8 by default, and the rest wait for a free thread.
+- Each thread calls under its own [context](/reference/context), and [`DSPyRb.capture`](/reference/context#threads) carries one to a thread started before it, such as a pool's.
 - Under `Evaluate` and a compile, DSPy calls your `forward`, tools and metric on the gem's own threads, several at once under `Evaluate`. They see your `Fiber[]` values, and [`around:`](/reference/context#threads) gives them the rest.
 
 ## The process
 
 - Each forked process, such as a Puma worker, starts its own DSPy, so each worker holds one in memory, as [Installation](/installation#start-dspy-with-your-app) notes.
-- When DSPy's process is lost, or silent for 30 seconds during a call, each call in it fails, and the next call starts DSPy again.
+- When DSPy's process is lost, or silent for 30 seconds during a call, each call in it raises `DSPyRb::Unavailable`, and the next call starts DSPy again.
 
 ## Long calls
 
 - The gem never cuts a call short, waiting through DSPy's retries and a provider's `Retry-After`.
-- Limit a call with the [LM](/reference/lm#options)'s `timeout:` and `num_retries:`. DSPy retries a retryable failure up to `num_retries` times, 3 by default, waiting longer each time.
+- Limit a call with the [LM](/reference/lm#options)'s `timeout:` and `num_retries:`. DSPy retries a retryable failure up to `num_retries` times, waiting longer each time.
 - A Ruby `Timeout` around a call stops the wait and cancels the work. A model call already sent still finishes, is billed and reaches your listeners.
-
-## Errors
-
-- Each call in a lost or silent process raises `DSPyRb::Unavailable`, as does a call that waits an hour for a free DSPy thread.
-- Starting DSPy raises `DSPyRb::SetupError` when it isn't installed for this gem version.
-
-## Good to know
-
-<Note>
-- DSPy's own logs go to standard error. `config.logging = false` silences them.
-</Note>
+- A call that waits an hour for a free DSPy thread raises `DSPyRb::Unavailable`.
 
 ## In DSPy
 
-The process is Ruby on DSPy's own, since in Python DSPy runs in your process. `DSPyRb.capture` does for a thread pool what DSPy's [settings guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md#6-plain-python-threads-do-not-inherit-overrides) has you do by hand: take the context where work is handed over, and set it again in the worker.
+The process is Ruby on DSPy's own, since in Python DSPy runs in your process.

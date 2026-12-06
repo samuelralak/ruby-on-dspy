@@ -57,7 +57,7 @@ A call a gate saw but never sent still reaches your listeners, once:
 
 ## Gates inside contexts
 
-Gates stack, outermost first, and the first to refuse ends the asking:
+Gates in nested contexts each see the call, from the outside in, and the first to refuse stops the rest from being asked:
 
 <Stacking />
 
@@ -75,10 +75,10 @@ Gates stack, outermost first, and the first to refuse ends the asking:
 
 - Calls that run at once, such as `Evaluate`'s, all pass the gate before any costs anything: hold an estimate for each until its cost arrives.
 - Count a `nil` cost as the whole limit, and a call with `cache_hit` true as nothing.
-- Gates and listeners run on several threads at once: keep the budget under a lock.
+- Keep the budget under a lock, since gates and listeners run on several threads at once.
 - Give each estimate an expiry longer than your slowest call, which the model's `timeout:` and `num_retries:` bound. A call never reaches its listeners when:
-  - DSPy's process crashes, freezes, or stops after `grace` with calls running;
-  - the gem couldn't record it, or it still runs an hour after its work ended;
+  - DSPy's process is lost, or stops after `grace` with the call running;
+  - the gem couldn't record it, or it runs an hour after its work ended;
   - its gate never returns;
   - a listener raises an error outside `StandardError`, or its around hook raises or skips its block;
   - your Ruby process ends first.

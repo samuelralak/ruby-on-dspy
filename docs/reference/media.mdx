@@ -17,14 +17,14 @@ A [signature](/reference/signatures#types) types the input `DSPyRb::Types::Image
 
 <DescribeDamage />
 
-It needs a model that reads images, so it has no output here.
+The photo's URL is a placeholder, so the page shows the call alone.
 
 ## Making a value
 
 An image:
 
 - `DSPyRb::Image.from_path(path)` reads a file, and sends its bytes as they are.
-- `DSPyRb::Image[bytes]` takes the image's bytes as a binary String, as `File.binread` gives them, and Pillow encodes them again, as in DSPy.
+- `DSPyRb::Image[bytes]` takes the image's bytes as a binary String, as `File.binread` gives them.
 - `DSPyRb::Image[url]` holds a URL, or a data URI as text, and downloads nothing.
 - `DSPyRb::Image.from_url(url)` downloads it, taking DSPy's `verify:` and `timeout:`.
 
@@ -74,7 +74,7 @@ An example holding one is refused:
 
 <UnsupportedOutput />
 
-A [ReAct](/reference/react) takes one as an input, but its history gives the value back as text.
+A [ReAct](/reference/react) takes an image, audio or a file as an input, but its history gives it back as text.
 
 ## Errors
 

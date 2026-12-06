@@ -18,7 +18,7 @@ import RunningOutOutput from "/snippets/examples/reference/dummy-lm/running_out.
 import Spend from "/snippets/examples/reference/dummy-lm/spend.mdx";
 import SpendOutput from "/snippets/examples/reference/dummy-lm/spend.output.mdx";
 
-`DSPyRb::DummyLM` is DSPy's own stand-in model. It returns the answers you give it, one per call, in order, and never calls a provider.
+`DSPyRb::DummyLM` is DSPy's own stand-in model. It returns the answers you give it, as a list or by text, and never calls a provider.
 
 A test can't know a real model's answer, and each call costs money. With a `DummyLM`, DSPy still writes the prompt and reads the answer back, so your program, tools, gates and listeners run as usual.
 
@@ -34,9 +34,9 @@ Give it with [`DSPyRb.context`](/reference/context)'s `lm:` or as `config.lm`, h
 
 `DSPyRb::DummyLM[answers]` takes a list or a Hash [by text](#answers-by-text), and DSPy's three options:
 
-- `follow_examples: true` answers with the outputs of the [demo](/reference/predict#instructions-and-demos) matching the call's inputs;
+- `follow_examples: true` answers with the outputs of the [demo](/reference/example#demos) matching the call's inputs;
 - `reasoning: true` adds `"Some reasoning"` to each reply, as from a reasoning model;
-- `adapter:` answers in that adapter's format, such as `DSPyRb::Adapter.json`, not the one in force.
+- `adapter:` answers in that adapter's format, such as `DSPyRb::Adapter.json`, not the one your calls use.
 
 `follow_examples: true` needs no answers of its own:
 
@@ -105,7 +105,7 @@ To test what your app does with costs, build a spend with [`DSPyRb::Spend.new`](
 - Answers that aren't a list or a Hash, an answer that isn't a Hash, or a value JSON can't carry raise `DSPyRb::Error`.
 - A text key given both as a Symbol and as a String raises `DSPyRb::Error`.
 - A misspelled option raises `ArgumentError`.
-- An optimizer given two `DummyLM`s answering from lists, such as the one in force and a teacher's, raises `DSPyRb::Error` before sending, since it can't tell the lists apart. Use one `DummyLM` for both, or key one's answers by text.
+- An optimizer given two `DummyLM`s answering from lists, such as your calls' and a [teacher](/reference/few-shot#bootstrapfewshot)'s, raises `DSPyRb::Error` before sending, since it can't tell the lists apart. Use one `DummyLM` for both, or key one's answers by text.
 
 ## Good to know
 
