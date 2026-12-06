@@ -57,6 +57,9 @@ module DSPyRb
             value = carried(storage) { within(served) { hooked(asked.around, gating) { handler.call(message) } } }
 
             Values::Types.returned(value, "this #{message.kind}'s result")
+          ensure
+            # Its calls are in its asker's trace too, which DSPy reads as that one ends (dspy/predict/predict.py:251).
+            asked.callback&.adopt(callback)
           end
         end
 

@@ -27,6 +27,41 @@ RSpec.describe "A list a forward adds to after its calls, bootstrapped", :one_py
   end
 end
 
+RSpec.describe "A list a tool's own predictor takes, added to after its ReAct returns", :one_python, :quiet do
+  it "shows the tool's call the list as forward ended it, as DSPy does" do
+    steps = []
+    seen = []
+    row = DSPyRb::Example[question: "q"].with_inputs(:question)
+    metric = ->(_example, _prediction, trace) { seen.concat(trace.filter_map { _1[1][:steps] }) && true }
+
+    lookup = Class.new(Support::Programs::Lookup) do
+      tool_name "lookup"
+
+      define_method(:call) { |key:| DSPyRb::Predict["key, steps -> found"].call(key:, steps:).found }
+    end
+
+    program = Class.new(DSPyRb::Module) do
+      def initialize(tool)
+        super()
+        @agent = DSPyRb::ReAct["question -> answer", tools: [tool], max_iters: 2]
+      end
+
+      define_method(:forward) { |question:| @agent.call(question:).tap { steps << "after" } }
+    end
+
+    turn = ->(name, **args) { { next_thought: "On.", tool_calls: { tool_calls: [{ name:, args: }] } } }
+
+    script(
+      { match: "Found.", fields: turn.call("submit", answer: "Paris") },
+      { match: "`found`", fields: { found: "Found." } },
+      { fields: turn.call("lookup") }
+    )
+    DSPyRb::BootstrapFewShot[metric:].compile(program.new(lookup.new), trainset: [row])
+
+    expect(seen).to eq([["after"]])
+  end
+end
+
 RSpec.describe "A list a forward adds to after its calls, evolved", :one_python, :quiet do
   it "refills each row's own list when Evaluate runs the rows at once, as GEPA reads them" do
     seen = Queue.new

@@ -42,6 +42,9 @@ class Exchange:
     # A call's inputs as DSPy holds them, which a Ruby callback's answer refills.
     inputs: dict[str, object] = field(default_factory=dict[str, object])
 
+    # The calls' inputs of the callback it was made within, where its own callbacks keep theirs, as DSPy's trace does.
+    held: dict[int, dict[str, object]] | None = None
+
     def component_of(self, leaf: dspy.Predict | None) -> str | None:
         """Give the component a call `leaf` makes goes by: its own when named apart, else its request's."""
         return next((name for each, name in self.named if each is leaf), self.component)

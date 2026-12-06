@@ -210,7 +210,7 @@ end
 - The gem never cuts a long call. Limit one with the LM's `timeout:` and `num_retries:`.
 - DSPy's errors keep DSPy's names, such as `DSPyRb::LMRateLimitError`, and `retryable` says whether a retry may help. `DSPyRb::Unavailable` means DSPy's process was lost; the next call starts it again.
 - Some input names are DSPy's own and are refused, such as `config`, `demos` and `lm`. So is text holding DSPy's custom-type marker, `<<CUSTOM-TYPE-START-IDENTIFIER>>`.
-- A list or Hash you change after giving it to a predictor shows in the trace as it ended, as in DSPy, so a demo can show a step what was added after it answered. Give each call `steps.dup` to keep each demo to what its step saw, and add with `<<` or `concat`, not `+=`. A list a tool's own predictor took shows as it was when the tool returned.
+- A list or Hash you change after giving it to a predictor shows in the trace as it ended, as in DSPy, so a demo can show a step what was added after it answered. Give each call `steps.dup` to keep each demo to what its step saw, and add with `<<` or `concat`, not `+=`.
 
 ## Contributing
 

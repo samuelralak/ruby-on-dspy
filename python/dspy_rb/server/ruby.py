@@ -94,7 +94,7 @@ class Ruby:
                 return Lost()
 
             callback = next(self._ids)
-            waiter = _Waiter(exchange, program)
+            waiter = _Waiter(exchange, program, inputs={} if exchange.held is None else exchange.held)
 
             self._waiting[callback] = waiter
 
@@ -177,6 +177,8 @@ class Ruby:
                 case Broken(reason=reason):
                     return RubyAbort(reason)
                 case _Nested(request=request, exchange=exchange):
+                    exchange.held = waiter.inputs
+
                     # Served here, where DSPy's context and trace for this request already are.
                     raised = self.serve(request, exchange)
 

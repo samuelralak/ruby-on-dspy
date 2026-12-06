@@ -26,8 +26,8 @@ module DSPyRb
         option :refusal, Wire::Types::Text.optional, default: proc {}, reader: :private
 
         # Each call made within it: its request, its inputs as the caller holds them, and as they were sent.
-        option :calls, default: proc { [] }, reader: :private
-        option :lock, default: proc { Mutex.new }, reader: :private
+        option :calls, default: proc { [] }, reader: :protected
+        option :lock, default: proc { Mutex.new }, reader: :protected
 
         # What its calls' inputs became, worked out as its code returns or raises.
         option :ended, default: proc { [] }, reader: :private
@@ -47,6 +47,11 @@ module DSPyRb
         # Keeps a call's inputs, so its answer sends back what its code changes in them after.
         def gave(request, inputs, sent)
           lock.synchronize { calls << [request, inputs, sent] }
+        end
+
+        # A nested callback's calls, kept as this one's too, so its answer sends back what changed after them.
+        def adopt(nested)
+          nested.lock.synchronize { nested.calls.dup }.each { gave(*_1) }
         end
 
         def serve
