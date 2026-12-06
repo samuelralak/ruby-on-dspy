@@ -65,6 +65,8 @@ A typed string, such as `"question: str -> answer"`, is refused.
 
 Inputs also take [`Types::History`](/reference/history), a conversation's earlier turns, and [`Types::Image`, `Types::Audio` and `Types::File`](/reference/media).
 
+DSPy's other field types, such as Pydantic models and `dspy.Code`, aren't in Ruby on DSPy yet. Neither are a field's default value and constraints, such as `ge`. [Coming from DSPy](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet) lists them.
+
 ## Names
 
 - A field's name is letters, digits and underscores, not starting with a digit, not a Python keyword such as `from`, and declared once.

@@ -59,6 +59,8 @@ On a [stand-in model](/reference/dummy-lm) scripted to look the order up, then s
 
 <DescribeOutput />
 
+A model that calls tools natively, as the [default adapter](/reference/configuration#settings) lets it, gets the `args` schema. Any other model reads `text`.
+
 ## What a tool gives back
 
 Two subclasses give `OrderStatus`'s answer as a Hash and a Prediction:

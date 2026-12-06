@@ -21,7 +21,8 @@ A program's state is what DSPy keeps of each [predictor](/reference/predict) in 
 - `save(path)` works on a predictor or a [`DSPyRb::Module`](/reference/module), and returns `nil`.
 - A Module's file holds each predictor's state under its [name](/reference/module#predictors-by-name).
 - The path is a String or a Pathname ending in `.json`, in a folder that exists, such as `Rails.root.join("config/triage.json")`.
-- Python's DSPy loads the gem's files, and the gem loads DSPy's JSON files.
+- Python's DSPy loads the gem's files.
+- The gem loads a DSPy JSON file whose program is built the same way, unless a predictor in it has a [model of its own](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L95).
 
 ## Loading
 
@@ -34,6 +35,8 @@ A file saved before you changed a field, even its description, raises `DSPyRb::S
 <ChangedField />
 
 <ChangedFieldOutput />
+
+Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/signatures/signature.py#L537-L545), taking the saved description.
 
 ## What the file leaves out
 

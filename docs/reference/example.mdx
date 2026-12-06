@@ -63,6 +63,8 @@ A predictor given examples as [`demos:`](/reference/predict#options) sends each 
 The model sees each demo as an earlier exchange: its inputs from the user, and its label as the reply.
 
 - A demo's fields are [matched to the signature's](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L511-L538) by name, so it needs no `with_inputs`.
+- A demo missing one of the signature's fields, or holding `nil` in one, goes before the complete demos, with a note that some fields aren't supplied.
+- A demo with no input field or no output field is left out.
 - A program takes demos by predictor name with [`with_demos`](/reference/module#predictors-by-name), and an optimizer chooses them from a training set, as [LabeledFewShot](/reference/few-shot) shows.
 
 ## Copies

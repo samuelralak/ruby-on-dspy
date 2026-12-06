@@ -15,6 +15,8 @@ A DSPy [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/lear
 - [`GEPA`](/reference/gepa) rewrites instructions from your metric's feedback.
 - [`SIMBA`](/reference/simba) learns from runs of one example that score differently.
 
+DSPy's other optimizers, such as `COPRO`, aren't in Ruby on DSPy yet: [Coming from DSPy](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet) lists them.
+
 `DSPyRb::LabeledFewShot`, the simplest, gives each [predictor](/reference/predict) demos, the worked examples DSPy shows the model before the inputs. It takes them from a trainset, the [examples](/reference/example) an optimizer tunes a program on, and calls no model:
 
 <Labeled />
@@ -47,6 +49,7 @@ On a [stand-in model](/reference/dummy-lm) scripted to triage each ticket right:
 - `metric:` also gets the run's [trace](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md), each predictor's inputs and outputs, so give it `trace = nil`. `metric_threshold:` passes a numeric score that reaches it.
 - `max_bootstrapped_demos:`, 4 by default, caps demos from runs, and ends the runs there.
 - `max_labeled_demos:`, 16 by default, adds labelled examples after the demos from runs, until a predictor has that many. It never drops a demo from a run, so with 0 a predictor gets those alone.
+- The teacher runs with up to `max_labeled_demos:` labelled examples as its demos, never the one it's running, unless you give a compiled teacher.
 - `max_rounds:`, 1 by default, is how many tries an example gets. Each retry [runs on a copy of the model](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/bootstrap.py#L162-L167) at temperature 1.0 with a new rollout ID.
 - `compile`'s `teacher:` gives a teacher of your own, and `teacher_settings: { lm: }` runs it on another model.
 - `max_errors:`, 10 by default, is how many failed runs stop the compile.

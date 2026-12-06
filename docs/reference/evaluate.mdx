@@ -72,7 +72,7 @@ On a stand-in model whose reply to Kenya has no answer, the program raises `DSPy
 - `max_errors:`, the failures that end the run, 10 by default;
 - `failure_score:`, a failed example's score, 0 by default;
 - `save_as_csv:` and `save_as_json:`, a path to write every row to;
-- `display_progress:`, `display_table:` and `provide_traceback:`, which print to standard error.
+- `display_progress:`, `display_table:` and `provide_traceback:`, which print to standard error. `display_table:` needs [the data group](/reference/datasets#the-data-group).
 
 `call(program)` scores any predictor, `ReAct` or [`DSPyRb::Module`](/reference/module). It also takes `callback_metadata:`, and every option but `max_errors:`, `failure_score:` and `provide_traceback:`, for that call alone. Make an `Evaluate` with `[]`, never `new`.
 

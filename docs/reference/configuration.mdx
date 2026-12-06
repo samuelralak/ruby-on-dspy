@@ -34,12 +34,16 @@ The adapter writes DSPy's prompts and reads the replies. `DSPyRb::Adapter.json` 
 | Setting | What it does | Default |
 | --- | --- | --- |
 | `lm` | The model every call uses | None |
-| `adapter` | How DSPy writes prompts: `DSPyRb::Adapter.chat`, `.json` or `.xml`, with DSPy's options | DSPy's XML adapter |
+| `adapter` | How DSPy writes prompts: `DSPyRb::Adapter.chat`, `.json` or `.xml`, with DSPy's options | DSPy's XML adapter, with native tool calls |
 | `env` | More variables for DSPy's process, as a Hash of Strings | None |
 | `threads` | How many calls DSPy runs at once | `8` |
 | `grace` | Seconds running calls get to finish as DSPy stops | `30` |
 | `logging` | `false` silences DSPy's logs on standard error | `true` |
 | `before_call` | A [gate](/reference/gates) where no `DSPyRb.context` sets one | None |
+
+- The default adapter is `DSPyRb::Adapter.xml(use_native_function_calling: true)`, which gives a [ReAct](/reference/react)'s tools to a model that supports tool calls natively. `DSPyRb::Adapter.xml` alone sends them as text.
+- Each adapter takes DSPy's `use_native_function_calling:` and `parallel_tool_calls:`. Chat and XML also take `use_json_adapter_fallback:`, on by default.
+- DSPy's other settings, such as `track_usage` and `callbacks`, aren't in Ruby on DSPy yet. A prediction's [`spend`](/reference/spend) gives each call's tokens, and [`DSPyRb.context`](/reference/context#options) takes listeners and gates. [Coming from DSPy](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet) lists the rest.
 
 ## When a change takes effect
 

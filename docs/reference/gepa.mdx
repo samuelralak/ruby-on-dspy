@@ -38,6 +38,7 @@ On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the
 
 - DSPy checks that it takes five arguments, the last two the predictor's name and its own steps, so give the last three defaults.
 - Feedback on the named predictor helps most. Without feedback, DSPy writes "This trajectory got a score of" and the score.
+- Predictors with the same signature can [get each other's examples](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/overview.md?plain=1#L25-L27) to reflect on, so feedback meant for one may reach the other.
 
 ## Budget and reflection
 

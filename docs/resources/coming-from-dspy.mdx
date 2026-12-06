@@ -1,6 +1,6 @@
 ---
 title: "Coming from DSPy"
-description: "DSPy's Python names, and their names in Ruby on DSPy"
+description: "DSPy's Python names, their names in Ruby on DSPy, and the ones not in it yet"
 ---
 
 [DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs, agents and evaluation. Their code is Python, and their names map to Ruby like this:
@@ -25,3 +25,30 @@ description: "DSPy's Python names, and their names in Ruby on DSPy"
 - a devset, a Python list of examples, is a Ruby array of `DSPyRb::Example`s
 - a DSPy metric, a Python function of an example and the program's prediction, is anything with `call` that takes them, such as a plain Ruby module with `self.call(example, prediction)`
 - `dspy.Evaluate(devset=..., metric=...)(program)` is `DSPyRb::Evaluate[devset: ..., metric: ...].call(program)`, and its result's `score` and `results` keep their names
+
+## Not in Ruby on DSPy yet
+
+These parts of DSPy aren't in Ruby on DSPy yet:
+
+- **Modules:** `BestOfN`, `Refine`, `Parallel`, `MultiChainComparison`, `RLM` and `Flex`.
+- **Module methods** beyond those on [Module](/reference/module), such as `batch`, `set_lm`, `deepcopy` and `inspect_history`.
+- **A predictor's model options,** as in `dspy.Predict(signature, temperature=0.7)`.
+- **Optimizers:** `COPRO`, `KNNFewShot`, `KNN`, `InferRules`, `Ensemble`, `BetterTogether` and `BootstrapFinetune`, and GEPA's options that take Python code or a vendor's tracking, such as `instruction_proposer` and `use_wandb`.
+- **Adapters:** `TwoStepAdapter`, and adapters of your own.
+- **Models:** `Embedder`, models of your own built on `BaseLM`, and an LM's `finetune`, `launch`, `kill` and `reinforce`.
+- **Field types:** Pydantic models, `Code`, `ToolCalls` and `BoundingBox`, and a field's default value and constraints, such as `ge`.
+- **Signature methods** such as `append`, `prepend`, `insert`, `delete` and `with_updated_fields`.
+- **Images, audio and files** in examples, demos, optimizers and saved programs.
+- **Tools:** `ColBERTv2`, `Embeddings`, `PythonInterpreter`, `LocalInterpreter` and `InterpreterPool`, and `Tool.from_mcp_tool` and `Tool.from_langchain`.
+- **Async and streaming:** `acall`, `asyncify`, `streamify`, `StreamListener`, `StatusMessage` and `StatusMessageProvider`.
+- **Settings:** `dspy.configure`'s settings other than `lm` and `adapter`, such as `track_usage` and `callbacks`.
+- **Utilities:** `configure_cache`, `inspect_history`, `enable_litellm_logging` and `disable_litellm_logging`.
+- **Experimental:** `Citations`, `Document`, the decision types `Noul`, `Score` and `Choice`, and `ReAnchor`.
+
+For some, Ruby on DSPy has another way:
+
+- For `track_usage` and `inspect_history`, a prediction's [`spend`](/reference/spend) gives each call's messages, tokens and cost.
+- For `callbacks`, [`DSPyRb.context`](/reference/context#options) takes listeners and gates.
+- For `configure_cache`, `DSPY_CACHEDIR` and `DSPY_CACHE_LIMIT` in `config.env` set the [cache](/reference/lm#the-cache)'s folder and size.
+- For `Parallel` and `batch`, call your program from [Ruby threads](/reference/process#threads).
+- For a predictor's own model or options, run it in a `DSPyRb.context` with [a copy of the LM](/reference/lm#copies-and-options).

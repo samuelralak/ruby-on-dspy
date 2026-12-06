@@ -36,6 +36,8 @@ It holds what [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/d
 
 Make a predictor with `[]`, never `new`.
 
+A predictor takes no model options, such as `temperature`, unlike DSPy's `Predict`. Run it in a [`DSPyRb.context`](/reference/context) with [a copy of the LM](/reference/lm#copies-and-options) instead. [Coming from DSPy](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet) lists what else isn't in Ruby on DSPy yet.
+
 ## ChainOfThought
 
 `DSPyRb::ChainOfThought` has the model reason before it answers, and adds a `reasoning` output to the prediction. What DSPy [asks the model for](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ChainOfThought.md) depends on the model:
