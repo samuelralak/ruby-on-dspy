@@ -86,7 +86,7 @@ bundle exec ruby first_call.rb
 If you keep the key elsewhere, such as Rails credentials, `config.env` passes it to DSPy, as the [tutorial](/helpdesk/new-rails-app) shows.
 
 <Note>
-  DSPy caches answers in `~/.dspy_cache` and in memory, so the same call returns the same answer at once, without calling the model. The copy in memory grows a few KB with each new call. `cache: false` in `DSPyRb::LM[...]` turns both off.
+  DSPy caches answers on disk, in `~/.dspy_cache`, and in memory, so the same call returns the same answer at once, without calling the model. `cache: false` in `DSPyRb::LM[...]` turns both off.
 </Note>
 
 ## Start DSPy with your app
@@ -99,6 +99,10 @@ To start DSPy before the first request, call `DSPyRb.start` in `config/puma.rb`.
 - With Puma workers, call it in `before_worker_boot`. Each worker starts its own DSPy: about 100 MB on Linux, or about 300 MB for a provider DSPy reaches through LiteLLM, such as Bedrock or Vertex AI.
 
 Before Puma 7, these hooks were `on_booted` and `on_worker_boot`.
+
+<Warning>
+DSPy's memory grows as your app runs. It keeps each new answer in memory, about 5 KB on Linux, until it holds a million, which is several GB. In an app where most calls are new, such as one call for each new ticket, each worker's DSPy keeps growing. To keep it small, either set `cache: false` on the model, which also ends free repeats, or restart your workers regularly.
+</Warning>
 
 ## Ship DSPy in a Docker image
 

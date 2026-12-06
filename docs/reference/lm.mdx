@@ -49,7 +49,7 @@ Make an LM with `[]`, never `new`.
 ## The cache
 
 - DSPy answers a repeated call from its cache, unbilled. `cache: false`, on an LM or one call, turns it off.
-- DSPy keeps answers [on disk](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L15-L16) and, [up to a million of them](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L61-L82), in memory, so its process grows with each new call until then: about 5 KB a call for short answers, measured on Linux.
+- DSPy keeps answers [on disk](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L15-L16) and [in memory, up to a million of them](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L61-L82). Each new answer adds about 5 KB on Linux, so a long-running app's DSPy keeps growing; [Installation](/installation#start-dspy-with-your-app) says what to do.
 - A new `rollout_id:`, part of the cache key, sends the call to the model.
 - DSPy [reads the cache before a call and writes it after](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L255-L271), so two identical calls at once are both billed.
 
