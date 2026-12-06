@@ -189,6 +189,8 @@ The model reasons privately unless told not to, so there's no option that turns 
 
 This is step 4's model, with DSPy's cache left on. It's the app's only model, so suggested replies use it too.
 
+The agent changes too. Triage's "Why:" stays written, since chapter 4 asked for it with `reasoning: :written`, but the agent's thought has no such option. DSPy has the agent [reason privately, at "low" effort](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/reasoning.py#L86-L103), instead of writing a thought each turn. So in a suggestion's [`history`](/helpdesk/agent#5-try-the-agent-in-the-console), each turn's thought is now OpenAI's summary of that reasoning, or missing when it sends none.
+
 To see the change in the app, restart the server, so it reads the new initializer. Then create chapter 9's ticket again: the subject "Wrong size" and the body "I ordered a medium jacket in order 7120 and got a small."
 
 Its "Triage and details" row shows figures such as 756 tokens and $0.000168, against chapter 9's 618 tokens and $0.000099. The extra tokens are the model's private reasoning, and they're billed.

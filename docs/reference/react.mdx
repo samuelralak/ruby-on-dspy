@@ -36,6 +36,7 @@ You can call a tool yourself:
 ReAct [calls one predictor of its own once a turn](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L139-L178):
 
 - The model reads its turn, such as `Turn 1 of 4`, writes a thought and asks for tool calls, which DSPy runs in order.
+- A reasoning model with no `reasoning_effort` set reasons privately instead, [at `"low"`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/reasoning.py#L86-L103), and the turn's thought is the provider's summary of it, or none, as in [`ChainOfThought`](/reference/predict#chainofthought).
 - The results go into `history`, which the model reads next turn.
 - ReAct adds a `submit` tool that takes your signature's outputs. A `submit` with every output ends the run once that turn's calls are done.
 
