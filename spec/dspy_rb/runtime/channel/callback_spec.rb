@@ -167,6 +167,16 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a va
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering an exception whose class is named in bytes not UTF-8" do
+  include Support::ChannelPeer
+
+  it "answers it with its name scrubbed, as its message is, so Python's wait ends" do
+    named = Class.new(StandardError) { define_singleton_method(:name) { "Odd\xFF".b } }
+
+    expect(answered(->(_, _) { raise named }).first).to include("ruby_class" => "Odd\uFFFD")
+  end
+end
+
 RSpec.shared_context "with a callback whose code changes its calls' inputs" do
   include Support::ChannelPeer
 

@@ -30,7 +30,7 @@ end
 RSpec.describe "A list a tool's own predictor takes, changed after its call", :one_python, :quiet do
   {
     "added to by forward" => [->(_) {}, ->(steps) { steps << "after" }, [["after"]]],
-    "added to by the tool, then put back by forward" => [->(steps) { steps << "tool" }, :pop.to_proc, [[]]]
+    "added to by a raising tool, put back by forward" => [->(steps) { raise "Lost" if steps << 1 }, :pop.to_proc, [[]]]
   }.each do |how, (in_tool, in_forward, shown)|
     it "shows the tool's call the list as forward ended it, #{how}, as DSPy does" do
       steps = []
@@ -48,6 +48,7 @@ RSpec.describe "A list a tool's own predictor takes, changed after its call", :o
 
       script(
         { match: "Found.", fields: turn.call("submit", answer: "Paris") },
+        { match: "Lost", fields: turn.call("submit", answer: "Paris") },
         { match: "`found`", fields: { found: "Found." } },
         { fields: turn.call("lookup") }
       )

@@ -124,7 +124,7 @@ module DSPyRb
         end
 
         def raised(ruby_class, message, fatal:, of: nil)
-          text = message.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub
+          text, ruby_class = [message, ruby_class].map { _1.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub }
 
           # DSPy shows both to the model as a tool's result (dspy/predict/react.py:251).
           text = Values::Types.marked("the exception's message") if Values::Types.marked?(text)

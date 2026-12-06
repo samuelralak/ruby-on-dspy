@@ -19,9 +19,7 @@ module DSPyRb
         # A nested callback's calls, compared from here as Python holds them once its answer has refilled them.
         def adopt(nested)
           nested.lock.synchronize { nested.calls.dup }.each do |request, inputs, sent|
-            gave(request, inputs, Values::Types.carried(inputs))
-          rescue StandardError, ScriptError, SystemStackError
-            gave(request, inputs, sent)
+            gave(request, inputs, inputs.to_h { |name, item| [name, copied(item, sent[name])] })
           end
         end
 
@@ -40,6 +38,13 @@ module DSPyRb
         end
 
         private
+
+        # An input as Python holds it once refilled; as sent where it can't be copied, so it spoils no other.
+        def copied(item, sent)
+          Values::Types.carried(item)
+        rescue StandardError, ScriptError, SystemStackError
+          sent
+        end
 
         # Each Array and Hash changed since its call, with the inputs holding it; eql?, as Python tells 2.0 from 2.
         def holders
