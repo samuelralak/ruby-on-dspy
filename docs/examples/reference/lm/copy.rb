@@ -8,7 +8,7 @@ p varied.kwargs[:temperature]
 p varied.kwargs[:rollout_id]
 
 begin
-  lm.copy(model: "openai/gpt-4.1")
+  lm.copy(model: "openai/gpt-6-sol")
 rescue DSPyRb::Error => e
   puts e.message
 end
