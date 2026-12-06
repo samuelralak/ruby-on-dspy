@@ -21,6 +21,9 @@ module Docs
            default: proc {},
            reader: :private
 
+    # An example whose DSPy prints progress no page shows, such as a compile's, run as a spec tagged :quiet runs.
+    option :quiet, DSPyRb::Wire::Types::Strict::Bool, default: proc { false }, reader: :private
+
     # The examples it builds on, loaded before it, as an app's files use each other's classes.
     option :loads,
            DSPyRb::Wire::Types::Strict::Array.of(DSPyRb::Wire::Types::Strict::String),
@@ -56,15 +59,15 @@ module Docs
 
     private
 
-    # A Python of the run's own, LM[] scripted, and the gem's settings as they were after it.
-    def isolated
+    # A Python of the run's own, LM[] scripted, unheard if quiet, and the gem's settings as they were after it.
+    def isolated(&)
       saved = DSPyRb.config.to_h
 
       # A Python started before would keep its own settings, not those the example configures.
       DSPyRb::Runtime::Registry.shutdown
 
       priced ? priced_lms : scripted
-      yield
+      quiet ? Support.unheard(&) : yield
     ensure
       DSPyRb::Runtime::Registry.shutdown(0)
       Support.configure(**saved)

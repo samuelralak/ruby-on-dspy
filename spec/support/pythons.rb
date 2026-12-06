@@ -8,12 +8,18 @@ module Support
 
   # Starts the Python the settings name now, its output going nowhere: DSPy's optimizers print as they run.
   def started_unheard
+    unheard { DSPyRb.start }
+  end
+
+  # The block with stderr on the null device, which a Python started in it inherits; stderr is put back after.
+  def unheard
     saved = $stderr.dup
 
     $stderr.reopen(File::NULL)
-    DSPyRb.start
+    yield
   ensure
     $stderr.reopen(saved)
+    saved.close
   end
 
   def fresh_python(**settings)

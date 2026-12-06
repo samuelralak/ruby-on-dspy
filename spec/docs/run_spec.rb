@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "tempfile"
 require_relative "../support/docs/run"
 
 RSpec.shared_context "with an example to run" do
@@ -22,6 +23,19 @@ RSpec.shared_context "with an example to run" do
     calls = questions.map { %(puts DSPyRb::Predict["question -> answer"].call(question: #{_1.inspect}).answer) }
 
     "DSPyRb.configure { _1.lm = DSPyRb::LM[\"openai/gpt-4.1-mini\"] }\n\n#{calls.join("\n")}\n"
+  end
+
+  # What the process writes to its stderr during the block, a Python it starts included.
+  def heard
+    file = Tempfile.new("docs-stderr")
+    saved = $stderr.dup
+
+    $stderr.reopen(file.path, "w")
+    yield
+    File.read(file.path)
+  ensure
+    $stderr.reopen(saved)
+    file.close!
   end
 end
 
@@ -165,6 +179,34 @@ RSpec.describe Docs::Run, "as it checks a priced example's answers" do
     answers = { "openai/gpt-4.1-mini" => { "France" => { answer: "Paris" } } }
 
     expect { run(asking("France?"), answers, priced: true).printed }.to raise_error(/a list of answers/)
+  end
+end
+
+RSpec.describe Docs::Run, "as it runs a quiet example" do
+  include_context "with an example to run"
+
+  # A predictor scored with DSPy's progress bar, which DSPy's process writes to the app's stderr.
+  let(:scored) do
+    <<~RUBY
+      DSPyRb.configure { _1.lm = DSPyRb::LM["openai/gpt-4.1-mini"] }
+
+      devset = [DSPyRb::Example[question: "Capital of France?", answer: "Paris"].with_inputs(:question)]
+
+      DSPyRb::Evaluate[devset:, metric: ->(*) { 1 }, display_progress: true].call(DSPyRb::Predict["question -> answer"])
+    RUBY
+  end
+
+  it "keeps its Python's output off the run's stderr, and gives stderr back after it" do
+    output = heard do
+      run(scored, quiet: true).printed
+      warn "after"
+    end
+
+    expect(output).to eq("after\n")
+  end
+
+  it "leaves a plain example's Python output on the run's stderr, so a warning still shows" do
+    expect(heard { run(scored).printed }).to include("Average Metric")
   end
 end
 

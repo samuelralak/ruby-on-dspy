@@ -14,7 +14,8 @@ RSpec.describe "docs/examples" do
       loads = fixture.fetch("loads", []).map { File.join(examples, _1) }
       priced = fixture.fetch("priced", false)
       usage = fixture["usage"]
-      run = Docs::Run.new(File.join(examples, path), fixture.fetch("answers"), priced:, usage:, loads:)
+      quiet = fixture.fetch("quiet", false)
+      run = Docs::Run.new(File.join(examples, path), fixture.fetch("answers"), priced:, usage:, loads:, quiet:)
 
       expect(Docs::Output.masked(run.printed)).to eq(Docs::Output.masked(fixture.fetch("prints")))
     end
