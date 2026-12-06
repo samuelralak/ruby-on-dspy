@@ -4726,6 +4726,16 @@
         "value": {
           "type": "values"
         }
+      },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
+        }
       }
     },
     "Typed": {
@@ -4756,7 +4766,8 @@
             "Image",
             "Audio",
             "File",
-            "Prediction"
+            "Prediction",
+            "ToolCalls"
           ]
         }
       }

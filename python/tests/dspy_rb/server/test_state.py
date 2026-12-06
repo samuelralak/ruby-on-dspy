@@ -11,6 +11,7 @@ from dspy_rb.server import build, conversion, state
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.shapes import (
     Example,
+    Field,
     LoadState,
     Part,
     Predictor,
@@ -162,6 +163,34 @@ def test_a_save_writes_dspys_own_file_and_a_load_reads_its_dict_demos_back_witho
             compiled=False,
         ),
     )
+
+
+def test_a_load_reads_back_the_media_a_save_wrote_where_a_field_takes_media_or_a_history_any_other_text_kept(
+    ruby: Ruby,
+    tmp_path: Path,
+) -> None:
+    path, photo = tmp_path / "viewed.json", dspy.Image("https://example.com/a.png")
+    taking = {"photo": "dspy.Image", "history": "dspy.History", "note": None}
+    described = Predictor(kind="predict", fields=[*(Field(name=n, role="input", type=t) for n, t in taking.items())])
+    built = build.predictor(described, ruby)
+    text = str(photo)
+    unread = [f"See {text}", text.replace('"url"', '"path"'), text.replace("https:", "ftp:")]
+
+    built.leaf.demos = [
+        dspy.Example(photo=photo, history=dspy.History(messages=[{"photo": photo}]), note=text),
+        *(dspy.Example(photo=each, note=each) for each in unread),
+    ]
+    built.module.save(str(path))
+
+    [read] = state.loaded(LoadState(id=1, program=described, path=str(path)), ruby).state.predictors
+
+    assert [[(each.path, each.type) for each in demo.typed or []] for demo in read.demos] == [
+        [(["photo"], "Image"), (["history", "messages", 0, "photo"], "Image")],
+        [],
+        [],
+        [],
+    ]
+    assert [demo.record["note"] for demo in read.demos] == [text, *unread]
 
 
 @pytest.fixture

@@ -51,6 +51,18 @@ module Parity
       [first["photo"], *first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value")].all?(DSPyRb::Image)
     end
 
+    # Whether the trace's first step was given the photo as an image, and the history holds it and the pictures as such.
+    SEEN = ->(example, prediction, trace) { trace.first[1][:photo].is_a?(DSPyRb::Image) && PICTURED[example, prediction] }
+
+    # A Module's ReAct given a photo evolved by GEPA on a row it gets wrong, its proposer shown the photo, then right.
+    def self.evolved_pictured
+      options = { max_metric_calls: 4, reflection_minibatch_size: 1, track_stats: true }
+      optimizer = DSPyRb::GEPA[metric: Programs.method(:feedback), reflection_lm: DSPyRb.config.lm, **options]
+      trainset = [DSPyRb::Example[question: "What is on the shelf?", answer: "A cup."].with_inputs(:question)]
+
+      Programs::Compiled.new(Programs::Shelving.new, optimizer, trainset:, compiling: { valset: trainset })
+    end
+
     # Each run's media made by other constructors; the second's GIF bytes Pillow encodes again, alike on every platform.
     MEDIA = [
       Case.new(
@@ -86,6 +98,21 @@ module Parity
           turn([{ name: "shelf", args: {} }])
         ],
         adapter: DSPyRb::Adapter.chat
+      ),
+      Case.new(
+        name: "GEPA over a Module's ReAct given a photo, its proposer shown the pictures, then a call",
+        reference: "optimizers.gepa.pictured",
+        program: -> { evolved_pictured },
+        runs: [Run.new(inputs: { question: "What is on the shelf?" })],
+        script: [
+          { match: "current_instruction", fields: { new_instruction: "Look closely." } },
+          turn([{ name: "submit", args: { answer: "A cup." } }], match: "Look closely."),
+          turn([{ name: "submit", args: { answer: "A mug." } }], match: "shelf.png"),
+          turn([{ name: "shelf", args: {} }])
+        ],
+        adapter: DSPyRb::Adapter.chat,
+        judges: [nil],
+        at_once: true
       )
     ].freeze
   end

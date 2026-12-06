@@ -127,6 +127,7 @@ Type an input `DSPyRb::Types::Image`, `Types::Audio` or `Types::File`, and pass 
 - Each value is made in DSPy when you build it, which starts DSPy, so build it where you call, not when your app loads.
 - A value made from a file, bytes or samples holds its bytes, so don't save or log it whole; `DSPyRb::Image[url]` holds the URL and downloads nothing. `image.to_blob` and `image.media_type` give the bytes to a Ruby image library.
 - `from_url` downloads the file with no check of the host, as DSPy's does, so give it only URLs you trust.
+- Examples and demos hold them too, and `save` and `load` keep them. `load` sends a file's image URLs and file ids as DSPy does, so load only files you trust.
 - DSPy never converts an input to its field's type: a data-URI String, a Hash or a path given to an image input goes to the model as text, with a "Type mismatch" warning in which the gem shows the value shortened, never whole.
 
 ## Evaluate

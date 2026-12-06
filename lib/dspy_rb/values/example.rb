@@ -21,8 +21,6 @@ module DSPyRb
       # Its fields as JSON carries them, DSPy's own types kept, none hidden by its readers, copied and frozen through.
       def self.recorded(fields)
         typed = Types.typed(fields)
-
-        refuse_media(typed)
         values = Markers.refuse_marked(Wire::Json.values(Types.carried(fields)), "an example")
 
         Types.frozen(Types.shown(Types.retyped(values, typed), Example, "a field"))
@@ -32,18 +30,7 @@ module DSPyRb
         names.map { Wire::Types::Strict::Symbol[_1] }.freeze
       end
 
-      # The first medium refused by its place, named as Wire::Json names one: keys after dots, indexes in brackets.
-      def self.refuse_media(typed)
-        medium = typed.to_a.find { Types::DSPY_TYPES.fetch(_1.type) < Media }
-
-        return unless medium
-
-        place = medium.path.map { _1.is_a?(::Integer) ? "[#{_1}]" : ".#{_1}" }.join.delete_prefix(".")
-
-        raise Error, "#{place} is an image, audio or file, which examples and demos don't take yet"
-      end
-
-      private_class_method :recorded, :named, :refuse_media
+      private_class_method :recorded, :named
 
       def wire
         fields = { record: Types.carried(record), input_keys: input_keys&.map(&:to_s), typed: Types.typed(record) }

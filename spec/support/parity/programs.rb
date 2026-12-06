@@ -536,6 +536,26 @@ module Parity
       end
     end
 
+    # A ReAct over a photo bootstrapped with SEEN on the photo, saved, then loaded into the ReAct and called on it.
+    class Stored
+      extend Dry::Initializer
+
+      param :program, default: proc { DSPyRb::ReAct[Support::Programs::Looking, tools: [Shelving::Shelf.new]] }
+
+      def call(**)
+        photo = DSPyRb::Image.from_path(Cases.media("photo.png"))
+        trainset = [DSPyRb::Example[photo:, answer: "A mug."].with_inputs(:photo)]
+        compiled = DSPyRb::BootstrapFewShot[metric: Cases::SEEN, max_labeled_demos: 0].compile(program, trainset:)
+
+        Dir.mktmpdir do |folder|
+          path = File.join(folder, "stored.json")
+
+          compiled.save(path)
+          DSPyRb::Prediction[**program.load(path).call(photo:).to_h, saved: File.read(path)]
+        end
+      end
+    end
+
     # TwoStep compiled on LABELED and given a text, saved, then loaded into a TwoStep of its own.
     def self.saved
       compiled = DSPyRb::LabeledFewShot[k: 2].compile(TwoStep.new, trainset: LABELED)

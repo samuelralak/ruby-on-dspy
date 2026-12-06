@@ -43,7 +43,19 @@ class TextPart:
     def __init__(self, text: str) -> None: ...
 
 class ImagePart:
+    media_type: str
+    data: str | None
+    url: str | None
     def __init__(self, *, data: str | None = None, url: str | None = None, path: Path | None = None) -> None: ...
+
+class AudioPart:
+    media_type: str
+    data: str | None
+
+class DocumentPart:
+    media_type: str
+    data: str | None
+    file_id: str | None
 
 class Message:
     parts: tuple[object, ...]

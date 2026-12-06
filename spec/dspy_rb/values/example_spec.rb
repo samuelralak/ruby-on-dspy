@@ -100,15 +100,12 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
 end
 
 RSpec.describe DSPyRb::Example, "given DSPy's own types" do
-  it "refuses an image, audio or file in its fields, made in Ruby or come back from Python, naming where" do
+  it "holds an image, audio or file, in its fields or a history, which crosses the wire and comes back the same" do
     photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
-    demo = DSPyRb::Wire::Example.new(record: { photo: photo.to_h }, typed: [{ path: ["photo"], type: "Image" }])
-    refused = "is an image, audio or file, which examples and demos don't take yet"
+    example = described_class[photo:, history: DSPyRb::History[messages: [{ photo: }]]]
 
-    expect { described_class[history: DSPyRb::History[messages: [{ photo: }]]] }
-      .to raise_error(DSPyRb::Error, "history.messages[0].photo #{refused}")
-
-    expect { described_class.of(demo) }.to raise_error(DSPyRb::Error, "photo #{refused}")
+    expect(described_class.of(example.wire)).to eq(example)
+    expect([example[:photo], example[:history].messages.first["photo"]]).to all(be_frozen.and(eq(photo)))
   end
 
   it "holds a tool's Prediction in a history, which crosses the wire and comes back the same" do

@@ -1,0 +1,185 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `photo` (Union[Image, NoneType]): \n2. `history` (History): \n3. `tools` (list[Tool]): \n4. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str): \n2. `tool_calls` (ToolCalls): \n    Type description of ToolCalls: Tool calls must be a JSON object with `tool_calls`, a list of calls. Each call must include `name` and `args`. Example: {\"tool_calls\": [{\"name\": \"search\", \"args\": {\"query\": \"cats\"}}]}\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## photo ## ]]\n{photo}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## tools ## ]]\n{tools}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\n[[ ## next_thought ## ]]\n{next_thought}\n\n[[ ## tool_calls ## ]]\n{tool_calls}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"$defs\": {\"ToolCall\": {\"type\": \"object\", \"properties\": {\"args\": {\"type\": \"object\", \"additionalProperties\": true, \"title\": \"Args\"}, \"name\": {\"type\": \"string\", \"title\": \"Name\"}}, \"required\": [\"name\", \"args\"], \"title\": \"ToolCall\"}}, \"properties\": {\"tool_calls\": {\"type\": \"array\", \"items\": {\"$ref\": \"#/$defs/ToolCall\"}, \"title\": \"Tool Calls\"}}, \"required\": [\"tool_calls\"], \"title\": \"ToolCalls\"}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `photo`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `photo`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `shelf`, `submit`."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "[[ ## photo ## ]]\n"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mP4zwAE/xkgFAAb8gP9PpddpAAAAABJRU5ErkJggg=="
+              }
+            },
+            {
+              "type": "text",
+              "text": "\n\n[[ ## tools ## ]]\n[\"shelf, whose description is <desc>Look at the shelf.</desc>. It takes arguments {}.\", \"submit, whose description is <desc>Submit the final outputs for the task.</desc>. It takes arguments {'answer': {'type': 'string', 'description': '${answer}'}}.\"]\n\n[[ ## turn_budget ## ]]\nTurn 1 of 20 (19 more after this one).\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]` (must be formatted as a valid Python str), then `[[ ## tool_calls ## ]]` (must be a JSON object like {\"tool_calls\": [{\"name\": \"...\", \"args\": {...}}]}), and then ending with the marker for `[[ ## completed ## ]]`."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `photo` (Union[Image, NoneType]): \n2. `history` (History): \n3. `tools` (list[Tool]): \n4. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str): \n2. `tool_calls` (ToolCalls): \n    Type description of ToolCalls: Tool calls must be a JSON object with `tool_calls`, a list of calls. Each call must include `name` and `args`. Example: {\"tool_calls\": [{\"name\": \"search\", \"args\": {\"query\": \"cats\"}}]}\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## photo ## ]]\n{photo}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## tools ## ]]\n{tools}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\n[[ ## next_thought ## ]]\n{next_thought}\n\n[[ ## tool_calls ## ]]\n{tool_calls}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"$defs\": {\"ToolCall\": {\"type\": \"object\", \"properties\": {\"args\": {\"type\": \"object\", \"additionalProperties\": true, \"title\": \"Args\"}, \"name\": {\"type\": \"string\", \"title\": \"Name\"}}, \"required\": [\"name\", \"args\"], \"title\": \"ToolCall\"}}, \"properties\": {\"tool_calls\": {\"type\": \"array\", \"items\": {\"$ref\": \"#/$defs/ToolCall\"}, \"title\": \"Tool Calls\"}}, \"required\": [\"tool_calls\"], \"title\": \"ToolCalls\"}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `photo`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `photo`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `shelf`, `submit`."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "[[ ## photo ## ]]\n"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mP4zwAE/xkgFAAb8gP9PpddpAAAAABJRU5ErkJggg=="
+              }
+            },
+            {
+              "type": "text",
+              "text": "\n\n[[ ## turn_budget ## ]]\nTurn 1 of 20 (19 more after this one).\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]` (must be formatted as a valid Python str), then `[[ ## tool_calls ## ]]` (must be a JSON object like {\"tool_calls\": [{\"name\": \"...\", \"args\": {...}}]}), and then ending with the marker for `[[ ## completed ## ]]`."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "[[ ## next_thought ## ]]\nNext.\n\n[[ ## tool_calls ## ]]\n{\"tool_calls\": [{\"name\": \"shelf\", \"args\": {}}]}\n\n[[ ## completed ## ]]\n"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "[[ ## tool_call_results ## ]]\n{\"tool_call_results\": [{\"call_id\": \"call_0_0\", \"name\": \"shelf\", \"value\": [\""
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "https://example.com/shelf.png"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\", \""
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mP4zwAE/xkgFAAb8gP9PpddpAAAAABJRU5ErkJggg=="
+              }
+            },
+            {
+              "type": "text",
+              "text": "\"], \"is_error\": false}]}"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "[[ ## tools ## ]]\n[\"shelf, whose description is <desc>Look at the shelf.</desc>. It takes arguments {}.\", \"submit, whose description is <desc>Submit the final outputs for the task.</desc>. It takes arguments {'answer': {'type': 'string', 'description': '${answer}'}}.\"]\n\n[[ ## turn_budget ## ]]\nTurn 2 of 20 (18 more after this one).\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]` (must be formatted as a valid Python str), then `[[ ## tool_calls ## ]]` (must be a JSON object like {\"tool_calls\": [{\"name\": \"...\", \"args\": {...}}]}), and then ending with the marker for `[[ ## completed ## ]]`."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `photo` (Union[Image, NoneType]): \n2. `history` (History): \n3. `tools` (list[Tool]): \n4. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str): \n2. `tool_calls` (ToolCalls): \n    Type description of ToolCalls: Tool calls must be a JSON object with `tool_calls`, a list of calls. Each call must include `name` and `args`. Example: {\"tool_calls\": [{\"name\": \"search\", \"args\": {\"query\": \"cats\"}}]}\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## photo ## ]]\n{photo}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## tools ## ]]\n{tools}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\n[[ ## next_thought ## ]]\n{next_thought}\n\n[[ ## tool_calls ## ]]\n{tool_calls}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"$defs\": {\"ToolCall\": {\"type\": \"object\", \"properties\": {\"args\": {\"type\": \"object\", \"additionalProperties\": true, \"title\": \"Args\"}, \"name\": {\"type\": \"string\", \"title\": \"Name\"}}, \"required\": [\"name\", \"args\"], \"title\": \"ToolCall\"}}, \"properties\": {\"tool_calls\": {\"type\": \"array\", \"items\": {\"$ref\": \"#/$defs/ToolCall\"}, \"title\": \"Tool Calls\"}}, \"required\": [\"tool_calls\"], \"title\": \"ToolCalls\"}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Given the fields `photo`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `photo`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `shelf`, `submit`."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "[[ ## photo ## ]]\n"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mP4zwAE/xkgFAAb8gP9PpddpAAAAABJRU5ErkJggg=="
+              }
+            },
+            {
+              "type": "text",
+              "text": "\n\n[[ ## history ## ]]\n{\"messages\": [{\"photo\": \""
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mP4zwAE/xkgFAAb8gP9PpddpAAAAABJRU5ErkJggg=="
+              }
+            },
+            {
+              "type": "text",
+              "text": "\", \"turn_budget\": \"Turn 1 of 20 (19 more after this one).\", \"next_thought\": \"Next.\", \"tool_calls\": {\"tool_calls\": [{\"id\": \"call_0_0\", \"name\": \"shelf\", \"args\": {}}], \"tool_call_results\": {\"tool_call_results\": [{\"call_id\": \"call_0_0\", \"name\": \"shelf\", \"value\": [\""
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "https://example.com/shelf.png"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\", \""
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mP4zwAE/xkgFAAb8gP9PpddpAAAAABJRU5ErkJggg=="
+              }
+            },
+            {
+              "type": "text",
+              "text": "\"], \"is_error\": false}]}}}, {\"turn_budget\": \"Turn 2 of 20 (18 more after this one).\", \"next_thought\": \"Next.\", \"tool_calls\": {\"tool_calls\": [{\"id\": \"call_1_0\", \"name\": \"submit\", \"args\": {\"answer\": \"Sunny\"}}], \"tool_call_results\": {\"tool_call_results\": [{\"call_id\": \"call_1_0\", \"name\": \"submit\", \"value\": {\"answer\": \"Sunny\"}, \"is_error\": false}]}}, \"answer\": \"Sunny\"}]}\n\n[[ ## tools ## ]]\n[\"shelf, whose description is <desc>Look at the shelf.</desc>. It takes arguments {}.\", \"submit, whose description is <desc>Submit the final outputs for the task.</desc>. It takes arguments {'answer': {'type': 'string', 'description': '${answer}'}}.\"]\n\n[[ ## turn_budget ## ]]\nTurn 1 of 20 (19 more after this one)."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "[[ ## next_thought ## ]]\nNext.\n\n[[ ## tool_calls ## ]]\n{\"tool_calls\": [{\"name\": \"shelf\", \"args\": {}}]}\n\n[[ ## completed ## ]]\n"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "[[ ## photo ## ]]\n"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mP4zwAE/xkgFAAb8gP9PpddpAAAAABJRU5ErkJggg=="
+              }
+            },
+            {
+              "type": "text",
+              "text": "\n\n[[ ## tools ## ]]\n[\"shelf, whose description is <desc>Look at the shelf.</desc>. It takes arguments {}.\", \"submit, whose description is <desc>Submit the final outputs for the task.</desc>. It takes arguments {'answer': {'type': 'string', 'description': '${answer}'}}.\"]\n\n[[ ## turn_budget ## ]]\nTurn 1 of 20 (19 more after this one).\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]` (must be formatted as a valid Python str), then `[[ ## tool_calls ## ]]` (must be a JSON object like {\"tool_calls\": [{\"name\": \"...\", \"args\": {...}}]}), and then ending with the marker for `[[ ## completed ## ]]`."
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

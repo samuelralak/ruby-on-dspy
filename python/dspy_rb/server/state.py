@@ -1,8 +1,11 @@
 """A program's state: DSPy's own save and load, and what a compile or a load gave, checked that Ruby holds it all."""
 
-from typing import Literal, cast
+import contextlib
+from typing import Final, Literal, cast, get_args
 
 import dspy
+from dspy.adapters.types.base_type import parts_from_text
+from dspy.lm15 import AudioPart, DocumentPart, ImagePart
 
 from dspy_rb.server import build, conversion, facts
 from dspy_rb.server.ruby import Ruby
@@ -19,6 +22,9 @@ from dspy_rb.wire.shapes import (
 )
 
 type Source = Literal["compiled", "loaded"]
+
+# DSPy's media by the part each one's format() makes (adapters/types/{image,audio,file}.py), which a save writes.
+MEDIA: Final = {ImagePart: dspy.Image, AudioPart: dspy.Audio, DocumentPart: dspy.File}
 
 
 class UnfitError(Exception):
@@ -64,12 +70,55 @@ def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, 
 def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None) -> PredictorState:
     instructions = facts.instruction(leaf)
     unchanged = held is not None and facts.instruction(held) == instructions
+    typed = {field for field, info in leaf.signature.fields.items() if _holding(info.annotation)}
 
     return PredictorState(
         name=name,
         instructions=None if unchanged else instructions,
-        demos=[conversion.wire_example(each) for each in leaf.demos],
+        demos=[conversion.wire_example(_read_back(each, typed)) for each in leaf.demos],
     )
+
+
+def _holding(annotation: object) -> bool:
+    held = isinstance(annotation, type) and issubclass(annotation, (*MEDIA.values(), dspy.History))
+
+    return held or any(map(_holding, get_args(annotation)))
+
+
+# A loaded demo, a dict, its media read back under the fields typed to hold them; `_check` proves each renders so.
+def _read_back(demo: dspy.Example | dict[str, object], typed: set[str]) -> dspy.Example | dict[str, object]:
+    if isinstance(demo, dspy.Example):
+        return demo
+
+    return {name: _media(item) if name in typed else item for name, item in demo.items()}
+
+
+def _media(item: object) -> object:
+    match item:
+        case dict():
+            return {key: _media(each) for key, each in cast("dict[object, object]", item).items()}
+        case list():
+            return [_media(each) for each in cast("list[object]", item)]
+        case str():
+            return _medium(item)
+        case _:
+            return item
+
+
+# Text that is one part a medium makes, as that medium again; any other text, a part by its path too, as it was.
+def _medium(text: str) -> object:
+    with contextlib.suppress(ValueError):
+        match parts_from_text(text):
+            case (ImagePart(url=str() as url),):
+                return dspy.Image(url)
+            case (DocumentPart(file_id=str() as file_id),):
+                return dspy.File(file_id=file_id)
+            case (ImagePart(data=str()) | AudioPart(data=str()) | DocumentPart(data=str()) as part,):
+                return MEDIA[type(part)](f"data:{part.media_type};base64,{part.data}")
+            case _:
+                pass
+
+    return text
 
 
 # Each state as it crosses, so a value the wire reshapes, as a set or a tuple, is no difference.

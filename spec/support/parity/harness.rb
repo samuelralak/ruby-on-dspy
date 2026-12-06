@@ -83,7 +83,8 @@ module Parity
       # A lone predictor goes by the name DSPy's named_predictors gives it.
       def instructions(program)
         case program
-        when Programs::Evaluated, Programs::Compiled, Programs::Saved then instructions(program.program)
+        when Programs::Evaluated, Programs::Compiled, Programs::Saved, Programs::Stored
+          instructions(program.program)
         when Programs::Generating then {}
         when DSPyRb::Module then program.instructions
         when DSPyRb::ChainOfThought then { "predict" => program.instruction }

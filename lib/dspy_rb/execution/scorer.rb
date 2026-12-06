@@ -31,9 +31,13 @@ module DSPyRb
 
       private
 
-      # Each step of DSPy's trace as [name, inputs, outputs].
+      # Each step of DSPy's trace as [name, inputs, outputs], DSPy's own types among them held again.
       def steps(trace)
-        trace&.map { [_1.predictor, _1.inputs, Values::Prediction[**_1.outputs]] }
+        trace&.map do |step|
+          held = Values::Types.retyped({ inputs: step.inputs, outputs: step.outputs }, step.typed)
+
+          [step.predictor, held[:inputs], Values::Prediction[**held[:outputs]]]
+        end
       end
 
       # Python's name for its counterpart, which DSPy names a metric's column by (dspy/evaluate/evaluate.py:190).

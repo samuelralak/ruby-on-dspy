@@ -17,7 +17,8 @@ module DSPyRb
         "Image" => Image,
         "Audio" => Audio,
         "File" => Attachment,
-        "Prediction" => Prediction
+        "Prediction" => Prediction,
+        "ToolCalls" => ToolCalls
       }.freeze
 
       # A name Python takes for a field or an argument.
@@ -58,7 +59,7 @@ module DSPyRb
         # Hashes, arrays and strings copied and frozen through; any other object kept by reference, as it was given.
         def frozen(value)
           case value
-          when History then History.new.replace(frozen(value.to_h)).freeze
+          when History, ToolCalls then value.dup.replace(frozen(value.to_h)).freeze
           when ::Hash then value.to_h { |key, item| [frozen(key), frozen(item)] }.freeze
           when ::Array then value.map { frozen(_1) }.freeze
           when ::String then value.frozen? ? value : value.dup.freeze

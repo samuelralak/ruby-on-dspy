@@ -150,8 +150,17 @@ def test_a_react_history_crosses_its_media_as_fields_inside_first_and_is_held_as
     given = cast("dict[str, object]", conversion.retyped(crossed, typed))
 
     assert "CUSTOM-TYPE" not in json.dumps(crossed)
-    assert [each.type for each in typed] == ["Image", "Image", "Reasoning", "Image", "Reasoning", "History"]
-    assert given["photo"] == photo
+    assert [each.type for each in typed] == [
+        "Image",
+        "Image",
+        "Reasoning",
+        "Image",
+        "ToolCalls",
+        "Reasoning",
+        "ToolCalls",
+        "History",
+    ]
+    assert given == dict(prediction.items())
     assert conversion.retyped({"url": photo.url}, [Typed(path=[], type="Image")]) == photo
 
 

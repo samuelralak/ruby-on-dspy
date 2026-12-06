@@ -24,6 +24,9 @@ module DSPyRb
       attribute? :predictor, Types::Name
       attribute :inputs, Types::Values
       attribute :outputs, Types::Values
+
+      # Where either holds DSPy's own types, each path from inputs or outputs.
+      attribute? :typed, Types::Strict::Array.of(Typed)
     end
 
     # A Ruby metric DSPy calls while serving a request, with how many arguments DSPy passed, and what they were.

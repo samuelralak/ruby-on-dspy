@@ -31,9 +31,9 @@ module DSPyRb
         fetch("messages")
       end
 
-      # YAML writes it plain, as JSON does, so YAML.safe_load reads it back.
+      # YAML writes it plain, as JSON carries it, so YAML.safe_load reads it back.
       def encode_with(coder)
-        coder.represent_object(nil, to_h)
+        coder.represent_object(nil, Types.carried(to_h))
       end
     end
   end

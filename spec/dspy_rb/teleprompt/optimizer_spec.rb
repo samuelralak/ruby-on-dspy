@@ -51,6 +51,66 @@ RSpec.describe DSPyRb::Optimizer, "compiling a program that holds compiled modul
   end
 end
 
+RSpec.shared_context "with a ReAct on photos, its tool giving a pictured Prediction" do
+  let(:photo) { DSPyRb::Image.from_path(File.join(Support::ROOT, "spec", "fixtures", "media", "photo.png")) }
+
+  let(:shelf) do
+    pictured = DSPyRb::Prediction[pic: photo, note: "a shelf"]
+
+    Class.new(DSPyRb::Tool) do
+      tool_name "shelf"
+
+      define_method(:call) { pictured }
+    end
+  end
+
+  around { |example| DSPyRb.context(lm: Support.openai, &example) }
+
+  before do
+    calls = ->(name, args = {}) { { next_thought: ".", tool_calls: { tool_calls: [{ name:, args: }] } } }
+
+    Support.script({ match: "a shelf", fields: calls["submit", { answer: "A mug." }] }, { fields: calls["shelf"] })
+  end
+
+  # The demos `optimizer` compiles on two photos.
+  def demos(optimizer, compiling)
+    trainset = ["A mug.", "A cup."].map { DSPyRb::Example[photo:, answer: _1].with_inputs(:photo) }
+    agent = DSPyRb::ReAct[Support::Programs::Looking, tools: [shelf.new], max_iters: 2]
+
+    optimizer.compile(agent, trainset:, **compiling).demos
+  end
+
+  # A demo's photo, and the picture its history's tool gave, where it has a history.
+  def pictures(demo)
+    return [demo[:photo]] unless demo.key?(:history)
+
+    results = demo[:history].messages.first.dig("tool_calls", "tool_call_results", "tool_call_results")
+
+    [demo[:photo], *results.map { _1["value"].pic }]
+  end
+end
+
+RSpec.describe DSPyRb::Optimizer, "compiling a ReAct on photos, its tool's Prediction pictured", :one_python, :quiet do
+  include_context "with a ReAct on photos, its tool giving a pictured Prediction"
+
+  metric = ->(example, prediction, *) { example[:answer] == prediction&.answer ? 1.0 : 0.0 }
+  reflection = DSPyRb::DummyLM[{ "current_instruction" => { new_instruction: "Look." } }]
+
+  {
+    DSPyRb::LabeledFewShot[k: 1] => {},
+    DSPyRb::BootstrapFewShot[metric:, max_labeled_demos: 0] => {},
+    DSPyRb::BootstrapFewShotWithRandomSearch[metric:, num_candidate_programs: 1] => {},
+    DSPyRb::BootstrapFewShotWithOptuna[metric:, num_candidate_programs: 1] => { max_demos: 1 },
+    DSPyRb::MIPROv2[metric:, auto: nil, num_candidates: 2] => { num_trials: 1, minibatch: false },
+    DSPyRb::SIMBA[metric:, bsize: 1, num_candidates: 2, max_steps: 1] => {},
+    DSPyRb::GEPA[metric:, reflection_lm: reflection, max_metric_calls: 4, reflection_minibatch_size: 1] => {}
+  }.each do |optimizer, compiling|
+    it "compiles by #{optimizer.class.name.delete_prefix("DSPyRb::")}, each demo holding its photo and picture" do
+      expect(demos(optimizer, compiling).flat_map { pictures(_1) }).to all(eq(photo))
+    end
+  end
+end
+
 RSpec.describe DSPyRb::Optimizer, "given what it cannot compile" do
   it "refuses a misspelled option, one its compile does not take, or a student that is no program, naming each" do
     optimizer = DSPyRb::LabeledFewShot[]

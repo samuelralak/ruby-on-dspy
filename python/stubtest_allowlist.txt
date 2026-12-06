@@ -35,7 +35,7 @@ dspy\.(ChainOfThought|History|Module|Predict|ReAct|Reasoning|Signature|Tool|Tool
 dspy\.evaluate\.(CompleteAndGrounded|SemanticF1)
 
 # lm15's records are read for their fields; the stub builds only the few the tests make.
-dspy\.lm15\.(Config|ImagePart|Message|Reasoning|Request|Resolution|Response|TextPart|Usage)\.__init__
+dspy\.lm15\.(AudioPart|Config|DocumentPart|ImagePart|Message|Reasoning|Request|Resolution|Response|TextPart|Usage)\.__init__
 
 # lm15's routing errors are only caught, never raised here.
 dspy\.lm15\.(UnknownModelError|UnsupportedFeatureError)\.__init__

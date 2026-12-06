@@ -51,4 +51,13 @@ RSpec.describe DSPyRb::Execution::Scorer, "calling a Ruby metric back" do
       .to eq([*passed, [["answer.predict", { question: "?" }, paris]]])
     expect(scored(given: 3).drop(1)).to eq([nil, nil])
   end
+
+  it "holds DSPy's own types in each step of the trace again, where typed names them" do
+    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
+    typed = [{ path: %w[inputs photo], type: "Image" }, { path: %w[outputs seen], type: "Image" }]
+    pictured = step.merge(inputs: { photo: photo.to_h }, outputs: { seen: photo.to_h }, typed:)
+
+    expect(scored(given: 3, trace: [pictured]).last)
+      .to eq([["answer.predict", { photo: }, DSPyRb::Prediction[seen: photo]]])
+  end
 end

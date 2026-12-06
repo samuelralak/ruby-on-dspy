@@ -26,6 +26,21 @@ module Parity
             differs: "gave other outcomes"
           )
         ]
+      ),
+      Case.new(
+        name: "A ReAct over a photo bootstrapped with its pictures, its file saved, then loaded and called",
+        reference: "state.stored",
+        program: -> { Programs::Stored.new },
+        runs: [Run.new(inputs: {})],
+        script: [turn(SUBMIT, match: "shelf.png"), turn([{ name: "shelf", args: {} }])],
+        adapter: DSPyRb::Adapter.chat,
+        controls: [
+          Control.new(
+            name: "the pictures given as their fields, so none is bootstrapped",
+            reference: "state.stored.fields",
+            differs: "made 4 requests, not 3"
+          )
+        ]
       )
     ].freeze
   end

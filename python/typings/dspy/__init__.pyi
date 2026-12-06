@@ -145,13 +145,15 @@ class Tool:
     ) -> None: ...
     def __call__(self, **kwargs: object) -> object: ...
 
-class ToolCalls:
+class ToolCalls(BaseModel):
     class ToolCall:
         id: str | None
         name: str
         args: dict[str, Any]
 
     tool_calls: list[ToolCall]
+
+class ToolCallResults(BaseModel): ...
 
 class History:
     messages: list[dict[str, Any]]

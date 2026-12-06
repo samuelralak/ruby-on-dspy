@@ -5,6 +5,11 @@
 - On Anthropic's API, for a model DSPy's model list says always thinks, such as Claude Opus 5.5 and Sonnet 5.5, `reasoning_effort: "none"` now shows in a call's `adaptations` as `dropped`. The request is unchanged, so these models may still think, at the provider's default.
 - `config.cache` takes DSPy's own cache options, the keywords of `dspy.configure_cache`, as DSPy starts. In a long-running app, `config.cache = { memory_max_entries: 1_000 }` keeps DSPy's process the same size and the cache on. Unset, DSPy's defaults stay.
 - A path given as `""`, such as `config.environment = ""`, is refused, where it named Ruby's working folder. An empty `RUBY_ON_DSPY_ENVIRONMENT` counts as unset, so the default folder is used.
+- Examples and demos take images, audio and files, where 0.3.0 refused them, so every optimizer compiles on them, and `save` and `load` keep them, in a ReAct's history too.
+- `load` sends the image URLs and file ids a saved file holds, as DSPy does, so load only files you trust.
+- A Ruby metric's `trace` holds images, audio, files and Predictions as such, where 0.3.0 gave their fields, so `inspect` shows them short.
+- Compiling a ReAct whose tool returns a `DSPyRb::Prediction` works, where 0.3.0 raised `DSPyRb::StateError`. Its history holds each turn's tool calls as a `DSPyRb::Values::ToolCalls`, a Hash, so read them as before.
+- `YAML.safe_load` reads back a History holding images, audio, files or Predictions, which YAML now writes as their fields.
 
 ## 0.3.0 (2026-12-06)
 

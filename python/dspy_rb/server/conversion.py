@@ -24,6 +24,7 @@ TYPES: Final[dict[str, Callable[[Any], object]]] = {
     "Audio": dspy.Audio.model_validate,
     "File": dspy.File.model_validate,
     "Prediction": lambda fields: dspy.Prediction(**fields),
+    "ToolCalls": lambda fields: _tool_calls(fields),
 }
 
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
@@ -110,7 +111,7 @@ def wire_example(example: dspy.Example | dict[str, object]) -> Example:
     """Give a DSPy Example as it crosses: every field in order, dspy_ ones too, and its input keys, sorted, once set."""
     # A demo DSPy loads from a file stays a dict, with no input keys (dspy/predict/predict.py:113-116).
     if isinstance(example, dict):
-        return Example(record={name: value(item, name) for name, item in example.items()})
+        return Example(record={name: value(item, name) for name, item in example.items()}, typed=typed(example))
 
     record = {name: value(item, name) for name, item in example.items(include_dspy=True)}
 
@@ -123,7 +124,12 @@ def wire_example(example: dspy.Example | dict[str, object]) -> Example:
 def trace(steps: Trace) -> list[TraceStep]:
     """Give DSPy's trace as it crosses: each step's predictor by the name the gem gave it, its inputs and outputs."""
     return [
-        TraceStep(predictor=getattr(leaf, NAMED, None), inputs=_fields(inputs, "trace"), outputs=outputs(made))
+        TraceStep(
+            predictor=getattr(leaf, NAMED, None),
+            inputs=_fields(inputs, "trace"),
+            outputs=outputs(made),
+            typed=typed({"inputs": inputs, "outputs": dict(made.items())}),
+        )
         for leaf, inputs, made in steps
     ]
 
@@ -149,8 +155,8 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
             for name in type(item).model_fields:
                 yield from _typed(getattr(item, name), (*path, name))
 
-            if isinstance(item, dspy.History):
-                yield Typed(path=[*path], type="History")
+            if isinstance(item, dspy.History | dspy.ToolCalls):
+                yield Typed(path=[*path], type=cast("Literal['History', 'ToolCalls']", type(item).__name__))
         case dict():
             for key, each in cast("dict[object, object]", item).items():
                 yield from _typed(each, (*path, _key(key, "typed")))
@@ -159,6 +165,14 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
                 yield from _typed(each, (*path, index))
         case _:
             return
+
+
+# Its results as a ReAct holds them (dspy/predict/react.py:286-293), which ToolCalls alone keeps as a dict.
+def _tool_calls(fields: dict[str, object]) -> dspy.ToolCalls:
+    results = fields.get("tool_call_results")
+    held = None if results is None else dspy.ToolCallResults.model_validate(results)
+
+    return dspy.ToolCalls.model_validate({**fields, "tool_call_results": held})
 
 
 # Shallow, from the one fresh value, so the holders share its items as DSPy's do.

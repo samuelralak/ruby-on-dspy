@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "yaml"
+
 RSpec.describe DSPyRb::History do
   it "holds DSPy's messages keyed by Strings, frozen through, as one class under three names" do
     history = described_class[messages: [{ message: "Hi", reply: "Hello" }]]
@@ -39,5 +41,13 @@ RSpec.describe DSPyRb::History, "holding DSPy's own types" do
 
     expect(messages).to eq([message])
     expect(messages.first.dig("result", "value")).to be_frozen
+  end
+
+  it "goes to YAML plain, each as JSON carries it, so YAML.safe_load reads it back" do
+    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
+    history = described_class[messages: [{ photo:, found: DSPyRb::Prediction[note: "a shelf"] }]]
+
+    expect(YAML.safe_load(YAML.dump(history)))
+      .to eq("messages" => [{ "photo" => { "url" => photo.url }, "found" => { "note" => "a shelf" } }])
   end
 end

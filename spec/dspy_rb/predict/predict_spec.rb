@@ -242,6 +242,23 @@ RSpec.describe DSPyRb::Predict, "loading DSPy's state", :one_python do
       .to eq([[DSPyRb::ChainOfThought, "Answer.", [demo], false], [DSPyRb::ChainOfThought, "Answer.", [demo], true]])
     expect([plain.given_instruction, plain.demos]).to eq([nil, []])
   end
+
+  it "holds again an image a save wrote where a field takes one, and refuses DSPy's markers in a sentence there" do
+    demos = [DSPyRb::Example[photo: DSPyRb::Values::Image.new(url: "https://example.com/a.png"), answer: "A mug."]]
+    viewing = DSPyRb::Predict[Support::Programs::Looking]
+
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "viewing.json")
+
+      DSPyRb::Predict[Support::Programs::Looking, demos:].save(path)
+
+      expect(viewing.load(path).demos).to eq(demos)
+
+      File.write(path, File.read(path).sub('"photo": "', '"photo": "See '))
+
+      expect { viewing.load(path) }.to raise_error(DSPyRb::Error, /\Aan example holds DSPy's custom-type markers/)
+    end
+  end
 end
 
 RSpec.describe DSPyRb::Predict, "saving and loading beside Python's DSPy", :one_python do

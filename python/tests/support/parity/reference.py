@@ -306,6 +306,10 @@ def _pictured(example: dspy.Example, prediction: dspy.Prediction) -> bool:
     return all(isinstance(each, dspy.Image) for each in [first["photo"], *shown])
 
 
+def _seen(example: dspy.Example, prediction: dspy.Prediction, trace: list[Any]) -> bool:
+    return isinstance(trace[0][1]["photo"], dspy.Image) and _pictured(example, prediction)
+
+
 # Demos complete, with extra fields, with dspy_ fields and missing one, and with an empty list.
 DEMOS: Final = [
     dspy.Example(question="Capital of Italy?", context=["Rome is Italy's capital."], answer="Rome").with_inputs(
@@ -606,6 +610,18 @@ def _evolved(seed: int = 0) -> dspy.Module:
     return _Compiled(_TwoStep(), made, {"valset": LABELED[:2]})
 
 
+# A Module's ReAct given a photo evolved by GEPA on a row it gets wrong, its proposer shown the photo, then right.
+def _evolved_pictured() -> dspy.Module:
+    def made() -> Teleprompter:
+        options = {"max_metric_calls": 4, "reflection_minibatch_size": 1, "track_stats": True}
+
+        return dspy.GEPA(metric=_by_predictor, reflection_lm=dspy.settings.lm, **options)
+
+    trainset = [dspy.Example(question="What is on the shelf?", answer="A cup.").with_inputs("question")]
+
+    return _Compiled(_Shelving(), made, {"valset": trainset}, trainset)
+
+
 # TwoStep given MIPROv2's instructions and demos on LABELED, its first two rows the valset, in one trial.
 def _proposed(*, aware: bool = True) -> dspy.Module:
     def made() -> Teleprompter:
@@ -702,6 +718,39 @@ class _Saved(dspy.Module):
             saved=self.text,
             compiled=self.program._compiled,  # noqa: SLF001 - DSPy's own mark, as the Ruby case reads it.
         )
+
+
+@dataclass(eq=False)
+class _Stored(dspy.Module):
+    """A ReAct over a photo bootstrapped with _seen on the photo, saved, then loaded into the ReAct and called on it."""
+
+    tool: Callable[..., object] = shelf
+
+    def __post_init__(self) -> None:
+        """Make the ReAct, as the Ruby case's is made."""
+        super().__init__()
+        self.program = dspy.ReAct("photo: dspy.Image -> answer", tools=[self.tool])
+
+    def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
+        """Name the ReAct's predictors as the ReAct itself names them."""
+        return self.program.named_predictors()
+
+    def forward(self) -> dspy.Prediction:
+        """Compile, save and load the ReAct, then give its outputs on the photo and the file's text."""
+        photo = dspy.Image.from_path(str(MEDIA / "photo.png"))
+        trainset = [dspy.Example(photo=photo, answer="A mug.").with_inputs("photo")]
+
+        # What DSPy prints as it compiles is dropped.
+        with contextlib.redirect_stdout(io.StringIO()):
+            compiled = dspy.BootstrapFewShot(metric=_seen, max_labeled_demos=0).compile(self.program, trainset=trainset)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "stored.json"
+
+            compiled.save(str(path))
+            self.program.load(str(path))
+
+            return dspy.Prediction(**dict(self.program(photo=photo).items()), saved=path.read_text())
 
 
 def _saved(*, prefix: bool = False, loads: bool = True, marked: bool = False) -> dspy.Module:
@@ -1272,6 +1321,7 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     ),
     "optimizers.gepa": lambda _: _evolved(),
     "optimizers.gepa.seeded": lambda _: _evolved(seed=1),
+    "optimizers.gepa.pictured": lambda _: _evolved_pictured(),
     "optimizers.mipro_v2": lambda _: _proposed(),
     "optimizers.mipro_v2.unaware": lambda _: _proposed(aware=False),
     "optimizers.bootstrap_few_shot_with_optuna": lambda _: _picked(),
@@ -1282,6 +1332,8 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "state.saved.prefix": lambda _: _saved(prefix=True),
     "state.saved.unloaded": lambda _: _saved(loads=False),
     "state.saved.marked": lambda _: _saved(marked=True),
+    "state.stored": lambda _: _Stored(),
+    "state.stored.fields": lambda _: _Stored(_like(_shelf_fields, shelf)),
 }
 
 

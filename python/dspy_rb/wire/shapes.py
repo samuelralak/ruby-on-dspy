@@ -1066,6 +1066,7 @@ class TraceStep:
     predictor: str | None = None
     inputs: Values
     outputs: Values
+    typed: list[Typed] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1073,7 +1074,7 @@ class Typed:
     """The wire's Typed, as its struct in DSPyRb::Wire defines it."""
 
     path: list[str | int]
-    type: Literal["Reasoning", "History", "Image", "Audio", "File", "Prediction"]
+    type: Literal["Reasoning", "History", "Image", "Audio", "File", "Prediction", "ToolCalls"]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
