@@ -35,6 +35,9 @@ RSpec.describe DSPyRb::History, "holding DSPy's own types" do
     photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
     message = { "photo" => photo, "result" => { "value" => DSPyRb::Prediction[photo:] } }
 
-    expect(described_class[messages: [message]].messages).to eq([message])
+    messages = described_class[messages: [message]].messages
+
+    expect(messages).to eq([message])
+    expect(messages.first.dig("result", "value")).to be_frozen
   end
 end

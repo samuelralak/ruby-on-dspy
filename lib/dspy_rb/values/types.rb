@@ -147,7 +147,7 @@ module DSPyRb
 
         # A medium is made of its fields; the others' own replace takes the item's text or pairs, keeping its encoding.
         def held(value, type)
-          return Prediction.of(value) if type == Prediction
+          return Prediction.of(value).freeze if type == Prediction
 
           type < Media ? type.new(value).freeze : frozen(type.new.replace(value))
         end

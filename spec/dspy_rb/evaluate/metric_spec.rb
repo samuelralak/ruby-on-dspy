@@ -145,10 +145,12 @@ RSpec.describe DSPyRb::Metric, "run by DSPy", :one_python do
 end
 
 RSpec.describe DSPyRb::Metric, "given a prediction holding DSPy's own types", :one_python do
-  it "measures it as DSPy measures it, a ReAct's history of images too" do
-    exact = DSPyRb::Example[question: "Capital of France?", answer: "Paris"]
-    history = DSPyRb::History[messages: [{ photo: DSPyRb::Values::Image.new(url: "https://example.com/a.png") }]]
+  it "gives DSPy's metric the image, which its judge sends as an image" do
+    script({ match: "recall", fields: { reasoning: "Both name it.", recall: 1.0, precision: 0.5 } })
+    pictured = DSPyRb::Prediction[response: DSPyRb::Values::Image.new(url: "https://example.com/a.png")]
 
-    expect(described_class.answer_exact_match.call(exact, DSPyRb::Prediction[answer: "Paris", history:])).to be(true)
+    described_class.semantic_f1.call(DSPyRb::Example[question: "?", response: "Paris"], pictured)
+
+    expect(Support.recorded.last["body"]).to include('"image_url":{"url":"https://example.com/a.png"}')
   end
 end

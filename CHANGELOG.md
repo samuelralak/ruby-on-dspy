@@ -5,7 +5,8 @@
 - A ReAct's history holds the images, audio and files it was given or its tools returned, as DSPy's does; `inspect` shows them short.
 - A Ruby tool can return images, audio and files, alone or in arrays and hashes; the model gets them as DSPy sends them.
 - A tool's `DSPyRb::Prediction` stays a `DSPyRb::Prediction` in a ReAct's history, where 0.2.0 gave a Hash of its fields, so read its fields by name, not with `dig`. Pass that history on and the model gets what DSPy sends.
-- `DSPyRb::History[messages: [...]]` takes images, audio, files and a tool's Predictions in its messages.
+- `DSPyRb::History[messages: [...]]` takes images, audio, files and Predictions in its messages.
+- DSPy's metrics now take a prediction holding images, audio, files or Predictions, which 0.2.0 refused.
 
 ## 0.2.0 (2026-12-06)
 

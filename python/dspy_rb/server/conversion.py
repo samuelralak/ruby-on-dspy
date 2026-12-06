@@ -131,7 +131,7 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
         case dspy.Reasoning() | dspy.Image() | dspy.Audio() | dspy.File():
             yield Typed(path=[*path], type=cast("Literal['Reasoning', 'Image', 'Audio', 'File']", type(item).__name__))
         case dspy.Prediction():
-            yield from _typed(dict(item.items()), path)
+            yield from _typed(dict(item.items(include_dspy=True)), path)
             yield Typed(path=[*path], type="Prediction")
         # A History's messages and a ToolCalls' results, by the fields their dumps keep, as `_carried` walks them.
         case pydantic.BaseModel():
@@ -154,7 +154,7 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
 def _carried(item: object) -> object:
     match item:
         case dspy.Prediction():
-            return _carried(dict(item.items()))
+            return _carried(dict(item.items(include_dspy=True)))
         case dspy.Image() | dspy.Audio() | dspy.File():
             return item.model_dump(mode="json", round_trip=True)
         case pydantic.BaseModel():

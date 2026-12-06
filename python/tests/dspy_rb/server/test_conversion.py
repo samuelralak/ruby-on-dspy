@@ -97,9 +97,9 @@ def test_a_score_crosses_as_a_value_or_a_predictions_fields() -> None:
 
 
 def test_a_prediction_among_values_crosses_as_its_fields_where_typed_names_it() -> None:
-    prediction = dspy.Prediction(found=[dspy.Prediction(note="a shelf")])
+    prediction = dspy.Prediction(found=[dspy.Prediction(note="a shelf", dspy_uuid="u")])
 
-    assert conversion.outputs(prediction) == {"found": [{"note": "a shelf"}]}
+    assert conversion.outputs(prediction) == {"found": [{"note": "a shelf", "dspy_uuid": "u"}]}
     assert conversion.typed(prediction) == [Typed(path=["found", 0], type="Prediction")]
 
 

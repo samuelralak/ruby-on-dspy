@@ -21,14 +21,11 @@ from dspy_rb.wire.shapes import (
     Evaluated,
     EvaluateOptions,
     EvaluateOverrides,
-    Example,
     JsonValue,
-    Measure,
     Metric,
     MetricCall,
     RubyMetric,
     RubyProgram,
-    Typed,
 )
 from tests.support.engine import Engine, Lms, lm
 from tests.support.peer import Peer, Start
@@ -192,25 +189,6 @@ def test_dspys_own_metrics_are_built_as_a_python_user_builds_them() -> None:
     assert (type(fractional).__name__, getattr(fractional, "keywords", None)) == ("partial", {"frac": 0.5})
     assert isinstance(semantic, SemanticF1)
     assert vars(semantic)["threshold"] == 0.5  # noqa: PLR2004 - the threshold given.
-
-
-def test_a_measured_prediction_holds_dspys_own_types_where_ruby_names_them() -> None:
-    seen: list[object] = []
-    request = Measure(
-        id=1,
-        metric=Metric(name="answer_exact_match"),
-        example=Example(record={"answer": "Paris"}),
-        prediction={"answer": "Paris", "photo": {"url": "https://example.com/a.png"}},
-        typed=[Typed(path=["photo"], type="Image")],
-    )
-
-    def metric(example: dspy.Example, prediction: dspy.Prediction) -> None:
-        del example
-        seen.append(prediction.photo)
-
-    evaluation.measure(request, metric)
-
-    assert seen == [dspy.Image("https://example.com/a.png")]
 
 
 def test_maths_metric_is_the_method_of_dspys_math_as_a_python_user_takes_it() -> None:

@@ -277,21 +277,15 @@ def _shelf_noted() -> dspy.Prediction:
     return dspy.Prediction(pic=dspy.Image.from_path(str(MEDIA / "photo.png")), note="a shelf")
 
 
-class _Followed(dspy.Signature):
-    photo: dspy.Image = dspy.InputField()
-    history: dspy.History = dspy.InputField()
-    turn_budget: str = dspy.InputField()
-    next_thought: str = dspy.OutputField()
-    answer: str = dspy.OutputField()
-
-
 class _Shelving(dspy.Module):
     """A ReAct given a photo made as its call comes, over a shelf named as it is, its history given on if asked."""
 
     def __init__(self, tool: Callable[..., object] = shelf, *, follow: bool = False) -> None:
         super().__init__()
         self.agent = dspy.ReAct("photo: dspy.Image -> answer", tools=[tool], max_iters=3)
-        self.follow = dspy.Predict(_Followed) if follow else None
+        followed = "photo: dspy.Image, history: dspy.History, turn_budget -> next_thought, answer"
+
+        self.follow = dspy.Predict(followed) if follow else None
 
     def forward(self, question: str) -> dspy.Prediction:
         del question
@@ -1063,10 +1057,7 @@ def _dumped(value: object) -> object:
         return value.content
 
     if isinstance(value, pydantic.BaseModel):
-        carried = _carried(value)
-
-        # A medium comes carried as its fields.
-        return carried.model_dump(mode="json") if isinstance(carried, pydantic.BaseModel) else carried
+        return cast("pydantic.BaseModel", _carried(value)).model_dump(mode="json")
 
     return str(value)
 
@@ -1075,7 +1066,7 @@ def _dumped(value: object) -> object:
 def _carried(value: object) -> object:
     match value:
         case dspy.Prediction():
-            return _carried(dict(value.items()))
+            return _carried(dict(value.items(include_dspy=True)))
         case dspy.Image() | dspy.Audio() | dspy.File():
             return value.model_dump(mode="json", round_trip=True)
         case pydantic.BaseModel():
