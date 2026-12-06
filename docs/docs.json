@@ -110,7 +110,10 @@
               "reference/simba"
             ]
           },
-          "reference/save-and-load"
+          "reference/save-and-load",
+          "reference/spend",
+          "reference/gates",
+          "reference/errors"
         ]
       },
       {
