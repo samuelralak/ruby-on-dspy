@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A ReAct given an image, audio or file keeps it in its history as DSPy does: `history.messages` hold the `DSPyRb::Image` you gave, and `inspect` shows it short. Pass that history on to a predictor, or return it from a Module under `Evaluate`, and DSPy gets its own values back.
+- A Ruby tool can return images, audio and files, alone or in arrays and hashes, as a Python tool returns DSPy's: the model gets each one as DSPy sends it, not as text, and the history holds it as a `DSPyRb::Image`, `DSPyRb::Audio` or `DSPyRb::Types::File`.
+- `DSPyRb::History[messages: [...]]` takes images, audio and files in its messages.
+
 ## 0.2.0 (2026-12-06)
 
 - Not yet with media: a ReAct given an image, audio or file hands its value back in its history as text, and examples, demos, optimizers and saved programs don't take media. A later release carries media there too.

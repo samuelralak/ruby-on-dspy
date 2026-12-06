@@ -329,14 +329,14 @@ class Remaining:
 
 
 def returned(outcome: Returned | BaseException) -> object:
-    """Give what Ruby's code returned, a Prediction for a prediction's outputs; raise what its answer stands for."""
+    """Give what Ruby's code returned, DSPy's types in it as such, a Prediction for outputs; else raise its error."""
     if isinstance(outcome, BaseException):
         raise outcome
 
     if outcome.prediction is None:
-        return outcome.value
+        return conversion.retyped(outcome.value, outcome.typed)
 
-    return dspy.Prediction(**conversion.retyped(outcome.prediction, outcome.typed))
+    return dspy.Prediction(**cast("dict[str, object]", conversion.retyped(outcome.prediction, outcome.typed)))
 
 
 # A name Python cannot take, as a Ruby one may be (`from`, an anonymous `*`), goes by its place.

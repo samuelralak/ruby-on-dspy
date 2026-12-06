@@ -139,6 +139,25 @@ RSpec.describe DSPyRb::ReAct, "given a tool that returns a Prediction", :one_pyt
   end
 end
 
+RSpec.describe DSPyRb::ReAct, "given an image, and a tool giving one in a Prediction", :one_python do
+  it "holds each in its history as DSPy's image, shown by DSPy's short repr, which a History given on keeps" do
+    photo = DSPyRb::Image.from_path(File.join(Support::ROOT, "spec", "fixtures", "media", "photo.png"))
+    tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
+    calls = [{ name: "lookup", args: {} }, { name: "submit", args: { answer: "?" } }]
+
+    tool.define_method(:call) { |key:| DSPyRb::Prediction[photo: DSPyRb::Image["https://example.com/#{key}.png"]] }
+
+    script(*calls.map { { fields: { next_thought: "Next.", tool_calls: { tool_calls: [_1] } }, once: true } })
+    result = described_class[Support::Programs::Looking, tools: [tool.new]].call(photo:)
+    first = result.history.messages.first
+
+    expect([first["photo"], first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value", "photo")])
+      .to all(be_a(DSPyRb::Image))
+    expect(result.inspect).to include("<IMAGE_BASE_64_ENCODED(100)>").and exclude("iVBOR", "CUSTOM-TYPE")
+    expect(DSPyRb::History[messages: result.history.messages]).to eq(result.history)
+  end
+end
+
 RSpec.describe DSPyRb::ReAct, "given a tool whose own predictor call fails", :one_python do
   it "shows the model that error as Ruby's DSPyError reads it, with no traceback" do
     tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }

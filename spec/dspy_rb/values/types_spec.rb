@@ -53,6 +53,14 @@ RSpec.describe DSPyRb::Values::Types, "carrying DSPy's media types" do
       .to eq([{ photos: [{ "url" => "https://example.com/a.png" }] }, [{ path: ["photos", 0], type: "Image" }]])
     expect(described_class.retyped(carried, typed)).to match(eq(inputs).and(include(photos: [be_frozen])))
   end
+
+  it "names those a History holds before the History, so it is held again from the inside out" do
+    given = { history: DSPyRb::History[messages: [{ photo: DSPyRb::Values::Image.new(url: "https://example.com/a.png") }]] }
+    typed = described_class.typed(given)
+
+    expect(typed.map(&:path)).to eq([["history", "messages", 0, "photo"], ["history"]])
+    expect(described_class.retyped(described_class.carried(given), typed)).to eq(given)
+  end
 end
 
 RSpec.describe DSPyRb::Values::Types, "refusing text holding DSPy's custom-type markers" do

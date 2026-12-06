@@ -44,6 +44,13 @@ module Parity
       File.join(Support::ROOT, "spec", "fixtures", "media", name)
     end
 
+    # Whether the history holds the photo and the shelf's pictures as images, as DSPy's holds them.
+    PICTURED = lambda do |_example, prediction|
+      first = prediction.history.messages.first
+
+      [first["photo"], *first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value")].all?(DSPyRb::Image)
+    end
+
     # Each run's media made by other constructors; the second's GIF bytes Pillow encodes again, alike on every platform.
     MEDIA = [
       Case.new(
@@ -52,6 +59,13 @@ module Parity
         program: -> { Programs::Viewing.new(VIEWS) },
         runs: VIEWS.keys.map { Run.new(inputs: { run: _1 }) },
         controls: [Control.new(name: "a photo sent as its data URI in text", reference: "media.as_text")]
+      ),
+      evaluated(
+        name: "a Module's ReAct given a photo, its tool giving pictures, its history's images back and forth",
+        reference: "evaluate.pictured",
+        program: evaluating(-> { Programs::Shelving.new }, PICTURED),
+        script: [turn(SUBMIT, match: "shelf.png"), turn([{ name: "shelf", args: {} }])],
+        controls: [Control.new(name: "the pictures given as their fields", reference: "evaluate.pictured.fields")]
       )
     ].freeze
   end

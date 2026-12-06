@@ -1,5 +1,6 @@
 """Every rule for a value crossing the wire, checked on its own: outputs to JSON, Examples into DSPy's."""
 
+import json
 import re
 from typing import cast
 
@@ -9,7 +10,7 @@ import pytest
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
-from dspy_rb.wire.shapes import Example, Score
+from dspy_rb.wire.shapes import Example, Score, Typed
 
 
 class _Point(pydantic.BaseModel):
@@ -98,6 +99,41 @@ def test_a_score_crosses_as_a_value_or_a_predictions_fields() -> None:
 def search(query: str) -> str:
     """Search the docs."""
     return f"result for {query}"
+
+
+def shelf() -> dspy.Image:
+    """Look at the shelf."""
+    return dspy.Image("https://example.com/shelf.png")
+
+
+def test_a_react_history_crosses_its_media_as_fields_inside_first_and_renders_as_dspys_own_again() -> None:
+    react = dspy.ReAct("photo: dspy.Image -> answer", tools=[shelf])
+    photo = dspy.Image("https://example.com/mug.png")
+    turns: list[dict[str, object]] = [
+        {"next_thought": "Look.", "tool_calls": {"tool_calls": [{"name": name, "args": args}]}}
+        for name, args in [("shelf", {}), ("submit", {"answer": "A mug."})]
+    ]
+
+    with dspy.context(lm=DummyLM(turns)):
+        history = react(photo=photo).history
+
+    prediction = dspy.Prediction(photo=photo, history=history)
+    crossed = json.loads(json.dumps(conversion.outputs(prediction)))
+    typed = conversion.typed(prediction) or []
+    given = cast("dict[str, object]", conversion.retyped(crossed, typed))
+    inputs: dict[str, object] = {"turn_budget": "Turn 3.", "tools": list(react.tools.values())}
+
+    assert "CUSTOM-TYPE" not in json.dumps(crossed)
+    assert [each.type for each in typed] == ["Image", "Image", "Reasoning", "Image", "Reasoning", "History"]
+    assert given["photo"] == photo
+    assert conversion.retyped({"url": photo.url}, [Typed(path=[], type="Image")]) == photo
+
+    for adapter in [dspy.ChatAdapter(), dspy.JSONAdapter()]:
+        assert adapter.format(react.react.signature, [], {**inputs, "history": given["history"]}) == adapter.format(
+            react.react.signature,
+            [],
+            {**inputs, "history": history},
+        )
 
 
 def test_a_react_demo_dspy_bootstraps_crosses_intact_its_prompt_dspys_own_under_the_chat_and_json_adapters() -> None:

@@ -118,7 +118,7 @@ agent = DSPyRb::ReAct["question -> answer", tools: [SearchDocs.new], max_iters: 
 agent.call(question: "How do I export a report?").answer
 ```
 
-`max_iters` caps the turns. `call` returns strings, numbers, booleans, `nil`, arrays and hashes of them, or a `DSPyRb::Prediction`; anything else reaches the model as an error. When a tool raises, the model sees the error and the agent goes on.
+`max_iters` caps the turns. `call` returns strings, numbers, booleans, `nil`, images, audio and files, arrays and hashes of them, or a `DSPyRb::Prediction`; anything else reaches the model as an error. When a tool raises, the model sees the error and the agent goes on.
 
 ## Images, audio and files
 

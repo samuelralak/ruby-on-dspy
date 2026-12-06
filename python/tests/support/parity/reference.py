@@ -264,6 +264,36 @@ class _Viewing(dspy.Module):
         return self.view(**given)
 
 
+def shelf() -> list[dspy.Image]:
+    """Look at the shelf."""
+    return [dspy.Image("https://example.com/shelf.png"), dspy.Image.from_path(str(MEDIA / "photo.png"))]
+
+
+def _shelf_fields() -> list[dict[str, str]]:
+    return [{"url": each.url} for each in shelf()]
+
+
+class _Shelving(dspy.Module):
+    """A ReAct given a photo made as its call comes, over the shelf or a tool named as it is."""
+
+    def __init__(self, tool: Callable[..., object] = shelf) -> None:
+        super().__init__()
+        self.agent = dspy.ReAct("photo: dspy.Image -> answer", tools=[tool], max_iters=3)
+
+    def forward(self, question: str) -> dspy.Prediction:
+        del question
+
+        return self.agent(photo=dspy.Image.from_path(str(MEDIA / "photo.png")))
+
+
+def _pictured(example: dspy.Example, prediction: dspy.Prediction) -> bool:
+    del example
+    first = prediction.history.messages[0]
+    shown = first["tool_calls"].tool_call_results.tool_call_results[0].value
+
+    return all(isinstance(each, dspy.Image) for each in [first["photo"], *shown])
+
+
 # Demos complete, with extra fields, with dspy_ fields and missing one, and with an empty list.
 DEMOS: Final = [
     dspy.Example(question="Capital of Italy?", context=["Rome is Italy's capital."], answer="Rome").with_inputs(
@@ -1020,11 +1050,13 @@ def _dumped(value: object) -> object:
     return str(value)
 
 
-# A copy holding each Prediction in `value` by its fields, as a tool's in a ReAct's history is carried.
+# A copy holding each Prediction in `value` by its fields and each medium by its round-trip ones, as the gem carries it.
 def _carried(value: object) -> object:
     match value:
         case dspy.Prediction():
-            return dict(value.items())
+            return _carried(dict(value.items()))
+        case dspy.Image() | dspy.Audio() | dspy.File():
+            return value.model_dump(mode="json", round_trip=True)
         case pydantic.BaseModel():
             return value.model_copy(update={name: _carried(getattr(value, name)) for name in type(value).model_fields})
         case list():
@@ -1132,6 +1164,8 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "evaluate.judge": lambda _: _first_two(_Single(), _judged),
     "evaluate.module": lambda _: _first_two(_TwoStep(), _exact),
     "evaluate.react": lambda _: _first_two(_react([get_weather]), _exact),
+    "evaluate.pictured": lambda _: _first_two(_Shelving(), _pictured),
+    "evaluate.pictured.fields": lambda _: _first_two(_Shelving(_like(_shelf_fields, shelf)), _pictured),
     "evaluate.dummy": lambda _: _Evaluated(dspy.Predict("question -> answer"), CAPITALS, _exact, {"num_threads": 4}),
     "react.five": lambda texts: _gepa(_react(FIVE), texts),
     "react.five.required": lambda texts: _gepa(_react(_five(_like(_search_required, search_docs))), texts),

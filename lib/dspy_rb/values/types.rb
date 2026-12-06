@@ -68,10 +68,12 @@ module DSPyRb
           end
         end
 
-        # A value as it goes back to DSPy: a Prediction as its outputs, naming where they hold DSPy's types.
+        # A value as it goes back to DSPy, a Prediction as its outputs, DSPy's types in it carried and named.
         def returned(value, place)
           refuse_marked(value, place)
-          value.is_a?(Prediction) ? { prediction: value.to_h, typed: typed(value.to_h) }.compact : { value: }
+          key, held = value.is_a?(Prediction) ? [:prediction, value.to_h] : [:value, value]
+
+          { key => carried(held), typed: typed(held) }.compact
         end
 
         # `value`, refused at `place` alone when its text holds DSPy's markers, which the refusal never quotes.
@@ -124,7 +126,8 @@ module DSPyRb
         def paths(value, path = [])
           type = DSPY_TYPES.key(value.class)
 
-          return [Wire::Typed.new(path:, type:)] if type
+          # A History after the types it holds, so each side makes it again from the inside out.
+          return [*(paths(value.to_h, path) if value.is_a?(History)), Wire::Typed.new(path:, type:)] if type
 
           case value
           when ::Hash then value.flat_map { |key, item| paths(item, [*path, key.to_s]) }

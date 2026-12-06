@@ -5,12 +5,12 @@ import functools
 import json
 import math
 from collections.abc import Callable, Iterator
-from typing import Any, Final, cast
+from typing import Any, Final, Literal, cast
 
 import dspy
 import pydantic
 
-from dspy_rb.wire.shapes import Example, JsonValue, Score, TraceStep, Typed, Values
+from dspy_rb.wire.shapes import Example, JsonValue, Score, TraceStep, Typed
 
 # The attribute naming each leaf the gem builds as DSPy's named_predictors does; DSPy's deepcopy keeps it.
 NAMED: Final = "dspy_rb_name"
@@ -35,23 +35,24 @@ def outputs(prediction: dspy.Prediction) -> dict[str, JsonValue]:
 
 
 def typed(fields: dspy.Prediction | dspy.Example | dict[str, object] | None) -> list[Typed] | None:
-    """Give where a prediction's, an example's or a call's fields hold DSPy's Reasoning or History, else None."""
+    """Give where a prediction's, an example's or a call's fields hold DSPy's own types, at any depth, else None."""
     found = [] if fields is None else list(_typed(dict(fields.items()), ()))
 
     return found or None
 
 
-def retyped(values: Values, types: list[Typed] | None) -> dict[str, object]:
-    """Give `values` with each value `types` names, at any depth, as DSPy's own type again, as Python holds it."""
-    held: dict[str, Any] = copy.deepcopy(values)
+def retyped(item: JsonValue, types: list[Typed] | None) -> object:
+    """Give `item` with each value `types` names, at any depth, the item too, as DSPy's own type, as Python holds it."""
+    # In a list, so a type at the item itself has a place to go.
+    held = [copy.deepcopy(item)]
 
     for each in types or []:
-        *within, last = each.path
+        *within, last = [0, *each.path]
         place: Any = functools.reduce(lambda found, key: found[key], within, cast("Any", held))
 
         place[last] = TYPES[each.type](place[last])
 
-    return held
+    return held[0]
 
 
 def value(item: object, path: str) -> JsonValue:
@@ -61,7 +62,10 @@ def value(item: object, path: str) -> JsonValue:
         case dspy.Reasoning():
             return item.content
         case pydantic.BaseModel():
-            return value(cast("pydantic.BaseModel", _unpredicted(item)).model_dump(mode="json"), path)
+            carried = _carried(item)
+
+            # A medium comes carried as its fields.
+            return value(carried.model_dump(mode="json") if isinstance(carried, pydantic.BaseModel) else carried, path)
         case float() if not math.isfinite(item):
             message = f"{path} is {item}, which JSON cannot carry"
 
@@ -85,7 +89,7 @@ def value(item: object, path: str) -> JsonValue:
 def example(description: Example) -> dspy.Example:
     """Give DSPy's own Example for a wire one, its input keys set only when given."""
     # The record as the base, since Example(**record) takes a field named base for one (primitives/example.py:91-126).
-    built = dspy.Example(retyped(description.record, description.typed))
+    built = dspy.Example(cast("dict[str, object]", retyped(description.record, description.typed)))
 
     return built if description.input_keys is None else built.with_inputs(*description.input_keys)
 
@@ -120,11 +124,20 @@ def score(item: object) -> Score:
     return Score(value=value(item, "score"))
 
 
-# Each by the keys and indexes JSON carries it at, as Ruby finds its own.
+# Each by the keys and indexes JSON carries it at, as Ruby finds its own; a History after what it holds.
 def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
     match item:
-        case dspy.Reasoning() | dspy.History():
-            yield Typed(path=[*path], type="Reasoning" if isinstance(item, dspy.Reasoning) else "History")
+        case dspy.Reasoning() | dspy.Image() | dspy.Audio() | dspy.File():
+            yield Typed(path=[*path], type=cast("Literal['Reasoning', 'Image', 'Audio', 'File']", type(item).__name__))
+        case dspy.Prediction():
+            yield from _typed(dict(item.items()), path)
+        # A History's messages and a ToolCalls' results, by the fields their dumps keep, as `_carried` walks them.
+        case pydantic.BaseModel():
+            for name in type(item).model_fields:
+                yield from _typed(getattr(item, name), (*path, name))
+
+            if isinstance(item, dspy.History):
+                yield Typed(path=[*path], type="History")
         case dict():
             for key, each in cast("dict[object, object]", item).items():
                 yield from _typed(each, (*path, _key(key, "typed")))
@@ -135,17 +148,19 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
             return
 
 
-# A Prediction by its fields, as `outputs` reads one, since a history holding one dumps as text (history.py:79-87).
-def _unpredicted(item: object) -> object:
+# A Prediction by its fields, a medium by its round-trip ones, since a history dumps either as text (base_type.py:84).
+def _carried(item: object) -> object:
     match item:
         case dspy.Prediction():
-            return dict(item.items())
+            return _carried(dict(item.items()))
+        case dspy.Image() | dspy.Audio() | dspy.File():
+            return item.model_dump(mode="json", round_trip=True)
         case pydantic.BaseModel():
-            return item.model_copy(update={name: _unpredicted(getattr(item, name)) for name in type(item).model_fields})
+            return item.model_copy(update={name: _carried(getattr(item, name)) for name in type(item).model_fields})
         case dict():
-            return {key: _unpredicted(each) for key, each in cast("dict[object, object]", item).items()}
+            return {key: _carried(each) for key, each in cast("dict[object, object]", item).items()}
         case list():
-            return [_unpredicted(each) for each in cast("list[object]", item)]
+            return [_carried(each) for each in cast("list[object]", item)]
         case _:
             return item
 

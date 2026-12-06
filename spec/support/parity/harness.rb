@@ -65,13 +65,16 @@ module Parity
         end
       end
 
+      # Its outputs as the gem carries them, each medium by its fields, as reference.py dumps DSPy's.
       def outcome(program, run)
         built = run.texts ? program.with_instructions(run.texts) : program
         held = instructions(built)
         calls = []
 
         DSPyRb.context(on_call: ->(call) { calls << call }) do
-          [{ "outputs" => JSON.parse(JSON.generate(built.call(**run.inputs).to_h)), "instructions" => held }, calls]
+          outputs = DSPyRb::Values::Types.carried(built.call(**run.inputs).to_h)
+
+          [{ "outputs" => JSON.parse(JSON.generate(outputs)), "instructions" => held }, calls]
         end
       rescue DSPyRb::DSPyError => e
         [{ "error" => e.python_class, "instructions" => held }, calls]

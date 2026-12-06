@@ -311,6 +311,27 @@ module Parity
       end
     end
 
+    # A ReAct given a photo made as its call comes, with a shelf to look at.
+    class Shelving < DSPyRb::Module
+      # Pictures of the shelf: one by its URL, one from a file.
+      class Shelf < DSPyRb::Tool
+        desc "Look at the shelf."
+
+        def call
+          [DSPyRb::Image["https://example.com/shelf.png"], DSPyRb::Image.from_path(Cases.media("photo.png"))]
+        end
+      end
+
+      def initialize
+        super
+        @agent = DSPyRb::ReAct[Support::Programs::Looking, tools: [Shelf.new], max_iters: 3]
+      end
+
+      def forward(**)
+        @agent.call(photo: DSPyRb::Image.from_path(Cases.media("photo.png")))
+      end
+    end
+
     # Twenty rows in Python's orders: random.Random's shuffle and sample, and DSPy's train_test_split, by seed 0.
     class Drawn < DSPyRb::Module
       ROWS = (0...20).to_a.freeze
