@@ -36,7 +36,7 @@ helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket].call(subject:, body:).reason
 => "Review order #1234 and payment records for a duplicate charge, then arrange a refund for the extra charge or request any needed details."
 ```
 
-That's a plan for handling the ticket, not why the model triaged it as it did. What `reasoning` holds depends on the model's private reasoning. Off, as chapter 1 set it, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks for a short plan. On, it takes the model's own reasoning, which is empty unless the provider returns a summary of it.
+That's a plan for handling the ticket, not why the model triaged it as it did. What `reasoning` holds depends on the model's private reasoning. Off, as chapter 1 set it, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks for a short plan. On, it takes the model's own reasoning, which is `nil` unless the provider returns a summary of it.
 
 `reasoning: :written` asks any model to write out its reasoning instead:
 
