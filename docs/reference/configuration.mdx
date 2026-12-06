@@ -4,14 +4,22 @@ description: "Set the model, the keys and the process settings every call uses"
 ---
 
 import Configure from "/snippets/examples/reference/configuration/configure.mdx";
+import Adapter from "/snippets/examples/reference/configuration/adapter.mdx";
+import AdapterOutput from "/snippets/examples/reference/configuration/adapter.output.mdx";
 import Settings from "/snippets/examples/reference/configuration/settings.mdx";
 import SettingsOutput from "/snippets/examples/reference/configuration/settings.output.mdx";
 
-`DSPyRb.configure` sets your app's defaults for DSPy: the model, the adapter, the keys DSPy reads and how DSPy's process runs.
-
-DSPy keeps the model and the adapter in its [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md), which every call reads unless a [`DSPyRb.context`](/reference/context) block sets its own. So you set the model once, as your app starts:
+DSPy's [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md) are the defaults every call reads, such as the model. `DSPyRb.configure` sets them as your app starts:
 
 <Configure />
+
+`DSPyRb::LM[...]` names the model, here with its own [reasoning turned off](/reference/lm#options). A [`DSPyRb.context`](/reference/context) block sets its own settings for that block alone.
+
+The adapter, which writes DSPy's prompts and reads the replies, is a setting too. `DSPyRb::Adapter.json` asks for a JSON object, as the call's [spend](/reference/spend#each-call) shows:
+
+<Adapter />
+
+<AdapterOutput />
 
 `DSPyRb.config` reads or sets one setting:
 
@@ -31,7 +39,7 @@ DSPy keeps the model and the adapter in its [settings](https://github.com/stanfo
 | `threads` | How many calls DSPy runs at once | `8` |
 | `grace` | Seconds running calls get to finish as DSPy stops | `30` |
 | `logging` | `false` silences DSPy's own logs on standard error | `true` |
-| `before_call` | A [gate](/production/hooks#stop-a-job-before-it-spends-too-much) where no `DSPyRb.context` sets one | None |
+| `before_call` | A [gate](/reference/gates) where no `DSPyRb.context` sets one | None |
 
 ## When a change takes effect
 
@@ -52,7 +60,7 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 - DSPy starts on the first call, in a few seconds, and stops when Ruby exits.
 - `DSPyRb.start` starts it now, as in [Puma](/installation#start-dspy-with-your-app).
 - `DSPyRb.shutdown` stops it, giving running calls `grace` seconds, and the next call restarts it.
-- A forked process starts its own DSPy.
+- A forked process starts [its own DSPy](/reference/process#the-process).
 
 ## Errors
 

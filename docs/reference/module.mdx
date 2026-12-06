@@ -13,7 +13,7 @@ import NamesOutput from "/snippets/examples/reference/module/names.output.mdx";
 
 A DSPy [module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) is a building block for programs that use language models, and modules can be composed into bigger modules, called programs.
 
-A program calls DSPy's built-in modules, such as [`Predict`](/reference/predict) and [`ReAct`](/reference/react), in any [control flow](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md#how-do-i-compose-multiple-modules-into-a-bigger-program) you write, so a job of several steps is one call. Each step keeps its own predictor, which you can run alone and [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) tune.
+A program calls DSPy's modules, such as [`Predict`](/reference/predict) and [`ReAct`](/reference/react), in any [control flow](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md#how-do-i-compose-multiple-modules-into-a-bigger-program) you write. Each step keeps its own predictor, which [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) tune.
 
 In Ruby, a program is a `DSPyRb::Module`: it holds its predictors in instance variables and calls them in `forward`, which returns a prediction.
 
@@ -27,7 +27,7 @@ The tutorial's [`TicketDesk`](/helpdesk/program) runs triage and extraction, and
 
 <TicketDesk />
 
-One call on that chapter's ticket gives five outputs, and `spend` lists both model calls:
+One call runs both predictors, and `spend` lists both calls:
 
 <Desk />
 
@@ -58,12 +58,12 @@ You and optimizers read and replace each predictor's instructions and demos by i
 - Calling a predictor the program doesn't hold in an instance variable raises `DSPyRb::Error`.
 - Predictors inside an Array or a Hash raise `DSPyRb::Error`: hold each in its own variable.
 - A name `with_instructions` or `with_demos` can't find raises `DSPyRb::Error`.
-- A predictor's error comes out of `call` unless `forward` rescues it, but a [gate's refusal or a listener's error](/production/hooks#see-every-model-call) stops the whole call regardless.
+- A predictor's error comes out of `call` unless `forward` rescues it, but a [gate's refusal](/reference/gates#a-refusal) or a [listener's error](/reference/context#errors) stops the whole call regardless.
 
 ## Good to know
 
 <Note>
-- Under `Evaluate` or `compile`, DSPy calls `forward` on the gem's threads, several at once under `Evaluate`: keep its shared state thread-safe, and pass it your request's state as [Hooks around model calls](/production/hooks) shows.
+- Under `Evaluate` or `compile`, DSPy calls `forward` on the gem's threads, several at once under `Evaluate`: keep its shared state thread-safe, and pass it your request's state with [`around:`](/reference/context#threads).
 </Note>
 
 ## In DSPy

@@ -7,7 +7,7 @@ import Call from "/snippets/examples/reference/lm/call.mdx";
 import Copy from "/snippets/examples/reference/lm/copy.mdx";
 import CopyOutput from "/snippets/examples/reference/lm/copy.output.mdx";
 
-`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it.
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it. [DSPy's language model guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) names the models.
 
 A DSPy [LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L144-L153) holds what belongs to one model: options such as `temperature`, its retries, and whether DSPy's [cache](#the-cache) answers a repeat. These [live on each LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md#8-some-knobs-live-on-dspylm-not-settings), and DSPy's [settings](/reference/configuration) say which LM your calls use.
 
@@ -17,9 +17,9 @@ A [predictor](/reference/predict) sends an LM the prompt DSPy writes from a sign
 
 ## Options
 
-- [DSPy's language model guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) names the models.
-- Every other keyword is a DSPy LM option, such as `temperature:`, `max_tokens:` or `cache:`, checked when DSPy first uses the LM.
-- `timeout:` and `num_retries:` limit how long a call takes; the gem never cuts one short.
+- Each keyword after the model is a DSPy LM option, such as `temperature:`, `max_tokens:` or `cache:`, checked when DSPy first uses the LM.
+- `reasoning_effort: "none"` turns a reasoning model's own reasoning off, where the model allows it, as gpt-6-luna does.
+- `timeout:` bounds each try, and `num_retries:`, [3 by default](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L165), how many retries follow. The gem never cuts a call short.
 - Keys are in [Configuration](/reference/configuration#keys).
 
 Make an LM with `[]`, never `new`.
@@ -30,9 +30,9 @@ Make an LM with `[]`, never `new`.
 - It returns a frozen Array of outputs, one for each candidate, each text or a Hash.
 - [Listeners](/reference/context#options) and a [program](/reference/module)'s `spend` see the call, but its outputs carry no `spend`.
 
-## The model in force
+## The model your calls use
 
-`DSPyRb.lm` is the LM your calls use: the innermost `DSPyRb.context`'s, else `config.lm`, else `nil`. Under an optimizer, in code DSPy calls back, it's the LM DSPy uses there, such as a teacher's.
+`DSPyRb.lm` is the LM your calls use: the nearest enclosing `DSPyRb.context`'s, else `config.lm`, else `nil`. In code DSPy calls back, such as a `forward` during a compile, it's the LM DSPy uses there.
 
 ## Copies and options
 
@@ -49,8 +49,8 @@ Make an LM with `[]`, never `new`.
 ## The cache
 
 - DSPy answers a repeated call from its cache, unbilled. `cache: false`, on an LM or one call, turns it off.
-- The cache keeps answers in memory too, so DSPy's process grows a few KB with each new call while it's on.
-- A new `rollout_id:`, part of the cache key, reaches the model, as [Another reply](/helpdesk/another-reply#1-past-the-cache) explains.
+- DSPy keeps answers [on disk](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L15-L16) and, [up to a million of them](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L61-L82), in memory, so its process grows with each new call until then: about 5 KB a call for short answers, measured on Linux.
+- A call with a new `rollout_id:`, which is part of the cache key, goes to the model, as [Another reply](/helpdesk/another-reply#1-past-the-cache) explains.
 - DSPy [reads the cache before a call and writes it after](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L255-L271), so two identical calls at once are both billed.
 
 ## Errors

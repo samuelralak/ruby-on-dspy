@@ -16,10 +16,6 @@ A signature declares a task by its inputs and outputs. DSPy writes the prompt fr
 
 It's DSPy's [declarative spec](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md), in place of a prompt: what the model should do, never how to ask.
 
-- Its names carry meaning: `summary` asks for something other than `answer`.
-- [Optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) may rewrite its instructions, but [leave its names and descriptions](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/signatures-in-depth.md#9-field-names-and-descriptions-are-inert-to-optimizers), so choose those with care.
-- [Modules](/reference/module) such as `Predict` and `ReAct` each run it their own way.
-
 <TriageTicket />
 
 A [predictor](/reference/predict) runs it:
@@ -27,6 +23,10 @@ A [predictor](/reference/predict) runs it:
 <Triage />
 
 <TriageOutput />
+
+- Its names carry meaning: `summary` asks for something other than `answer`.
+- [Optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) may rewrite its instructions, but [leave its names and descriptions](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/signatures-in-depth.md#9-field-names-and-descriptions-are-inert-to-optimizers), so choose those with care.
+- [Modules](/reference/module) such as `Predict` and `ReAct` each run it their own way.
 
 ## The class form
 
@@ -47,7 +47,7 @@ A typed string, such as `"question: str -> answer"`, is refused.
 
 ## Types
 
-- `String`, `Integer` and `Float`, DSPy's `str`, `int` and `float`, as themselves.
+- `String`, `Integer` and `Float`, DSPy's `str`, `int` and `float`, as Ruby's String, Integer and Float.
 - `DSPyRb::Types::Boolean`, DSPy's `bool`, as `true` or `false`.
 - `Types::List[type]` and `Types::Dict[key, value]`, DSPy's `list` and `dict`, as an Array and a Hash.
 - `Types::Optional[type]`, DSPy's `Optional`, as the type, or `nil`.
@@ -70,7 +70,7 @@ Inputs also take [`Types::History`](/reference/history), a conversation's earlie
 - A field's name is letters, digits and underscores, not starting with a digit, not a Python keyword such as `from`, and declared once.
 - Inputs can't be named `config`, `demos`, `lm`, `signature` or `new_signature`, which DSPy takes as call options. A ReAct [refuses more](/reference/react#errors).
 - An output can't be named for a prediction's method, such as `spend` or `to_h`.
-- An input named `prediction` can't be a Hash with `type: "content"` and a `content` key.
+- An input named `prediction` can't be a Hash with `type: "content"` and a `content` key, which DSPy [sends as OpenAI's predicted outputs](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L186-L195).
 
 ## Errors
 

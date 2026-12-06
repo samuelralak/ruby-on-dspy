@@ -1,0 +1,11 @@
+# The answer is never printed: the page shows the user message the JSON adapter writes.
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-6-luna:
+    - answer: Paris
+prints: |
+  [[ ## question ## ]]
+  What is the capital of France?
+
+  Respond with a JSON object in the following order of fields: `answer`.

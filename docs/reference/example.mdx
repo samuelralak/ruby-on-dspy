@@ -24,10 +24,11 @@ The question about France is the input, and "Paris" is the label:
 
 `with_inputs` names the inputs, and every other field is the label.
 
-Examples are DSPy's core type for data. DSPy uses them three ways:
+Examples are DSPy's core type for data. DSPy uses them four ways:
 
 - a [devset](#a-devset), the fixed set of labelled examples you check a program against;
-- a training set, the examples an [optimizer](/reference/few-shot) tunes a program on;
+- a training set, or trainset, the examples an [optimizer](/reference/few-shot) tunes a program on;
+- a valset, the examples an optimizer scores its candidates on;
 - [demos](#demos), the worked examples DSPy shows the model before the inputs.
 
 ## Inputs and labels

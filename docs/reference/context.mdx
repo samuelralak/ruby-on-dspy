@@ -14,13 +14,13 @@ import CaptureOutput from "/snippets/examples/reference/context/capture.output.m
 
 `DSPyRb.context` changes what calls use for one block of code: the model, the adapter, and hooks around each model call. It returns the block's value.
 
-It overrides DSPy's [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md), which [Configuration](/reference/configuration) sets, for its block alone. A test hands its `DummyLM` to the code it tests this way, and [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) runs a suggestion on a copy of the model.
-
-The block's call goes to a `DummyLM` scripted with one answer, and the next to the configured model:
+It overrides DSPy's [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md), which [Configuration](/reference/configuration) sets, for its block alone. Here the block's call goes to a [`DummyLM`](/reference/dummy-lm), a stand-in model with scripted answers, and the next call to the configured model:
 
 <Context />
 
 <ContextOutput />
+
+A test hands its `DummyLM` to the code it tests this way, and [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) runs a suggestion on a copy of the model.
 
 ## Options
 
@@ -46,8 +46,8 @@ A context inside another adds to it:
 
 <StackingOutput />
 
-- `lm:` and `adapter:` come from the innermost context that gives them, so the call goes to the outer one's `DummyLM`, which DSPy names `dummy`.
-- Listeners, gates and around hooks stack, and each call reaches every one in force, outermost first.
+- `lm:` and `adapter:` come from the nearest enclosing context that gives them, so the call goes to the outer one's `DummyLM`, which DSPy names `dummy`.
+- Listeners, gates and around hooks stack, and each call reaches every one around it, from the outside in.
 - `config.before_call` is the gate only where no context sets one.
 
 ## Threads
@@ -58,7 +58,8 @@ A context holds on its thread and those started in its block. A pool's thread ke
 
 <CaptureOutput />
 
-Hooks on the gem's threads see your `Fiber[]` values. Set anything else, such as Rails' `Current` attributes, with `around:`.
+- `DSPyRb.capture` returns a proc that runs the block under the context where it was called, passing its arguments through and returning the block's value.
+- Hooks on the gem's threads see your `Fiber[]` values. Set anything else, such as Rails' `Current` attributes, with `around:`.
 
 ## Errors
 
@@ -76,4 +77,4 @@ Hooks on the gem's threads see your `Fiber[]` values. Set anything else, such as
 
 ## In DSPy
 
-`DSPyRb.context` with `lm:` and `adapter:` is DSPy's [`dspy.context`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/context.md).
+`DSPyRb.context` with `lm:` and `adapter:` is DSPy's [`dspy.context`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/context.md). `DSPyRb.capture` does for a thread pool what DSPy's [settings guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md#6-plain-python-threads-do-not-inherit-overrides) has you do by hand: take the context where work is handed over, and set it again in the worker.
