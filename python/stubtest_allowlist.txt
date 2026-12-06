@@ -37,8 +37,8 @@ dspy\.evaluate\.(CompleteAndGrounded|SemanticF1)
 # lm15's records are read for their fields; the stub builds only the few the tests make.
 dspy\.lm15\.(Config|ImagePart|Message|Reasoning|Request|Resolution|Response|TextPart|Usage)\.__init__
 
-# lm15's routing error is only caught, never raised here.
-dspy\.lm15\.UnknownModelError\.__init__
+# lm15's routing errors are only caught, never raised here.
+dspy\.lm15\.(UnknownModelError|UnsupportedFeatureError)\.__init__
 
 # GEPA's adapter is built only to apply a candidate's texts, as its build_program does; its generic base's
 # metaclass adds nothing the type checkers read.

@@ -150,7 +150,7 @@ def test_a_direct_call_is_read_from_its_prepared_request_and_result_with_no_pred
         ("user", "What is the capital of France?"),
         ("assistant", "Paris."),
     ]
-    assert (made.settings.temperature, made.usage is not None) == (0.5, True)
+    assert (made.settings.temperature, made.usage is not None, made.adaptations) == (0.5, True, None)
 
 
 def test_a_direct_call_that_fails_is_recorded_with_the_messages_it_sent(peer: Peer) -> None:

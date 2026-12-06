@@ -35,6 +35,7 @@ class Resolution:
     model: str
 
 class UnknownModelError(Exception): ...
+class UnsupportedFeatureError(Exception): ...
 
 class TextPart:
     text: str

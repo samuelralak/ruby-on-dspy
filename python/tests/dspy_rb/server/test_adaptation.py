@@ -1,6 +1,8 @@
 """The gem's changes where DSPy's own model list says the provider refuses DSPy's request, and DSPy's request itself."""
 
 import asyncio
+import contextlib
+import functools
 import json
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Final, cast
@@ -13,6 +15,8 @@ from dspy.clients.execution import PreparedCall
 from dspy_rb.server import adaptation, calls
 from dspy_rb.wire.shapes import JsonValue
 from tests.support.engine import Engine
+from tests.support.peer import Peer
+from tests.support.recording import recorder, serving
 from tests.support.scripted import recorded, script
 
 if TYPE_CHECKING:
@@ -20,6 +24,7 @@ if TYPE_CHECKING:
 
 type Program = Callable[[], object]
 type Options = Mapping[str, object]
+type Change = tuple[str, str, object, object]
 
 OPUS: Final = "anthropic/claude-opus-5-5"
 SONNET: Final = "anthropic/claude-sonnet-5-5"
@@ -54,19 +59,19 @@ def cot() -> object:
     return dspy.ChainOfThought("question -> answer")(**QUESTION)
 
 
-def areact() -> object:
-    return asyncio.run(dspy.ReAct("question -> answer", tools=[capital_lookup], max_iters=3).acall(**QUESTION))
+def areact(turns: int = 3) -> object:
+    return asyncio.run(dspy.ReAct("question -> answer", tools=[capital_lookup], max_iters=turns).acall(**QUESTION))
 
 
 def apredict() -> object:
     return asyncio.run(dspy.Predict("question -> answer").acall(**QUESTION, config={"n": 2}))
 
 
-ONE, TWO, FORCED, TURNS = predict(1), predict(2), react(0), react(3)
+ONE, TWO, FORCED, TURNS, AFORCED = predict(1), predict(2), react(0), react(3), functools.partial(areact, 0)
 
 
-def run(provider: str, model: str, options: Options, program: Program) -> tuple[list[str], dspy.LM]:
-    """Run `program` on `model` at the stand-in, giving each body it sent, byte for byte, and its LM."""
+def run(provider: str, model: str, options: Options, program: Program) -> tuple[list[str], list[Change]]:
+    """Run `program` on `model` at the stand-in, giving each body it sent, byte for byte, and each change recorded."""
     calls.install()
     script(provider, *RULES)
     base = f"{provider}/v1" if model.startswith("openai/") else provider
@@ -75,10 +80,10 @@ def run(provider: str, model: str, options: Options, program: Program) -> tuple[
     with dspy.context(lm=lm):
         program()
 
-    return [request["body"] for request in recorded(provider)], lm
+    return [request["body"] for request in recorded(provider)], changes(lm)
 
 
-def plain(provider: str, model: str, options: Options, program: Program) -> list[str]:
+def plain(provider: str, model: str, options: Options, program: Program) -> tuple[list[str], list[Change]]:
     """Run `program` as DSPy alone sends it."""
 
     def made(_: dspy.BaseLM, call: PreparedCall) -> PreparedCall:
@@ -87,7 +92,7 @@ def plain(provider: str, model: str, options: Options, program: Program) -> list
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(adaptation, "adapted", made)
 
-        return run(provider, model, options, program)[0]
+        return run(provider, model, options, program)
 
 
 def sent(bodies: list[str]) -> list[dict[str, JsonValue]]:
@@ -95,57 +100,67 @@ def sent(bodies: list[str]) -> list[dict[str, JsonValue]]:
     return [json.loads(body) for body in bodies]
 
 
-def changes(lm: dspy.LM) -> list[tuple[str, str, object, object]]:
-    """Give the changes DSPy's history holds for `lm`'s last call."""
-    found = cast("tuple[Adaptation, ...]", lm.history[-1].get("adaptations", ()))
+def changes(lm: dspy.LM) -> list[Change]:
+    """Give the changes DSPy's history holds for `lm`'s calls."""
+    found = [cast("tuple[Adaptation, ...]", entry.get("adaptations", ())) for entry in lm.history]
 
-    return [(each.field, each.action, each.asked, each.applied) for each in found]
+    return [(each.field, each.action, each.asked, each.applied) for entries in found for each in entries]
 
 
-@pytest.mark.parametrize("model", [OPUS, SONNET])
+@pytest.mark.parametrize("served", [None, 1], ids=["alone", "for Ruby"])
+@pytest.mark.parametrize(("model", "program"), [(OPUS, FORCED), (SONNET, FORCED), (OPUS, AFORCED)])
 def test_reacts_last_step_lets_a_model_choose_submit_where_the_list_says_it_refuses_being_made_to(
     provider: str,
+    peer: Peer,
     model: str,
+    program: Program,
+    served: int | None,
 ) -> None:
-    bodies, lm = run(provider, model, {}, FORCED)
-    made = [{**body, "tool_choice": {"type": "auto"}} for body in sent(plain(provider, model, {}, FORCED))]
+    """Sync or async, alone or as the call of Ruby's request `served`."""
+    with contextlib.nullcontext() if served is None else serving(recorder(peer, served)):
+        bodies, made = run(provider, model, {}, program)
+
+    unforced = [{**body, "tool_choice": {"type": "auto"}} for body in sent(plain(provider, model, {}, program)[0])]
     forced = ("config.tool_choice", "substituted", {"mode": "required", "allowed": ["submit"]}, {"mode": "auto"})
 
-    assert (sent(bodies), changes(lm)) == (made, [forced, DEFAULTED])
+    assert (sent(bodies), made) == (unforced, [forced, DEFAULTED])
 
 
+@pytest.mark.parametrize(("options", "program"), [({"top_p": 0.9, "top_k": 5}, TWO), ({"temperature": 0.0}, ONE)])
 def test_dspys_and_a_users_sampling_values_are_left_out_where_the_list_says_the_model_refuses_them(
     provider: str,
+    options: Options,
+    program: Program,
 ) -> None:
-    options = {"top_p": 0.9, "top_k": 5}
-    bodies, lm = run(provider, SONNET, options, TWO)
-    made = [
+    bodies, made = run(provider, SONNET, options, program)
+    kept = [
         {key: value for key, value in body.items() if key not in adaptation.SAMPLING}
-        for body in sent(plain(provider, SONNET, options, TWO))
+        for body in sent(plain(provider, SONNET, options, program)[0])
     ]
     dropped = [(f"config.{key}", "dropped", value, None) for key, value in {"temperature": 0.7, **options}.items()]
 
-    assert (sent(bodies), changes(lm)) == (made, [*dropped, DEFAULTED])
+    assert (sent(bodies), made) == (kept, [*dropped, DEFAULTED] * len(kept))
 
 
 def test_dspy_still_forces_reacts_last_step_which_the_listed_models_refuse(provider: str) -> None:
     """Fails once DSPy stops forcing it: then the rule in adaptation.py goes."""
-    assert [body["tool_choice"] for body in sent(plain(provider, OPUS, {}, FORCED))] == [
+    assert [body["tool_choice"] for body in sent(plain(provider, OPUS, {}, FORCED)[0])] == [
         {"type": "tool", "name": "submit"},
     ]
 
 
 def test_dspy_still_sends_sampling_values_the_listed_models_refuse(provider: str) -> None:
-    """Fails once DSPy or lm15 stops sending them: then the rule in adaptation.py goes."""
-    bodies = sent(plain(provider, OPUS, {"top_p": 0.9}, TWO))
+    """Fails once lm15 stops sending a user's values: then the rule in adaptation.py goes."""
+    bodies = sent(plain(provider, OPUS, {"temperature": 0.5, "top_p": 0.9}, ONE)[0])
 
-    assert [(body["temperature"], body["top_p"]) for body in bodies] == [(0.7, 0.9)] * 2
+    assert [(body["temperature"], body["top_p"]) for body in bodies] == [(0.5, 0.9)]
 
 
 def test_a_model_the_list_lacks_lm15_cannot_route_or_an_engine_of_ones_own_serves_goes_as_dspy_makes_it() -> None:
     unlisted = ("anthropic/claude-fable-5-2", "openai/claude-opus-5-5", "bedrock/us.anthropic.claude-opus-5-5")
     lms = [
         *map(dspy.LM, (*unlisted, "vertex_ai/claude-opus-5-5", "azure_ai/claude-opus-5-5")),
+        dspy.LM("openai/gpt-3.5-turbo-instruct", model_type="text"),
         dspy.LM(OPUS, engine=Engine()),
     ]
 
@@ -174,6 +189,7 @@ WORKING: Final = [
     *grid(CLAUDE, ({**COLD, "top_p": 0.9}, ONE), ({}, TWO), ({}, FORCED), (NONE, ONE), (HIGH, ONE)),
     *grid(ON, ({}, FORCED), (NONE, ONE)),
     *grid(GEMINI, ({}, ONE), ({}, cot), (COLD, ONE), ({}, TWO), ({}, FORCED), (NONE, ONE)),
+    *grid(("gemini/gemini-3.7-flash",), ({**COLD, "top_p": 0.9}, ONE), ({}, TWO)),
     *grid(
         (OPUS, SONNET),
         *[({**LITE, **options}, ONE) for options in ({}, LOW, HIGH, HOT)],
@@ -182,11 +198,11 @@ WORKING: Final = [
     ),
     *grid(("anthropic/claude-sonnet-4-6",), ({**LITE, "temperature": 0.2}, ONE)),
     *grid(("openai/gpt-6-luna",), ({**LITE, "model_type": "responses"}, ONE)),
-    *grid((OPUS,), ({}, areact), (HOT, apredict)),
+    *grid((OPUS,), ({}, areact), (HOT, apredict), ({"tool_choice": "auto"}, TURNS)),
 ]
 
 
-def test_every_request_that_works_today_goes_byte_for_byte_as_dspy_alone_sends_it(provider: str) -> None:
-    differing = [case[:2] for case in WORKING if run(provider, *case)[0] != plain(provider, *case)]
+def test_every_request_that_works_today_goes_and_is_recorded_as_dspy_alone_sends_it(provider: str) -> None:
+    differing = [case[:2] for case in WORKING if run(provider, *case) != plain(provider, *case)]
 
-    assert (len(WORKING), differing) == (73, [])
+    assert (len(WORKING), differing) == (76, [])

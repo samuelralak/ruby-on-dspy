@@ -8,7 +8,7 @@ from dspy.clients.call_result import CallResult
 from dspy.clients.capabilities import resolve
 from dspy.clients.execution import PreparedCall
 from dspy.clients.model_metadata import model_info
-from dspy.lm15 import Adaptation, ToolChoice, UnknownModelError
+from dspy.lm15 import Adaptation, ToolChoice, UnknownModelError, UnsupportedFeatureError
 
 # Each rule goes once its test of DSPy's own request (tests/dspy_rb/server/test_adaptation.py) fails.
 FORCED: Final = "DSPy's model list says this model refuses a forced tool choice"
@@ -50,9 +50,7 @@ def adapted(lm: dspy.BaseLM, call: PreparedCall) -> PreparedCall:
     if not changes:
         return call
 
-    request = replace(call.request, config=config)
-
-    return Adapted(**vars(replace(call, request=request)), adaptations=tuple(changes))
+    return Adapted(**vars(replace(call, request=replace(call.request, config=config))), adaptations=tuple(changes))
 
 
 def made(call: PreparedCall) -> tuple[Adaptation, ...]:
@@ -79,8 +77,9 @@ def _listing(lm: dspy.BaseLM) -> dict[str, object]:
 
     try:
         route = resolve(lm)
-    except UnknownModelError:
-        # A name lm15 cannot route, such as Bedrock's, Vertex's or Azure's: LiteLLM serves it, and no listing is read.
+    except (UnknownModelError, UnsupportedFeatureError):
+        # As DSPy's own lookup (clients/lm.py:310): LiteLLM serves a name or model type lm15 cannot, such as Bedrock's.
         return {}
 
-    return model_info(route.provider, route.model)
+    # Anthropic refuses what the list marks; Google ignores it (litellm/.../vertex_and_google_ai_studio_gemini.py:949).
+    return model_info(route.provider, route.model) if route.provider == "anthropic" else {}

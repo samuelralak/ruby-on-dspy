@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- On Claude Opus 5.5 and Sonnet 5.5, a ReAct whose turns run out now ends at `max_iters` instead of failing, and a predictor with `n:` above 1 works without `temperature: 1.0`. Where DSPy's model list says a model refuses them, the gem lets it choose ReAct's last tool call, and leaves out a `temperature` below 1.0, `top_p` and `top_k`. On Fable 5.2, add it to your model list as the README shows and give ReAct's LM `thinking: { type: "adaptive" }`. For Claude on Bedrock, Vertex AI or Azure, pass `drop_params: true`.
+- On Claude Opus 5.5 and Sonnet 5.5, a ReAct whose turns run out now ends at `max_iters` instead of failing, and on these and other Claude models, such as Opus 4.8, `n:` above 1 works without `temperature: 1.0`. On Fable 5.2, add it to your model list as the README shows and give ReAct's LM `thinking: { type: "adaptive" }`; for Claude on Bedrock, Vertex AI or Azure, pass `drop_params: true`.
 - A call's `adaptations` list what went out other than asked: the gem's changes and DSPy's own, such as a `max_tokens` it filled in.
 - The README now uses `openai/gpt-6-luna` with `reasoning_effort: "none"`, as OpenAI retires `gpt-4.1-mini`, `gpt-4.1` and `gpt-4o-mini` on January 14, 2027. At its default effort it takes no `temperature` or 1.0, as every reasoning model does, and a predictor with `n:` above 1 then needs `temperature: 1.0`. With reasoning off, it takes other temperatures too, such as 0.
 - The Python process uses about 100 MB on Linux, not the 250 MB earlier notes said, and about 300 MB for a provider DSPy reaches through LiteLLM. DSPy's cache grows it a few KB with each new call; `cache: false` turns that off.
