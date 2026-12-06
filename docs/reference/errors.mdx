@@ -37,7 +37,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
   - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error. Its subclasses keep [DSPy's names](#errors-from-dspy).
   - `DSPyRb::Refused`: DSPy's process refused the call before it ran, such as for an unset `api_key_env:` or a loader needing `setup --with data`.
   - `DSPyRb::StateError`: a compile or a [saved file](/reference/save-and-load#errors) gave predictors other fields than your program's, so nothing is applied.
-  - `DSPyRb::Unavailable`: DSPy's process was lost, silent for 30 seconds mid-call, or stopped as `grace` ran out, or no DSPy thread came free within an hour. The next call restarts DSPy.
+  - `DSPyRb::Unavailable`: DSPy's process ended before it was ready, was lost, went silent for 30 seconds mid-call or stopped as `grace` ran out, or no DSPy thread came free within an hour. The next call restarts DSPy.
   - `DSPyRb::Cancelled`: a tool, metric or `forward` made a call after the call it ran under had stopped.
   - `DSPyRb::Malformed`: DSPy's process wrote a reply the gem couldn't read, only ever from a fault in the gem. It fails only that call.
 

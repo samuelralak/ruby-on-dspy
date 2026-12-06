@@ -35,6 +35,7 @@ A gate is anything with `call`. It gets a `DSPyRb::PendingCall`, the call as it 
 - `model`, and `messages`, each with `role` and `text`;
 - `n`, how many answers DSPy asks for, each its own request;
 - `settings`, such as `temperature` and `max_tokens`;
+- `adaptations`, the gem's changes to the call, such as a `temperature` it leaves out, or `nil` when there are none;
 - `component`, the [name](/reference/module#predictors-by-name) of the predictor making it;
 - `id`, the `id` its listeners get.
 

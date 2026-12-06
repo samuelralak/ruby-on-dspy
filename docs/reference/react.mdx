@@ -75,7 +75,9 @@ On a stand-in model asking all three tools for order 4417, and `order_status` fo
 
 <ResultsOutput />
 
-- `call` returns text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::Prediction`, which `history` holds as a Hash.
+- `call` returns text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media), Arrays and Hashes of them, or a `DSPyRb::Prediction`.
+- The model reads a Prediction as text, as above. In `history` it stays a `DSPyRb::Prediction`, so read its fields by name, such as `.status`, not with `dig`.
+- The model sees a tool's images, audio and files [as DSPy sends them](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/tools.md?plain=1#L218). One inside a Prediction reaches the model as text, so return it alone, or in an Array or Hash.
 - Anything else, a raised error, or a result holding DSPy's custom-type markers reaches the model as an error, with keys hidden, and the agent goes on.
 - An `Interrupt` or `SystemExit` in a tool ends the run, and the call raises it.
 
@@ -110,7 +112,9 @@ If the model asks for no tool, the turns run out, a reply can't be parsed or the
 <Note>
 - Under `Evaluate`, tools run on [several threads at once](/reference/process#threads): keep their shared state thread-safe.
 - Two tools of the same name leave the last one, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L74).
-- A ReAct takes an [image, audio or a file](/reference/media) as an input, but its history gives it back as text.
+- A ReAct's history holds the [images, audio and files](/reference/media) it was given or its tools returned, and `inspect` shows them short.
+- On Anthropic's API, a Claude model that [DSPy's model list](/reference/spend#prices) says refuses a forced tool call, such as Opus 5.5 or Sonnet 5.5, gets the last call with `tool_choice: auto`: it's asked to call `submit`, not made to. That call's [`adaptations`](/reference/spend#each-call) show the change. Every other model gets the call as DSPy makes it.
+- Claude Fable 5.2 isn't in that list. Add it as [Prices](/reference/spend#prices) shows, and give ReAct's LM `thinking: { type: "adaptive" }`, or it declines that last step.
 </Note>
 
 ## In DSPy

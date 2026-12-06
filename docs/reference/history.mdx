@@ -31,7 +31,7 @@ DSPy sends each earlier turn as a user message with its inputs and an assistant 
 
 - `DSPyRb::History[messages: [...]]` takes an Array of turns, and `messages: []` for none.
 - A turn's keys may be Symbols or Strings, and never the history's own field. A `ChainOfThought`'s turns may hold `reasoning` too.
-- Its values are what JSON carries: text, numbers, `true`, `false`, `nil`, and Arrays and Hashes of them.
+- Its values are text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media), `DSPyRb::Prediction`s, and Arrays and Hashes of them.
 - `DSPyRb::History` and `DSPyRb::Types::History` are the same class.
 
 `messages` gives the turns, keyed by Strings and frozen, so the next turn makes a new history:
@@ -58,7 +58,7 @@ A key that names no field is refused before anything is sent:
 
 ## Errors
 
-- `DSPyRb::History[messages:]` given anything but an Array of Hashes, a value JSON can't carry, or two keys that become one raises `DSPyRb::Error`.
+- `DSPyRb::History[messages:]` raises `DSPyRb::Error` when given anything but an Array of Hashes, a value it can't hold such as a `Time`, or two keys that become one.
 - A history input given anything but a `DSPyRb::History`, such as a Hash, raises `DSPyRb::Error` before anything is sent.
 - In a [program](/reference/module) under `Evaluate` or a compile, a key that names no field fails that call.
 - A ReAct given an input named `history`, or a tool argument typed `Types::History`, raises `DSPyRb::Error`.
@@ -67,11 +67,8 @@ A key that names no field is refused before anything is sent:
 
 <Note>
 - Every turn is sent on every call, so each call's prompt grows with the conversation.
-- A history can't hold an image, audio or a file yet.
 </Note>
 
 ## In DSPy
 
 `DSPyRb::History` is DSPy's [`dspy.History`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/History.md), and DSPy's [conversation history tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/conversation_history/index.md) explains it.
-
-One difference: a ReAct's history holds a tool's `DSPyRb::Prediction` as a Hash of its fields, so passed back in a `DSPyRb::History`, the model sees JSON where DSPy shows the Prediction as text.

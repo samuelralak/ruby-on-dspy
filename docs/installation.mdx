@@ -20,7 +20,7 @@ If you haven't yet, read the [Introduction](/) first: it explains the model, sig
 ## Requirements
 
 - Ruby 3.3.1 or later
-- macOS, or Linux with glibc, such as Debian or Ubuntu, on arm64 or x86_64. Alpine and Windows don't work.
+- macOS, or Linux with glibc, such as Debian or Ubuntu, on arm64 or x86_64. Windows doesn't work, and `setup` refuses Alpine and other musl Linux.
 - an API key for your model's provider, such as OpenAI
 
 You don't need Python. The gem installs its own.
@@ -106,7 +106,7 @@ DSPy's memory grows as your app runs. It keeps each new answer in memory, about 
 
 ## Ship DSPy in a Docker image
 
-Docker is optional. If you ship your app in a Docker image, install DSPy while the image builds, in a folder the final image keeps. Start from a Debian-based image, such as Rails' `ruby:<version>-slim`; on Alpine, DSPy can't load its compiled packages.
+Docker is optional. If you ship your app in a Docker image, install DSPy while the image builds, in a folder the final image keeps. Start from a Debian-based image, such as Rails' `ruby:<version>-slim`. DSPy can't load its compiled packages on Alpine, so `setup` refuses it.
 
 `RUBY_ON_DSPY_ENVIRONMENT` names that folder, in place of `~/.cache/ruby-on-dspy`. With Rails' Dockerfile, add two lines:
 

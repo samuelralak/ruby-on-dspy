@@ -39,8 +39,11 @@ A `DSPyRb::Call` holds:
 - `outcome`, `"completed"` or `"failed"`, or for a listener alone `"unsent"`, and a failed call's `error`, with `ancestry`, `message` and `retryable`;
 - `messages`, sent and received, each with `role`, `text` and a reasoning model's `thinking`;
 - `settings`: `temperature`, `max_tokens`, `reasoning_effort` and `thinking_budget`;
+- `adaptations`, what went out other than asked, such as a `max_tokens` DSPy filled in or a `temperature` the gem left out, or `nil` when nothing did;
 - `component`, the [name](/reference/module#predictors-by-name) of the predictor that made it, and `instruction`, the instructions it sent;
 - `id`, unique across processes, and the same in its gate and listeners.
+
+Each adaptation has a `field`, an `action` such as `"dropped"`, a `reason`, and the `asked` and `applied` values.
 
 ## A program's spend
 
@@ -69,6 +72,7 @@ DSPy prices calls from a list of models. The gem has it use the copy DSPy ships,
 - Without the URL, DSPy fetches LiteLLM's current list, keeping its own if that fails.
 - DSPy also keeps its own if yours names under half as many models, or under 100, so extend a full copy.
 - `env` is read as DSPy's process [starts](/reference/configuration#when-a-change-takes-effect).
+- Claude Fable 5.2 isn't in DSPy's copy. To add it, copy the whole `claude-opus-5-5` entry in your list as `claude-fable-5-2`, and set its `input_cost_per_token` to 0.000008, `output_cost_per_token` to 0.00004 and `cache_creation_input_token_cost` to 0.00001.
 
 ## A spend for tests
 
