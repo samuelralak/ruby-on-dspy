@@ -83,12 +83,6 @@
         ]
       },
       {
-        "group": "Production",
-        "pages": [
-          "production/hooks"
-        ]
-      },
-      {
         "group": "API reference",
         "pages": [
           "reference/configuration",
@@ -118,6 +112,12 @@
           "reference/process",
           "reference/history",
           "reference/media"
+        ]
+      },
+      {
+        "group": "Production",
+        "pages": [
+          "production/hooks"
         ]
       },
       {
