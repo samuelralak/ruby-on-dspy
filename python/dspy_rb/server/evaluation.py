@@ -93,8 +93,9 @@ def evaluate(request: Evaluate, scored: dspy.Module, metric: Callable[..., objec
 
 
 def measure(request: Measure, measured: Callable[..., object]) -> Measured:
-    """Call one of DSPy's metrics once, on the example and the outputs given."""
-    score = measured(conversion.example(request.example), dspy.Prediction(**request.prediction))
+    """Call one of DSPy's metrics once, on the example and the outputs given, DSPy's types in them as such."""
+    outputs = cast("dict[str, object]", conversion.retyped(request.prediction, request.typed))
+    score = measured(conversion.example(request.example), dspy.Prediction(**outputs))
 
     return Measured(id=request.id, score=conversion.score(score))
 

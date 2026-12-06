@@ -93,6 +93,7 @@ module DSPyRb
       attribute :metric, Metric
       attribute :example, Example
       attribute :prediction, Types::Values
+      attribute? :typed, Types::Strict::Array.of(Typed)
 
       # Left out when none is configured: DSPy then runs on its own LM, if any, as for a metric that calls no model.
       attribute? :lm, LM | DummyLM

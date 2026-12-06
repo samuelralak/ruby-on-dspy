@@ -273,17 +273,35 @@ def _shelf_fields() -> list[dict[str, str]]:
     return [{"url": each.url} for each in shelf()]
 
 
-class _Shelving(dspy.Module):
-    """A ReAct given a photo made as its call comes, over the shelf or a tool named as it is."""
+def _shelf_noted() -> dspy.Prediction:
+    return dspy.Prediction(pic=dspy.Image.from_path(str(MEDIA / "photo.png")), note="a shelf")
 
-    def __init__(self, tool: Callable[..., object] = shelf) -> None:
+
+class _Followed(dspy.Signature):
+    photo: dspy.Image = dspy.InputField()
+    history: dspy.History = dspy.InputField()
+    turn_budget: str = dspy.InputField()
+    next_thought: str = dspy.OutputField()
+    answer: str = dspy.OutputField()
+
+
+class _Shelving(dspy.Module):
+    """A ReAct given a photo made as its call comes, over a shelf named as it is, its history given on if asked."""
+
+    def __init__(self, tool: Callable[..., object] = shelf, *, follow: bool = False) -> None:
         super().__init__()
         self.agent = dspy.ReAct("photo: dspy.Image -> answer", tools=[tool], max_iters=3)
+        self.follow = dspy.Predict(_Followed) if follow else None
 
     def forward(self, question: str) -> dspy.Prediction:
         del question
+        photo = dspy.Image.from_path(str(MEDIA / "photo.png"))
+        result = self.agent(photo=photo)
 
-        return self.agent(photo=dspy.Image.from_path(str(MEDIA / "photo.png")))
+        if self.follow is None:
+            return result
+
+        return self.follow(photo=photo, history=result.history, turn_budget="Turn 9.")
 
 
 def _pictured(example: dspy.Example, prediction: dspy.Prediction) -> bool:
@@ -1045,7 +1063,10 @@ def _dumped(value: object) -> object:
         return value.content
 
     if isinstance(value, pydantic.BaseModel):
-        return cast("pydantic.BaseModel", _carried(value)).model_dump(mode="json")
+        carried = _carried(value)
+
+        # A medium comes carried as its fields.
+        return carried.model_dump(mode="json") if isinstance(carried, pydantic.BaseModel) else carried
 
     return str(value)
 
@@ -1137,6 +1158,7 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "history.chain_of_thought": lambda _: _ThreadedChainOfThought(_Conversation),
     "media": lambda _: _Viewing(),
     "media.as_text": lambda _: _Viewing(as_text=True),
+    "media.followed": lambda _: _Shelving(_like(_shelf_noted, shelf), follow=True),
     "history.react": lambda _: _ThreadedReAct(_Conversation, tools=[get_weather], max_iters=3),
     "adapter": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "providers": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),

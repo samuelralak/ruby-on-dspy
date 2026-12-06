@@ -22,6 +22,7 @@ TYPES: Final[dict[str, Callable[[Any], object]]] = {
     "Image": dspy.Image.model_validate,
     "Audio": dspy.Audio.model_validate,
     "File": dspy.File.model_validate,
+    "Prediction": lambda fields: dspy.Prediction(**fields),
 }
 
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
@@ -61,10 +62,10 @@ def value(item: object, path: str) -> JsonValue:
         # Reasoning is str-like: adapters treat it as its text (dspy/adapters/types/reasoning.py:14-22).
         case dspy.Reasoning():
             return item.content
-        case pydantic.BaseModel():
+        case pydantic.BaseModel() | dspy.Prediction():
             carried = _carried(item)
 
-            # A medium comes carried as its fields.
+            # A medium or a Prediction comes carried as its fields.
             return value(carried.model_dump(mode="json") if isinstance(carried, pydantic.BaseModel) else carried, path)
         case float() if not math.isfinite(item):
             message = f"{path} is {item}, which JSON cannot carry"
@@ -124,13 +125,14 @@ def score(item: object) -> Score:
     return Score(value=value(item, "score"))
 
 
-# Each by the keys and indexes JSON carries it at, as Ruby finds its own; a History after what it holds.
+# Each by the keys and indexes JSON carries it at, as Ruby finds its own; a History or Prediction after what it holds.
 def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
     match item:
         case dspy.Reasoning() | dspy.Image() | dspy.Audio() | dspy.File():
             yield Typed(path=[*path], type=cast("Literal['Reasoning', 'Image', 'Audio', 'File']", type(item).__name__))
         case dspy.Prediction():
             yield from _typed(dict(item.items()), path)
+            yield Typed(path=[*path], type="Prediction")
         # A History's messages and a ToolCalls' results, by the fields their dumps keep, as `_carried` walks them.
         case pydantic.BaseModel():
             for name in type(item).model_fields:

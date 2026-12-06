@@ -125,7 +125,7 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
 end
 
 RSpec.describe DSPyRb::ReAct, "given a tool that returns a Prediction", :one_python do
-  it "returns a history whose messages stay a list, the Prediction by its fields" do
+  it "returns a history whose messages stay a list, the Prediction DSPy's own" do
     tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
     calls = [{ name: "lookup", args: {} }, { name: "submit", args: { answer: "?" } }]
 
@@ -135,12 +135,13 @@ RSpec.describe DSPyRb::ReAct, "given a tool that returns a Prediction", :one_pyt
     first = described_class["question -> answer", tools: [tool.new]].call(question: "?").history["messages"].first
 
     expect(first.dig("tool_calls", "tool_calls")).to eq([{ "id" => "call_0_0", "name" => "lookup", "args" => {} }])
-    expect(first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value")).to eq("found" => "Paris")
+    expect(first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value"))
+      .to eq(DSPyRb::Prediction[found: "Paris"])
   end
 end
 
 RSpec.describe DSPyRb::ReAct, "given an image, and a tool giving one in a Prediction", :one_python do
-  it "holds each in its history as DSPy's image, shown by DSPy's short repr, which a History given on keeps" do
+  it "holds each in its history as DSPy's image, shown by DSPy's short repr" do
     photo = DSPyRb::Image.from_path(File.join(Support::ROOT, "spec", "fixtures", "media", "photo.png"))
     tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
     calls = [{ name: "lookup", args: {} }, { name: "submit", args: { answer: "?" } }]
@@ -150,11 +151,10 @@ RSpec.describe DSPyRb::ReAct, "given an image, and a tool giving one in a Predic
     script(*calls.map { { fields: { next_thought: "Next.", tool_calls: { tool_calls: [_1] } }, once: true } })
     result = described_class[Support::Programs::Looking, tools: [tool.new]].call(photo:)
     first = result.history.messages.first
+    found = first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value")
 
-    expect([first["photo"], first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value", "photo")])
-      .to all(be_a(DSPyRb::Image))
+    expect([first["photo"], found.photo]).to all(be_a(DSPyRb::Image))
     expect(result.inspect).to include("<IMAGE_BASE_64_ENCODED(100)>").and exclude("iVBOR", "CUSTOM-TYPE")
-    expect(DSPyRb::History[messages: result.history.messages]).to eq(result.history)
   end
 end
 

@@ -66,6 +66,26 @@ module Parity
         program: evaluating(-> { Programs::Shelving.new }, PICTURED),
         script: [turn(SUBMIT, match: "shelf.png"), turn([{ name: "shelf", args: {} }])],
         controls: [Control.new(name: "the pictures given as their fields", reference: "evaluate.pictured.fields")]
+      ),
+      evaluated(
+        name: "a Module's ReAct given a photo, its tool giving pictures, under the JSON adapter's native tool calls",
+        reference: "evaluate.pictured",
+        program: evaluating(-> { Programs::Shelving.new }, PICTURED),
+        script: [turn(SUBMIT, match: "shelf.png", native: true), turn([{ name: "shelf", args: {} }], native: true)],
+        adapter: DSPyRb::Adapter.json,
+        controls: [Control.new(name: "the pictures given as their fields", reference: "evaluate.pictured.fields")]
+      ),
+      Case.new(
+        name: "a Module's ReAct whose tool gives a pictured Prediction, its history given on to a Predict",
+        reference: "media.followed",
+        program: -> { Programs::Shelving.new(Programs::Shelving::Noted.new, follow: true) },
+        runs: [Run.new(inputs: { question: "What is on the shelf?" })],
+        script: [
+          { match: "Turn 9.", fields: { next_thought: "Done.", answer: "A mug." } },
+          turn(SUBMIT, match: "a shelf"),
+          turn([{ name: "shelf", args: {} }])
+        ],
+        adapter: DSPyRb::Adapter.chat
       )
     ].freeze
   end

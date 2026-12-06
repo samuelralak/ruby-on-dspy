@@ -311,7 +311,7 @@ module Parity
       end
     end
 
-    # A ReAct given a photo made as its call comes, with a shelf to look at.
+    # A ReAct given a photo made as its call comes, with a shelf to look at; its history then given on, if asked.
     class Shelving < DSPyRb::Module
       # Pictures of the shelf: one by its URL, one from a file.
       class Shelf < DSPyRb::Tool
@@ -322,13 +322,35 @@ module Parity
         end
       end
 
-      def initialize
-        super
-        @agent = DSPyRb::ReAct[Support::Programs::Looking, tools: [Shelf.new], max_iters: 3]
+      # The shelf's picture and a note on it, in a Prediction.
+      class Noted < Shelf
+        tool_name "shelf"
+
+        def call
+          DSPyRb::Prediction[pic: DSPyRb::Image.from_path(Cases.media("photo.png")), note: "a shelf"]
+        end
+      end
+
+      # A ReAct's turn after its history: each field its messages hold, the history too.
+      class Followed < DSPyRb::Signature
+        input :photo, DSPyRb::Types::Image
+        input :history, DSPyRb::Types::History
+        input :turn_budget
+        output :next_thought
+        output :answer
+      end
+
+      def initialize(shelf = Shelf.new, follow: false)
+        super()
+        @agent = DSPyRb::ReAct[Support::Programs::Looking, tools: [shelf], max_iters: 3]
+        @follow = DSPyRb::Predict[Followed] if follow
       end
 
       def forward(**)
-        @agent.call(photo: DSPyRb::Image.from_path(Cases.media("photo.png")))
+        photo = DSPyRb::Image.from_path(Cases.media("photo.png"))
+        result = @agent.call(photo:)
+
+        @follow ? @follow.call(photo:, history: result.history, turn_budget: "Turn 9.") : result
       end
     end
 

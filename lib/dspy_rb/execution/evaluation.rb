@@ -28,8 +28,7 @@ module DSPyRb
       def measure(example, prediction)
         taken(example, Values::Example)
         taken(prediction, Values::Prediction)
-        Values::Types.refuse_marked(prediction, "a metric's prediction")
-        fields = { metric:, example: example.wire, prediction: prediction.to_h }
+        fields = { metric:, example: example.wire, **Values::Types.returned(prediction, "a metric's prediction") }
 
         Step.new.ask(Wire::Measure, Wire::Measured, **fields) { |reply, spend| score(reply.score, spend) }
       end

@@ -29,3 +29,12 @@ RSpec.describe DSPyRb::History do
       .to raise_error(DSPyRb::Error, "DSPyRb::History's messages[0] has two keys DSPy strips to one: keep one")
   end
 end
+
+RSpec.describe DSPyRb::History, "holding DSPy's own types" do
+  it "keeps each in its messages as given, a Prediction holding an image too" do
+    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
+    message = { "photo" => photo, "result" => { "value" => DSPyRb::Prediction[photo:] } }
+
+    expect(described_class[messages: [message]].messages).to eq([message])
+  end
+end

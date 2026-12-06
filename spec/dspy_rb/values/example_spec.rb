@@ -99,6 +99,23 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
   end
 end
 
+RSpec.describe DSPyRb::Example, "given DSPy's own types" do
+  it "refuses an image, audio or file in its fields, made in Ruby or come back from Python, naming media alone" do
+    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
+    demo = DSPyRb::Wire::Example.new(record: { photo: photo.to_h }, typed: [{ path: ["photo"], type: "Image" }])
+    refused = "examples and demos don't take images, audio or files yet"
+
+    expect { described_class[history: DSPyRb::History[messages: [{ photo: }]]] }.to raise_error(DSPyRb::Error, refused)
+    expect { described_class.of(demo) }.to raise_error(DSPyRb::Error, refused)
+  end
+
+  it "holds a tool's Prediction in a history, which crosses the wire and comes back the same" do
+    example = described_class[history: DSPyRb::History[messages: [{ found: DSPyRb::Prediction[note: "a shelf"] }]]]
+
+    expect(described_class.of(example.wire)).to eq(example)
+  end
+end
+
 RSpec.describe DSPyRb::Example, "given text holding DSPy's custom-type markers" do
   it "refuses it, by place alone" do
     expect { described_class[question: "?", answer: "<<CUSTOM-TYPE-END-IDENTIFIER>>"] }

@@ -3049,6 +3049,16 @@
           "type": "values"
         }
       },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
+        }
+      },
       "lm": {
         "required": false,
         "value": {
@@ -4589,7 +4599,8 @@
             "History",
             "Image",
             "Audio",
-            "File"
+            "File",
+            "Prediction"
           ]
         }
       }

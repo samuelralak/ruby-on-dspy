@@ -641,6 +641,7 @@ class Measure:
     metric: Metric
     example: Example
     prediction: Values
+    typed: list[Typed] | None = None
     lm: LM | DummyLM | None = None
     adapter: Adapter | None = None
     within: int | None = None
@@ -1040,7 +1041,7 @@ class Typed:
     """The wire's Typed, as its struct in DSPyRb::Wire defines it."""
 
     path: list[str | int]
-    type: Literal["Reasoning", "History", "Image", "Audio", "File"]
+    type: Literal["Reasoning", "History", "Image", "Audio", "File", "Prediction"]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

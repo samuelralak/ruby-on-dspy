@@ -16,7 +16,8 @@ module DSPyRb
         "History" => History,
         "Image" => Image,
         "Audio" => Audio,
-        "File" => Attachment
+        "File" => Attachment,
+        "Prediction" => Prediction
       }.freeze
 
       # A name Python takes for a field or an argument.
@@ -101,15 +102,13 @@ module DSPyRb
 
         # Where `value` holds one of DSPy's own types, each by its path of keys and indexes as JSON carries them.
         def typed(value)
-          found = paths(value)
-
-          found unless found.empty?
+          paths(value).then { _1 unless _1.empty? }
         end
 
-        # `value` as JSON carries it, each of DSPy's media types as its fields, every Hash and Array on the way copied.
+        # `value` as JSON carries it, each medium and Prediction as its fields, every Hash and Array on the way copied.
         def carried(value)
           case value
-          when Media then value.to_h.transform_keys(&:to_s)
+          when Media, Prediction then carried(value.to_h.transform_keys(&:to_s))
           when ::Hash then value.transform_values { carried(_1) }
           when ::Array then value.map { carried(_1) }
           else value
@@ -123,17 +122,15 @@ module DSPyRb
 
         private
 
+        # Each of DSPy's own types after those it holds, so each side makes it again from the inside out.
         def paths(value, path = [])
-          type = DSPY_TYPES.key(value.class)
+          inside = case value
+                   when ::Hash, Prediction then value.to_h.flat_map { |key, item| paths(item, [*path, key.to_s]) }
+                   when ::Array then value.each_with_index.flat_map { |item, index| paths(item, [*path, index]) }
+                   else []
+                   end
 
-          # A History after the types it holds, so each side makes it again from the inside out.
-          return [*(paths(value.to_h, path) if value.is_a?(History)), Wire::Typed.new(path:, type:)] if type
-
-          case value
-          when ::Hash then value.flat_map { |key, item| paths(item, [*path, key.to_s]) }
-          when ::Array then value.each_with_index.flat_map { |item, index| paths(item, [*path, index]) }
-          else []
-          end
+          DSPY_TYPES.key(value.class).then { |type| type ? [*inside, Wire::Typed.new(path:, type:)] : inside }
         end
 
         # Frozen, as History[] and the media constructors make one.
@@ -150,6 +147,8 @@ module DSPyRb
 
         # A medium is made of its fields; the others' own replace takes the item's text or pairs, keeping its encoding.
         def held(value, type)
+          return Prediction.of(value) if type == Prediction
+
           type < Media ? type.new(value).freeze : frozen(type.new.replace(value))
         end
       end

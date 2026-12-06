@@ -20,9 +20,14 @@ module DSPyRb
 
       # Its fields as JSON carries them, DSPy's own types kept, none hidden by its readers, copied and frozen through.
       def self.recorded(fields)
-        values = Types.refuse_marked(Wire::Json.values(fields), "an example")
+        typed = Types.typed(fields)
+        media = typed.to_a.any? { Types::DSPY_TYPES.fetch(_1.type) < Media }
 
-        Types.frozen(Types.shown(Types.retyped(values, Types.typed(fields)), Example, "a field"))
+        raise Error, "examples and demos don't take images, audio or files yet" if media
+
+        values = Types.refuse_marked(Wire::Json.values(Types.carried(fields)), "an example")
+
+        Types.frozen(Types.shown(Types.retyped(values, typed), Example, "a field"))
       end
 
       def self.named(names)
@@ -32,7 +37,9 @@ module DSPyRb
       private_class_method :recorded, :named
 
       def wire
-        Wire::Example.new({ record:, input_keys: input_keys&.map(&:to_s), typed: Types.typed(record) }.compact)
+        fields = { record: Types.carried(record), input_keys: input_keys&.map(&:to_s), typed: Types.typed(record) }
+
+        Wire::Example.new(fields.compact)
       end
 
       # DSPy holds its input keys as a set; each is refused, by its class alone, as a field's name is.
