@@ -109,7 +109,7 @@ If the model asks for no tool, the turns run out, a reply can't be parsed or the
 <Note>
 - Under `Evaluate`, tools run on several threads at once: keep their shared state thread-safe, and pass them your request's state with [`around:`](/reference/context#threads).
 - Two tools of the same name leave the last one, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L74).
-- A ReAct can't take media yet: an image, audio or file input comes back as text in its history.
+- A ReAct can't take [media](/reference/media) yet: an image, audio or file input comes back as text in its history.
 </Note>
 
 ## In DSPy
