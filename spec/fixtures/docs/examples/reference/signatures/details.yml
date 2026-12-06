@@ -1,0 +1,9 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/signatures/extract_details.rb
+answers:
+  openai/gpt-4.1-mini:
+    - order_numbers: ["1234"]
+      products: [coffee grinder]
+prints: |
+  {order_numbers: ["1234"], products: ["coffee grinder"]}

@@ -5,8 +5,14 @@ description: "Run a signature on the model and read the prediction it gives back
 
 import Predict from "/snippets/examples/reference/predict/predict.mdx";
 import PredictOutput from "/snippets/examples/reference/predict/predict.output.mdx";
+import Demos from "/snippets/examples/reference/predict/demos.mdx";
+import DemosOutput from "/snippets/examples/reference/predict/demos.output.mdx";
 import ChainOfThought from "/snippets/examples/reference/predict/chain_of_thought.mdx";
 import ChainOfThoughtOutput from "/snippets/examples/reference/predict/chain_of_thought.output.mdx";
+import Prediction from "/snippets/examples/reference/predict/prediction.mdx";
+import PredictionOutput from "/snippets/examples/reference/predict/prediction.output.mdx";
+import Instructions from "/snippets/examples/reference/predict/instructions.mdx";
+import InstructionsOutput from "/snippets/examples/reference/predict/instructions.output.mdx";
 
 A predictor runs a [signature](/reference/signatures): its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output.
 
@@ -30,6 +36,12 @@ A [program](/reference/module) holds predictors, and [`ChainOfThought`](#chainof
 - `instructions:` gives this predictor its own instructions in place of the signature's, sent as written.
 - `demos:` gives it demos, an Array of `DSPyRb::Example`s.
 
+The model sees each demo before your inputs, as an earlier exchange:
+
+<Demos />
+
+<DemosOutput />
+
 Make a predictor with `[]`, never `new`. A misspelled option raises `ArgumentError`.
 
 ## ChainOfThought
@@ -46,23 +58,29 @@ Make a predictor with `[]`, never `new`. A misspelled option raises `ArgumentErr
 
 ## The prediction
 
-`call` returns a `DSPyRb::Prediction`:
+`call` returns a `DSPyRb::Prediction`. `DSPyRb::Prediction[...]` makes one yourself, as a [program](/reference/module)'s `forward` does:
 
-- `result.summary` reads an output by name.
-- `result[:summary]`, or `result["summary"]`, reads it as DSPy's `pred["summary"]` does.
-- `to_h` gives every output as a Hash.
+<Prediction />
+
+<PredictionOutput />
+
+- `result[:urgent]`, or `result["urgent"]`, reads an output as DSPy's `pred["urgent"]` does.
 - `spend` lists the model calls made for it, with their tokens and cost, as [What a ticket cost](/helpdesk/cost) shows.
 - Its outputs are frozen.
 
-`DSPyRb::Prediction[summary: "..."]` makes one yourself, as a [program](/reference/module)'s `forward` does.
-
 ## Instructions and demos
+
+A copy with new instructions leaves the predictor as it was:
+
+<Instructions />
+
+<InstructionsOutput />
 
 - `instruction` gives the instructions DSPy uses: the ones given, else DSPy's default for the signature. `given_instruction` gives only the ones given, or `nil`.
 - `with_instructions(text)` gives a copy with new instructions.
 - `demos` gives its demos, and `with_demos(examples)` a copy with new ones.
 
-A copy keeps everything else, and the predictor itself never changes.
+A copy keeps everything else.
 
 ## Errors
 

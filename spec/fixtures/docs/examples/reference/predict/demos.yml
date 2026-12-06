@@ -1,0 +1,12 @@
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini:
+    - summary: Customer reports being charged twice for order 4521 and requests a refund for one of the charges.
+prints: |
+  <ticket>
+  Order 3318 was due on Monday and hasn't arrived.
+  </ticket>
+  <summary>
+  Order 3318 is late.
+  </summary>

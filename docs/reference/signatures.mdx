@@ -6,6 +6,11 @@ description: "Declare a task by its inputs and outputs, and the types DSPy reads
 import TriageTicket from "/snippets/examples/reference/signatures/triage_ticket.mdx";
 import Triage from "/snippets/examples/reference/signatures/triage.mdx";
 import TriageOutput from "/snippets/examples/reference/signatures/triage.output.mdx";
+import StringForm from "/snippets/examples/reference/signatures/string_form.mdx";
+import StringFormOutput from "/snippets/examples/reference/signatures/string_form.output.mdx";
+import ExtractDetails from "/snippets/examples/reference/signatures/extract_details.mdx";
+import Details from "/snippets/examples/reference/signatures/details.mdx";
+import DetailsOutput from "/snippets/examples/reference/signatures/details.output.mdx";
 
 A signature declares a task by its inputs and outputs. DSPy writes the prompt from it, and reads the model's reply back as each output's type.
 
@@ -25,16 +30,20 @@ A [predictor](/reference/predict) runs it:
 
 ## The class form
 
-- `instructions` tells the model the task. Without it, DSPy writes its own from the field names, such as "Given the fields `question`, produce the fields `answer`."
+- `instructions` tells the model the task. Without it, DSPy writes its own from the field names, as in [the string form](#the-string-form).
 - `input` and `output` declare a field by its name, then its type. A field with no type is text.
 - `desc:` describes a field to the model, as `urgent`'s says what counts as urgent.
 - A subclass starts with its parent's fields and instructions, and can add its own.
 
 ## The string form
 
-When a task needs no types or descriptions, a string of names does: `"question -> answer"`. Names before the arrow are inputs and names after it are outputs, with commas between them, as in `"question, context -> answer"`. Every field is text.
+When a task needs no types or descriptions, a string of names does: `"question -> answer"`. Names before the arrow are inputs and names after it are outputs, with commas between them. Every field is text, and DSPy writes the instructions from the names:
 
-A type in the string, such as `"question: str -> answer"`, is refused. Use the class form for it.
+<StringForm />
+
+<StringFormOutput />
+
+A type in the string, such as `"question: str -> answer"`, is refused: use the class form.
 
 ## Types
 
@@ -50,6 +59,14 @@ A type in the string, such as `"question: str -> answer"`, is refused. Use the c
 | `Types::Literal[*values]` | `Literal` | one of its values, each a String or an Integer |
 
 `List`, `Dict` and `Optional` take any of these, nested: `Types::List[Types::Optional[Integer]]`.
+
+[Extraction](/helpdesk/extraction)'s `ExtractDetails` asks for two lists, which come back as Arrays:
+
+<ExtractDetails />
+
+<Details />
+
+<DetailsOutput />
 
 Inputs also take four of DSPy's own types:
 

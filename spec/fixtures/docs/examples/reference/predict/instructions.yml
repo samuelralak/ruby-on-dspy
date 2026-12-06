@@ -1,0 +1,5 @@
+answers: {}
+prints: |
+  "Given the fields `ticket`, produce the fields `summary`."
+  "Sum up the ticket in a few words."
+  nil
