@@ -44,13 +44,16 @@ RSpec.describe DSPyRb::Values::Types, "holding DSPy's own types" do
 end
 
 RSpec.describe DSPyRb::Values::Types, "refusing text holding DSPy's custom-type markers" do
-  it "refuses either marker, in a key or deep in a History, by place alone, and takes any other text" do
+  it "refuses either marker, in a key, its to_s too, or deep in a History, by place alone, and takes any other text" do
     start, finish = described_class::MARKERS
     history = DSPyRb::Values::History[messages: [{ "body" => "#{start}[]#{finish}" }]]
     refused = "Ask#call's input holds DSPy's custom-type markers, which DSPy reserves for its own types: " \
               "remove the markers from the text"
 
-    [{ body: "#{start}[]" }, { body: "[]#{finish}" }, { "#{start}[]": 1 }, { history: }].each do |marked|
+    # A key the wire writes by its to_s, as a record named by its text would be.
+    named = { Object.new.tap { |key| key.define_singleton_method(:to_s) { "#{start}[]" } } => 1 }
+
+    [{ body: "#{start}[]" }, { body: "[]#{finish}" }, { "#{start}[]": 1 }, { history: }, { named: }].each do |marked|
       expect { described_class.refuse_marked(marked, "Ask#call's input") }.to raise_error(DSPyRb::Error, refused)
     end
 

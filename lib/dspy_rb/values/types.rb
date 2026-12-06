@@ -80,11 +80,12 @@ module DSPyRb
             "remove the markers from the text"
         end
 
-        # Text in an encoding ASCII can't be found in is left to Wire::Json, which refuses it.
+        # A key read by its to_s, as Wire::Json writes it; text ASCII can't be found in is left to Wire::Json.
         def marked?(value)
           case value
           when ::String, ::Symbol then value.encoding.ascii_compatible? && MARKERS.any? { value.to_s.include?(_1) }
-          when ::Hash, ::Array then value.to_a.any? { marked?(_1) }
+          when ::Hash then marked?(value.flat_map { |key, item| [key.to_s, item] })
+          when ::Array then value.any? { marked?(_1) }
           when Dry::Struct then marked?(value.to_h)
           else false
           end
