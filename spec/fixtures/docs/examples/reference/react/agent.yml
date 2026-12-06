@@ -1,4 +1,3 @@
-# Never printed: the page shows the call alone.
 loads:
   - reference/configuration/configure.rb
   - reference/react/order_status.rb
@@ -16,4 +15,5 @@ answers:
           - name: submit
             args:
               answer: Order 4417 has shipped.
-prints: ""
+prints: |
+  Order 4417 has shipped.

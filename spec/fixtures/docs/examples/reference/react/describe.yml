@@ -2,5 +2,5 @@ loads:
   - reference/react/order_status.rb
 answers: {}
 prints: |
-  "order_status"
   {order_number: {"type" => "string", "description" => "The order number, digits only"}}
+  order_status, whose description is <desc>Look up an order's status by its number.</desc>. It takes arguments {'order_number': {'type': 'string', 'description': 'The order number, digits only'}}.

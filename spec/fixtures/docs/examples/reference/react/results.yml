@@ -1,0 +1,34 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/react/order_status.rb
+  - reference/react/order_details.rb
+  - reference/react/order_prediction.rb
+answers:
+  openai/gpt-4.1-mini:
+    - next_thought: Look up the order each way.
+      tool_calls:
+        tool_calls:
+          - name: order_status
+            args:
+              order_number: "4417"
+          - name: order_details
+            args:
+              order_number: "4417"
+          - name: order_prediction
+            args:
+              order_number: "4417"
+          - name: order_status
+            args:
+              order_number: "9999"
+    - next_thought: The order has shipped.
+      tool_calls:
+        tool_calls:
+          - name: submit
+            args:
+              answer: Order 4417 has shipped.
+prints: |
+  shipped
+  {"order_number": "4417", "status": "shipped"}
+  "Prediction(\n    order_number='4417',\n    status='shipped'\n)"
+  Execution error in order_status: 
+  ArgumentError: unknown order 9999

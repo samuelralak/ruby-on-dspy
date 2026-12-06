@@ -1,4 +1,6 @@
 # frozen_string_literal: true
 
-p OrderStatus.tool_name
-p OrderStatus.new.args
+order_status = OrderStatus.new
+
+p order_status.args
+puts order_status.text
