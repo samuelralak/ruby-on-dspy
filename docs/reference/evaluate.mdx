@@ -5,6 +5,12 @@ description: "Score a program on a devset with a metric, your own or one of DSPy
 
 import Evaluate from "/snippets/examples/reference/evaluate/evaluate.mdx";
 import EvaluateOutput from "/snippets/examples/reference/evaluate/evaluate.output.mdx";
+import Metric from "/snippets/examples/reference/evaluate/metric.mdx";
+import MetricOutput from "/snippets/examples/reference/evaluate/metric.output.mdx";
+import HalfCredit from "/snippets/examples/reference/evaluate/half_credit.mdx";
+import HalfCreditOutput from "/snippets/examples/reference/evaluate/half_credit.output.mdx";
+import Failures from "/snippets/examples/reference/evaluate/failures.mdx";
+import FailuresOutput from "/snippets/examples/reference/evaluate/failures.output.mdx";
 import ExactMatch from "/snippets/examples/reference/evaluate/exact_match.mdx";
 import ExactMatchOutput from "/snippets/examples/reference/evaluate/exact_match.output.mdx";
 
@@ -12,11 +18,13 @@ Measuring a program tells you how often it's right, and whether a change makes i
 
 `DSPyRb::Evaluate` is DSPy's form of that measurement. It runs the program on each example's inputs, scores each prediction with the metric, and gives the average. [Datasets](/reference/datasets) loads and splits examples for a devset, and [optimizers](/reference/few-shot) tune a program against a metric of the same kind.
 
+On a stand-in model scripted to get Kenya's capital wrong:
+
 <Evaluate />
 
 <EvaluateOutput />
 
-`score` is the average score, as a percentage. [Is it any good?](/helpdesk/evaluation) writes a metric and scores a program with it, step by step.
+[Is it any good?](/helpdesk/evaluation) scores triage this way on a real model, step by step.
 
 ## Options
 
@@ -29,7 +37,7 @@ Measuring a program tells you how often it's right, and whether a change makes i
   - `max_errors:` is how many failed examples stop the run. DSPy's default is 10.
   - `failure_score:` is the score a failed example gets, 0 by default.
   - `save_as_csv:` and `save_as_json:` write each example, its prediction and its score to a file, its path a String or a Pathname.
-  - `display_progress:`, `display_table:` and `provide_traceback:` are DSPy's too. What they print goes to standard error.
+  - `display_progress:`, `display_table:` and `provide_traceback:` print to standard error.
 
 `call(program)` runs it on a `DSPyRb::Predict`, `ChainOfThought`, `ReAct` or [`DSPyRb::Module`](/reference/module). For that call alone, `call` also takes `metric:`, `devset:`, `num_threads:`, `display_progress:`, `display_table:`, `save_as_csv:`, `save_as_json:` and DSPy's `callback_metadata:`.
 
@@ -37,9 +45,19 @@ An option given as `nil` keeps DSPy's default. Make an `Evaluate` with `[]`, nev
 
 ## Metrics
 
-A metric is anything with `call` that takes an example and a prediction: a lambda, a method such as `method(:exact)`, or a module with `self.call`, as chapter 11's [triage metric](/helpdesk/evaluation#3-a-metric-for-triage) is.
+A metric is anything with `call` that takes an example and a prediction: a lambda, a method such as `method(:exact)`, or a module with `self.call`, as chapter 11's [triage metric](/helpdesk/evaluation#3-a-metric-for-triage) is. You can call one yourself:
 
-- It returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`, which can carry more fields beside it, such as `feedback`.
+<Metric />
+
+<MetricOutput />
+
+A metric can give a number instead, as chapter 11's [half credit](/helpdesk/evaluation#4-the-rule-is-a-choice) does for a triage with the right category and the wrong urgency:
+
+<HalfCredit />
+
+<HalfCreditOutput />
+
+- It can also return a `DSPyRb::Prediction` with a `score`, and more fields beside it, such as `feedback`.
 - `Evaluate` passes it two arguments. While an optimizer bootstraps, DSPy passes a third, the trace, so a metric you use for both takes `trace = nil`, as [BootstrapFewShot](/reference/few-shot#bootstrapfewshot) shows.
 - DSPy reads the metric's own parameters, so one that requires more arguments than DSPy passes fails on every example. A `proc` takes any number.
 - A metric can call a model, and the result's `spend` counts its calls.
@@ -49,10 +67,16 @@ A metric is anything with `call` that takes an example and a prediction: a lambd
 `call` returns a `DSPyRb::EvaluationResult`:
 
 - `score` is the average score as a percentage, rounded to two decimal places, as DSPy [rounds it](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L227).
-- `results` gives each example with its prediction and its score, as `[example, prediction, score]`, in the devset's order. [Read the misses](/helpdesk/evaluation#7-read-the-misses) reads them.
+- `results` gives `[example, prediction, score]` for each example, in the devset's order. [Read the misses](/helpdesk/evaluation#7-read-the-misses) reads them.
 - `spend` lists every model call the run made, the metric's included.
 
-An example whose program or metric raised has an empty prediction and scores `failure_score`, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L181).
+An example whose program or metric raised has an empty prediction and scores `failure_score`, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L181). On a stand-in model whose reply to Kenya has no answer, which raises `DSPyRb::AdapterParseError`:
+
+<Failures />
+
+<FailuresOutput />
+
+The failure scores as a wrong answer would, so the score alone hides it. [Chapter 11](/helpdesk/evaluation#6-every-ticket-with-evaluate) runs with `max_errors: 1` for that reason.
 
 ## Built-in metrics
 
@@ -86,7 +110,6 @@ While an optimizer bootstraps, `semantic_f1` and `complete_and_grounded` pass an
 
 <Note>
 - `Evaluate` runs your metric, your program's `forward` and its tools on several threads at once, so keep the state they share thread-safe. They run on the gem's threads, which [`around:`](/reference/context#threads) can give your request's state.
-- A failed example lowers the score quietly. `max_errors: 1` stops the run at the first one instead, as [chapter 11](/helpdesk/evaluation#6-every-ticket-with-evaluate) does.
 - A devset can't hold an image, audio or a file yet.
 </Note>
 

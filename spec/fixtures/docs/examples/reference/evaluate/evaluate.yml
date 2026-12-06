@@ -2,6 +2,11 @@ loads:
   - reference/configuration/configure.rb
 answers:
   openai/gpt-4.1-mini:
-    - answer: Paris
+    France: {answer: Paris}
+    Japan: {answer: Tokyo}
+    Kenya: {answer: Mombasa}
 prints: |
-  100.0
+  66.67
+  What is the capital of France? Paris: true
+  What is the capital of Japan? Tokyo: true
+  What is the capital of Kenya? Mombasa: false

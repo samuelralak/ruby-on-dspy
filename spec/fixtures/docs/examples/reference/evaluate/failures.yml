@@ -1,0 +1,12 @@
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini:
+    France: {answer: Paris}
+    Japan: {answer: Tokyo}
+    Kenya: {}
+prints: |
+  66.67
+  {}
+  0.0
+  Exception: Execution cancelled due to errors or interruption.
