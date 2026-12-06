@@ -6,7 +6,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
 
     assert_equal 2, entry.billed_calls
     assert_equal 866, entry.tokens
-    assert_equal 425_600, entry.cost_nanos
+    assert_equal 113_000, entry.cost_nanos
   end
 
   test "calls answered from DSPy's cache are recorded but not billed" do
@@ -15,7 +15,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
     assert_equal 1, entry.billed_calls
     assert_equal 1, entry.cached_calls
     assert_equal 433, entry.tokens
-    assert_equal 212_800, entry.cost_nanos
+    assert_equal 56_500, entry.cost_nanos
   end
 
   test "a call with no price leaves the cost unknown" do
@@ -59,7 +59,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
         cache_hit: false,
         duration_ms: 900,
         outcome: "completed",
-        cost: 0.00021279999999999997
+        cost: 5.649999999999999e-05
       }
     end
 

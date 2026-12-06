@@ -4,7 +4,7 @@ late_parcel_triage:
   billed_calls: 2
   cached_calls: 0
   tokens: 628
-  cost_nanos: 380800
+  cost_nanos: 106000
 
 late_parcel_reply:
   ticket: late_parcel
@@ -13,4 +13,4 @@ late_parcel_reply:
   billed_calls: 3
   cached_calls: 0
   tokens: 2100
-  cost_nanos: 1200000
+  cost_nanos: 330000

@@ -72,7 +72,7 @@ chapter-8:
   - app/views/tickets/show.html.erb
   - test/models/ticket_test.rb
 chapter-9:
-  commit: 9963d0de68305e74299d871a1d62593fa1382b64
+  commit: 5b3803f2e42447761b3496167cca12149ab0d9ff
   paths:
   - db/migrate/20261201090938_create_ledger_entries.rb
   - app/models/ledger_entry.rb
@@ -85,13 +85,13 @@ chapter-9:
   - test/models/ledger_entry_test.rb
   - test/models/ticket_test.rb
 chapter-10:
-  commit: b0fb01c47f167b68674af4dfab1a21e8aa4d7b60
+  commit: 3b80a11bf47ef720f645314681c288f8d410949a
   paths:
   - db/devsets/triage.yml
   - app/evaluation/devsets/triage.rb
   - test/evaluation/devsets/triage_test.rb
 chapter-11:
-  commit: 53ba6777bc3024e6e31b27f3266cec9add6dab92
+  commit: 2122ca87b40d5bfbc8dda6a4f7538b28df90579f
   paths:
   - app/evaluation/metrics/triage.rb
   - test/evaluation/metrics/triage_test.rb
