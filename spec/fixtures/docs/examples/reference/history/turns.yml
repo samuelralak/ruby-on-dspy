@@ -1,0 +1,9 @@
+# The reply is never printed: the page shows the roles of the messages DSPy sends.
+loads:
+  - reference/configuration/configure.rb
+  - reference/history/reply.rb
+answers:
+  openai/gpt-4.1-mini:
+    - reply: It should arrive on Friday.
+prints: |
+  ["system", "user", "assistant", "user", "assistant"]

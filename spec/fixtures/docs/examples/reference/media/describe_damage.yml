@@ -1,0 +1,7 @@
+# Never printed: the page shows the call alone, since it needs a model that reads images.
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini:
+    - damage: The mug is cracked.
+prints: ""

@@ -51,7 +51,7 @@ ReAct is one of DSPy's built-in modules, like `Predict` and `ChainOfThought`. Ea
 - `DSPyRb::ReAct[signature, tools: [...], max_iters: 4]` takes a signature, its tools as `DSPyRb::Tool` instances, and `max_iters`, which caps the turns. Without `max_iters`, DSPy allows 20.
 - The signature's instructions become the agent's task, in DSPy's own instructions for it.
 - `call` returns the signature's outputs, `history`, and `termination_reason`, which [An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) explains.
-- `history` is a `DSPyRb::History`, and `history.messages` gives a message for each turn: the model's thought, the tool calls it asked for, and their results.
+- `history` is a [`DSPyRb::History`](/reference/history), and `history.messages` gives a message for each turn: the model's thought, the tool calls it asked for, and their results.
 - In a [program](/reference/module#predictors-by-name), a ReAct's name ends in `.react`, as `agent.react` for one held at `@agent`.
 - A ReAct has a predictor's [instructions and demos methods](/reference/predict#instructions-and-demos), and its copies keep its tools.
 
@@ -68,7 +68,7 @@ ReAct is one of DSPy's built-in modules, like `Predict` and `ChainOfThought`. Ea
 <Note>
 - Under `Evaluate`, a tool can run on several threads at once, so keep the state it shares thread-safe. Tools run on the gem's threads, which [`around:`](/reference/context#threads) can give your request's state.
 - Two tools of the same name leave the last one, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L74).
-- A ReAct can take an image, audio or a file as an input, but its history gives that value back as text. Media in a ReAct isn't supported yet.
+- A ReAct can take an image, audio or a file as an input, but its history gives that value back as text. [Media](/reference/media) in a ReAct isn't supported yet.
 </Note>
 
 ## In DSPy

@@ -115,7 +115,9 @@
           "reference/gates",
           "reference/errors",
           "reference/dummy-lm",
-          "reference/process"
+          "reference/process",
+          "reference/history",
+          "reference/media"
         ]
       },
       {

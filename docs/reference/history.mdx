@@ -1,0 +1,74 @@
+---
+title: "History"
+description: "Give a predictor a conversation's earlier turns"
+---
+
+import Reply from "/snippets/examples/reference/history/reply.mdx";
+import Turns from "/snippets/examples/reference/history/turns.mdx";
+import TurnsOutput from "/snippets/examples/reference/history/turns.output.mdx";
+import NextTurn from "/snippets/examples/reference/history/next_turn.mdx";
+import NextTurnOutput from "/snippets/examples/reference/history/next_turn.output.mdx";
+
+A history holds a conversation's earlier turns, so a [predictor](/reference/predict) can answer the latest message knowing what came before.
+
+A predictor remembers nothing between calls, and DSPy keeps no conversation for you. Your app keeps the turns, and passes them in on each call as an input of DSPy's `History` type. Each turn is a Hash of what one exchange held, keyed by the signature's own fields: its inputs and its outputs.
+
+A [signature](/reference/signatures) declares the input with the type `DSPyRb::Types::History`:
+
+<Reply />
+
+A call passes a `DSPyRb::History`, whose `messages` are the earlier turns:
+
+<Turns />
+
+<TurnsOutput />
+
+DSPy sends each earlier turn as a message from the user, with its inputs, then one from the assistant, with its outputs. This call's own message and the model's reply come last.
+
+## Making one
+
+- `DSPyRb::History[messages: [...]]` takes an Array of turns, each a Hash. `DSPyRb::History[messages: []]` has no earlier turns.
+- A turn's keys are the signature's field names, as Symbols or Strings, but not the history's own field. A `ChainOfThought`'s turns may hold `reasoning` too.
+- A turn's values are what JSON carries: text, numbers, `true`, `false`, `nil`, and Arrays and Hashes of them.
+- `messages` gives the turns, each keyed by Strings, and all of it frozen.
+- `DSPyRb::History` and `DSPyRb::Types::History` are the same class.
+
+## The next turn
+
+The messages are frozen, so the next turn is a new history, made from the last one's messages and the turn just taken:
+
+<NextTurn />
+
+<NextTurnOutput />
+
+In an app, the turn holds the message and the prediction's output, `{ message:, reply: result.reply }`.
+
+## Which input DSPy sends as turns
+
+- DSPy sends the first input typed `Types::History` as turns. Any other history input goes to the model as data.
+- A turn may also hold a model's tool calls with their results, under any key, as a ReAct's turns do.
+
+## ReAct and history
+
+- A [ReAct](/reference/react) keeps the input name `history` for itself, and returns its turns as `history`, a `DSPyRb::History`. Its `messages` hold a message for each turn: the model's thought, the tool calls it asked for, and their results. [An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) reads one.
+- A ReAct takes a history input of another name as data, not as turns.
+
+## Errors
+
+- `DSPyRb::History[messages:]` given anything but an Array of Hashes, a value JSON can't carry, or two keys that become one raises `DSPyRb::Error`: `DSPyRb::History takes messages as an Array, not a String`.
+- A history input given anything but a `DSPyRb::History`, such as a Hash, raises `DSPyRb::Error` before anything is sent.
+- A turn with a key that names no field it can hold raises `DSPyRb::Error` before anything is sent, naming the key and the fields it can be. Inside a [program](/reference/module) under `Evaluate` or a compile, it fails that call.
+- A ReAct given an input named `history`, or a tool argument typed `Types::History`, raises `DSPyRb::Error`, as [Tool and ReAct](/reference/react#errors) lists.
+
+## Good to know
+
+<Note>
+- Every turn is sent on every call, so each call's prompt grows with the conversation.
+- A history can't hold an image, audio or a file yet.
+</Note>
+
+## In DSPy
+
+`DSPyRb::History` is DSPy's [`dspy.History`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/History.md), and DSPy's [conversation history tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/conversation_history/index.md) explains it.
+
+One difference: when a ReAct's tool returns a `DSPyRb::Prediction`, its history holds the Prediction as a Hash of its fields. Passed back in a `DSPyRb::History`, the model sees those fields as JSON, where DSPy shows the Prediction as text.
