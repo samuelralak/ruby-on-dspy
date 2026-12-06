@@ -18,6 +18,15 @@ module Parity
       Programs::Compiled.new(program, DSPyRb::SIMBA[**options], trainset:)
     end
 
+    # As feedback scores it, with the prediction's steps and the example's history, which SIMBA shows; 0 on a raise.
+    def self.noted(example, prediction)
+      return 0.0 unless prediction
+
+      score = Programs.feedback(example, prediction)
+
+      DSPyRb::Prediction[score:, steps: prediction.steps, history: example.history]
+    end
+
     # DSPy's instruction optimizers over a Ruby program, then a call of what they gave.
     INSTRUCTION_OPTIMIZERS = [
       Case.new(
@@ -72,7 +81,7 @@ module Parity
         gated: true,
         reference: "optimizers.simba",
         source: DSPyRb.const_get(:Source).text(Programs::Stepped.new),
-        program: -> { reflected(Programs::Stepped.new, metric: Programs.method(:noted), trainset: Programs::TAUGHT) },
+        program: -> { reflected(Programs::Stepped.new, metric: method(:noted), trainset: Programs::TAUGHT) },
         runs: [Run.new(inputs: QUESTION)],
 
         # The step's row is LABELED's third, answered right in one of its two runs, so the rule's advice is asked for.

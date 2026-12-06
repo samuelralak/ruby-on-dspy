@@ -524,15 +524,6 @@ module Parity
       pred_name ? DSPyRb::Prediction[score:, feedback: "#{pred_name}, #{pred_trace.size}: #{example[:answer]}."] : score
     end
 
-    # As feedback scores it, with the prediction's steps and the example's history, which SIMBA shows; 0 on a raise.
-    def self.noted(example, prediction)
-      return 0.0 unless prediction
-
-      score = feedback(example, prediction)
-
-      DSPyRb::Prediction[score:, steps: prediction.steps, history: example.history]
-    end
-
     # A program loaded from a file DSPy saved, then called: its outputs, the file's text, and its mark.
     class Saved
       extend Dry::Initializer
