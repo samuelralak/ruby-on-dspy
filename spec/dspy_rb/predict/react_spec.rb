@@ -124,6 +124,21 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::ReAct, "given a tool that returns a Prediction", :one_python do
+  it "returns a history whose messages stay a list, the Prediction by its fields" do
+    tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
+    calls = [{ name: "lookup", args: {} }, { name: "submit", args: { answer: "?" } }]
+
+    tool.define_method(:call) { |key:| DSPyRb::Prediction[found: key] }
+
+    script(*calls.map { { fields: { next_thought: "Next.", tool_calls: { tool_calls: [_1] } }, once: true } })
+    first = described_class["question -> answer", tools: [tool.new]].call(question: "?").history["messages"].first
+
+    expect(first.dig("tool_calls", "tool_calls")).to eq([{ "id" => "call_0_0", "name" => "lookup", "args" => {} }])
+    expect(first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value")).to eq("found" => "Paris")
+  end
+end
+
 RSpec.describe DSPyRb::ReAct, "recording its tool calls", :one_python do
   # A turn's reply making `call`, in the chat format's text or natively, as the adapter asks for it.
   def reply(adapter, match, call)

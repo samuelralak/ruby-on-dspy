@@ -10,6 +10,7 @@
 - `from_url` downloads as DSPy's does, following redirects to any host, so check a URL a user gave you before passing it.
 - `inspect` shows each value as DSPy does, its base64 by length alone, and error messages show any long run of base64 the same way. A call's recorded messages show each part as DSPy's display does. An output or a tool argument of these types is refused, since DSPy would read it from the model's text; examples, demos, tool results and saved programs don't take them yet.
 - Every method that takes a file or folder path takes a `Pathname` too, such as `Rails.root.join("tickets.csv")`.
+- A ReAct whose tool returns a `DSPyRb::Prediction` gives its history's messages as a list, as DSPy does, where they came as one String. The Prediction is in the tool's result as a Hash of its fields. When such a history is passed back in a `DSPyRb::History`, the model sees those fields as JSON, where DSPy shows the Prediction as text.
 
 ## 0.1.1 (2026-12-01)
 

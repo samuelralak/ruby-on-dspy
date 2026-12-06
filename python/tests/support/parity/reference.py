@@ -799,6 +799,11 @@ def ask_expert(topic: str) -> str:
     return str(dspy.Predict("topic -> briefing")(topic=topic).briefing)
 
 
+def look_up(query: str) -> dspy.Prediction:
+    """Look a query up."""
+    return dspy.Prediction(found=query, sources=2)
+
+
 FIVE: Final[list[Callable[..., object]]] = [get_weather, search_docs, book_room, what_time, untyped]
 
 
@@ -1009,9 +1014,24 @@ def _dumped(value: object) -> object:
         return value.content
 
     if isinstance(value, pydantic.BaseModel):
-        return value.model_dump(mode="json")
+        return cast("pydantic.BaseModel", _carried(value)).model_dump(mode="json")
 
     return str(value)
+
+
+# A copy holding each Prediction in `value` by its fields, as a tool's in a ReAct's history is carried.
+def _carried(value: object) -> object:
+    match value:
+        case dspy.Prediction():
+            return dict(value.items())
+        case pydantic.BaseModel():
+            return value.model_copy(update={name: _carried(getattr(value, name)) for name in type(value).model_fields})
+        case list():
+            return [_carried(each) for each in cast("list[object]", value)]
+        case dict():
+            return {key: _carried(each) for key, each in cast("dict[object, object]", value).items()}
+        case _:
+            return value
 
 
 def _lm(case: LMCase | DummyLMCase) -> dspy.BaseLM:
@@ -1137,6 +1157,7 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "react.forced": lambda texts: _gepa(_react([get_weather], max_iters=1), texts),
     "react.module": lambda texts: _gepa(_Agent(), texts),
     "react.nested": lambda texts: _gepa(_react([ask_expert]), texts),
+    "react.predicting": lambda texts: _gepa(_react([look_up]), texts),
     "rollout.predict": lambda _: _Rollout(dspy.Predict("question -> answer")),
     "rollout.chain_of_thought": lambda _: _Rollout(dspy.ChainOfThought("question -> answer")),
     "rollout.react": lambda _: _Rollout(_react([get_weather])),

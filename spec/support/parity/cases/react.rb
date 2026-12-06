@@ -27,6 +27,14 @@ module Parity
         adapter: DSPyRb::Adapter.chat
       ),
       Case.new(
+        name: "a tool giving a Prediction, the history's messages a list",
+        reference: "react.predicting",
+        program: -> { Programs.react(Programs::LookUp) },
+        runs: WEATHER,
+        script: [turn(SUBMIT, match: "Prediction("), turn([{ name: "look_up", args: { query: "tides" } }])],
+        adapter: DSPyRb::Adapter.chat
+      ),
+      Case.new(
         name: "a raising tool, its traceback a function's",
         reference: "react.raising",
         program: -> { Programs.react(Programs::GetWeather) },

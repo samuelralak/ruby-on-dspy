@@ -61,7 +61,7 @@ def value(item: object, path: str) -> JsonValue:
         case dspy.Reasoning():
             return item.content
         case pydantic.BaseModel():
-            return value(item.model_dump(mode="json"), path)
+            return value(cast("pydantic.BaseModel", _unpredicted(item)).model_dump(mode="json"), path)
         case float() if not math.isfinite(item):
             message = f"{path} is {item}, which JSON cannot carry"
 
@@ -133,6 +133,21 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
                 yield from _typed(each, (*path, index))
         case _:
             return
+
+
+# A Prediction by its fields, as `outputs` reads one, since a history holding one dumps as text (history.py:79-87).
+def _unpredicted(item: object) -> object:
+    match item:
+        case dspy.Prediction():
+            return dict(item.items())
+        case pydantic.BaseModel():
+            return item.model_copy(update={name: _unpredicted(getattr(item, name)) for name in type(item).model_fields})
+        case dict():
+            return {key: _unpredicted(each) for key, each in cast("dict[object, object]", item).items()}
+        case list():
+            return [_unpredicted(each) for each in cast("list[object]", item)]
+        case _:
+            return item
 
 
 # A set's order changes with the hash seed, as HotPotQA's gold_titles do (dspy/datasets/hotpotqa.py:39, 63).

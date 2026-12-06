@@ -301,6 +301,16 @@ module Parity
       end
     end
 
+    # A tool giving a Prediction.
+    class LookUp < DSPyRb::Tool
+      desc "Look a query up."
+      arg :query, String
+
+      def call(query:)
+        DSPyRb::Prediction[found: query, sources: 2]
+      end
+    end
+
     # Twenty rows in Python's orders: random.Random's shuffle and sample, and DSPy's train_test_split, by seed 0.
     class Drawn < DSPyRb::Module
       ROWS = (0...20).to_a.freeze
