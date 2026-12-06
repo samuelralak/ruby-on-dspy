@@ -2,11 +2,15 @@
 
 ## Unreleased
 
-- The README now uses `openai/gpt-6-luna`, as OpenAI retires `gpt-4.1-mini`, `gpt-4.1` and `gpt-4o-mini` on January 14, 2027. With it, use no `temperature` or 1.0, and give a predictor with `n:` above 1 `temperature: 1.0`. BootstrapFewShot, SIMBA and MIPROv2 work with it as they are.
+- The README now uses `openai/gpt-6-luna` with `reasoning_effort: "none"`, as OpenAI retires `gpt-4.1-mini`, `gpt-4.1` and `gpt-4o-mini` on January 14, 2027. At its default effort it takes no `temperature` or 1.0, as every reasoning model does, and a predictor with `n:` above 1 then needs `temperature: 1.0`. With reasoning off, it takes other temperatures too, such as 0.
+- The Python process uses about 100 MB on Linux, not the 250 MB earlier notes said, and about 300 MB for a provider DSPy reaches through LiteLLM. DSPy's cache grows it a few KB with each new call; `cache: false` turns that off.
+- Linux means Linux with glibc, such as Debian or Ubuntu. On Alpine, DSPy can't load its compiled packages.
+- Claude Fable 5.2 has no price in the list DSPy ships, so its calls show `cost` nil. The README shows how to add it.
 - A ReAct's history holds the images, audio and files it was given or its tools returned, as DSPy's does; `inspect` shows them short.
 - A Ruby tool can return images, audio and files, alone or in arrays and hashes; the model gets them as DSPy sends them.
-- A tool's `DSPyRb::Prediction` stays a `DSPyRb::Prediction` in a ReAct's history, where 0.2.0 gave a Hash of its fields, so read its fields by name, not with `dig`. Pass that history on and the model gets what DSPy sends.
-- `DSPyRb::History[messages: [...]]` takes images, audio, files and Predictions in its messages.
+- A tool's `DSPyRb::Prediction` stays a `DSPyRb::Prediction` in a ReAct's history, where 0.2.0 gave a Hash of its fields, so read its fields by name, not with `dig`; its `to_h` has Symbol keys. Pass that history on and the model gets what DSPy sends, the Prediction as text. An image inside a tool's Prediction reaches the model as text too, as in DSPy, so return the image itself, or in an Array or Hash, for the model to see it.
+- `DSPyRb::History[messages: [...]]` takes images, audio, files and Predictions in its messages, and an example can hold a Prediction without images, audio or files.
+- An example or demo holding an image, audio or file is refused as `examples and demos don't take images, audio or files yet`, where 0.2.0 named the value's class.
 - DSPy's metrics now take a prediction holding images, audio, files or Predictions, which 0.2.0 refused.
 - As in DSPy, a list or Hash you change after giving it to a predictor reaches the trace as it ended, and so the demos, your metric and the optimizers, so a demo can show a step what was added after it answered. Give each call a copy, such as `steps.dup`, to keep each demo to what its step saw. Add with `<<` or `concat` where Python uses `append`, `extend` or `+=`, since Ruby's `+=` makes a new Array, which the trace never sees. Text edited in place inside it, such as `steps[0] << "more"`, shows only when something else in it changed too. If anything changed holds DSPy's custom-type markers or can't be sent, such as a `Time` or the list itself, it stays as DSPy last had it. Your trainset rows are never changed, though Python's would be.
 - A Hash key or a name must be UTF-8 text, as a value must, so encode one that isn't to UTF-8, even plain ASCII in a binary String such as `"plain".b`, which 0.2.0 sent. A tool or `forward` that returned such a key left its call waiting forever.

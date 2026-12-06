@@ -18,7 +18,7 @@ Say your app receives support tickets, and you want a model to label each one wi
 require "ruby-on-dspy"
 
 DSPyRb.configure do |config|
-  config.lm = DSPyRb::LM["openai/gpt-6-luna"]
+  config.lm = DSPyRb::LM["openai/gpt-6-luna", reasoning_effort: "none"]
 end
 
 # Labels a support ticket with a category and an urgent flag.
@@ -59,7 +59,7 @@ A signature declares a task by its inputs and outputs. Each output has a type, w
 
 ## Install
 
-You need Ruby 3.3.1 or later, on macOS or Linux, and an API key for your model's provider. You don't need Python: the gem installs its own.
+You need Ruby 3.3.1 or later, on macOS or on Linux with glibc, such as Debian or Ubuntu, and an API key for your model's provider. Alpine and Windows don't work. You don't need Python: the gem installs its own.
 
 ```ruby
 gem "ruby-on-dspy"
@@ -178,7 +178,7 @@ end
 
 `cost` is DSPy's estimate in US dollars, and `nil` means unknown, never free. A call answered from DSPy's cache (`cache_hit`) shows the cost it repeats, though nothing was billed, and an error carries its `spend` too. To cap what a job may spend, a gate, `before_call:`, sees each call before it's sent and can refuse it. [Hooks around model calls](https://ruby-on-dspy.ralak.co/production/hooks) shows budgets, logging and request state.
 
-Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`:
+Prices come from the list DSPy ships, so a model newer than it may have none, such as Claude Fable 5.2. To use another list, name it in `config.env`:
 
 ```ruby
 config.env = {
@@ -190,6 +190,7 @@ config.env = {
 - DSPy reads the list once, as it starts. Without the URL, it fetches LiteLLM's current list.
 - DSPy keeps its own list if yours names fewer than half as many models, so add to a full copy.
 - The list also tells DSPy what each model supports, so a new one can change the requests it sends.
+- To price Claude Fable 5.2, copy the `claude-opus-5-5` entry in your list as `claude-fable-5-2`, and set its `input_cost_per_token` to 0.000008, `output_cost_per_token` to 0.00004 and `cache_creation_input_token_cost` to 0.00001.
 
 ## Testing
 
@@ -205,7 +206,10 @@ end
 
 ## Good to know
 
-- DSPy runs in one Python process of about 250 MB, started on the first call. Each forked worker starts its own.
+- DSPy runs in one Python process, started on the first call. It uses about 100 MB on Linux, and about 300 MB for a provider DSPy reaches through LiteLLM, such as Bedrock or Vertex AI. Each forked worker starts its own.
+- DSPy's cache keeps answers in memory as well as on disk, so the process grows a few KB with each new call. `cache: false` on the LM turns the cache off, and the growth with it.
+- Reasoning models, such as Claude Opus 5.5, Sonnet 5.5 and Fable 5.2, gpt-5.x, and gpt-6-luna at its default effort, take no `temperature` or 1.0. A predictor with `n:` above 1 needs `temperature: 1.0`.
+- Set `reasoning_effort:` on the LM so every step runs at one effort. Otherwise DSPy runs ChainOfThought and ReAct at `"low"`, and a Predict at the provider's default. On Claude, `"none"` sends no effort, so Opus 5.5, Sonnet 5.5 and Fable 5.2 still think, at the provider's default. On Sonnet 5.5, `thinking: { type: "between_tools" }` turns it off.
 - Many threads can call at once, `config.threads` of them, 8 by default. `Evaluate` runs your metric, tools and `forward` on several threads at once, so keep their shared state thread-safe. Wrap thread-pool jobs in `DSPyRb.capture { ... }` to keep your settings.
 - The gem never cuts a long call. Limit one with the LM's `timeout:` and `num_retries:`.
 - DSPy's errors keep DSPy's names, such as `DSPyRb::LMRateLimitError`, and `retryable` says whether a retry may help. `DSPyRb::Unavailable` means DSPy's process was lost; the next call starts it again.
