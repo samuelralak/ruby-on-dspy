@@ -13,6 +13,7 @@ class PreparedCall:
     rollout_id: object
     n: int
     asynchronous: bool
+    def key(self, lm: BaseLM) -> dict[str, object]: ...
 
 def prepare(
     lm: BaseLM,

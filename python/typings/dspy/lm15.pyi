@@ -21,6 +21,7 @@ class Config:
     tool_choice: ToolChoice | None
     top_p: float | None
     top_k: int | None
+    extensions: dict[str, Any] | None
 
 class Adaptation:
     field: str

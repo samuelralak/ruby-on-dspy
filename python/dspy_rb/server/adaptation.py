@@ -1,4 +1,4 @@
-"""The values of a request DSPy's own model list says the provider refuses, sent as it takes them, and each recorded."""
+"""Values DSPy's model list says the provider refuses, sent as it takes them, or the engine drops; each recorded."""
 
 from dataclasses import dataclass, replace
 from typing import Final
@@ -13,21 +13,24 @@ from dspy.lm15 import Adaptation, ToolChoice, UnknownModelError, UnsupportedFeat
 # Each rule goes once its test of DSPy's own request (tests/dspy_rb/server/test_adaptation.py) fails.
 FORCED: Final = "DSPy's model list says this model refuses a forced tool choice"
 FIXED: Final = "DSPy's model list says this model refuses sampling parameters"
+ALWAYS: Final = "DSPy's model list says this model always thinks; no off is sent, so it thinks at its default"
 SAMPLING: Final = ("temperature", "top_p", "top_k")
 
 
 @dataclass
 class Adapted(PreparedCall):
-    """A call whose request went out other than DSPy made it, with each change."""
+    """A call whose request went out other than asked, with each change."""
 
     adaptations: tuple[Adaptation, ...] = ()
 
 
 def adapted(lm: dspy.BaseLM, call: PreparedCall) -> PreparedCall:
-    """Give `call` with what its model's listing says the provider refuses changed to what it takes, else as made."""
+    """Give `call` with what its listing says the provider refuses changed, and what the engine drops noted."""
     listing = _listing(lm)
     config = call.request.config
     choice = config.tool_choice
+    reasoning_off = config.reasoning is not None and config.reasoning.effort == "off"
+    own_thinking = "thinking" in (config.extensions or {})
     changes: list[Adaptation] = []
 
     if listing.get("supports_forced_tool_use") is False and choice is not None and choice.mode == "required":
@@ -47,6 +50,10 @@ def adapted(lm: dspy.BaseLM, call: PreparedCall) -> PreparedCall:
 
         changes += [Adaptation(f"config.{name}", "dropped", FIXED, asked=value) for name, value in refused.items()]
 
+    # Off sends nothing on lm15 (anthropic.py:833-867) or LiteLLM (transformation.py:1802-1807); a given thinking goes.
+    if listing.get("thinking_always_on") is True and reasoning_off and not own_thinking:
+        changes.append(Adaptation("config.reasoning", "dropped", ALWAYS, asked={"effort": "off"}))
+
     if not changes:
         return call
 
@@ -54,7 +61,7 @@ def adapted(lm: dspy.BaseLM, call: PreparedCall) -> PreparedCall:
 
 
 def made(call: PreparedCall) -> tuple[Adaptation, ...]:
-    """Give what the gem changed in `call`'s request."""
+    """Give what the gem changed in `call`'s request, and what it knows the engine drops."""
     return call.adaptations if isinstance(call, Adapted) else ()
 
 

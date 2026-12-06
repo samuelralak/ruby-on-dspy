@@ -20,6 +20,7 @@ from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import Engine, lm
 from tests.support.peer import Peer
 from tests.support.recording import recorder, replied, serving
+from tests.support.scripted import script
 
 
 def test_scrub_keeps_the_first_line_cut_where_a_key_may_start_and_short() -> None:
@@ -151,6 +152,28 @@ def test_a_direct_call_is_read_from_its_prepared_request_and_result_with_no_pred
         ("assistant", "Paris."),
     ]
     assert (made.settings.temperature, made.usage is not None, made.adaptations) == (0.5, True, None)
+
+
+@pytest.mark.parametrize(
+    ("model", "shown"),
+    [("anthropic/claude-opus-5-5", (None, ("dropped", "defaulted"))), ("openai/gpt-6-luna", ("off", ()))],
+)
+def test_a_calls_effort_is_the_one_sent_none_where_none_is_dropped_on_a_model_that_always_thinks(
+    peer: Peer,
+    provider: str,
+    model: str,
+    shown: tuple[str | None, tuple[str, ...]],
+) -> None:
+    base = f"{provider}/v1" if model.startswith("openai/") else provider
+
+    script(provider)
+
+    with serving(recorder(peer, 13)):
+        dspy.LM(model, api_base=base, reasoning_effort="none", cache=False, num_retries=0)("Capital of Kenya?")
+
+    made = peer.made()
+
+    assert (made.settings.reasoning_effort, tuple(each.action for each in made.adaptations or [])) == shown
 
 
 def test_a_direct_call_that_fails_is_recorded_with_the_messages_it_sent(peer: Peer) -> None:

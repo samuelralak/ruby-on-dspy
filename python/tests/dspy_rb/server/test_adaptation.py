@@ -163,6 +163,41 @@ def test_dspy_still_sends_sampling_values_the_listed_models_refuse(provider: str
     assert [(body["temperature"], body["top_p"]) for body in bodies] == [(0.5, 0.9)]
 
 
+@pytest.mark.parametrize("engine", [{}, {"engine": "litellm"}], ids=["lm15", "LiteLLM"])
+@pytest.mark.parametrize("model", [OPUS, SONNET])
+def test_none_is_recorded_dropped_where_the_list_says_the_model_always_thinks_its_request_as_dspy_sends_it(
+    provider: str,
+    model: str,
+    engine: Options,
+) -> None:
+    bodies, made = run(provider, model, {**engine, **NONE}, ONE)
+    alone, dspys = plain(provider, model, {**engine, **NONE}, ONE)
+
+    assert (bodies, made) == (alone, [("config.reasoning", "dropped", {"effort": "off"}, None), *dspys])
+
+
+def test_none_keeps_dspys_request_and_cache_key_where_the_list_says_the_model_always_thinks() -> None:
+    lm = dspy.LM(OPUS, reasoning_effort="none")
+
+    def made(_: dspy.BaseLM, call: PreparedCall) -> PreparedCall:
+        return call
+
+    calls.install()
+    noted = execution.prepare(lm, "Capital of Kenya?", {})
+
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(adaptation, "adapted", made)
+        alone = execution.prepare(lm, "Capital of Kenya?", {})
+
+    assert (noted.request, noted.key(lm), len(adaptation.made(noted))) == (alone.request, alone.key(lm), 1)
+
+
+@pytest.mark.parametrize("engine", [{}, {"engine": "litellm"}], ids=["lm15", "LiteLLM"])
+def test_dspy_still_sends_nothing_for_none_where_the_model_always_thinks(provider: str, engine: Options) -> None:
+    """Fails once DSPy sends an off for it: then the note in adaptation.py goes."""
+    assert plain(provider, OPUS, {**engine, **NONE}, ONE)[0] == plain(provider, OPUS, engine, ONE)[0]
+
+
 def test_a_model_the_list_lacks_lm15_cannot_route_or_an_engine_of_ones_own_serves_goes_as_dspy_makes_it() -> None:
     unlisted = ("anthropic/claude-fable-5-2", "openai/claude-opus-5-5", "bedrock/us.anthropic.claude-opus-5-5")
     lms = [
@@ -206,10 +241,11 @@ WORKING: Final = [
     *grid(("anthropic/claude-sonnet-4-6",), ({**LITE, "temperature": 0.2}, ONE)),
     *grid(("openai/gpt-6-luna",), ({**LITE, "model_type": "responses"}, ONE)),
     *grid((OPUS,), ({}, areact), (HOT, apredict), ({"tool_choice": "auto"}, TURNS)),
+    *grid((SONNET,), ({**NONE, "thinking": {"type": "between_tools"}}, ONE)),
 ]
 
 
 def test_every_request_that_works_today_goes_and_is_recorded_as_dspy_alone_sends_it(provider: str) -> None:
     differing = [case[:2] for case in WORKING if run(provider, *case) != plain(provider, *case)]
 
-    assert (len(WORKING), differing) == (76, [])
+    assert (len(WORKING), differing) == (77, [])

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On a model DSPy's model list says always thinks, such as Claude Opus 5.5 and Sonnet 5.5, `reasoning_effort: "none"` now shows in a call's `adaptations` as `dropped`, and its `settings` show no effort, where 0.3.0 showed `"off"`. The request is unchanged, so these models still think, at the provider's default.
+
 ## 0.3.0 (2026-12-06)
 
 - On Claude Opus 5.5 and Sonnet 5.5, a ReAct whose turns run out now ends at `max_iters` instead of failing, and on these and other Claude models, such as Opus 4.8, `n:` above 1 works without `temperature: 1.0`. On Fable 5.2, add it to your model list as the README shows and give ReAct's LM `thinking: { type: "adaptive" }`; for Claude on Bedrock, Vertex AI or Azure, pass `drop_params: true`.

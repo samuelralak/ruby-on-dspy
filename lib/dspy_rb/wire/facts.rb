@@ -51,7 +51,7 @@ module DSPyRb
       attribute :messages, Types::Strict::Array.of(Message)
       attribute :settings, Settings
 
-      # What the gem changed where DSPy's model list says the provider refuses it; absent with none.
+      # What the gem changed, or knows the engine drops, by DSPy's model list; absent with none.
       attribute? :adaptations, Types::Strict::Array.of(Adaptation)
 
       # The candidates DSPy asks for, each a request of its own (clients/execution.py:65-71).

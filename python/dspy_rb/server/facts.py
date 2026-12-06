@@ -196,7 +196,7 @@ class Recorder:
             component=self.exchange.component_of(_leaf()),
             model=lm.model,
             messages=_messages(call.request),
-            settings=_settings(call.request),
+            settings=_settings(call),
             adaptations=_adaptations(call, None),
             n=call.n,
         )
@@ -232,7 +232,7 @@ class Recorder:
             response_model=None if result is None else result.response_model,
             messages=sent if result is None else [*sent, *_reply(cast("list[str | _Output]", result.outputs))],
             usage=None if result is None else _usage(cast("_Usage", result.usage)),
-            settings=_settings(call.request),
+            settings=_settings(call),
             adaptations=_adaptations(call, result),
             cache_hit=result is not None and result.cache_hit,
             duration_ms=round((time.monotonic() - start.at) * 1000),
@@ -368,9 +368,12 @@ def _usage(usage: _Usage) -> Usage | None:
     )
 
 
-def _settings(request: Request) -> Settings:
-    config = request.config
-    reasoning = config.reasoning
+def _settings(call: PreparedCall) -> Settings:
+    config = call.request.config
+    noted = {change.field for change in adaptation.made(call)}
+
+    # A reasoning the engine drops stays in the request (adaptation.py); the record shows what went out.
+    reasoning = None if "config.reasoning" in noted else config.reasoning
 
     return Settings(
         temperature=config.temperature,
