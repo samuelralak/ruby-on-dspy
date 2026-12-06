@@ -40,6 +40,7 @@ RULES: Final = [
 
 # lm15's own change to a Claude call, which follows the gem's.
 DEFAULTED: Final = ("config.max_tokens", "defaulted", None, 128000)
+UNSENT: Final = ("config.reasoning", "dropped", {"effort": "off"}, None)
 
 
 def capital_lookup(country: str) -> str:
@@ -173,7 +174,11 @@ def test_none_is_recorded_dropped_where_the_list_says_the_model_always_thinks_it
     bodies, made = run(provider, model, {**engine, **NONE}, ONE)
     alone, dspys = plain(provider, model, {**engine, **NONE}, ONE)
 
-    assert (bodies, made) == (alone, [("config.reasoning", "dropped", {"effort": "off"}, None), *dspys])
+    assert (bodies, made) == (alone, [UNSENT, *dspys])
+
+
+def test_none_is_recorded_after_the_gems_own_changes_and_before_lm15s(provider: str) -> None:
+    assert run(provider, SONNET, NONE, TWO)[1] == [("config.temperature", "dropped", 0.7, None), UNSENT, DEFAULTED] * 2
 
 
 def test_none_keeps_dspys_request_and_cache_key_where_the_list_says_the_model_always_thinks() -> None:

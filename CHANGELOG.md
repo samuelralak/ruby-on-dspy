@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- On a model DSPy's model list says always thinks, such as Claude Opus 5.5 and Sonnet 5.5, `reasoning_effort: "none"` now shows in a call's `adaptations` as `dropped`, and its `settings` show no effort, where 0.3.0 showed `"off"`. The request is unchanged, so these models still think, at the provider's default.
+- On Anthropic's API, for a model DSPy's model list says always thinks, such as Claude Opus 5.5 and Sonnet 5.5, `reasoning_effort: "none"` now shows in a call's `adaptations` as `dropped`. The request is unchanged, so these models may still think, at the provider's default.
 
 ## 0.3.0 (2026-12-06)
 

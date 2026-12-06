@@ -155,21 +155,27 @@ def test_a_direct_call_is_read_from_its_prepared_request_and_result_with_no_pred
 
 
 @pytest.mark.parametrize(
-    ("model", "shown"),
-    [("anthropic/claude-opus-5-5", (None, ("dropped", "defaulted"))), ("openai/gpt-6-luna", ("off", ()))],
+    ("model", "options", "shown"),
+    [
+        ("anthropic/claude-opus-5-5", {"reasoning_effort": "none"}, ("off", ("dropped", "defaulted"))),
+        (
+            "anthropic/claude-sonnet-5-5",
+            {"reasoning_effort": "low", "temperature": 0.5},
+            ("low", ("dropped", "defaulted")),
+        ),
+    ],
 )
-def test_a_calls_effort_is_the_one_sent_none_where_none_is_dropped_on_a_model_that_always_thinks(
+def test_a_calls_settings_show_the_effort_asked_and_its_adaptations_what_went_out_otherwise(
     peer: Peer,
     provider: str,
     model: str,
-    shown: tuple[str | None, tuple[str, ...]],
+    options: dict[str, object],
+    shown: tuple[str, tuple[str, ...]],
 ) -> None:
-    base = f"{provider}/v1" if model.startswith("openai/") else provider
-
     script(provider)
 
     with serving(recorder(peer, 13)):
-        dspy.LM(model, api_base=base, reasoning_effort="none", cache=False, num_retries=0)("Capital of Kenya?")
+        dspy.LM(model, api_base=provider, cache=False, num_retries=0, **options)("Capital of Kenya?")
 
     made = peer.made()
 
