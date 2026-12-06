@@ -1,7 +1,11 @@
 loads:
   - reference/configuration/configure.rb
+  - reference/signatures/triage_ticket.rb
+  - reference/signatures/extract_details.rb
+  - reference/module/ticket_desk.rb
 answers:
   openai/gpt-4.1-mini: []
 prints: |
-  ["summarize", "draft.predict"]
-  {"summarize" => "Given the fields `ticket`, produce the fields `summary`.", "draft.predict" => "Given the fields `summary`, produce the fields `reply`."}
+  ["triage.predict", "details"]
+  {"triage.predict" => "Triage a customer's support ticket for the support team.", "details" => "Find every order number and product a customer's support ticket mentions, in its subject and its body."}
+  "List the order numbers and products in the ticket."

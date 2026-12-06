@@ -1,0 +1,15 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/signatures/triage_ticket.rb
+  - reference/signatures/extract_details.rb
+  - reference/module/ticket_desk.rb
+answers:
+  openai/gpt-4.1-mini:
+    - reasoning: The customer received the wrong size shirt compared to what they ordered. This issue relates to the contents of the shipment and may require a return or replacement process.
+      category: returns
+      urgent: true
+    - order_numbers: ["5521"]
+      products: [shirt]
+prints: |
+  {reasoning: "The customer received the wrong size shirt compared to what they ordered. This issue relates to the contents of the shipment and may require a return or replacement process.", category: "returns", urgent: true, order_numbers: ["5521"], products: ["shirt"]}
+  2

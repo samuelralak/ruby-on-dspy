@@ -5,6 +5,9 @@ description: "Compose predictors into a program, run by its forward method"
 
 import Summarize from "/snippets/examples/reference/module/summarize.mdx";
 import SummarizeOutput from "/snippets/examples/reference/module/summarize.output.mdx";
+import TicketDesk from "/snippets/examples/reference/module/ticket_desk.mdx";
+import Desk from "/snippets/examples/reference/module/desk.mdx";
+import DeskOutput from "/snippets/examples/reference/module/desk.output.mdx";
 import Names from "/snippets/examples/reference/module/names.mdx";
 import NamesOutput from "/snippets/examples/reference/module/names.output.mdx";
 
@@ -20,9 +23,18 @@ In Ruby, a program is a `DSPyRb::Module`: it holds its predictors in instance va
 
 ## How it runs
 
+The tutorial's `TicketDesk`, from [A program](/helpdesk/program), runs two steps, triage and extraction, and builds one prediction from both:
+
+<TicketDesk />
+
+One call on that chapter's ticket gives all five outputs, and the prediction's `spend` lists both model calls:
+
+<Desk />
+
+<DeskOutput />
+
 - `call` takes the inputs as keywords, runs `forward` with them, and returns its prediction.
 - `forward` returns a `DSPyRb::Prediction`: a predictor's, or one you build with `DSPyRb::Prediction[...]`, naming each output.
-- The prediction's `spend` covers every model call made inside the program.
 - A program can hold other programs, each in an instance variable of its own, and call them in `forward` as it calls predictors.
 
 ## Predictors by name
@@ -34,12 +46,10 @@ Each predictor in a program has a name. You and DSPy's optimizers read and repla
 <NamesOutput />
 
 - A predictor's name is the path to its instance variable, without the `@`: `summarize`, or `inner.summarize` for one in a program held at `@inner`.
-- A `ChainOfThought` holds its predictor at `predict`, as in DSPy, so `@draft`'s is `draft.predict`.
+- A `ChainOfThought` holds its predictor at `predict`, as in DSPy, so `@triage`'s is `triage.predict`.
 - A predictor held at two variables takes the first one's name.
-- `named_predictors` gives each name with its predictor, in pairs.
-- `instructions` gives each predictor's instructions by name, DSPy's default where none were given.
-- `with_instructions("draft.predict" => "...")` gives a copy with new instructions for the predictors named.
-- `demos` gives each predictor's demos by name, and `with_demos("draft.predict" => [...])` a copy with new ones.
+- `named_predictors` gives `[name, predictor]` pairs, and `instructions` each predictor's instructions by name, DSPy's default where none were given.
+- `with_instructions("details" => "...")` gives a copy with new instructions for the predictors named. `demos` and `with_demos("triage.predict" => [...])` do the same for demos.
 
 A copy shares every instance variable that isn't a predictor, such as a cache or a log, with the program it came from.
 

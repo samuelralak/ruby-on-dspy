@@ -1,23 +1,8 @@
 # frozen_string_literal: true
 
-# Sums up a support ticket, then drafts a reply from the summary.
-class Reply < DSPyRb::Module
-  def initialize
-    super
+desk = TicketDesk.new
+shorter = desk.with_instructions("details" => "List the order numbers and products in the ticket.")
 
-    @summarize = DSPyRb::Predict["ticket -> summary"]
-    @draft = DSPyRb::ChainOfThought["summary -> reply"]
-  end
-
-  def forward(ticket:)
-    summary = @summarize.call(ticket:).summary
-    reply = @draft.call(summary:).reply
-
-    DSPyRb::Prediction[summary:, reply:]
-  end
-end
-
-program = Reply.new
-
-p program.named_predictors.map(&:first)
-p program.instructions
+p desk.named_predictors.map(&:first)
+p desk.instructions
+p shorter.instructions["details"]
