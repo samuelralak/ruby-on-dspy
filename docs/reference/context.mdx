@@ -10,6 +10,10 @@ import StackingOutput from "/snippets/examples/reference/context/stacking.output
 
 `DSPyRb.context` changes what calls use for one block of code: the model, the adapter, and hooks around each model call. After the block, calls use what they did before, and `DSPyRb.context` returns the block's value.
 
+Where [Configuration](/reference/configuration) sets your app's defaults, a context overrides DSPy's [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md) for its block alone. A test hands its `DummyLM` to the code it tests this way, and [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) runs one suggestion on a copy of the model.
+
+A context is also where Ruby on DSPy's hooks go: listeners, gates and around hooks, which hold for the block in the same way.
+
 <Context />
 
 <ContextOutput />
@@ -58,4 +62,4 @@ A context inside another adds to it:
 
 ## In DSPy
 
-`DSPyRb.context` with `lm:` and `adapter:` is DSPy's [`dspy.context`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/context.md). Listeners, gates and around hooks are Ruby on DSPy's own.
+`DSPyRb.context` with `lm:` and `adapter:` is DSPy's [`dspy.context`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/context.md).

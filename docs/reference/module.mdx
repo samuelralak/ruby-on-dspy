@@ -8,7 +8,11 @@ import SummarizeOutput from "/snippets/examples/reference/module/summarize.outpu
 import Names from "/snippets/examples/reference/module/names.mdx";
 import NamesOutput from "/snippets/examples/reference/module/names.output.mdx";
 
-A DSPy [module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) is a building block for programs that use language models, and modules can be composed into bigger modules, called programs. In Ruby, a program is a `DSPyRb::Module`: it holds its predictors in instance variables and calls them in `forward`, which returns a prediction.
+A DSPy [module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) is a building block for programs that use language models, and modules can be composed into bigger modules, called programs.
+
+[`Predict`](/reference/predict), `ChainOfThought` and [`ReAct`](/reference/react) are DSPy's built-in modules. A program calls them in any [control flow](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md#how-do-i-compose-multiple-modules-into-a-bigger-program) you write, so a job of several steps is one thing you call. Each step keeps its own predictor: you can run one alone, and DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) tune each apart to improve the whole program.
+
+In Ruby, a program is a `DSPyRb::Module`: it holds its predictors in instance variables and calls them in `forward`, which returns a prediction.
 
 <Summarize />
 

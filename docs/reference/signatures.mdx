@@ -9,6 +9,12 @@ import TriageOutput from "/snippets/examples/reference/signatures/triage.output.
 
 A signature declares a task by its inputs and outputs. DSPy writes the prompt from it, and reads the model's reply back as each output's type.
 
+It's DSPy's [declarative spec](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md) of a task, in place of a hand-written prompt: it says what the model should do, never how to ask.
+
+- Its words carry meaning to the model: a field's name says what the field holds, so `summary` asks for something other than `answer`.
+- Some of DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) rewrite its instructions to improve a program. They [leave its names and descriptions](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/signatures-in-depth.md#9-field-names-and-descriptions-are-inert-to-optimizers) as you wrote them, so choose them with care.
+- Any [module](/reference/module) takes it, such as `Predict`, `ChainOfThought` or `ReAct`. Each calls the model its own way, on the same task.
+
 <TriageTicket />
 
 A [predictor](/reference/predict) runs it:
@@ -71,7 +77,6 @@ Inputs also take four of DSPy's own types:
 ## Good to know
 
 <Note>
-- Field names matter to DSPy: a name says what its field holds, so `summary` asks the model for something other than `answer`.
 - DSPy never converts an input to its field's type. A value of another type goes to the model as it is, and DSPy [logs a "Type mismatch" warning](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L212-L228).
 </Note>
 

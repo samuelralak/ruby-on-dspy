@@ -8,7 +8,16 @@ import PredictOutput from "/snippets/examples/reference/predict/predict.output.m
 import ChainOfThought from "/snippets/examples/reference/predict/chain_of_thought.mdx";
 import ChainOfThoughtOutput from "/snippets/examples/reference/predict/chain_of_thought.output.mdx";
 
-A predictor runs a [signature](/reference/signatures): its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output. `DSPyRb::Predict` asks the model for the outputs alone.
+A predictor runs a [signature](/reference/signatures): its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output.
+
+`Predict` is DSPy's [basic module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md): the one that calls the model, and the one DSPy builds its other modules on. It's also where a program learns, since a predictor holds what DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) change:
+
+- its instructions, which tell the model the task;
+- its demos, examples DSPy shows the model before the inputs, as worked examples.
+
+A [program](/reference/module) holds predictors, and [`ChainOfThought`](#chainofthought) and [`ReAct`](/reference/react) are each built on one `Predict`.
+
+`DSPyRb::Predict` asks the model for the outputs alone.
 
 <Predict />
 
@@ -19,7 +28,7 @@ A predictor runs a [signature](/reference/signatures): its `call` takes the inpu
 `DSPyRb::Predict[signature]` takes a `DSPyRb::Signature` class or its string form, and two options:
 
 - `instructions:` gives this predictor its own instructions in place of the signature's, sent as written.
-- `demos:` gives it worked examples, an Array of `DSPyRb::Example`s, which DSPy shows the model before the inputs.
+- `demos:` gives it demos, an Array of `DSPyRb::Example`s.
 
 Make a predictor with `[]`, never `new`. A misspelled option raises `ArgumentError`.
 

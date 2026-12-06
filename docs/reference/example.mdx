@@ -1,18 +1,26 @@
 ---
 title: "Example"
-description: "Hold one item of data, with its inputs and its label"
+description: "One case of a task, with its inputs and its right answer"
 ---
 
 import Example from "/snippets/examples/reference/example/example.mdx";
 import ExampleOutput from "/snippets/examples/reference/example/example.output.mdx";
 
-A DSPy example holds one item of data: the inputs a program gets, and the rest, its label. `DSPyRb::Example[...]` makes one from its fields, and `with_inputs` marks which are inputs:
+A DSPy [example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) is one case of a task: the inputs a program gets, and its label, the right answer for them.
+
+Examples are DSPy's core type for data, since DSPy measures and improves a program on sets of them:
+
+- A devset, the set of labelled examples you check a program against, is what [`Evaluate`](/helpdesk/evaluation#6-every-ticket-with-evaluate) scores it on: a metric checks each answer against its label.
+- A training set is what DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/choosing-an-optimizer.md) tune a program on, given to `compile` as `trainset:`.
+- [Demos](#as-demos), the worked examples a predictor shows the model, are examples too.
+
+`DSPyRb::Example[...]` makes one from its fields, and `with_inputs` names the inputs. Every other field is its label, as `answer` is here:
 
 <Example />
 
 <ExampleOutput />
 
-[Labels from the team](/helpdesk/labels#2-the-devset-as-dspy-examples) turns a devset of labelled tickets into examples.
+[Labels from the team](/helpdesk/labels#2-the-devset-as-dspy-examples) turns a devset of labelled tickets into examples: each ticket's `subject` and `body` are its inputs, and the team's `category` and `urgent` its label.
 
 ## Fields
 

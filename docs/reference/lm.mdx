@@ -5,7 +5,13 @@ description: "Name the language model DSPy calls, its options, and its copies"
 
 import Call from "/snippets/examples/reference/lm/call.mdx";
 
-`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it. `call` sends it a prompt directly:
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it.
+
+A DSPy [LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L144-L153) is a language model for DSPy's modules to call. It holds what belongs to that model: options such as `temperature` and `max_tokens`, its retries, and whether DSPy's [cache](#the-cache) answers a repeated call.
+
+A program can use several models, so these options [live on each LM](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md#8-some-knobs-live-on-dspylm-not-settings), not in DSPy's [settings](/reference/configuration), which say which LM your calls use.
+
+A [predictor](/reference/predict) sends an LM the prompt DSPy writes from a signature. `call` sends it one you write:
 
 <Call />
 

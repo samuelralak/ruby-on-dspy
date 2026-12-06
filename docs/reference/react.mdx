@@ -8,11 +8,17 @@ import Describe from "/snippets/examples/reference/react/describe.mdx";
 import DescribeOutput from "/snippets/examples/reference/react/describe.output.mdx";
 import Agent from "/snippets/examples/reference/react/agent.mdx";
 
-A tool is a function the model can ask DSPy to run. In Ruby on DSPy, it's a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.
+DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) is an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model asks for tools, turn by turn, until it can answer. A [tool](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) is a function the model can ask DSPy to run.
+
+A [predictor](/reference/predict) makes one call. It can't search, read the results, then answer. Deciding what to search, searching again, and knowing when to answer is the open-ended tool use DSPy gives to an agent.
+
+In Ruby on DSPy, a tool is a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.
 
 <OrderStatus />
 
-`DSPyRb::ReAct` is DSPy's agent: the model asks for tools, turn by turn, until it calls `submit` with the signature's outputs.
+ReAct is one of DSPy's built-in modules, like `Predict` and `ChainOfThought`. Each turn, the model reasons, asks for tool calls and sees their results, until it calls `submit` with the signature's outputs. A predictor inside it chooses each turn's calls, and DSPy runs them.
+
+`DSPyRb::ReAct` makes one in Ruby:
 
 <Agent />
 

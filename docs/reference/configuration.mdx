@@ -5,7 +5,11 @@ description: "Set the model, the keys and the process settings every call uses"
 
 import Configure from "/snippets/examples/reference/configuration/configure.mdx";
 
-`DSPyRb.configure` sets what every call uses: the model, the adapter, the keys DSPy reads and how DSPy's process runs.
+`DSPyRb.configure` sets your app's defaults for DSPy: the model every call uses, the adapter, the keys DSPy reads and how DSPy's process runs.
+
+DSPy keeps the model and the adapter in its [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/settings-and-context.md), which every call uses unless a [`DSPyRb.context`](/reference/context) block sets its own. No predictor or program is made with a model; each reads the settings as it calls one. So you set the model once, as your app starts, and every program uses it.
+
+The other settings are Ruby on DSPy's own, for the Python process DSPy runs in and a gate on model calls.
 
 <Configure />
 
@@ -25,7 +29,7 @@ You can also read or set each setting on its own, as `DSPyRb.config.threads = 16
 
 ## When a change takes effect
 
-- `lm`, `adapter` and `before_call` are read at each call. A `DSPyRb.context` block can set its own in their place, as [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) does with `lm:`.
+- `lm`, `adapter` and `before_call` are read at each call.
 - `env`, `threads` and `logging` are read once, as DSPy's process starts. To change them later, call `DSPyRb.shutdown`, and the next call starts DSPy with the new values.
 - `grace` is read as DSPy stops.
 
