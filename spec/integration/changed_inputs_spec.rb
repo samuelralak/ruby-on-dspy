@@ -27,38 +27,36 @@ RSpec.describe "A list a forward adds to after its calls, bootstrapped", :one_py
   end
 end
 
-RSpec.describe "A list a tool's own predictor takes, added to after its ReAct returns", :one_python, :quiet do
-  it "shows the tool's call the list as forward ended it, as DSPy does" do
-    steps = []
-    seen = []
-    row = DSPyRb::Example[question: "q"].with_inputs(:question)
-    metric = ->(_example, _prediction, trace) { seen.concat(trace.filter_map { _1[1][:steps] }) && true }
+RSpec.describe "A list a tool's own predictor takes, changed after its call", :one_python, :quiet do
+  {
+    "added to by forward" => [->(_) {}, ->(steps) { steps << "after" }, [["after"]]],
+    "added to by the tool, then put back by forward" => [->(steps) { steps << "tool" }, :pop.to_proc, [[]]]
+  }.each do |how, (in_tool, in_forward, shown)|
+    it "shows the tool's call the list as forward ended it, #{how}, as DSPy does" do
+      steps = []
+      seen = []
+      row = DSPyRb::Example[question: "q"].with_inputs(:question)
+      metric = ->(_example, _prediction, trace) { seen.concat(trace.filter_map { _1[1][:steps] }) && true }
 
-    lookup = Class.new(Support::Programs::Lookup) do
-      tool_name "lookup"
+      lookup = Class.new(DSPyRb::Tool) do
+        tool_name "lookup"
 
-      define_method(:call) { |key:| DSPyRb::Predict["key, steps -> found"].call(key:, steps:).found }
-    end
-
-    program = Class.new(DSPyRb::Module) do
-      def initialize(tool)
-        super()
-        @agent = DSPyRb::ReAct["question -> answer", tools: [tool], max_iters: 2]
+        define_method(:call) { DSPyRb::Predict["steps -> found"].call(steps:).found.tap { in_tool.call(steps) } }
       end
 
-      define_method(:forward) { |question:| @agent.call(question:).tap { steps << "after" } }
+      turn = ->(name, **args) { { next_thought: "On.", tool_calls: { tool_calls: [{ name:, args: }] } } }
+
+      script(
+        { match: "Found.", fields: turn.call("submit", answer: "Paris") },
+        { match: "`found`", fields: { found: "Found." } },
+        { fields: turn.call("lookup") }
+      )
+      program = Support::Programs::Acting.new(lookup.new) { in_forward.call(steps) }
+
+      DSPyRb::BootstrapFewShot[metric:].compile(program, trainset: [row])
+
+      expect(seen).to eq(shown)
     end
-
-    turn = ->(name, **args) { { next_thought: "On.", tool_calls: { tool_calls: [{ name:, args: }] } } }
-
-    script(
-      { match: "Found.", fields: turn.call("submit", answer: "Paris") },
-      { match: "`found`", fields: { found: "Found." } },
-      { fields: turn.call("lookup") }
-    )
-    DSPyRb::BootstrapFewShot[metric:].compile(program.new(lookup.new), trainset: [row])
-
-    expect(seen).to eq([["after"]])
   end
 end
 

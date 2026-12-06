@@ -645,3 +645,32 @@ def test_a_request_nested_in_a_callback_asked_with_no_program_has_none_though_it
     asking.join(WAIT)
 
     assert opened == [None]
+
+
+def test_a_callback_asked_in_a_nested_request_keeps_its_calls_inputs_with_its_askers_for_its_answer(peer: Peer) -> None:
+    held: dict[int, dict[str, object]] = {}
+    given: list[object] = []
+
+    def serve(request: Pooled, exchange: Exchange) -> None:
+        exchange.inputs = {"steps": [request.id]}
+        given.append(exchange.held)
+
+    ruby = ruby_module.Ruby(peer.channel, traffic.Traffic(), serve=serve)
+
+    def ask() -> None:
+        with dspy.context(**{traffic.KEY: Exchange(7, held=held)}):
+            ruby.ask(lambda callback, request: ToolCall(id=callback, request=request, tool="t", args={}))
+
+    asking = threading.Thread(target=ask, daemon=True)
+
+    asking.start()
+    callback = peer.reply()
+
+    assert isinstance(callback, ToolCall)
+
+    ruby.nest(callback.id, CallRequest(id=8, predictor=Predictor(kind="predict", fields=QA), inputs={}))
+    ruby.deliver(callback.id, Returned(id=callback.id, value=None))
+    asking.join(WAIT)
+
+    assert held == {8: {"steps": [8]}}
+    assert given[0] is held

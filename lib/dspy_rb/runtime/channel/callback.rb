@@ -25,9 +25,8 @@ module DSPyRb
         # Why it is answered without running: its line could not be read.
         option :refusal, Wire::Types::Text.optional, default: proc {}, reader: :private
 
-        # Each call made within it: its request, its inputs as the caller holds them, and as they were sent.
-        option :calls, default: proc { [] }, reader: :protected
-        option :lock, default: proc { Mutex.new }, reader: :protected
+        # The inputs of the calls made within it, held as DSPy's trace holds them, and what changed in them.
+        option :refill, default: proc { Refill.new }, reader: :protected
 
         # What its calls' inputs became, worked out as its code returns or raises.
         option :ended, default: proc { [] }, reader: :private
@@ -46,12 +45,12 @@ module DSPyRb
 
         # Keeps a call's inputs, so its answer sends back what its code changes in them after.
         def gave(request, inputs, sent)
-          lock.synchronize { calls << [request, inputs, sent] }
+          refill.gave(request, inputs, sent)
         end
 
         # A nested callback's calls, kept as this one's too, so its answer sends back what changed after them.
         def adopt(nested)
-          nested.lock.synchronize { nested.calls.dup }.each { gave(*_1) }
+          refill.adopt(nested.refill)
         end
 
         def serve
@@ -77,33 +76,6 @@ module DSPyRb
           answer
         end
 
-        # Each Array and Hash its calls were given and its code changed after, as it ended, once with every holder.
-        def changed
-          holders.filter_map do |item, inputs|
-            # Marked text is left as sent, as a call refuses it (execution/inputs.rb:30); so is what can't be sent.
-            next if Values::Types.marked?(item)
-
-            typed = Values::Types.typed(value: item)
-
-            Wire::Ended.new({ inputs:, value: Values::Types.carried(item), typed: }.compact)
-          rescue StandardError, ScriptError, SystemStackError
-            nil
-          end
-        end
-
-        # Each Array and Hash changed since its call, with the inputs holding it; eql?, as Python tells 2.0 from 2.
-        def holders
-          lock.synchronize { calls.dup }.each_with_object({}.compare_by_identity) do |(request, inputs, sent), found|
-            inputs.each do |name, item|
-              next unless (item in ::Array | ::Hash) && !Values::Types.carried(item).eql?(sent[name])
-
-              (found[item] ||= []) << { request:, name: name.to_s }
-            rescue StandardError, ScriptError, SystemStackError
-              nil
-            end
-          end
-        end
-
         def run(exchange)
           return refused(refusal) if refusal
           return refused("no request #{request} waits for this callback") if exchange.nil? || exchange.stopped?
@@ -111,7 +83,7 @@ module DSPyRb
 
           served(exchange)
         ensure
-          @ended = changed
+          @ended = refill.changed
         end
 
         def served(exchange)

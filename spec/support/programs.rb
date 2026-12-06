@@ -93,6 +93,19 @@ module Support
       end
     end
 
+    # A ReAct over the tool given at `agent`, then the block given, once the ReAct returns.
+    class Acting < DSPyRb::Module
+      def initialize(tool, &after)
+        super()
+        @agent = DSPyRb::ReAct["question -> answer", tools: [tool], max_iters: 2]
+        @after = after
+      end
+
+      def forward(question:)
+        @agent.call(question:).tap { @after.call }
+      end
+    end
+
     # A signature with a key pasted into its instructions.
     class Brief < DSPyRb::Signature
       instructions "Answer in key-value pairs, with sk-live-0123456789 in mind"
