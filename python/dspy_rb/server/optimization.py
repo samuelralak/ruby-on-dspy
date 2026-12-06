@@ -1,7 +1,7 @@
 """DSPy's optimizers, run as DSPy runs them on a predictor or a Ruby program's stand-in, what they give read back."""
 
 import dataclasses
-from typing import Any, Final, cast
+from typing import Final, cast
 
 import dspy
 from dspy.teleprompt import Teleprompter
@@ -31,11 +31,13 @@ def compiled(request: Compile, ruby: Ruby) -> Compiled:
 
     optimizer = OPTIMIZERS[request.optimizer.name](**options(request.optimizer, ruby, request.id))
     result = optimizer.compile(student, trainset=trainset, **compiling)
+    detailed = _detailed(result)
 
     return Compiled(
         id=request.id,
         state=state.read(result, request.student, ruby, "compiled"),
-        results=_results(result),
+        results=cast("shapes.Values | None", conversion.value(detailed, "detailed_results")),
+        typed=conversion.typed(detailed),
     )
 
 
@@ -80,19 +82,8 @@ def _held(item: object, ruby: Ruby, request: int) -> object:
     return lines.dump(item)
 
 
-# GEPA's detailed results where track_stats asks (dspy/teleprompt/gepa/gepa.py:686-689): to_dict, each output's fields.
-def _results(result: dspy.Module) -> shapes.Values | None:
+# GEPA's detailed results where track_stats asks (dspy/teleprompt/gepa/gepa.py:686-689), as its to_dict.
+def _detailed(result: dspy.Module) -> dict[str, object] | None:
     detailed = getattr(result, "detailed_results", None)
 
-    if detailed is None:
-        return None
-
-    given = cast("dict[str, Any]", detailed.to_dict())
-    best = cast("dict[int, list[tuple[int, dspy.Prediction]]] | None", given["best_outputs_valset"])
-
-    if best is not None:
-        given["best_outputs_valset"] = {
-            row: [(index, conversion.outputs(made)) for index, made in each] for row, each in best.items()
-        }
-
-    return cast("shapes.Values", conversion.value(given, "detailed_results"))
+    return None if detailed is None else cast("dict[str, object]", detailed.to_dict())

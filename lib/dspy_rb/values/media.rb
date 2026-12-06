@@ -9,6 +9,11 @@ module DSPyRb
 
       # A field's text, frozen as the value's own.
       Text = Wire::Types::Strict::String.constructor { |text| Types.frozen(text) }
+
+      # YAML writes it plain, as JSON carries it, so YAML.safe_load reads it back.
+      def encode_with(coder)
+        coder.represent_map(nil, Types.carried(self))
+      end
     end
   end
 end

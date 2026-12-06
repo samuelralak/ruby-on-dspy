@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "pp"
+require "yaml"
 
 RSpec.describe DSPyRb::Values::Media do
   let(:base64) { "A" * 96 }
@@ -27,5 +28,11 @@ RSpec.describe DSPyRb::Values::Media do
 
     expect { DSPyRb::Values::Image.new(url: "https://example.com/a.png", detail: "high") }
       .to raise_error(Dry::Struct::Error)
+  end
+
+  it "goes to YAML plain, as JSON carries it, so YAML.safe_load reads it back" do
+    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
+
+    expect(YAML.safe_load(YAML.dump(photo))).to eq("url" => photo.url)
   end
 end

@@ -29,7 +29,7 @@ module DSPyRb
 
         holding do
           Step.new.ask(Wire::Compile, Wire::Compiled, serve:, **fields) do |reply, _|
-            detailed(program.applied(reply.state), reply.results)
+            detailed(program.applied(reply.state), reply)
           end
         end
       end
@@ -41,8 +41,10 @@ module DSPyRb
         source ? program.description.new(source:) : program.description
       end
 
-      # The copy, holding GEPA's detailed results, frozen, where DSPy gave them.
-      def detailed(copy, results)
+      # The copy, holding GEPA's detailed results, DSPy's own types in them held again, frozen, where DSPy gave them.
+      def detailed(copy, reply)
+        results = Values::Types.retyped(reply.results, reply.typed)
+
         results ? copy.tap { _1.instance_variable_set(RESULTS, Values::Types.frozen(results)) } : copy
       end
 

@@ -44,7 +44,7 @@ RSpec.describe DSPyRb::GEPA, "giving its detailed results, by DSPy", :one_python
 
     expect(asked.uniq).to eq([["answer", ["answer"]]])
     expect(stats.values_at(:val_subscores, :best_idx)).to eq([[{ "0" => 1.0, "1" => 0.0 }], 0])
-    expect(stats[:best_outputs_valset]).to eq("0" => [[0, { "answer" => "4" }]], "1" => [[0, { "answer" => "7" }]])
+    expect(stats[:best_outputs_valset]).to eq(%w[0 1].zip(%w[4 7].map { [[0, DSPyRb::Prediction[answer: _1]]] }).to_h)
     expect([stats, stats[:val_subscores].first].map(&:frozen?)).to eq([true, true])
     expect([compiled.dup, compiled.with_demos({}), Marshal.load(Marshal.dump(compiled))].map(&:detailed_results))
       .to eq([stats] * 3)

@@ -1069,6 +1069,16 @@
           "type": "values"
         }
       },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
+        }
+      },
       "unrecorded": {
         "required": true,
         "value": {

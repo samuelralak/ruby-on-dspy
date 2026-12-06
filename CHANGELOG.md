@@ -8,8 +8,9 @@
 - Examples and demos take images, audio and files, where 0.3.0 refused them, so every optimizer compiles on them, and `save` and `load` keep them, in a ReAct's history too.
 - `load` sends the image URLs and file ids a saved file holds, as DSPy does, so load only files you trust.
 - A Ruby metric's `trace` holds images, audio, files and Predictions as such, where 0.3.0 gave their fields, so `inspect` shows them short.
-- Compiling a ReAct whose tool returns a `DSPyRb::Prediction` works, where 0.3.0 raised `DSPyRb::StateError`. Its history holds each turn's tool calls as a `DSPyRb::Values::ToolCalls`, a Hash, so read them as before.
-- `YAML.safe_load` reads back a History holding images, audio, files or Predictions, which YAML now writes as their fields.
+- Compiling a ReAct whose tool returns a `DSPyRb::Prediction` works, where 0.3.0 raised `DSPyRb::StateError`. A history's tool calls are still a Hash, so read them as before.
+- `YAML.safe_load` reads back an image, audio, file or Prediction, and a History holding them, which YAML now writes as their fields.
+- GEPA's `best_outputs_valset` holds each best output as a `DSPyRb::Prediction`, where 0.3.0 gave a Hash, so read its fields by name, not with `dig`. `inspect` shows its images short.
 
 ## 0.3.0 (2026-12-06)
 

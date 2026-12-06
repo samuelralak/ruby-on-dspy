@@ -87,6 +87,9 @@ module DSPyRb
 
       # GEPA's detailed results where track_stats asks, DSPy's to_dict as JSON values (gepa/gepa.py:142-168).
       attribute? :results, Types::Values
+
+      # Where the results hold DSPy's own types, as best_outputs_valset's Predictions.
+      attribute? :typed, Types::Strict::Array.of(Typed)
       attribute :unrecorded, UNRECORDED
       attribute :running, RUNNING
     end

@@ -165,19 +165,33 @@ def test_a_save_writes_dspys_own_file_and_a_load_reads_its_dict_demos_back_witho
     )
 
 
-def test_a_load_reads_back_the_media_a_save_wrote_where_a_field_takes_media_or_a_history_any_other_text_kept(
+def test_a_load_reads_back_each_medium_a_save_wrote_where_its_field_takes_it_any_other_text_kept(
     ruby: Ruby,
     tmp_path: Path,
 ) -> None:
     path, photo = tmp_path / "viewed.json", dspy.Image("https://example.com/a.png")
-    taking = {"photo": "dspy.Image", "history": "dspy.History", "note": None}
+    taking = {
+        "photo": "dspy.Image",
+        "history": "dspy.History",
+        "note": None,
+        "clip": "dspy.Audio",
+        "papers": "list[dspy.File]",
+    }
     described = Predictor(kind="predict", fields=[*(Field(name=n, role="input", type=t) for n, t in taking.items())])
     built = build.predictor(described, ruby)
     text = str(photo)
-    unread = [f"See {text}", text.replace('"url"', '"path"'), text.replace("https:", "ftp:")]
+    paper = dspy.File(file_id="file-1")
+    malformed = [text.replace('"type": "image", ', ""), text.replace('"https://example.com/a.png"', "1")]
+    unread = [f"See {text}", text.replace('"url"', '"path"'), text.replace("https:", "ftp:"), *malformed, str(paper)]
 
     built.leaf.demos = [
-        dspy.Example(photo=photo, history=dspy.History(messages=[{"photo": photo}]), note=text),
+        dspy.Example(
+            photo=photo,
+            history=dspy.History(messages=[{"photo": photo, "paper": paper}]),
+            note=text,
+            clip=dspy.Audio("data:audio/wav;base64,UklG"),
+            papers=[paper],
+        ),
         *(dspy.Example(photo=each, note=each) for each in unread),
     ]
     built.module.save(str(path))
@@ -185,12 +199,28 @@ def test_a_load_reads_back_the_media_a_save_wrote_where_a_field_takes_media_or_a
     [read] = state.loaded(LoadState(id=1, program=described, path=str(path)), ruby).state.predictors
 
     assert [[(each.path, each.type) for each in demo.typed or []] for demo in read.demos] == [
-        [(["photo"], "Image"), (["history", "messages", 0, "photo"], "Image")],
-        [],
-        [],
-        [],
+        [
+            (["photo"], "Image"),
+            (["history", "messages", 0, "photo"], "Image"),
+            (["history", "messages", 0, "paper"], "File"),
+            (["clip"], "Audio"),
+            (["papers", 0], "File"),
+        ],
+        *([] for _ in unread),
     ]
     assert [demo.record["note"] for demo in read.demos] == [text, *unread]
+
+
+def test_a_compile_reads_no_media_back_from_a_demos_text(ruby: Ruby) -> None:
+    described = Predictor(kind="predict", fields=[Field(name="photo", role="input", type="dspy.Image")])
+    built = build.predictor(described, ruby)
+
+    # A dict demo, as Optuna's compile gives one (teleprompt/teleprompt_optuna.py:55).
+    built.leaf.demos = [{"photo": str(dspy.Image("https://example.com/a.png"))}]
+
+    [read] = state.read(built.module, described, ruby, "compiled").predictors
+
+    assert read.demos[0].typed is None
 
 
 @pytest.fixture

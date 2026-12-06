@@ -44,6 +44,11 @@ module DSPyRb
       # Dry::Struct's own to_hash reads the struct's attributes through [].
       alias to_hash to_h
 
+      # YAML writes its outputs plain, as JSON carries them, so YAML.safe_load reads them back.
+      def encode_with(coder)
+        coder.represent_map(nil, Types.carried(self))
+      end
+
       def respond_to_missing?(name, include_private = false)
         values.key?(name) || super
       end

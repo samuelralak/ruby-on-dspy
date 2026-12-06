@@ -96,17 +96,21 @@ RSpec.describe DSPyRb::Optimizer, "compiling a ReAct on photos, its tool's Predi
   metric = ->(example, prediction, *) { example[:answer] == prediction&.answer ? 1.0 : 0.0 }
   reflection = DSPyRb::DummyLM[{ "current_instruction" => { new_instruction: "Look." } }]
 
+  # Its labeled demos off, since it picks one of its demos at random (teleprompt/teleprompt_optuna.py:54).
+  optuna = DSPyRb::BootstrapFewShotWithOptuna[metric:, num_candidate_programs: 1, max_labeled_demos: 0]
+
+  # Each optimizer, its compile's options, and how many photos DSPy's compile leaves in its demos.
   {
-    DSPyRb::LabeledFewShot[k: 1] => {},
-    DSPyRb::BootstrapFewShot[metric:, max_labeled_demos: 0] => {},
-    DSPyRb::BootstrapFewShotWithRandomSearch[metric:, num_candidate_programs: 1] => {},
-    DSPyRb::BootstrapFewShotWithOptuna[metric:, num_candidate_programs: 1] => { max_demos: 1 },
-    DSPyRb::MIPROv2[metric:, auto: nil, num_candidates: 2] => { num_trials: 1, minibatch: false },
-    DSPyRb::SIMBA[metric:, bsize: 1, num_candidates: 2, max_steps: 1] => {},
-    DSPyRb::GEPA[metric:, reflection_lm: reflection, max_metric_calls: 4, reflection_minibatch_size: 1] => {}
-  }.each do |optimizer, compiling|
-    it "compiles by #{optimizer.class.name.delete_prefix("DSPyRb::")}, each demo holding its photo and picture" do
-      expect(demos(optimizer, compiling).flat_map { pictures(_1) }).to all(eq(photo))
+    DSPyRb::LabeledFewShot[k: 1] => [{}, 1],
+    DSPyRb::BootstrapFewShot[metric:, max_labeled_demos: 0] => [{}, 2],
+    DSPyRb::BootstrapFewShotWithRandomSearch[metric:, num_candidate_programs: 1] => [{}, 0],
+    optuna => [{ max_demos: 1 }, 2],
+    DSPyRb::MIPROv2[metric:, auto: nil, num_candidates: 2] => [{ num_trials: 1, minibatch: false }, 0],
+    DSPyRb::SIMBA[metric:, bsize: 1, num_candidates: 2, max_steps: 1] => [{}, 0],
+    DSPyRb::GEPA[metric:, reflection_lm: reflection, max_metric_calls: 4, reflection_minibatch_size: 1] => [{}, 0]
+  }.each do |optimizer, (compiling, pictured)|
+    it "compiles by #{optimizer.class.name.delete_prefix("DSPyRb::")} on photos, #{pictured} of them in its demos" do
+      expect(demos(optimizer, compiling).flat_map { pictures(_1) }).to eq([photo] * pictured)
     end
   end
 end

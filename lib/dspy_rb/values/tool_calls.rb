@@ -6,7 +6,7 @@ module DSPyRb
     class ToolCalls < ::Hash
       # YAML writes it plain, as JSON carries it, so YAML.safe_load reads it back.
       def encode_with(coder)
-        coder.represent_object(nil, Types.carried(to_h))
+        coder.represent_object(nil, to_h)
       end
     end
   end

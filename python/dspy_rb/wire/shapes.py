@@ -224,6 +224,7 @@ class Compiled:
     kind: Literal["compiled"] = "compiled"
     state: ProgramState
     results: Values | None = None
+    typed: list[Typed] | None = None
     unrecorded: int = 0
     running: int = 0
 

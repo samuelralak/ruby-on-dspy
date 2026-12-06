@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "yaml"
+
 RSpec.describe DSPyRb::Prediction do
   it "is made as DSPy's is, its values read by name, having spent nothing" do
     prediction = described_class[answer: "Paris", passages: ["a"]]
@@ -72,6 +74,13 @@ RSpec.describe DSPyRb::Prediction, "holding what DSPy's own would" do
     expect(held.zip([model, callable, lock, model]).map { |kept, given| kept.equal?(given) }).to eq([true] * 4)
     expect([model.frozen?, model.name.frozen?, prediction.steps.frozen?, prediction.steps.last.frozen?])
       .to eq([false, false, true, true])
+  end
+
+  it "goes to YAML plain, its outputs as JSON carries them, so YAML.safe_load reads it back" do
+    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
+
+    expect(YAML.safe_load(YAML.dump(described_class[pic: photo, note: "a shelf"])))
+      .to eq("pic" => { "url" => photo.url }, "note" => "a shelf")
   end
 end
 

@@ -1137,13 +1137,15 @@ def _outcome(case: Case, run: Run) -> dict[str, Json]:
     return {"outputs": outputs, "instructions": instructions}
 
 
-# As the gem carries a value: a Reasoning as its text, any other pydantic value as its JSON dump.
+# As the gem carries a value: a Reasoning as its text, a medium as its fields, any other pydantic one as its JSON dump.
 def _dumped(value: object) -> object:
     if isinstance(value, dspy.Reasoning):
         return value.content
 
     if isinstance(value, pydantic.BaseModel):
-        return cast("pydantic.BaseModel", _carried(value)).model_dump(mode="json")
+        carried = _carried(value)
+
+        return carried.model_dump(mode="json") if isinstance(carried, pydantic.BaseModel) else carried
 
     return str(value)
 
