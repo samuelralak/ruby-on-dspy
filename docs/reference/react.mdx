@@ -19,38 +19,41 @@ import HistoryOutput from "/snippets/examples/reference/react/history.output.mdx
 import MaxIters from "/snippets/examples/reference/react/max_iters.mdx";
 import MaxItersOutput from "/snippets/examples/reference/react/max_iters.output.mdx";
 
-DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) is an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model asks for tools, turn by turn, until it can answer. A [tool](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) is a function the model can ask DSPy to run.
+DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md) is an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model asks for tools, turn by turn, and ends by submitting your signature's outputs. A [tool](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) is a function the model can ask DSPy to run.
 
-A [predictor](/reference/predict) makes one call, so it can't search, read the results, then answer. Deciding what to search, searching again and knowing when to answer is the open-ended tool use DSPy gives to an agent.
+A [predictor](/reference/predict) makes one call; an agent can search, read what it found, then search again.
 
 In Ruby on DSPy, a tool is a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.
 
 <OrderStatus />
 
-A tool is plain Ruby, so you can call it yourself:
+You can call a tool yourself:
 
 <Call />
 
 <CallOutput />
 
-ReAct is one of DSPy's built-in modules, like `Predict` and `ChainOfThought`. Each turn, the model reasons, asks for tool calls and sees their results, until it calls `submit` with the signature's outputs. A predictor inside it chooses each turn's calls, and DSPy runs them.
+ReAct calls one predictor of its own once a turn:
 
-`DSPyRb::ReAct` makes one in Ruby. On a stand-in model scripted to look the order up, then submit:
+- The model writes a thought and asks for tool calls, which DSPy runs.
+- The results go into `history`, which the model reads next turn.
+- ReAct adds a `submit` tool that takes your signature's outputs, and calling it ends the run.
+
+On a stand-in model scripted to look the order up, then submit:
 
 <Agent />
 
 <AgentOutput />
 
-[An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) runs one on a real model, to answer a ticket.
+[An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) runs one on a real model.
 
 ## Tools
 
-- `arg name, type, default:, desc:` declares an argument, typed as a [signature's field](/reference/signatures#types) is. `default:` makes it optional, and `desc:` describes it to the model.
-- `call` takes every declared argument, and only those, as a required keyword. One the model leaves out arrives with its `default:`.
-- The model knows a tool by its class's name in snake case, `order_status`. `tool_name "..."` gives it another, and a class with no name needs one.
-- A tool is an object of your class, so it can take what it needs as you make it, such as a database scope.
+- `arg name, type, default:, desc:` declares an argument, typed as a [signature's field](/reference/signatures#types) is. `default:` makes it optional.
+- `call` takes every argument as a required keyword, with its default when the model leaves it out.
+- A tool's name is its class's in snake case, unless `tool_name "..."` gives another.
 
-`args` gives DSPy's description of the arguments, and `text` the tool as DSPy shows it to a model that calls tools by text:
+`args` and `text` give the tool as DSPy describes it to the model:
 
 <Describe />
 
@@ -58,62 +61,57 @@ ReAct is one of DSPy's built-in modules, like `Predict` and `ChainOfThought`. Ea
 
 ## What a tool gives back
 
-Two subclasses of `OrderStatus` give its answer as a Hash and as a Prediction:
+Two subclasses give `OrderStatus`'s answer as a Hash and a Prediction:
 
 <OrderDetails />
 
 <OrderPrediction />
 
-On a stand-in model scripted to ask all three tools for order 4417, and `order_status` for order 9999, the agent's next call sends the model:
+On a stand-in model asking all three tools for order 4417, and `order_status` for 9999, the next turn shows the model:
 
 <Results />
 
 <ResultsOutput />
 
-- `call` returns text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::Prediction`, which `history` holds as a Hash of its fields.
-- Anything else, or an error `call` raises, reaches the model as an error, and the agent goes on. A raised error shows only its class and message, with a key in it as `[hidden]`.
-- A result or an error holding DSPy's custom-type markers reaches the model as a plain error in its place.
-- An `Interrupt` or `SystemExit` raised in a tool ends the agent, and the call raises it.
+- `call` returns text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::Prediction`, which `history` holds as a Hash.
+- Anything else, a raised error, or a result holding DSPy's custom-type markers reaches the model as an error, any key in it `[hidden]`, and the agent goes on.
+- An `Interrupt` or `SystemExit` in a tool ends the run, and the call raises it.
 
 ## ReAct
 
-- `DSPyRb::ReAct[signature, tools: [...], max_iters: 4]` takes a signature, its tools as `DSPyRb::Tool` instances, and `max_iters`, which caps the turns. Without `max_iters`, DSPy allows 20.
-- The signature's instructions become the agent's task, in DSPy's own instructions for it.
-- `call` returns the signature's outputs, `history` and `termination_reason`.
+`max_iters:` caps the turns, 20 by default.
 
-`history.messages` holds each turn: its inputs, the model's thought, and the tool calls it asked for with their results. `termination_reason` is `"submit"` when the model submitted. On the stand-in model from the top of this page:
+`history.messages` holds each turn, and `termination_reason` is `"submit"` when the model called `submit`:
 
 <History />
 
 <HistoryOutput />
 
-A turn's `"tool_calls"` is DSPy's `ToolCalls`, which keeps its list under `"tool_calls"` too.
-
-When the turns run out, or the model asks for no tool, DSPy asks it for `submit` once more, and `termination_reason` is `"forced_submit"`. The same script, with `max_iters: 1`:
+If the model asks for no tool, the turns run out, a reply can't be parsed or the context overflows, a last call requires `submit`, and the run ends with `"forced_submit"`:
 
 <MaxIters />
 
 <MaxItersOutput />
 
-- In a [program](/reference/module#predictors-by-name), a ReAct's name ends in `.react`, as `agent.react` for one held at `@agent`.
-- A ReAct has a predictor's [instructions and demos methods](/reference/predict#instructions-and-demos), and its copies keep its tools.
+- An optimizer tunes its predictor, `agent.react` in a [program](/reference/module#predictors-by-name) holding it at `@agent`. That predictor's signature adds `history`, `tools` and `turn_budget` inputs, `next_thought` and `tool_calls` outputs, and DSPy's agent instructions to yours.
+- A ReAct has a predictor's [instructions and demos methods](/reference/predict#instructions-and-demos), and copies keep its tools.
 
 ## Errors
 
-- A `call` that doesn't take each declared argument as a required keyword raises `DSPyRb::Error` when the tool is given to a ReAct.
-- An argument declared twice, named for a Python keyword, or typed `Types::History`, `Types::Image`, `Types::Audio` or `Types::File` raises `DSPyRb::Error` where it's declared.
-- A ReAct with no `tools:` raises `ArgumentError`, and tools that aren't `DSPyRb::Tool` instances raise `DSPyRb::Error`.
+- Tools that aren't `DSPyRb::Tool` instances, or whose `call` doesn't match their declared arguments, raise `DSPyRb::Error` when given to a ReAct.
+- An argument declared twice, named for a Python keyword, or typed `Types::History` or a media type raises `DSPyRb::Error`.
 - An input named `max_iters` or `history` raises `DSPyRb::Error` before anything is sent.
-- DSPy itself refuses inputs named `tools` or `turn_budget`, outputs named `history` or `termination_reason`, and a tool named `submit`. Each raises `DSPyRb::DSPyError` from the call, before any model call.
+- DSPy refuses inputs named `tools` or `turn_budget`, outputs named `history` or `termination_reason`, and a tool named `submit`, raising `DSPyRb::DSPyError` before any model call.
+- A last call with no `submit` raises `DSPyRb::DSPyError`: `ValueError: ReAct failed to produce final outputs after max_iters: no submit call.`
 
 ## Good to know
 
 <Note>
-- Under `Evaluate`, a tool can run on several threads at once, so keep the state it shares thread-safe. Tools run on the gem's threads, which [`around:`](/reference/context#threads) can give your request's state.
+- Under `Evaluate`, tools run on several threads at once: keep their shared state thread-safe, and pass them your request's state with [`around:`](/reference/context#threads).
 - Two tools of the same name leave the last one, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L74).
-- Media in a ReAct isn't supported yet: an image, audio or a file input comes back as text in its history.
+- A ReAct can't take media yet: an image, audio or file input comes back as text in its history.
 </Note>
 
 ## In DSPy
 
-`DSPyRb::ReAct` is DSPy's [`dspy.ReAct`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ReAct.md), and a tool is what DSPy's [`dspy.Tool`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Tool.md) wraps. DSPy's [tools guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/tools.md) explains them.
+`DSPyRb::ReAct` is DSPy's [`dspy.ReAct`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ReAct.md), and a tool is what [`dspy.Tool`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Tool.md) wraps, as the [tools guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/tools.md) explains.
