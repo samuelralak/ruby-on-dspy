@@ -9,13 +9,18 @@ import FeedbackOutput from "/snippets/examples/reference/gepa/feedback.output.md
 import Gepa from "/snippets/examples/reference/gepa/gepa.mdx";
 import GepaOutput from "/snippets/examples/reference/gepa/gepa.output.mdx";
 
-`DSPyRb::GEPA` is an [optimizer](/reference/few-shot) that rewrites each predictor's instructions. A reflection model reads your program's runs on the trainset, with your metric's feedback on each, and proposes new instructions for one predictor at a time. GEPA keeps the candidates that score best on the valset, and builds the next from them.
+`DSPyRb::GEPA` is an [optimizer](/reference/few-shot) that rewrites each predictor's instructions. It scores each candidate program on a valset, the examples an optimizer scores its candidates on, and [each step](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/gepa/gepa.py#L405-L412):
+
+1. takes a candidate that scores best on at least one valset example;
+2. runs it on three trainset examples by default, with your metric's feedback on each;
+3. has a reflection model rewrite one predictor's instructions from those runs, taking the predictors in turn;
+4. [keeps the new candidate](https://github.com/gepa-ai/gepa/blob/v0.1.4/src/gepa/core/engine.py#L403-L422) only if it beats its parent on those three, then scores it on the whole valset.
 
 Where [`MIPROv2`](/reference/mipro-v2) picks proposals by score alone, GEPA learns from feedback: text that says why an answer got its score, given by its metric:
 
 <AnswerFeedback />
 
-GEPA scores a run with two or three arguments, and asks about one predictor by adding its name, `"self"` for a lone one:
+To score a run, GEPA calls your metric with the example and the prediction. To ask for feedback on one predictor, it adds the run's [trace](/reference/few-shot#bootstrapfewshot), the predictor's name (`"self"` for a lone one) and its steps:
 
 <Feedback />
 
@@ -27,7 +32,7 @@ A compile takes the metric and a reflection model:
 
 <GepaOutput />
 
-On a stand-in model that answers Kenya wrong whatever the prompt, no proposal scores better, so the run's only candidate is your program, scoring two in three.
+On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the prompt, no proposal scores better, so the run's only candidate is your program, scoring two in three. DSPy's [GEPA tutorials](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/gepa_ai_program/index.md) run it on real models.
 
 ## The metric
 

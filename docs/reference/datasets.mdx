@@ -10,9 +10,13 @@ import SplitOutput from "/snippets/examples/reference/datasets/split.output.mdx"
 import Shuffle from "/snippets/examples/reference/datasets/shuffle.mdx";
 import ShuffleOutput from "/snippets/examples/reference/datasets/shuffle.output.mdx";
 
-DSPy works from data split three ways: a development set, or devset, to measure a program; a training set, or trainset, for an [optimizer](/reference/few-shot) to tune it on; and a test set, held out for a final score. Each item is a DSPy [example](/reference/example), one case of a task written down with its answer.
+A program is measured and tuned on [examples](/reference/example), each one case of a task, written down with its answer. So you need them in Ruby, split the way DSPy splits them:
 
-`DSPyRb::Dataset` loads DSPy's own datasets, `DSPyRb::DataLoader` loads your files and splits them, and `DSPyRb::PythonRandom` shuffles in Python's order. `Dataset.colors`, a list of colors, comes split into `train` and `dev`:
+- a devset, the fixed set of labelled examples you check a program against;
+- a training set, or trainset, the examples an [optimizer](/reference/few-shot) tunes a program on;
+- a test set, held out for a final score.
+
+`DSPyRb::Dataset` loads DSPy's own datasets. `Dataset.colors`, a list of colors, comes split into `train` and `dev`:
 
 <Colors />
 
@@ -26,7 +30,7 @@ Every loader but `Dataset.colors` needs Hugging Face's `datasets` library, from 
 bundle exec ruby-on-dspy setup --with data
 ```
 
-Splitting, sampling and `PythonRandom` work without it, and `bundle exec ruby-on-dspy doctor` says whether it's installed.
+Splitting, sampling and shuffling work without it, and `bundle exec ruby-on-dspy doctor` says whether it's installed.
 
 ## Datasets that come with DSPy
 
@@ -43,7 +47,7 @@ Splitting, sampling and `PythonRandom` work without it, and `bundle exec ruby-on
 
 ## Your own files
 
-`DataLoader` reads a file into an Array of examples, one per row:
+`DSPyRb::DataLoader` reads your file into an Array of examples, one per row:
 
 - `from_csv`, `from_json` and `from_parquet` take a String or Pathname path.
 - `fields:` keeps only those columns, and `input_keys:` marks the inputs: `DSPyRb::DataLoader.from_csv("tickets.csv", fields: [:ticket, :category], input_keys: [:ticket])`.
@@ -64,7 +68,7 @@ Splitting, sampling and `PythonRandom` work without it, and `bundle exec ruby-on
 
 ## Shuffle as DSPy does
 
-DSPy's [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) shuffles with `random.Random(0).shuffle(trainset)`. `PythonRandom[0]` gives Python's order, and Ruby's shuffle another:
+DSPy's [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) shuffles with `random.Random(0).shuffle(trainset)`. `DSPyRb::PythonRandom[0]` shuffles in Python's order, where Ruby's shuffle gives another:
 
 <Shuffle />
 

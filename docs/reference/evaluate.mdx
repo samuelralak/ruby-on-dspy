@@ -5,8 +5,6 @@ description: "Score a program on a devset with a metric, your own or one of DSPy
 
 import Evaluate from "/snippets/examples/reference/evaluate/evaluate.mdx";
 import EvaluateOutput from "/snippets/examples/reference/evaluate/evaluate.output.mdx";
-import Metric from "/snippets/examples/reference/evaluate/metric.mdx";
-import MetricOutput from "/snippets/examples/reference/evaluate/metric.output.mdx";
 import HalfCredit from "/snippets/examples/reference/evaluate/half_credit.mdx";
 import HalfCreditOutput from "/snippets/examples/reference/evaluate/half_credit.output.mdx";
 import Failures from "/snippets/examples/reference/evaluate/failures.mdx";
@@ -14,38 +12,31 @@ import FailuresOutput from "/snippets/examples/reference/evaluate/failures.outpu
 import ExactMatch from "/snippets/examples/reference/evaluate/exact_match.mdx";
 import ExactMatchOutput from "/snippets/examples/reference/evaluate/exact_match.output.mdx";
 
-
 To know whether a [program](/reference/module) is any good, you check its answers against answers you know are right. In DSPy:
 
-- An [example](/reference/example)'s label is the right answer for its inputs.
+- An [example](/reference/example)'s label is the answer the program should give.
 - A metric is a rule, in code, that scores the program's answer against the example's label.
-- A devset is the fixed set of examples you check the program against.
+- A devset is the fixed set of labelled examples you check a program against.
 - `DSPyRb::Evaluate` runs the program on each example in a devset, scores each answer with the metric, and gives the average.
 
 [Is it any good?](/helpdesk/evaluation) does this for the tutorial's triage, on a real model.
 
 ## Metrics
 
-A metric is anything with `call` that takes an example and a prediction, such as a lambda, a method or a module with `self.call`:
-
-<Metric />
-
-<MetricOutput />
-
-It can give a number from 0 to 1 instead, as chapter 11's [half credit](/helpdesk/evaluation#4-the-rule-is-a-choice) does:
+A metric is anything with `call` that takes an example and a prediction, such as a lambda, a method or a module with `self.call`. It gives `true` or `false`, as [Example](/reference/example#a-devset)'s `exact` does, or a number from 0 to 1, as chapter 11's [half credit](/helpdesk/evaluation#4-the-rule-is-a-choice) does:
 
 <HalfCredit />
 
 <HalfCreditOutput />
 
-- It can return a `DSPyRb::Prediction` with a `score`, and fields such as `feedback`.
-- An optimizer that bootstraps also passes the trace, so a metric for both takes `trace = nil`, as [BootstrapFewShot](/reference/few-shot#bootstrapfewshot) shows.
+- It can return a `DSPyRb::Prediction` with a `score`, and fields such as `feedback`, as [GEPA](/reference/gepa)'s metric does.
+- [`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) also passes a third argument, the run's trace, each predictor's inputs and outputs, so a metric used there takes `trace = nil`.
 - One that requires more arguments than DSPy passes fails on every example; a `proc` takes any number.
 - It can call a model, and `spend` counts those calls.
 
 ## Evaluate
 
-On a stand-in model scripted to get Kenya's capital wrong:
+On a [stand-in model](/reference/dummy-lm) scripted to get Kenya's capital wrong:
 
 <Evaluate />
 
@@ -69,7 +60,8 @@ On a stand-in model whose reply to Kenya has no answer, the program raises `DSPy
 
 <FailuresOutput />
 
-Kenya's row holds an empty prediction and [`failure_score`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L181), as a wrong answer would; `max_errors: 1` stops the run at the first failure instead, as [chapter 11](/helpdesk/evaluation#6-every-ticket-with-evaluate) does.
+- Kenya's row holds an empty prediction, scored [`failure_score`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L181) like a wrong answer.
+- Once failures reach `max_errors:`, here 1, the run [stops and raises](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/parallelizer.py#L123-L125) `DSPyRb::DSPyError`, with no score, as [chapter 11](/helpdesk/evaluation#6-every-ticket-with-evaluate) does.
 
 ## Options
 
@@ -77,12 +69,12 @@ Kenya's row holds an empty prediction and [`failure_score`](https://github.com/s
 
 - `devset:`, examples whose inputs `with_inputs` marks;
 - `num_threads:`, the examples run at once, 8 by default;
-- `max_errors:`, the failures that stop the run, 10 by default;
+- `max_errors:`, the failures that end the run, 10 by default;
 - `failure_score:`, a failed example's score, 0 by default;
 - `save_as_csv:` and `save_as_json:`, a path to write every row to;
 - `display_progress:`, `display_table:` and `provide_traceback:`, which print to standard error.
 
-`call(program)` scores a `DSPyRb::Predict`, `ChainOfThought`, `ReAct` or [`DSPyRb::Module`](/reference/module). For that call alone, it takes every option but `max_errors:`, `failure_score:` and `provide_traceback:`, and DSPy's `callback_metadata:`. Make an `Evaluate` with `[]`, never `new`.
+`call(program)` scores any predictor, `ReAct` or [`DSPyRb::Module`](/reference/module). It also takes `callback_metadata:`, and every option but `max_errors:`, `failure_score:` and `provide_traceback:`, for that call alone. Make an `Evaluate` with `[]`, never `new`.
 
 ## Built-in metrics
 
@@ -98,15 +90,14 @@ Kenya's row holds an empty prediction and [`failure_score`](https://github.com/s
 - `complete_and_grounded` has the model judge how much of the example's `response` the prediction's covers, and how much of it the prediction's `context` supports, as an F1.
 - `gsm8k_metric` and `math_metric` grade the GSM8K and MATH datasets' `answer`s. `math_metric` needs [the data group](/reference/datasets#the-data-group).
 
-While an optimizer bootstraps, `semantic_f1` and `complete_and_grounded` pass a score that reaches `threshold:`, 0.66 by default.
+Given a trace, `semantic_f1` and `complete_and_grounded` [pass a score](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/auto_evaluation.py#L58-L62) that reaches `threshold:`, 0.66 by default.
 
 ## Errors
 
 - An option that `[]` or `call` doesn't take raises `DSPyRb::Error`: `DSPyRb::Evaluate takes no num_thread`.
-- A devset holding anything but examples raises `DSPyRb::Error`, naming the item.
-- A metric without `call`, a program `Evaluate` can't score, or no metric raises `DSPyRb::Error`.
+- A devset holding anything but examples, a metric without `call`, a program `Evaluate` can't score, or no metric raises `DSPyRb::Error`.
 - For a predictor, an input name DSPy [reserves](/reference/signatures#names) raises `DSPyRb::Error` before anything is sent.
-- An empty devset raises `DSPyRb::DSPyError`.
+- An empty devset, or failures reaching `max_errors:`, raise `DSPyRb::DSPyError`.
 - A built-in metric raises `ArgumentError` for an option it doesn't take, and `DSPyRb::Error` for a wrong value. `math_metric` without the data group raises `DSPyRb::Refused`.
 
 ## Good to know

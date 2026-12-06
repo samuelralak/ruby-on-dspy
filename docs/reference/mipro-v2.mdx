@@ -8,9 +8,9 @@ import MiproV2Output from "/snippets/examples/reference/mipro-v2/mipro_v2.output
 
 `DSPyRb::MIPROv2` is an [optimizer](/reference/few-shot) that tunes each predictor's instructions and demos together, in three stages:
 
-1. It bootstraps sets of demos, as [`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) does.
+1. It bootstraps sets of demos, keeping runs your metric passes, as [`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) does.
 2. A model proposes instructions from your data, your program and those demos.
-3. Trials score combinations on a valset, Optuna choosing each from the scores so far.
+3. Trials score combinations on a valset, the examples an optimizer scores its candidates on. Optuna, a search library, chooses each combination from the scores so far.
 
 Where `BootstrapFewShot` tunes demos and [`GEPA`](/reference/gepa) instructions, MIPROv2 searches both. The copy `compile` returns holds the best combination:
 
@@ -18,7 +18,7 @@ Where `BootstrapFewShot` tunes demos and [`GEPA`](/reference/gepa) instructions,
 
 <MiproV2Output />
 
-On a stand-in model that answers each question the same whatever the prompt, no combination beats your program's own, so the copy keeps them.
+On a [stand-in model](/reference/dummy-lm) that answers each question the same whatever the prompt, no combination beats your program's own, so the copy keeps them. DSPy's [RAG tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/rag/index.ipynb) runs MIPROv2 on a real model.
 
 ## Budgets
 
@@ -30,7 +30,7 @@ On a stand-in model that answers each question the same whatever the prompt, no 
 
 ## Models
 
-- `prompt_model:` proposes instructions, and `task_model:` runs your program, each the model in force unless given.
+- `prompt_model:` proposes instructions, and `task_model:` runs your program, each the model your calls use unless given.
 - `teacher_settings: { lm: }` bootstraps on another model.
 
 ## Source sent to the prompt model

@@ -6,7 +6,7 @@ description: "Tune a program with demos and rules from runs of one example that 
 import Simba from "/snippets/examples/reference/simba/simba.mdx";
 import SimbaOutput from "/snippets/examples/reference/simba/simba.output.mdx";
 
-`DSPyRb::SIMBA` is an [optimizer](/reference/few-shot) that tunes demos and instructions where a program is unsure. Each step runs every example of a mini-batch several times, on model copies with their own rollout IDs. Where your metric scores runs of one example differently, SIMBA tries one of two changes:
+`DSPyRb::SIMBA` is an [optimizer](/reference/few-shot) that tunes demos and instructions where a program is unsure. Each step runs every example of a mini-batch, a sample of the trainset, several times, on model copies with their own rollout IDs. Where your metric scores runs of one example differently, SIMBA tries one of two changes:
 
 - a demo from the better run, as [`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) would add;
 - a rule its prompt model writes from the better and worse runs, added to a predictor's instructions.
@@ -17,7 +17,7 @@ It keeps the best programs on each batch, then the best on the whole trainset, i
 
 <SimbaOutput />
 
-On a stand-in model, every run of a question answers the same, so SIMBA finds no gap and changes nothing.
+On a [stand-in model](/reference/dummy-lm), every run of a question answers the same, so SIMBA finds no gap and changes nothing.
 
 ## The metric
 
@@ -29,7 +29,7 @@ On a stand-in model, every run of a question answers the same, so SIMBA finds no
 - `bsize:` is the mini-batch's size, 32 by default, and the trainset needs at least that many.
 - `num_candidates:`, 6 by default, is how many new programs each step makes, and `max_steps:`, 8, how many steps run.
 - `max_demos:`, 4 by default, is how many demos a predictor holds before SIMBA drops some, and with 0, it writes rules alone.
-- `prompt_model:` writes the rules, else the model in force does.
+- `prompt_model:` writes the rules, else the model your calls use does.
 - `compile`'s `seed:` is 0 by default, `nil` for an unseeded run.
 - It takes DSPy's other options, such as `num_threads:` and `temperature_for_sampling:`.
 
