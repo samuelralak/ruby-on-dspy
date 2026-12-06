@@ -278,9 +278,10 @@ def test_a_forked_child_writes_nothing_of_its_parents_request_and_records_its_ow
     }
 
 
-def test_the_installation_refuses_a_dspy_whose_call_no_longer_reaches_the_mark_and_puts_it_back() -> None:
-    """The self-test runs a call through the mark: one never reaching it refuses, and DSPy is left as found."""
-    assert fresh("moved") == {
+@pytest.mark.parametrize("case", ["moved", "unprepared"])
+def test_the_installation_refuses_a_dspy_whose_call_no_longer_reaches_a_seam_and_puts_it_back(case: str) -> None:
+    """The self-test runs a call through its prepare and its mark: one missing either refuses, DSPy left as found."""
+    assert fresh(case) == {
         "refused": "DSPy 3.5.0's model calls do not pass ruby-on-dspy's mark as it relies on",
         "put_back": True,
         "installed": False,

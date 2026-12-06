@@ -176,7 +176,7 @@ DSPyRb.context(on_call: ->(call) { Rails.logger.info(call.cost) }) do
 end
 ```
 
-`cost` is DSPy's estimate in US dollars, and `nil` means unknown, never free. A call answered from DSPy's cache (`cache_hit`) shows the cost it repeats, though nothing was billed, and an error carries its `spend` too. To cap what a job may spend, a gate, `before_call:`, sees each call before it's sent and can refuse it. [Hooks around model calls](https://ruby-on-dspy.ralak.co/production/hooks) shows budgets, logging and request state.
+`cost` is DSPy's estimate in US dollars, and `nil` means unknown, never free. A call answered from DSPy's cache (`cache_hit`) shows the cost it repeats, though nothing was billed, and an error carries its `spend` too. A call's `adaptations` list what went out other than asked, such as a `max_tokens` DSPy filled in or a setting the gem left out, and are `nil` when nothing did. To cap what a job may spend, a gate, `before_call:`, sees each call before it's sent and can refuse it. [Hooks around model calls](https://ruby-on-dspy.ralak.co/production/hooks) shows budgets, logging and request state.
 
 Prices come from the list DSPy ships, so a model newer than it may have none, such as Claude Fable 5.2. To use another list, name it in `config.env`:
 
@@ -190,7 +190,7 @@ config.env = {
 - DSPy reads the list once, as it starts. Without the URL, it fetches LiteLLM's current list.
 - DSPy keeps its own list if yours names fewer than half as many models, so add to a full copy.
 - The list also tells DSPy what each model supports, so a new one can change the requests it sends.
-- To price Claude Fable 5.2, copy the `claude-opus-5-5` entry in your list as `claude-fable-5-2`, and set its `input_cost_per_token` to 0.000008, `output_cost_per_token` to 0.00004 and `cache_creation_input_token_cost` to 0.00001.
+- To price Claude Fable 5.2, copy the whole `claude-opus-5-5` entry in your list as `claude-fable-5-2`, and set its `input_cost_per_token` to 0.000008, `output_cost_per_token` to 0.00004 and `cache_creation_input_token_cost` to 0.00001.
 
 ## Testing
 
@@ -208,8 +208,10 @@ end
 
 - DSPy runs in one Python process, started on the first call. It uses about 100 MB on Linux, and about 300 MB for a provider DSPy reaches through LiteLLM, such as Bedrock or Vertex AI. Each forked worker starts its own.
 - DSPy's cache keeps answers in memory as well as on disk, so the process grows a few KB with each new call. `cache: false` on the LM turns the cache off, and the growth with it.
-- Reasoning models, such as Claude Opus 5.5, Sonnet 5.5 and Fable 5.2, gpt-5.x, and gpt-6-luna at its default effort, take no `temperature` or 1.0. A predictor with `n:` above 1 needs `temperature: 1.0`.
-- Set `reasoning_effort:` on the LM so every step runs at one effort. Otherwise DSPy runs ChainOfThought and ReAct at `"low"`, and a Predict at the provider's default. On Claude, `"none"` sends no effort, so Opus 5.5, Sonnet 5.5 and Fable 5.2 still think, at the provider's default. On Sonnet 5.5, `thinking: { type: "between_tools" }` turns it off.
+- Reasoning models, such as gpt-5.x, gpt-6-luna at its default effort and Claude Fable 5.2, take no `temperature` or 1.0, so a predictor with `n:` above 1 needs `temperature: 1.0`. On Claude Opus 5.5 and Sonnet 5.5, the gem leaves out a lower one, and `top_p` and `top_k`.
+- A ReAct on Claude Opus 5.5 or Sonnet 5.5 whose turns run out ends at `max_iters`, the model choosing to call `submit`, since both refuse to be made to. On Fable 5.2, also give ReAct's LM `thinking: { type: "adaptive" }`, or it declines that last step.
+- The gem changes a request only where DSPy's model list says the model refuses it. A model the list lacks, such as Fable 5.2 until you add it (Cost), or an entry of your own without its `supports_` flags, is sent as DSPy makes it. For Claude on Bedrock, Vertex AI or Azure, pass `drop_params: true`.
+- Set `reasoning_effort:` on the LM so every step runs at one effort. Otherwise DSPy runs ChainOfThought and ReAct at `"low"`, and a Predict at the provider's default. On Claude, `"none"` sends no effort, so Opus 5.5, Sonnet 5.5 and Fable 5.2 still think, at the provider's default, and `"low"` is their least. On Sonnet 5.5, `thinking: { type: "between_tools" }` turns it off.
 - Many threads can call at once, `config.threads` of them, 8 by default. `Evaluate` runs your metric, tools and `forward` on several threads at once, so keep their shared state thread-safe. Wrap thread-pool jobs in `DSPyRb.capture { ... }` to keep your settings.
 - The gem never cuts a long call. Limit one with the LM's `timeout:` and `num_retries:`.
 - DSPy's errors keep DSPy's names, such as `DSPyRb::LMRateLimitError`, and `retryable` says whether a retry may help. `DSPyRb::Unavailable` means DSPy's process was lost; the next call starts it again.

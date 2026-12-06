@@ -1,14 +1,40 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 class Reasoning:
     effort: str
     thinking_budget: int | None
 
+class ToolChoice:
+    mode: str
+    allowed: tuple[str, ...]
+    parallel: bool | None
+    def __init__(self, mode: str = "auto", allowed: str | Sequence[str] = (), parallel: bool | None = None) -> None: ...
+
+@dataclass(frozen=True, match_args=False)
 class Config:
     temperature: float | None
     max_tokens: int | None
     reasoning: Reasoning | None
+    tool_choice: ToolChoice | None
+    top_p: float | None
+    top_k: int | None
+
+class Adaptation:
+    field: str
+    action: str
+    reason: str
+    asked: Any
+    applied: Any
+    def __init__(self, field: str, action: str, reason: str, asked: Any = None, applied: Any = None) -> None: ...
+
+class Resolution:
+    provider: str
+    model: str
+
+class UnknownModelError(Exception): ...
 
 class TextPart:
     text: str
@@ -26,6 +52,7 @@ class Message:
     @staticmethod
     def assistant(content: str | list[TextPart]) -> Message: ...
 
+@dataclass(frozen=True, match_args=False)
 class Request:
     config: Config
     messages: tuple[Message, ...]
@@ -41,7 +68,9 @@ class Usage:
         cache_read_tokens: int | None = None,
     ) -> None: ...
 
+@dataclass(frozen=True, match_args=False)
 class Response:
+    adaptations: tuple[Adaptation, ...]
     def __init__(
         self,
         id: str | None,

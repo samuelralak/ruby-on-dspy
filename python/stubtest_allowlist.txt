@@ -10,7 +10,7 @@ dspy\.(BaseLM|LM)\.__init__
 dspy\.Module\.(save|load)
 
 # A predictor is built from its signature alone, and a program is called with keywords only.
-dspy\.(Module|Predict)\.(__init__|__call__)
+dspy\.(Module|Predict)\.(__init__|__call__|acall)
 
 # A Prediction is made and read with keywords only.
 dspy\.Prediction\.(__init__|items)
@@ -21,8 +21,8 @@ dspy\.Evaluate\.(__init__|__call__)
 # An optimizer's options and its compile's pass whole, as their wire structs give them, for DSPy to check.
 dspy\.(LabeledFewShot|BootstrapFewShot|GEPA|MIPROv2|BootstrapFewShotWithOptuna|BootstrapFewShotWithRandomSearch|SIMBA|teleprompt\.Teleprompter)\.(__init__|compile)
 
-# A sent call's PreparedCall and the CallResult it gives are only ever read, never built.
-dspy\.clients\.(execution\.PreparedCall|call_result\.CallResult)\.__init__
+# A sent call's CallResult is only ever read, or copied with its replies replaced.
+dspy\.clients\.call_result\.CallResult\.__init__
 
 # A program is streamed whole, with no listener nor status message, its chunks read as they come.
 dspy\.streamify
@@ -35,7 +35,10 @@ dspy\.(ChainOfThought|History|Module|Predict|ReAct|Reasoning|Signature|Tool|Tool
 dspy\.evaluate\.(CompleteAndGrounded|SemanticF1)
 
 # lm15's records are read for their fields; the stub builds only the few the tests make.
-dspy\.lm15\.(Config|ImagePart|Message|Reasoning|Request|Response|TextPart|Usage)\.__init__
+dspy\.lm15\.(Config|ImagePart|Message|Reasoning|Request|Resolution|Response|TextPart|Usage)\.__init__
+
+# lm15's routing error is only caught, never raised here.
+dspy\.lm15\.UnknownModelError\.__init__
 
 # GEPA's adapter is built only to apply a candidate's texts, as its build_program does; its generic base's
 # metaclass adds nothing the type checkers read.

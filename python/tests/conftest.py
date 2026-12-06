@@ -1,8 +1,10 @@
-"""The tests' fixtures: a stand-in Ruby peer, a server on its own thread ended within a bound, its stand-in LMs."""
+"""The tests' fixtures: a stand-in Ruby peer and provider, a server on its own thread ended within a bound, its LMs."""
 
 import atexit
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 
 # Before DSPy is imported, which opens its disk cache (dspy/utils/caching.py:5-16); each child Python inherits it.
@@ -10,10 +12,13 @@ os.environ["DSPY_CACHEDIR"] = tempfile.mkdtemp(prefix="ruby-on-dspy-tests-")
 
 import threading
 from collections.abc import Iterator
+from pathlib import Path
+from typing import Final
 
 import dspy
 import pytest
 
+from dspy_rb.__main__ import LITELLM_OFFLINE
 from dspy_rb.server import build
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
@@ -23,6 +28,11 @@ from tests.support.bounds import WAIT
 from tests.support.engine import Lms
 from tests.support.peer import Peer, Start, shut, unserved
 
+PROVIDER: Final = Path(__file__).parent / "support" / "provider.py"
+KEYS: Final = {"OPENAI_API_KEY": "test-key", "ANTHROPIC_API_KEY": "test-key", "GEMINI_API_KEY": "test-key"}
+
+# The model list DSPy ships, as a server reads it, never one DSPy fetches as a test runs; each child inherits it.
+os.environ.update(LITELLM_OFFLINE)
 atexit.register(shutil.rmtree, os.environ["DSPY_CACHEDIR"], ignore_errors=True)
 
 
@@ -43,6 +53,23 @@ def peer() -> Iterator[Peer]:
 
     yield peer
     peer.end()
+
+
+@pytest.fixture
+def provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Start the stand-in provider on a port of its own, and stop it, by its own pid, after the test."""
+    for name, key in KEYS.items():
+        monkeypatch.setenv(name, key)
+
+    started = subprocess.Popen([sys.executable, "-I", str(PROVIDER)], stdout=subprocess.PIPE, text=True)
+
+    try:
+        assert started.stdout is not None
+
+        yield f"http://127.0.0.1:{started.stdout.readline().split()[1]}"
+    finally:
+        started.terminate()
+        started.wait(WAIT)
 
 
 @pytest.fixture

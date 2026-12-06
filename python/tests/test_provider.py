@@ -2,23 +2,17 @@
 
 import json
 import socket
-import subprocess
-import sys
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
-from pathlib import Path
 from socketserver import BaseRequestHandler
-from typing import Final, cast
+from typing import cast
 
 import dspy
 import pytest
 
 from tests.support.bounds import WAIT
 from tests.support.provider import Server
-
-PROVIDER: Final = Path(__file__).parent / "support" / "provider.py"
-KEYS: Final = {"OPENAI_API_KEY": "test-key", "ANTHROPIC_API_KEY": "test-key", "GEMINI_API_KEY": "test-key"}
+from tests.support.scripted import recorded, script
 
 
 class Asked(dspy.Signature):
@@ -33,32 +27,6 @@ class Asked(dspy.Signature):
 def weather(city: str) -> str:
     """Give the weather in a city."""
     return city
-
-
-@pytest.fixture
-def provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """Start the stand-in provider on a port of its own, and stop it, by its own pid, after the test."""
-    for name, key in KEYS.items():
-        monkeypatch.setenv(name, key)
-
-    started = subprocess.Popen([sys.executable, "-I", str(PROVIDER)], stdout=subprocess.PIPE, text=True)
-
-    try:
-        assert started.stdout is not None
-
-        yield f"http://127.0.0.1:{started.stdout.readline().split()[1]}"
-    finally:
-        started.terminate()
-        started.wait(WAIT)
-
-
-def post(url: str, body: object) -> None:
-    """Post `body` as JSON to one of the provider's control paths."""
-    headers = {"Content-Type": "application/json"}
-    request = urllib.request.Request(url, json.dumps(body).encode(), headers)  # noqa: S310 - the provider's URL.
-
-    with urllib.request.urlopen(request, timeout=WAIT):  # noqa: S310 - the provider's URL, on 127.0.0.1.
-        pass
 
 
 @pytest.mark.parametrize(
@@ -79,22 +47,19 @@ def test_dspy_reads_the_tool_calls_a_reply_makes_natively(
     rule = {"fields": {"thought": "Look it up."}, "tool_calls": [{"name": "weather", "args": {"city": "Paris"}}]}
     lm = dspy.LM(model, cache=False, num_retries=0, **{**options, "api_base": provider + options["api_base"]})
 
-    post(f"{provider}/__script", {"rules": [rule]})
+    script(provider, rule)
 
     with dspy.context(lm=lm, adapter=dspy.JSONAdapter()):
         predicted = dspy.Predict(Asked)(question="Weather in Paris?", tools=[dspy.Tool(weather)])
 
-    with urllib.request.urlopen(f"{provider}/__recorded", timeout=WAIT) as answer:  # noqa: S310 - as above.
-        recorded = cast("dict[str, list[dict[str, str]]]", json.load(answer))["requests"]
-
     calls = cast("dspy.ToolCalls", predicted.tool_calls).tool_calls
 
-    assert [request["path"].endswith(path) for request in recorded] == [True]
+    assert [request["path"].endswith(path) for request in recorded(provider)] == [True]
     assert [(call.name, call.args) for call in calls] == [("weather", {"city": "Paris"})]
 
 
 def test_a_rule_once_answers_one_request_and_a_failure_names_its_retry_after(provider: str) -> None:
-    post(f"{provider}/__script", {"rules": [{"status": 429, "retry_after": 2, "once": True}, {"text": "Paris."}]})
+    script(provider, {"status": 429, "retry_after": 2, "once": True}, {"text": "Paris."})
 
     url = f"{provider}/v1/chat/completions"
     body = json.dumps({"messages": [{"role": "user", "content": "?"}]}).encode()
@@ -110,7 +75,7 @@ def test_a_rule_once_answers_one_request_and_a_failure_names_its_retry_after(pro
 
 
 def test_a_rule_reports_the_usage_it_names_in_place_of_the_stand_in_s_own(provider: str) -> None:
-    post(f"{provider}/__script", {"rules": [{"text": "Paris.", "usage": [141, 28]}]})
+    script(provider, {"text": "Paris.", "usage": [141, 28]})
 
     url = f"{provider}/v1/chat/completions"
     body = json.dumps({"messages": [{"role": "user", "content": "?"}]}).encode()

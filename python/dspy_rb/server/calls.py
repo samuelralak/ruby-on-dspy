@@ -1,4 +1,4 @@
-"""DSPy's seams around a model call: its request checked as it is made, counted as it goes out, recorded as it ends."""
+"""DSPy's seams around a model call: its request adapted and checked, counted as it goes out, recorded as it ends."""
 
 import asyncio
 import functools
@@ -16,7 +16,7 @@ from dspy.clients.execution import PreparedCall
 from dspy.lm15 import ImagePart, Message, Request
 from dspy.utils.dummies import DummyLM
 
-from dspy_rb.server import facts
+from dspy_rb.server import adaptation, facts
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire.channel import Channel
 
@@ -28,6 +28,7 @@ CHECKS: Final = 2
 
 REFUSED: Final = "text held DSPy's custom-type markers, so the call was not sent: remove the markers from the text"
 
+type Prepare = Callable[..., PreparedCall]
 type Execute = Callable[[dspy.BaseLM, PreparedCall], CallResult]
 type AExecute = Callable[[dspy.BaseLM, PreparedCall], Awaitable[CallResult]]
 type Snapshot = Callable[[Request], Request]
@@ -54,11 +55,13 @@ def install() -> None:
             return
 
         found: Seams = (
+            (execution, "prepare", execution.prepare),
             (execution, "execute", execution.execute),
             (execution, "aexecute", execution.aexecute),
             (execution, "snapshot_request", execution.snapshot_request),
         )
         marked: Seams = (
+            (execution, "prepare", _adapted(execution.prepare)),
             (execution, "execute", _marked(execution.execute)),
             (execution, "aexecute", _amarked(execution.aexecute)),
             (execution, "snapshot_request", _checked(execution.snapshot_request)),
@@ -89,18 +92,26 @@ def current() -> facts.Recorder | None:
     return recorder if isinstance(recorder, facts.Recorder) and recorder.pid == os.getpid() else None
 
 
+def _adapted(prepare: Prepare) -> Prepare:
+    @functools.wraps(prepare)
+    def adapted(lm: dspy.BaseLM, *args: object, **kwargs: object) -> PreparedCall:
+        return adaptation.adapted(lm, prepare(lm, *args, **kwargs))
+
+    return adapted
+
+
 def _marked(execute: Execute) -> Execute:
     @functools.wraps(execute)
     def marked(lm: dspy.BaseLM, call: PreparedCall) -> CallResult:
         recorder = current()
 
         if recorder is None:
-            return execute(lm, call)
+            return adaptation.noted(call, execute(lm, call))
 
         start = recorder.sent(lm, call)
 
         try:
-            result = execute(lm, call)
+            result = adaptation.noted(call, execute(lm, call))
         except BaseException as raised:
             recorder.ended(start, lm, call, raised)
             raise
@@ -118,7 +129,7 @@ def _amarked(aexecute: AExecute) -> AExecute:
         recorder = current()
 
         if recorder is None:
-            return await aexecute(lm, call)
+            return adaptation.noted(call, await aexecute(lm, call))
 
         # Ruby's gates are asked from a sync call alone, which every request of Ruby's makes: this one goes unsent.
         if recorder.gate is not None:
@@ -129,7 +140,7 @@ def _amarked(aexecute: AExecute) -> AExecute:
         start = recorder.sent(lm, call)
 
         try:
-            result = await aexecute(lm, call)
+            result = adaptation.noted(call, await aexecute(lm, call))
         except BaseException as raised:
             recorder.ended(start, lm, call, raised)
             raise
@@ -160,9 +171,15 @@ def _unmade(parts: tuple[object, ...]) -> bool:
 
 
 def _prove() -> None:
-    # A call and an acall through BaseLM's own (clients/base_lm.py:206, 223), each counted at its mark as one line.
+    # A call and an acall through BaseLM's own (clients/base_lm.py:206, 223), each counted as prepared and as one line.
     probe = DummyLM([{"answer": "ok"}, {"answer": "ok"}], adapter=dspy.ChatAdapter())
+    prepared: list[PreparedCall] = []
+    adapting: Prepare = execution.prepare
     requests, replies = os.pipe()
+
+    def counted(lm: dspy.BaseLM, *args: object, **kwargs: object) -> PreparedCall:
+        prepared.append(adapting(lm, *args, **kwargs))
+        return prepared[-1]
 
     # Its reply end read back through its request end, which never waits for a line that was not written.
     os.set_blocking(requests, False)
@@ -173,6 +190,8 @@ def _prove() -> None:
     async def acalled() -> None:
         with dspy.context(**unseen):
             await dspy.BaseLM.acall(probe, "ruby-on-dspy's own check")
+
+    _put(((execution, "prepare", counted),))
 
     try:
         with dspy.context(**unseen):
@@ -187,12 +206,13 @@ def _prove() -> None:
         with recorder.settled() as counts:
             written = (channel.requests.read(65_536) or b"").count(b"\n")
     finally:
+        _put(((execution, "prepare", adapting),))
         channel.close()
 
-    if counts != (0, 0) or written != CHECKS:
+    if counts != (0, 0) or written != CHECKS or len(prepared) != CHECKS:
         message = (
             f"DSPy {dspy.__version__}'s model calls do not pass ruby-on-dspy's mark as it relies on: counts {counts}, "
-            f"{written} lines"
+            f"{written} lines, {len(prepared)} prepared"
         )
 
         raise RuntimeError(message)

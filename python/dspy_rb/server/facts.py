@@ -18,7 +18,7 @@ from dspy.clients.execution import PreparedCall
 from dspy.clients.lm15_boundary import history_messages
 from dspy.lm15 import Request
 
-from dspy_rb.server import traffic
+from dspy_rb.server import adaptation, traffic
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.values import Mismatch
@@ -27,6 +27,7 @@ from dspy_rb.wire.channel import Channel
 from dspy_rb.wire.shapes import (
     CUT_AT,
     KEY_LIKE,
+    Adaptation,
     Call,
     Failure,
     JsonValue,
@@ -196,6 +197,7 @@ class Recorder:
             model=lm.model,
             messages=_messages(call.request),
             settings=_settings(call.request),
+            adaptations=_adaptations(call, None),
             n=call.n,
         )
 
@@ -231,6 +233,7 @@ class Recorder:
             messages=sent if result is None else [*sent, *_reply(cast("list[str | _Output]", result.outputs))],
             usage=None if result is None else _usage(cast("_Usage", result.usage)),
             settings=_settings(call.request),
+            adaptations=_adaptations(call, result),
             cache_hit=result is not None and result.cache_hit,
             duration_ms=round((time.monotonic() - start.at) * 1000),
             outcome="completed" if result is not None else "failed",
@@ -375,6 +378,17 @@ def _settings(request: Request) -> Settings:
         reasoning_effort=None if reasoning is None else reasoning.effort,
         thinking_budget=None if reasoning is None else reasoning.thinking_budget,
     )
+
+
+def _adaptations(call: PreparedCall, result: CallResult | None) -> list[Adaptation] | None:
+    # A reply holds the gem's changes beside lm15's (calls.py); a call with no reply, the gem's alone.
+    found = adaptation.made(call) if result is None else [a for reply in result.responses for a in reply.adaptations]
+    made = [
+        Adaptation(field=a.field, action=a.action, reason=a.reason, asked=a.asked, applied=a.applied) for a in found
+    ]
+
+    # Absent with none, as DSPy's history leaves them out (clients/execution.py:567-569).
+    return made or None
 
 
 def _utf8(text: str) -> str:

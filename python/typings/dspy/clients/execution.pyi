@@ -1,10 +1,18 @@
+from dataclasses import dataclass
+
 from dspy import BaseLM
 from dspy.clients.call_result import CallResult
 from dspy.lm15 import Request
 
+@dataclass
 class PreparedCall:
     request: Request
+    prompt: str | None
+    options: dict[str, object]
+    cache: bool
+    rollout_id: object
     n: int
+    asynchronous: bool
 
 def prepare(
     lm: BaseLM,

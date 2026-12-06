@@ -26,6 +26,15 @@ module DSPyRb
       attribute? :thinking_budget, Types::Count
     end
 
+    # One way a call went out other than asked, as DSPy records it (dspy/_vendor/lm15/adaptation.py:63-83).
+    class Adaptation < Shape
+      attribute :field, Types::Name
+      attribute :action, Types::Name
+      attribute :reason, Types::Text
+      attribute? :asked, Types::JsonValue
+      attribute? :applied, Types::JsonValue
+    end
+
     # A Python exception, its message scrubbed.
     class Failure < Shape
       attribute :ancestry, Types::Strict::Array.of(Types::Name)
@@ -41,6 +50,9 @@ module DSPyRb
       attribute :model, Types::Name
       attribute :messages, Types::Strict::Array.of(Message)
       attribute :settings, Settings
+
+      # What the gem changed where DSPy's model list says the provider refuses it; absent with none.
+      attribute? :adaptations, Types::Strict::Array.of(Adaptation)
 
       # The candidates DSPy asks for, each a request of its own (clients/execution.py:65-71).
       attribute :n, Types::Count
@@ -64,6 +76,9 @@ module DSPyRb
       attribute :messages, Types::Strict::Array.of(Message)
       attribute? :usage, Usage
       attribute :settings, Settings
+
+      # The gem's changes and lm15's own, as DSPy's history holds them (clients/execution.py:567-569); absent with none.
+      attribute? :adaptations, Types::Strict::Array.of(Adaptation)
       attribute :cache_hit, Types::Strict::Bool
       attribute :duration_ms, Types::Count
       attribute :outcome, Types::Strict::String.enum("completed", "failed", "unsent")

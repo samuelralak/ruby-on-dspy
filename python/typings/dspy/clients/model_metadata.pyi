@@ -1,0 +1,3 @@
+from collections.abc import Iterable
+
+def model_info(provider: str, model: str, *, namespaces: Iterable[str] | None = None) -> dict[str, object]: ...

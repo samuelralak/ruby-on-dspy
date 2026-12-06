@@ -287,6 +287,22 @@ RSpec.describe DSPyRb::LM, "called directly, by DSPy", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::LM, "on a model DSPy's model list says refuses a setting", :one_python do
+  it "leaves the setting out, its gate seeing that change and its call lm15's own too" do
+    lm = described_class["anthropic/claude-opus-5-5", api_base: Support.provider, temperature: 0.5, num_retries: 0]
+    seen = []
+    named = ->(call) { seen << call.adaptations.map { [_1.field, _1.action, _1.asked, _1.applied] } }
+    dropped = ["config.temperature", "dropped", 0.5, nil]
+
+    Support.script({ text: "Paris." })
+
+    DSPyRb.context(before_call: named, on_call: named) { lm.call("Capital of France?", cache: false) }
+
+    expect(JSON.parse(Support.recorded.first["body"])).not_to have_key("temperature")
+    expect(seen).to eq([[dropped], [dropped, ["config.max_tokens", "defaulted", nil, 128_000]]])
+  end
+end
+
 RSpec.describe DSPyRb::LM, "called directly under an adapter, by DSPy", :one_python do
   around do |example|
     saved = DSPyRb.config.adapter

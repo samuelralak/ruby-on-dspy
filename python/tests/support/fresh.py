@@ -50,13 +50,17 @@ def _served(model: dspy.LM) -> dict[str, object]:
     return {"answered": inherited == own == ["ok"], "own": lines(), "own_counts": list(replied(recorder))}
 
 
-def moved() -> dict[str, object]:
-    """Install on a DSPy whose call no longer looks the send point up as it runs."""
-    original, sent, asent = dspy.BaseLM.__call__, execution.execute, execution.aexecute
+def moved(seam: str = "execute") -> dict[str, object]:
+    """Install on a DSPy whose call no longer looks one seam up as it runs: its send point, or its prepare."""
+    original = dspy.BaseLM.__call__
+    found = {name: getattr(execution, name) for name in ("prepare", "execute", "aexecute")}
 
     def bound(lm: dspy.BaseLM, prompt: str) -> object:
-        # The send point as it was found once, not looked up at the call: the mark would never see a call.
-        return sent(lm, execution.prepare(lm, prompt, {}))
+        # That seam as it was found once, not looked up at the call: its wrap would never see a call.
+        prepare = found["prepare"] if seam == "prepare" else execution.prepare
+        send = found["execute"] if seam == "execute" else execution.execute
+
+        return send(lm, prepare(lm, prompt, {}))
 
     setattr(dspy.BaseLM, "__call__", bound)  # noqa: B010 - a method replaced, which no type checker types.
 
@@ -65,7 +69,7 @@ def moved() -> dict[str, object]:
     except RuntimeError as refused:
         return {
             "refused": str(refused).split(":", 1)[0],
-            "put_back": execution.execute is sent and execution.aexecute is asent,
+            "put_back": all(getattr(execution, name) is held for name, held in found.items()),
             "installed": calls.SEAMS.installed,
         }
     finally:
@@ -115,6 +119,7 @@ def _recorder() -> tuple[facts.Recorder, Callable[[], int]]:
 
 def main() -> None:
     """Run the case named by the first argument, printing what it saw."""
-    seen = {"fork": forked, "moved": moved, "unchecked": unchecked}[sys.argv[1]]()
+    cases = {"fork": forked, "moved": moved, "unprepared": lambda: moved("prepare"), "unchecked": unchecked}
+    seen = cases[sys.argv[1]]()
 
     sys.stdout.write(json.dumps(seen) + "\n")

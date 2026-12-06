@@ -144,6 +144,44 @@
     ]
   },
   "shapes": {
+    "Adaptation": {
+      "field": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "action": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "reason": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "asked": {
+        "required": false,
+        "value": {
+          "type": "value"
+        }
+      },
+      "applied": {
+        "required": false,
+        "value": {
+          "type": "value"
+        }
+      }
+    },
     "Adapter": {
       "kind": {
         "required": true,
@@ -602,6 +640,16 @@
         "value": {
           "type": "shape",
           "name": "Settings"
+        }
+      },
+      "adaptations": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Adaptation"
+          }
         }
       },
       "cache_hit": {
@@ -3490,6 +3538,16 @@
         "value": {
           "type": "shape",
           "name": "Settings"
+        }
+      },
+      "adaptations": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Adaptation"
+          }
         }
       },
       "n": {

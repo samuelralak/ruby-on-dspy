@@ -21,6 +21,17 @@ type Values = dict[str, JsonValue]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Adaptation:
+    """The wire's Adaptation, as its struct in DSPyRb::Wire defines it."""
+
+    field: str
+    action: str
+    reason: str
+    asked: JsonValue | None = None
+    applied: JsonValue | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Adapter:
     """The wire's Adapter, as its struct in DSPyRb::Wire defines it."""
 
@@ -121,6 +132,7 @@ class Call:
     messages: list[Message]
     usage: Usage | None = None
     settings: Settings
+    adaptations: list[Adaptation] | None = None
     cache_hit: bool
     duration_ms: int
     outcome: Literal["completed", "failed", "unsent"]
@@ -754,6 +766,7 @@ class PendingCall:
     model: str
     messages: list[Message]
     settings: Settings
+    adaptations: list[Adaptation] | None = None
     n: int
 
 
@@ -1187,6 +1200,7 @@ COUNTED: Final = (Completed, Evaluated, Measured, Generated, Compiled, Loaded, F
 CALLED: Final = (CallRequest, Evaluate, Measure, Generate, Compile)
 
 VIEWS: Final[dict[str, type[DataclassInstance]]] = {
+    "Adaptation": Adaptation,
     "Adapter": Adapter,
     "Alive": Alive,
     "BootstrapFewShotCompile": BootstrapFewShotCompile,
