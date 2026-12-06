@@ -1,0 +1,12 @@
+<div id="<%= dom_id suggested_reply %>">
+  <h2>Suggested reply, <%= l suggested_reply.created_at, format: :short %></h2>
+
+  <%= simple_format suggested_reply.reply %>
+
+  <% if suggested_reply.articles.any? %>
+    <p>
+      <strong>Based on:</strong>
+      <%= suggested_reply.articles.pluck(:title).to_sentence %>
+    </p>
+  <% end %>
+</div>

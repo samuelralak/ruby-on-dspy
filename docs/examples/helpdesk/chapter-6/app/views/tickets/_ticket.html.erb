@@ -1,0 +1,57 @@
+<div id="<%= dom_id ticket %>">
+  <div>
+    <strong>Subject:</strong>
+    <%= ticket.subject %>
+    <% if ticket.urgent? %>
+      <mark>Urgent</mark>
+    <% end %>
+  </div>
+
+  <div>
+    <strong>Body:</strong>
+    <%= ticket.body %>
+  </div>
+
+  <div>
+    <strong>Category:</strong>
+    <%= ticket.category %>
+  </div>
+
+  <% if ticket.reasoning.present? %>
+    <div>
+      <strong>Why:</strong>
+      <%= ticket.reasoning %>
+    </div>
+  <% end %>
+
+  <% if ticket.order_numbers.present? %>
+    <div>
+      <strong>Order numbers:</strong>
+      <%= ticket.order_numbers.to_sentence %>
+    </div>
+  <% end %>
+
+  <% if ticket.products.present? %>
+    <div>
+      <strong>Products:</strong>
+      <%= ticket.products.to_sentence %>
+    </div>
+  <% end %>
+
+  <% if ticket.model_calls.present? %>
+    <div>
+      <strong>Model calls:</strong>
+      <%= ticket.model_calls %>
+    </div>
+
+    <div>
+      <strong>Tokens:</strong>
+      <%= ticket.tokens %>
+    </div>
+
+    <div>
+      <strong>Cost:</strong>
+      <%= ticket.cost ? number_to_currency(ticket.cost, precision: 6) : "unknown" %>
+    </div>
+  <% end %>
+</div>

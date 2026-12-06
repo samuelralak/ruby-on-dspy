@@ -1,0 +1,14 @@
+<p style="color: green"><%= notice %></p>
+
+<%= render @ticket %>
+
+<%= button_to "Suggest a reply", ticket_suggested_replies_path(@ticket) %>
+
+<%= render @ticket.suggested_replies.order(created_at: :desc) %>
+
+<div>
+  <%= link_to "Edit this ticket", edit_ticket_path(@ticket) %> |
+  <%= link_to "Back to tickets", tickets_path %>
+
+  <%= button_to "Destroy this ticket", @ticket, method: :delete %>
+</div>
