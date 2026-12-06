@@ -38,15 +38,17 @@ Make a predictor with `[]`, never `new`.
 
 ## ChainOfThought
 
-Where `Predict` asks for the outputs alone, `DSPyRb::ChainOfThought` has the model reason first, in a `reasoning` output before the signature's own:
+`DSPyRb::ChainOfThought` has the model reason before it answers, and adds a `reasoning` output to the prediction. What DSPy [asks the model for](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ChainOfThought.md) depends on the model:
+
+- A reasoning model reasons natively, [at `reasoning_effort: "low"`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/reasoning.py#L86-L103) unless its LM sets an effort. `reasoning` holds the provider's summary of it, or `nil` when the provider gives none.
+- Any other model, or a reasoning model with `reasoning_effort: "none"`, is asked for a short `plan` before the signature's outputs. `reasoning` holds the plan.
+- With `reasoning: :written`, any model is asked to write its reasoning in a `reasoning` output, before the signature's own:
 
 <ChainOfThought />
 
 <ChainOfThoughtOutput />
 
-- `reasoning: :written` has any model write its reasoning out.
-- Without it, DSPy [asks for a short plan, or takes a reasoning model's own](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py#L15-L17), which may be empty.
-- It takes `instructions:` and `demos:` too.
+`ChainOfThought` takes `instructions:` and `demos:` too.
 
 ## The prediction
 

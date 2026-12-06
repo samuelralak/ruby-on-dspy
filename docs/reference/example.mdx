@@ -79,7 +79,8 @@ To change an example, make a copy:
 ## Fields
 
 - `example[:answer]` reads a field, `nil` when it's missing; `fetch(:answer)` raises `KeyError` instead, unless given a default.
-- `key?`, `keys`, `values`, `items` and `size` leave out fields named `dspy_...` unless given `include_dspy: true`.
+- `keys`, `values` and `items` leave out fields named `dspy_...` unless given `include_dspy: true`. `size` always leaves them out.
+- `key?` sees every field, `dspy_...` ones too.
 - `to_h` gives every field as a Hash.
 - Two examples are equal when their fields are, whatever their inputs.
 - Its fields hold text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::History`, and they're frozen.

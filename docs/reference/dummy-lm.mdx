@@ -69,7 +69,9 @@ Each answer names the fields DSPy asks the model for: the signature's outputs, a
 
 <ChainOfThoughtOutput />
 
-With `reasoning: :written`, the field is `reasoning`.
+- A `DummyLM` has no native reasoning, so DSPy asks it for a plan even with `reasoning: true`.
+- The field is `plan_2` if the signature has a field named `plan`.
+- With `reasoning: :written`, the field is `reasoning`.
 
 A [`ReAct`](/reference/react)'s turns answer `next_thought` and `tool_calls`, the last calling `submit` with the outputs, here with the `OrderStatus` tool from [Tool and ReAct](/reference/react):
 
