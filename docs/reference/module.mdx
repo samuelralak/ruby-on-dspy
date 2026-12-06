@@ -1,0 +1,59 @@
+---
+title: "Module"
+description: "Compose predictors into a program, run by its forward method"
+---
+
+import Summarize from "/snippets/examples/reference/module/summarize.mdx";
+import SummarizeOutput from "/snippets/examples/reference/module/summarize.output.mdx";
+import Names from "/snippets/examples/reference/module/names.mdx";
+import NamesOutput from "/snippets/examples/reference/module/names.output.mdx";
+
+A DSPy [module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) is a building block for programs that use language models, and modules can be composed into bigger modules, called programs. In Ruby, a program is a `DSPyRb::Module`: it holds its predictors in instance variables and calls them in `forward`, which returns a prediction.
+
+<Summarize />
+
+<SummarizeOutput />
+
+## How it runs
+
+- `call` takes the inputs as keywords, runs `forward` with them, and returns its prediction.
+- `forward` returns a `DSPyRb::Prediction`: a predictor's, or one you build with `DSPyRb::Prediction[...]`, naming each output.
+- The prediction's `spend` covers every model call made inside the program.
+- A program can hold other programs, each in an instance variable of its own, and call them in `forward` as it calls predictors.
+
+## Predictors by name
+
+Each predictor in a program has a name. You and DSPy's optimizers read and replace its instructions and demos by that name:
+
+<Names />
+
+<NamesOutput />
+
+- A predictor's name is the path to its instance variable, without the `@`: `summarize`, or `inner.summarize` for one in a program held at `@inner`.
+- A `ChainOfThought` holds its predictor at `predict`, as in DSPy, so `@draft`'s is `draft.predict`.
+- A predictor held at two variables takes the first one's name.
+- `named_predictors` gives each name with its predictor, in pairs.
+- `instructions` gives each predictor's instructions by name, DSPy's default where none were given.
+- `with_instructions("draft.predict" => "...")` gives a copy with new instructions for the predictors named.
+- `demos` gives each predictor's demos by name, and `with_demos("draft.predict" => [...])` a copy with new ones.
+
+A copy shares every instance variable that isn't a predictor, such as a cache or a log, with the program it came from.
+
+## Errors
+
+- A `forward` that returns anything but a prediction raises `DSPyRb::Error`: `Summarize#forward returned a String, not a DSPyRb::Prediction`.
+- Calling a program with no `forward` raises `DSPyRb::Error`.
+- A predictor called in `forward` that the program doesn't hold in an instance variable raises `DSPyRb::Error`.
+- Predictors held inside an Array or a Hash raise `DSPyRb::Error`, since DSPy would name them by position: hold each in its own variable.
+- A name `with_instructions` or `with_demos` can't find raises `DSPyRb::Error`.
+- An error from a predictor comes out of `call` as it is, unless `forward` rescues it. A [gate's refusal or a listener's error](/production/hooks#see-every-model-call) stops the whole call, even if `forward` rescues it.
+
+## Good to know
+
+<Note>
+- Under `Evaluate` or an optimizer's `compile`, DSPy calls `forward` back on the gem's own threads, `Evaluate` on several at once. Keep the state it shares thread-safe, and give it your request's state as [Hooks around model calls](/production/hooks) shows.
+</Note>
+
+## In DSPy
+
+`DSPyRb::Module` is DSPy's [`dspy.Module`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Module.md). Predictors take their names as DSPy's [`named_parameters`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L24-L68) gives them.

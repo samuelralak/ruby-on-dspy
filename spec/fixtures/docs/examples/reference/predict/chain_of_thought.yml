@@ -1,0 +1,10 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/signatures/triage_ticket.rb
+answers:
+  openai/gpt-4.1-mini:
+    - reasoning: The customer is reporting an issue with being charged twice for a product, which is a payment-related problem. This falls under the billing category. There is no indication that the issue requires immediate attention today, so it is not urgent.
+      category: billing
+      urgent: false
+prints: |
+  {reasoning: "The customer is reporting an issue with being charged twice for a product, which is a payment-related problem. This falls under the billing category. There is no indication that the issue requires immediate attention today, so it is not urgent.", category: "billing", urgent: false}

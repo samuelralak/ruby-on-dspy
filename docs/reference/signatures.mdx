@@ -1,0 +1,80 @@
+---
+title: "Signatures"
+description: "Declare a task by its inputs and outputs, and the types DSPy reads back"
+---
+
+import TriageTicket from "/snippets/examples/reference/signatures/triage_ticket.mdx";
+import Triage from "/snippets/examples/reference/signatures/triage.mdx";
+import TriageOutput from "/snippets/examples/reference/signatures/triage.output.mdx";
+
+A signature declares a task by its inputs and outputs. DSPy writes the prompt from it, and reads the model's reply back as each output's type.
+
+<TriageTicket />
+
+A [predictor](/reference/predict) runs it:
+
+<Triage />
+
+<TriageOutput />
+
+## The class form
+
+- `instructions` tells the model the task. Without it, DSPy writes its own from the field names, such as "Given the fields `question`, produce the fields `answer`."
+- `input` and `output` declare a field by its name, then its type. A field with no type is text.
+- `desc:` describes a field to the model, as `urgent`'s says what counts as urgent.
+- A subclass starts with its parent's fields and instructions, and can add its own.
+
+## The string form
+
+When a task needs no types or descriptions, a string of names does: `"question -> answer"`. Names before the arrow are inputs and names after it are outputs, with commas between them, as in `"question, context -> answer"`. Every field is text.
+
+A type in the string, such as `"question: str -> answer"`, is refused. Use the class form for it.
+
+## Types
+
+| Type | DSPy's type | Comes back as |
+| --- | --- | --- |
+| `String` | `str` | a String |
+| `Integer` | `int` | an Integer |
+| `Float` | `float` | a Float |
+| `DSPyRb::Types::Boolean` | `bool` | `true` or `false` |
+| `Types::List[type]` | `list` | an Array |
+| `Types::Dict[key, value]` | `dict` | a Hash |
+| `Types::Optional[type]` | `Optional` | the type, or `nil` when the model leaves it out |
+| `Types::Literal[*values]` | `Literal` | one of its values, each a String or an Integer |
+
+`List`, `Dict` and `Optional` take any of these, nested: `Types::List[Types::Optional[Integer]]`.
+
+Inputs also take four of DSPy's own types:
+
+- `Types::History`: a conversation's earlier turns, DSPy's `dspy.History`.
+- `Types::Image`: an image, DSPy's `dspy.Image`.
+- `Types::Audio`: audio, DSPy's `dspy.Audio`.
+- `Types::File`: a file such as a PDF, DSPy's `dspy.File`.
+
+## Names
+
+- A field's name is letters, digits and underscores, not starting with a digit, and not a Python keyword such as `from`, `class` or `if`.
+- A signature declares each name once.
+- DSPy takes some inputs as its own call options, so these input names are refused: `config`, `demos`, `lm`, `signature` and `new_signature`. A `ReAct` refuses `max_iters` and `history` too.
+- An output can't take the name of a prediction's own method, such as `spend`, `values` or `to_h`, which would hide its reader.
+- An input named `prediction` takes text or a Hash, but not a Hash shaped as DSPy's predicted outputs, with `type: "content"` and a `content` key, which DSPy would take as the call's settings.
+
+## Errors
+
+- A refused name, type or description raises `DSPyRb::Error` where it's declared, or, in the string form, where the predictor is made: `TriageTicket.input takes no field named from, a Python keyword`.
+- An output of `Types::Image`, `Types::Audio` or `Types::File` raises `DSPyRb::Error`, since DSPy would read it from the model's text.
+- A `Literal` of anything but Strings and Integers, or of nothing, raises `DSPyRb::Error`, and so do `instructions` that aren't text.
+- Text holding DSPy's custom-type markers, `<<CUSTOM-TYPE-START-IDENTIFIER>>` and `<<CUSTOM-TYPE-END-IDENTIFIER>>`, raises `DSPyRb::Error` before anything is sent: in instructions or a description as the predictor is made, and in an input as it's called. DSPy keeps the markers for its own types, so remove them from the text.
+- A reply that doesn't fit an output's type, or leaves out an output that isn't `Optional`, raises `DSPyRb::AdapterParseError` from the call.
+
+## Good to know
+
+<Note>
+- Field names matter to DSPy: a name says what its field holds, so `summary` asks the model for something other than `answer`.
+- DSPy never converts an input to its field's type. A value of another type goes to the model as it is, and DSPy [logs a "Type mismatch" warning](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L212-L228).
+</Note>
+
+## In DSPy
+
+A signature is DSPy's [`dspy.Signature`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/signatures/Signature.md), and DSPy's [signatures guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md) explains the idea. [Coming from DSPy](/resources/coming-from-dspy) gives the class form's names in Python.

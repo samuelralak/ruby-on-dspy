@@ -1,0 +1,68 @@
+---
+title: "Configuration"
+description: "Set the model, the keys and the process settings every call uses"
+---
+
+import Configure from "/snippets/examples/reference/configuration/configure.mdx";
+
+`DSPyRb.configure` sets what every call uses: the model, the adapter, the keys DSPy reads and how DSPy's process runs.
+
+<Configure />
+
+You can also read or set each setting on its own, as `DSPyRb.config.threads = 16`.
+
+## Settings
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| `lm` | The model every call uses: a `DSPyRb::LM`, or a `DSPyRb::DummyLM` in tests | None |
+| `adapter` | How DSPy writes prompts and reads replies: `DSPyRb::Adapter.chat`, `.json` or `.xml`, each taking DSPy's options for that adapter as keywords | DSPy's XML adapter |
+| `env` | Variables for DSPy's process beyond your app's environment, as a Hash of Strings | None |
+| `threads` | How many calls DSPy runs at once; the rest wait for a free one | `8` |
+| `grace` | Seconds that running calls get to finish when DSPy stops | `30` |
+| `logging` | `false` silences DSPy's own logs, which go to standard error | `true` |
+| `before_call` | A [gate](/production/hooks#stop-a-job-before-it-spends-too-much) for model calls made where no `DSPyRb.context` sets one, such as in a console or a rake task | None |
+
+## When a change takes effect
+
+- `lm`, `adapter` and `before_call` are read at each call. A `DSPyRb.context` block can set its own in their place, as [Another reply](/helpdesk/another-reply#2-a-copy-of-the-model-for-one-block) does with `lm:`.
+- `env`, `threads` and `logging` are read once, as DSPy's process starts. To change them later, call `DSPyRb.shutdown`, and the next call starts DSPy with the new values.
+- `grace` is read as DSPy stops.
+
+## Keys
+
+DSPy reads your provider's key from its own process's environment, so a key never travels in a request.
+
+- A key in your app's environment, such as `OPENAI_API_KEY`, reaches DSPy as it is.
+- `env` passes a key kept elsewhere, such as Rails credentials, as the tutorial's [initializer](/helpdesk/new-rails-app#4-the-model-and-your-key) does.
+- `api_key_env:` names the variable an LM's key is in, when it isn't the provider's own: `DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "TEAM_OPENAI_KEY"]`, with `TEAM_OPENAI_KEY` in your app's environment or in `env`.
+- `api_key:` is refused. Pass no other credential as an LM option either, such as `aws_secret_access_key:` or an `Authorization` header, since an option travels with the LM's settings in every request.
+
+## Start and stop
+
+- DSPy starts on the first call, which takes a few seconds, and stops when Ruby exits.
+- `DSPyRb.start` starts it now. [Installation](/installation#start-dspy-with-your-app) shows where to call it in Puma.
+- `DSPyRb.shutdown` stops it, giving running calls `grace` seconds to finish. The next call starts it again.
+- A forked process starts its own DSPy, and never uses its parent's.
+
+## Errors
+
+- A setting given a value it can't take raises `DSPyRb::Error`, which names the setting but never the value: `DSPyRb.config.threads cannot take the value given`.
+- With no `lm` set, here or by `DSPyRb.context`, a call raises `DSPyRb::Error` before DSPy starts.
+- `api_key:` raises `DSPyRb::Error` as the LM is made.
+- A call whose provider has no key raises `DSPyRb::LMNotConfiguredError`, which says where to set it.
+- A call whose `api_key_env:` names a variable that isn't set raises `DSPyRb::Refused`.
+- Starting DSPy raises `DSPyRb::SetupError` when it isn't installed for this version of the gem. Run `bundle exec ruby-on-dspy setup`.
+- A call still running when `grace` runs out raises `DSPyRb::Unavailable`.
+
+## Good to know
+
+<Note>
+- Settings are shared by every thread in your app. For one request or job, use `DSPyRb.context` instead.
+- `config.env` prints only its variables' names, so a key never shows in a console or a log.
+- The folder DSPy is installed in comes from `RUBY_ON_DSPY_ENVIRONMENT`, which `setup` reads too, as [Installation](/installation#ship-dspy-in-a-docker-image) shows.
+</Note>
+
+## In DSPy
+
+`DSPyRb.configure` is DSPy's [`dspy.configure`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md), and the adapters are DSPy's [chat, JSON and XML adapters](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/adapters.md).

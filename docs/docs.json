@@ -89,6 +89,15 @@
         ]
       },
       {
+        "group": "API reference",
+        "pages": [
+          "reference/configuration",
+          "reference/signatures",
+          "reference/predict",
+          "reference/module"
+        ]
+      },
+      {
         "group": "Resources",
         "pages": [
           "resources/coming-from-dspy"

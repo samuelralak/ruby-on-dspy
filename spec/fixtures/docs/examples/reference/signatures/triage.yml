@@ -1,0 +1,9 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/signatures/triage_ticket.rb
+answers:
+  openai/gpt-4.1-mini:
+    - category: billing
+      urgent: true
+prints: |
+  {category: "billing", urgent: true}

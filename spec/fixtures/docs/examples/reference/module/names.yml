@@ -1,0 +1,7 @@
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini: []
+prints: |
+  ["summarize", "draft.predict"]
+  {"summarize" => "Given the fields `ticket`, produce the fields `summary`.", "draft.predict" => "Given the fields `summary`, produce the fields `reply`."}

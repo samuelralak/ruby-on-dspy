@@ -1,0 +1,77 @@
+---
+title: "Predict and ChainOfThought"
+description: "Run a signature on the model and read the prediction it gives back"
+---
+
+import Predict from "/snippets/examples/reference/predict/predict.mdx";
+import PredictOutput from "/snippets/examples/reference/predict/predict.output.mdx";
+import ChainOfThought from "/snippets/examples/reference/predict/chain_of_thought.mdx";
+import ChainOfThoughtOutput from "/snippets/examples/reference/predict/chain_of_thought.output.mdx";
+
+A predictor runs a [signature](/reference/signatures): its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output. `DSPyRb::Predict` asks the model for the outputs alone.
+
+<Predict />
+
+<PredictOutput />
+
+## Options
+
+`DSPyRb::Predict[signature]` takes a `DSPyRb::Signature` class or its string form, and two options:
+
+- `instructions:` gives this predictor its own instructions in place of the signature's, sent as written.
+- `demos:` gives it worked examples, an Array of `DSPyRb::Example`s, which DSPy shows the model before the inputs.
+
+Make a predictor with `[]`, never `new`. A misspelled option raises `ArgumentError`.
+
+## ChainOfThought
+
+`DSPyRb::ChainOfThought` has the model reason before it answers, and adds a `reasoning` output before the signature's own:
+
+<ChainOfThought />
+
+<ChainOfThoughtOutput />
+
+- `reasoning: :written` asks any model to write its reasoning out, as here.
+- Without it, DSPy asks the model for a short plan, or takes a reasoning model's own reasoning, which may be empty. [Reasoning](/helpdesk/reasoning#2-try-it-in-the-console) shows both.
+- It takes `instructions:` and `demos:` as `Predict` does.
+
+## The prediction
+
+`call` returns a `DSPyRb::Prediction`:
+
+- `result.summary` reads an output by name.
+- `result[:summary]`, or `result["summary"]`, reads it as DSPy's `pred["summary"]` does.
+- `to_h` gives every output as a Hash.
+- `spend` lists the model calls made for it, with their tokens and cost, as [What a ticket cost](/helpdesk/cost) shows.
+- Its outputs are frozen.
+
+`DSPyRb::Prediction[summary: "..."]` makes one yourself, as a [program](/reference/module)'s `forward` does.
+
+## Instructions and demos
+
+- `instruction` gives the instructions DSPy uses: the ones given, else DSPy's default for the signature. `given_instruction` gives only the ones given, or `nil`.
+- `with_instructions(text)` gives a copy with new instructions.
+- `demos` gives its demos, and `with_demos(examples)` a copy with new ones.
+
+A copy keeps everything else, and the predictor itself never changes.
+
+## Errors
+
+- A reply that doesn't fit the outputs' types raises `DSPyRb::AdapterParseError`.
+- A model call that fails raises DSPy's own error under its name, such as `DSPyRb::LMRateLimitError`, and its `retryable` says whether a retry may help.
+- With no model, or no key for it, a call raises one of the errors [Configuration](/reference/configuration#errors) lists.
+- An input name DSPy reserves, or text holding its custom-type markers, raises `DSPyRb::Error` before anything is sent, as [Signatures](/reference/signatures#names) lists.
+- A reader for an output the prediction doesn't have raises `NoMethodError`, and `[]` raises `KeyError`.
+- A `reasoning:` other than `:written` raises `DSPyRb::Error`, and so do `instructions:` that aren't text.
+
+## Good to know
+
+<Note>
+- DSPy caches answers, so the same call again gives the same answer without calling the model, as [Installation](/installation#make-a-first-call) notes. [Another reply](/helpdesk/another-reply) gets a fresh one.
+- A call missing an input, or given one the signature doesn't have, still runs. DSPy [logs a warning](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L202-L242), and leaves the extra input out.
+- Many threads can call predictors at once, `config.threads` of them at a time.
+</Note>
+
+## In DSPy
+
+`Predict` and `ChainOfThought` are DSPy's [`dspy.Predict`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Predict.md) and [`dspy.ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ChainOfThought.md), and a prediction is DSPy's [`dspy.Prediction`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Prediction.md).
