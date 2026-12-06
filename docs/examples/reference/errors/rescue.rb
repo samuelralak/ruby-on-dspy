@@ -7,5 +7,6 @@ begin
   evaluate.call(DSPyRb::Predict["question -> answer"])
 rescue DSPyRb::DSPyError => e
   puts e.message
+  p e.python_class
   p e.retryable
 end

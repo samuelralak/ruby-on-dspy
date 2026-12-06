@@ -6,14 +6,18 @@ description: "Give a predictor an image, audio or a file as an input"
 import DescribeDamage from "/snippets/examples/reference/media/describe_damage.mdx";
 import Values from "/snippets/examples/reference/media/values.mdx";
 import ValuesOutput from "/snippets/examples/reference/media/values.output.mdx";
+import Blob from "/snippets/examples/reference/media/blob.mdx";
+import BlobOutput from "/snippets/examples/reference/media/blob.output.mdx";
+import Unsupported from "/snippets/examples/reference/media/unsupported.mdx";
+import UnsupportedOutput from "/snippets/examples/reference/media/unsupported.output.mdx";
 
-A signature's input can be an image, audio or a file such as a PDF. DSPy sends it to the model beside the text, for a model that can read it.
+A signature's input can be an image, audio or a file such as a PDF, which DSPy sends to the model beside the text.
 
-They're DSPy's own types, `dspy.Image`, `dspy.Audio` and `dspy.File`. A [signature](/reference/signatures#types) declares such an input with `DSPyRb::Types::Image`, `Types::Audio` or `Types::File`, and a call passes a value made by DSPy's own constructors. So a value holds what DSPy sends: an image as a URL or as its data, audio as its data and format, and a file as its data, a provider's file ID or its name.
-
-This predictor sends a photo held at a URL, as DSPy's [own example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md#example-e-multi-modal-image-classification) does. It needs a model that reads images, so this page shows the code alone:
+These are DSPy's own types, `dspy.Image`, `dspy.Audio` and `dspy.File`. A [signature](/reference/signatures#types) types the input `DSPyRb::Types::Image`, `Types::Audio` or `Types::File`, and a call passes a value made by DSPy's own constructors. This predictor sends a photo held at a URL, as DSPy's [own example](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md#example-e-multi-modal-image-classification) does:
 
 <DescribeDamage />
+
+It needs a model that reads images, so this page shows the code alone.
 
 ## Making a value
 
@@ -22,13 +26,13 @@ An image:
 - `DSPyRb::Image.from_path(path)` reads a file, and sends its bytes as they are.
 - `DSPyRb::Image[bytes]` takes an image's bytes as a binary String, as `File.binread` gives them. Pillow encodes them again, as in DSPy.
 - `DSPyRb::Image[url]` holds a URL, or a data URI given as text, and downloads nothing.
-- `DSPyRb::Image.from_url(url)` downloads the image. It takes DSPy's `verify:` and `timeout:`.
+- `DSPyRb::Image.from_url(url)` downloads the image, and takes DSPy's `verify:` and `timeout:`.
 
 Audio:
 
-- `DSPyRb::Audio.from_path(path)` and `DSPyRb::Audio.from_url(url)` read a file or download one.
+- `DSPyRb::Audio.from_path(path)` reads a file, and `DSPyRb::Audio.from_url(url)` downloads one.
 - `DSPyRb::Audio[bytes, audio_format: "wav"]` takes audio's bytes and their format.
-- `DSPyRb::Audio.from_array(samples, sampling_rate: 16_000)` takes samples, and DSPy encodes them, as WAV unless `format:` says otherwise. Samples are an Array of numbers, an Array of frames for more than one channel, or packed in a binary String with their `dtype:` and `channels:`. Whole-number samples need `dtype: "int16"` or `"int32"`.
+- `DSPyRb::Audio.from_array(samples, sampling_rate: 16_000)` takes samples, which DSPy encodes as WAV, or as `format:` says. Samples are an Array of numbers, an Array of frames for more than one channel, or packed in a binary String with their `dtype:` and `channels:`. Whole-number samples need `dtype: "int16"` or `"int32"`.
 
 A file:
 
@@ -38,16 +42,21 @@ A file:
 
 ## The values
 
+Each constructor runs in DSPy as you call it, starting DSPy if it isn't running, so make values where you make the call, not as your app loads. `inspect` shows a value as DSPy does, its data by length alone:
+
 <Values />
 
 <ValuesOutput />
 
-- Each value is made in DSPy as you call the constructor, which starts DSPy if it isn't running. So make values where you make the call, not as your app loads.
-- `inspect` shows a value as DSPy does, its data by length alone.
-- A value made from a file, bytes or samples holds all of its data, so don't save or log it whole.
+- A value made from a file, bytes or samples holds all its data, so don't save or log it whole.
 - Each value is frozen, and of its type: `image.is_a?(DSPyRb::Image)` is true.
-- Its fields read as DSPy names them: an image's `url`, audio's `data` and `audio_format`, and a file's `file_data`, `file_id` and `filename`.
-- `image.to_blob` gives an embedded image's bytes, and `image.media_type` its media type, for an image library to open.
+- Its fields keep DSPy's names: an image's `url`, audio's `data` and `audio_format`, and a file's `file_data`, `file_id` and `filename`.
+
+An image that holds its data, here a one-pixel PNG as a data URI, gives an image library its media type and bytes:
+
+<Blob />
+
+<BlobOutput />
 
 ## Not yet supported
 
@@ -58,13 +67,19 @@ Ruby on DSPy 0.2.0 takes these values as a predictor's inputs. They don't work y
 - [examples](/reference/example), demos, optimizers and [saved programs](/reference/save-and-load);
 - a [history](/reference/history)'s turns.
 
-A [ReAct](/reference/react) can take one as an input, but its history gives the value back as text.
+An example holding one is refused:
+
+<Unsupported />
+
+<UnsupportedOutput />
+
+A [ReAct](/reference/react) takes one as an input, but its history gives the value back as text.
 
 ## Errors
 
 - An output typed `Types::Image`, `Types::Audio` or `Types::File` raises `DSPyRb::Error` where it's declared, since DSPy would read it from the model's text.
-- A path that isn't there, or a download that fails, raises `DSPyRb::DSPyError` as the value is made, with DSPy's own message.
-- `to_blob` or `media_type` of an image held by its URL raises `DSPyRb::Error`, since there are no bytes to give.
+- A path that isn't there, or a download that fails, raises `DSPyRb::DSPyError` as the value is made, with DSPy's message.
+- `to_blob` or `media_type` of an image held by its URL raises `DSPyRb::Error`, since it holds no bytes.
 - `Audio.from_array` given samples it can't pack as they are, such as `1.5` for `dtype: "int16"`, raises `DSPyRb::Error` before DSPy is asked.
 - An example or a history holding one raises `DSPyRb::Error`. A tool that returns one gives the model an error in its place, and the agent goes on.
 
@@ -78,4 +93,4 @@ A [ReAct](/reference/react) can take one as an input, but its history gives the 
 
 ## In DSPy
 
-These are DSPy's [`dspy.Image`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Image.md), [`dspy.Audio`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Audio.md) and [`dspy.File`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/file.py), and their constructors are DSPy's own.
+These are DSPy's [`dspy.Image`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Image.md), [`dspy.Audio`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Audio.md) and [`dspy.File`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/file.py), with DSPy's own constructors.

@@ -1,0 +1,6 @@
+loads:
+  - reference/react/order_status.rb
+answers: {}
+prints: |
+  Order 4417 has shipped.
+  submit

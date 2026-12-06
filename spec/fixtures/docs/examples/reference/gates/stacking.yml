@@ -1,0 +1,8 @@
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini: []
+prints: |
+  outer asked
+  middle asked
+  middle refused

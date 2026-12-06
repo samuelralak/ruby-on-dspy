@@ -3,3 +3,4 @@ loads:
 answers: {}
 prints: |
   {category: "billing", urgent: true}
+  {category: "bug", urgent: false}

@@ -1,0 +1,6 @@
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini: []
+prints: |
+  no budget for a call made outside a job

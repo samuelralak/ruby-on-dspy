@@ -1,0 +1,5 @@
+loads:
+  - reference/signatures/triage_ticket.rb
+answers: {}
+prints: |
+  {reasoning: "A double charge is a billing issue.", category: "billing", urgent: true}

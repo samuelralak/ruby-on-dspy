@@ -1,0 +1,8 @@
+priced: true
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini: []
+prints: |
+  listener: unsent, cost 0.0
+  over this job's budget

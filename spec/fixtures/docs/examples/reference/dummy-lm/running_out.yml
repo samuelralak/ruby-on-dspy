@@ -1,0 +1,7 @@
+loads:
+  - reference/signatures/triage_ticket.rb
+answers: {}
+prints: |
+  {category: "billing", urgent: true}
+  DSPyRb::AdapterParseError
+  No more responses

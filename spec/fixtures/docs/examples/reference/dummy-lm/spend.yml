@@ -1,0 +1,6 @@
+loads:
+  - reference/signatures/triage_ticket.rb
+answers: {}
+prints: |
+  ["dummy", 0, 0, nil, false]
+  {kind: "unknown", reason: "custom engine has no pricing provider"}

@@ -5,14 +5,15 @@ description: "Read the model calls behind a prediction, with their tokens and co
 
 import Spend from "/snippets/examples/reference/spend/spend.mdx";
 import SpendOutput from "/snippets/examples/reference/spend/spend.output.mdx";
+import Program from "/snippets/examples/reference/spend/program.mdx";
+import ProgramOutput from "/snippets/examples/reference/spend/program.output.mdx";
 import Prices from "/snippets/examples/reference/spend/prices.mdx";
+import Build from "/snippets/examples/reference/spend/build.mdx";
+import BuildOutput from "/snippets/examples/reference/spend/build.output.mdx";
 
 Every prediction carries a `spend`, a record of the model calls behind it: each call's model, tokens, cost and how long it took.
 
-DSPy counts the tokens each call uses, and estimates its cost from a price list. Ruby on DSPy hands you those facts call by call, and your app decides what to total and what to show. [What a ticket cost](/helpdesk/cost) totals a ticket's calls, and [A ledger of model work](/helpdesk/ledger) keeps them for good.
-
-- A [program](/reference/module)'s spend covers every call made inside it, and an [evaluation](/reference/evaluate)'s every call it made.
-- A [listener](/reference/context#options) gets each call as it ends, as the same `DSPyRb::Call`, and a [gate](/reference/gates) sees each call before it's sent.
+DSPy counts each call's tokens and estimates its cost from a price list. The gem hands you those facts, and your app decides what to total: [What a ticket cost](/helpdesk/cost) totals a ticket's calls, and [A ledger of model work](/helpdesk/ledger) keeps them. A [listener](/reference/context#options) gets each call as it ends, and a [gate](/reference/gates) before it's sent.
 
 <Spend />
 
@@ -20,64 +21,74 @@ DSPy counts the tokens each call uses, and estimates its cost from a price list.
 
 ## What a spend holds
 
-`spend` is a `DSPyRb::Spend`:
+`spend` is a `DSPyRb::Spend`, frozen:
 
-- `calls` lists each model call, as a `DSPyRb::Call`.
-- `unrecorded` counts calls DSPy sent but couldn't record, which only a fault in the gem causes. It's normally 0. When it isn't, the real spend is higher than `calls` shows.
-- `running` counts calls still running when the result came back. They go on, are billed, and reach your listeners as they end.
-
-A spend and its calls are frozen. `spend + other` gives two spends as one.
+- `calls`, each model call as a `DSPyRb::Call`;
+- `unrecorded`, calls DSPy sent but couldn't record, which only a fault in the gem causes. Above 0, the real spend is higher than `calls` shows;
+- `running`, calls still running when the result came back. They're billed, and reach your listeners as they end.
 
 ## Each call
 
 A `DSPyRb::Call` holds:
 
-- `model`, the model it went to, as `provider/model`, and `response_model`, the one that answered, when the provider names it.
-- `usage`, its tokens: `prompt_tokens` the model read and `completion_tokens` it wrote. `cached_tokens` and `cache_creation_tokens` are among the prompt tokens, and `reasoning_tokens` among the completion tokens.
-- `cost`, DSPy's estimate in US dollars, and `cost_details`, where the estimate comes from, or why there's none.
-- `cache_hit`, whether DSPy's cache answered it.
-- `duration_ms`, how long it took, in milliseconds.
-- `outcome`, `"completed"` or `"failed"`, and a failed call's `error`, with its class names as `ancestry`, its `message` and `retryable`.
-- `messages`, what was sent and the reply, each with its `role` and `text`, and a reasoning model's `thinking`.
-- `settings`, what it was sent with: `temperature`, `max_tokens`, `reasoning_effort` and `thinking_budget`.
-- `component`, the [name](/reference/module#predictors-by-name) of the program's predictor that made it, and `instruction`, the instructions it sent. A predictor called alone has no `component`, and a direct `LM#call` has neither.
-- `id`, unique across processes, and the same in the call's gate and its listeners.
+- `model`, as `provider/model`, and `response_model`, the model that answered, when the provider names it;
+- `usage`: `prompt_tokens`, which include `cached_tokens` and `cache_creation_tokens`, and `completion_tokens`, which include `reasoning_tokens`;
+- `cost`, DSPy's estimate in US dollars, and `cost_details`, its source or why there's none;
+- `cache_hit`, whether DSPy's cache answered it;
+- `duration_ms`;
+- `outcome`, `"completed"` or `"failed"`, and a failed call's `error`, with `ancestry`, `message` and `retryable`;
+- `messages`, what was sent and the reply, each with `role`, `text` and a reasoning model's `thinking`;
+- `settings`: `temperature`, `max_tokens`, `reasoning_effort` and `thinking_budget`;
+- `component`, the [name](/reference/module#predictors-by-name) of the program's predictor that made it, and `instruction`, the instructions it sent;
+- `id`, unique across processes, and the same in the call's gate and listeners.
 
-## Where a spend comes from
+## A program's spend
 
-- A predictor's [prediction](/reference/predict#the-prediction) holds the calls it made, a program's every call made inside it, its tools' own calls included.
-- `DSPyRb::Evaluate`'s result has the spend of the whole run.
-- An error the gem raises for a call carries the spend of what ran before it failed, as [Errors](/reference/errors#what-an-error-carries) shows.
-- A compile returns a program, which has no spend. Its calls reach your listeners.
-- `LM#call` returns outputs alone. A listener sees its call, and inside a program, the program's spend counts it.
+A program's spend covers every call made inside it, each named by its predictor:
+
+<Program />
+
+<ProgramOutput />
+
+- An evaluation's result has the spend of the whole run, and an error the gem raises has the spend of what ran before it, as [Errors](/reference/errors#what-an-error-carries) shows.
+- A compile returns a program, with no spend. Its calls reach your listeners.
+- `LM#call` returns its outputs alone. A listener sees its call, and inside a program, the program's spend counts it.
+- A predictor called alone has no `component`, and a direct `LM#call` has neither `component` nor `instruction`.
 
 ## Cost
 
-- `nil` means DSPy has no price for the call, never that it was free. `cost_details` gives DSPy's reason, such as `{kind: "unknown", reason: "a billed token dimension has no known rate"}`.
+- `nil` means DSPy has no price, never that the call was free, and `cost_details` says why, as a [`DummyLM`'s calls](/reference/dummy-lm#its-spend) show.
 - A call DSPy's cache answered has `cache_hit` true and no `usage`, and keeps the cost of the call it repeats, though nothing was billed. [What a ticket cost](/helpdesk/cost#2-the-cache-in-the-spend) shows one.
 - A failed call has no `usage` and no cost.
 
 ## Prices
 
-Prices come from the list DSPy ships, so a model newer than it may have none. To use another list, name it in `config.env`:
+Prices come from the list DSPy ships, so a newer model may have none. To use another list, name it in `config.env`:
 
 <Prices />
 
-- Without `LITELLM_MODEL_COST_MAP_URL`, DSPy fetches LiteLLM's current list, and keeps its own if the fetch fails.
+- Without the URL, DSPy fetches LiteLLM's current list, and keeps its own if that fails.
 - DSPy keeps its own list if yours names fewer than half as many models, so add to a full copy.
-- The list also tells DSPy what each model supports, such as tool calls and reasoning, so a new list can change the requests it sends.
+- The list also says what each model supports, such as tool calls, so a new list can change the requests DSPy sends.
 - `env` is read as DSPy's process starts, as [Configuration](/reference/configuration#when-a-change-takes-effect) explains.
+
+## A spend for tests
+
+`DSPyRb::Spend.new` builds a spend from Hashes of each call's fields, as [A ledger of model work](/helpdesk/ledger#9-test-the-ledger) does, and `+` joins two:
+
+<Build />
+
+<BuildOutput />
 
 ## Errors
 
-- `DSPyRb::Spend.new(calls: [...])` builds a spend from Hashes of each call's fields, as [A ledger of model work](/helpdesk/ledger#9-test-the-ledger) does in its tests. A call without `id`, `model`, `messages`, `settings`, `cache_hit`, `duration_ms` or `outcome` raises `Dry::Struct::Error`.
+- `DSPyRb::Spend.new` given a call without `id`, `model`, `messages`, `settings`, `cache_hit`, `duration_ms` or `outcome` raises `Dry::Struct::Error`.
 
 ## Good to know
 
 <Note>
-- A `DummyLM`'s calls are in `spend`, each with model `dummy`, 0 tokens and no price, and none is a cache hit.
-- `messages` shows an image, audio or a file by its type and the length of its data, or by its URL, never the data itself.
-- A listener also gets the calls a [gate](/reference/gates#calls-never-sent) kept from being sent, with `outcome` `"unsent"`, which are in no spend. One that counts billed calls skips them.
+- A listener also gets calls a [gate](/reference/gates#calls-never-sent) kept from being sent, with `outcome` `"unsent"`, which are in no spend. Skip them when counting billed calls.
+- `messages` shows an image, audio or file by its type and data length, or by its URL, never the data.
 </Note>
 
 ## In DSPy

@@ -1,0 +1,3 @@
+answers: {}
+prints: |
+  photo is a DSPyRb::Values::Image, which JSON cannot carry
