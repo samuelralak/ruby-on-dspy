@@ -1,7 +1,7 @@
 loads:
   - reference/configuration/configure.rb
 answers:
-  openai/gpt-4.1-mini: []
+  openai/gpt-6-luna: []
 prints: |
   ValueError: devset must contain at least one example, got an empty devset.
   "ValueError"

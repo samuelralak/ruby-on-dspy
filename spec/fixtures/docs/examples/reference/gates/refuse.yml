@@ -2,6 +2,6 @@ priced: true
 loads:
   - reference/configuration/configure.rb
 answers:
-  openai/gpt-4.1-mini: []
+  openai/gpt-6-luna: []
 prints: |
-  no budget left for a call to openai/gpt-4.1-mini
+  no budget left for a call to openai/gpt-6-luna

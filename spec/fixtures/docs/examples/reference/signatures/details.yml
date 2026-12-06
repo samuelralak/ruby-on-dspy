@@ -2,7 +2,7 @@ loads:
   - reference/configuration/configure.rb
   - reference/signatures/extract_details.rb
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - order_numbers: ["1234"]
       products: [coffee grinder]
 prints: |

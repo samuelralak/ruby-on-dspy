@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-lm = DSPyRb::LM["openai/gpt-4.1-mini", temperature: 0.0, max_tokens: 1000]
+lm = DSPyRb::LM["openai/gpt-6-luna", reasoning_effort: "none", temperature: 0.0]
 varied = lm.copy(temperature: 1.0, rollout_id: 1)
 
-p lm.kwargs
-p varied.kwargs
+p lm.kwargs[:temperature]
+p varied.kwargs[:temperature]
+p varied.kwargs[:rollout_id]
 
 begin
   lm.copy(model: "openai/gpt-4.1")

@@ -3,7 +3,7 @@ loads:
   - reference/configuration/configure.rb
   - reference/history/reply.rb
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - reply: Your order ships today.
     - reply: It should arrive on Friday.
 prints: |

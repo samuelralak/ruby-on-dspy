@@ -1,5 +1,5 @@
 # Never printed: the page shows the call alone.
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - answer: Bonjour
 prints: ""

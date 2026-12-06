@@ -2,6 +2,6 @@ loads:
   - reference/configuration/configure.rb
   - reference/history/reply.rb
 answers:
-  openai/gpt-4.1-mini: []
+  openai/gpt-6-luna: []
 prints: |
   DSPyRb::Predict#call's input history.messages[0] has the key question, which names no field a message can hold: key each message by message or reply

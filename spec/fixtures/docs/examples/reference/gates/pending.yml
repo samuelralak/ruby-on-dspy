@@ -2,9 +2,9 @@ priced: true
 loads:
   - reference/configuration/configure.rb
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - summary: Customer asks where order 3310 is.
 prints: |
-  "openai/gpt-4.1-mini"
+  "openai/gpt-6-luna"
   ["system", "user"]
   1

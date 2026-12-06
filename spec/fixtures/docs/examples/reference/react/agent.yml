@@ -2,7 +2,7 @@ loads:
   - reference/configuration/configure.rb
   - reference/react/order_status.rb
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - next_thought: Look up the order.
       tool_calls:
         tool_calls:

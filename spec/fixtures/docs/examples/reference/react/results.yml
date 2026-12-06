@@ -4,7 +4,7 @@ loads:
   - reference/react/order_details.rb
   - reference/react/order_prediction.rb
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - next_thought: Look up the order each way.
       tool_calls:
         tool_calls:

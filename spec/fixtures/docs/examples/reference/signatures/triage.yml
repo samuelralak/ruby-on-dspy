@@ -2,8 +2,8 @@ loads:
   - reference/configuration/configure.rb
   - reference/signatures/triage_ticket.rb
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - category: billing
-      urgent: true
+      urgent: false
 prints: |
-  {category: "billing", urgent: true}
+  {category: "billing", urgent: false}
