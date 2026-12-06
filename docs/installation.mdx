@@ -20,7 +20,7 @@ If you haven't yet, read the [Introduction](/) first: it explains the model, sig
 ## Requirements
 
 - Ruby 3.3.1 or later
-- macOS or Linux, on arm64 or x86_64
+- macOS, or Linux with glibc, such as Debian or Ubuntu, on arm64 or x86_64. Alpine and Windows don't work.
 - an API key for your model's provider, such as OpenAI
 
 You don't need Python. The gem installs its own.
@@ -86,7 +86,7 @@ bundle exec ruby first_call.rb
 If you keep the key elsewhere, such as Rails credentials, `config.env` passes it to DSPy, as the [tutorial](/helpdesk/new-rails-app) shows.
 
 <Note>
-  DSPy caches answers in `~/.dspy_cache`, so the same call returns the same answer at once, without calling the model. `cache: false` in `DSPyRb::LM[...]` turns it off.
+  DSPy caches answers in `~/.dspy_cache` and in memory, so the same call returns the same answer at once, without calling the model. The copy in memory grows a few KB with each new call. `cache: false` in `DSPyRb::LM[...]` turns both off.
 </Note>
 
 ## Start DSPy with your app
@@ -96,13 +96,13 @@ DSPy starts on the first call, which takes a few seconds, and stops when Ruby ex
 To start DSPy before the first request, call `DSPyRb.start` in `config/puma.rb`. Don't call it in an initializer: consoles and rake tasks load initializers too, and each would start DSPy.
 
 - With Rails' default Puma, which runs no workers, call it in `after_booted`.
-- With Puma workers, call it in `before_worker_boot`. Each worker starts its own DSPy, which uses about 250 MB.
+- With Puma workers, call it in `before_worker_boot`. Each worker starts its own DSPy: about 100 MB on Linux, or about 300 MB for a provider DSPy reaches through LiteLLM, such as Bedrock or Vertex AI.
 
 Before Puma 7, these hooks were `on_booted` and `on_worker_boot`.
 
 ## Ship DSPy in a Docker image
 
-Docker is optional. If you ship your app in a Docker image, install DSPy while the image builds, in a folder the final image keeps.
+Docker is optional. If you ship your app in a Docker image, install DSPy while the image builds, in a folder the final image keeps. Start from a Debian-based image, such as Rails' `ruby:<version>-slim`; on Alpine, DSPy can't load its compiled packages.
 
 `RUBY_ON_DSPY_ENVIRONMENT` names that folder, in place of `~/.cache/ruby-on-dspy`. With Rails' Dockerfile, add two lines:
 
