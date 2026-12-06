@@ -3,9 +3,6 @@
 module DSPyRb
   # A Module's Ruby source, as MIPROv2's proposer reads a Python one's (dspy/propose/utils.py:146-188).
   module Source
-    # A key by its provider's prefix, holding a digit, so words such as key-value stay.
-    KEY = /(?i)\b(?:(?:sk|key)[-_]|aiza)(?=[A-Za-z0-9_\-*.]*\d)[A-Za-z0-9_\-*.]{4,}/
-
     # Its signatures and sub-modules, then its own class, joined as DSPy joins them; none where its own can't be read.
     def self.text(program)
       own = read(program.class)
@@ -47,7 +44,7 @@ module DSPyRb
     # A string after a name that may hold a key, as in `api_key = "..."`, hidden whole; else its prefixed keys alone.
     def self.hide(spot, text, shown)
       named = text.byteslice([spot.start_offset - 64, 0].max...spot.start_offset).scrub[/([\w-]+)\W*\z/, 1].to_s
-      kept = Secrets::NAME.match?(named) ? Secrets::HIDDEN : spot.slice.gsub(KEY, Secrets::HIDDEN)
+      kept = Secrets::NAME.match?(named) ? Secrets::HIDDEN : spot.slice.gsub(Secrets::PREFIXED, Secrets::HIDDEN)
 
       shown.bytesplice(spot.start_offset, spot.length, kept)
     end

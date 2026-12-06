@@ -108,6 +108,27 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a Ruby exception" 
       expect(answered(->(_, _) { raise error }).first).to include(expected).and(exclude("of"))
     end
   end
+
+  it "hides a clear key in the message, a prefixed one or one after a key's name, and keeps a UUID" do
+    ticket = "550e8400-e29b-41d4-a716-446655440000"
+    error = answered(->(_, _) { raise "Authorization: Bearer abc123 for #{ticket}, key sk-proj-0123456789" }).first
+
+    expect(error).to include("message" => "Authorization: Bearer [hidden] for #{ticket}, key [hidden]")
+  end
+
+  it "answers an exception whose message is nil with an empty one, so the model sees its class alone" do
+    stub_const("Silent", Class.new(StandardError) { define_method(:to_s) { nil } })
+
+    expect(answered(->(_, _) { raise Silent }).first).to include("ruby_class" => "Silent", "message" => "")
+  end
+
+  { "raises" => -> { raise "unreadable" }, "recurses" => -> { message } }.each do |how, to_s|
+    it "answers an exception whose to_s #{how} with an empty message, so the call goes on" do
+      stub_const("Unreadable", Class.new(StandardError) { define_method(:to_s, &to_s) })
+
+      expect(answered(->(_, _) { raise Unreadable }).first).to include("ruby_class" => "Unreadable", "message" => "")
+    end
+  end
 end
 
 RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a value or a fatal exception" do

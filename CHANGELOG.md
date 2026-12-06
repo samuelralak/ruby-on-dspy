@@ -11,6 +11,9 @@
 - `inspect` shows each value as DSPy does, its base64 by length alone, and error messages show any long run of base64 the same way. A call's recorded messages show each part as DSPy's display does. An output or a tool argument of these types is refused, since DSPy would read it from the model's text; examples, demos, tool results and saved programs don't take them yet.
 - Every method that takes a file or folder path takes a `Pathname` too, such as `Rails.root.join("tickets.csv")`.
 - A ReAct whose tool returns a `DSPyRb::Prediction` gives its history's messages as a list, as DSPy does, where they came as one String. The Prediction is in the tool's result as a Hash of its fields. When such a history is passed back in a `DSPyRb::History`, the model sees those fields as JSON, where DSPy shows the Prediction as text.
+- When a Ruby tool raises, the model sees only the error's class and message, such as `ArgumentError: unknown ticket 42`, with no Python traceback, so no install paths. This holds when the tool's own predictor call fails too. It differs from DSPy, which shows a Python tool's traceback. The agent goes on as before.
+- A key in a Ruby error's message, a tool's, a metric's or `forward`'s, shows as `[hidden]` wherever DSPy shows the message: one after a name such as `api_key=` or `Authorization: Bearer`, or one with a provider's prefix such as `sk-`.
+- An error whose message is `nil`, or whose `to_s` raises, no longer hangs the call: the model sees its class name.
 
 ## 0.1.1 (2026-12-01)
 

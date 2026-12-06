@@ -70,3 +70,31 @@ RSpec.describe DSPyRb::Secrets, "and what looks like a key" do
     expect(DSPyRb::Wire::Refused.new(reason: "r").inspect).to include("id=nil")
   end
 end
+
+RSpec.describe DSPyRb::Secrets, "in an error's message" do
+  # Each message as an error may quote a made-up key, and the message shown.
+  {
+    "403 X-Auth-Token: Zq7tR2vX" => "403 X-Auth-Token: [hidden]",
+    "GET /v1?q=1&access_token=Zq7tR2vX" => "GET /v1?q=1&access_token=[hidden]",
+    "401 Authorization: Basic dXNlcjpwYXNz" => "401 Authorization: Basic [hidden]",
+    %(body {"password": "correct horse battery"}) => %(body {"password": "[hidden]"}),
+    %(body "{\\"api_key\\":\\"Zq7tR2vX\\"}") => %(body "{\\"api_key\\":\\"[hidden]\\"}"),
+    "secret_key: Zq7tR2vX" => "secret_key: [hidden]"
+  }.each do |message, shown|
+    it "hides the value after a key's name in #{message.inspect}" do
+      expect(described_class.redacted(message)).to eq(shown)
+    end
+  end
+
+  it "hides a URL's password, keeping its user, host and port" do
+    message = "no connection to postgres://app:Zq7tR2vX@db.test:5432/app or https://x.test:8080/v1"
+
+    expect(described_class.redacted(message)).to eq(message.sub("Zq7tR2vX", "[hidden]"))
+  end
+
+  it "keeps counts after a plural, ids and ordinary words" do
+    message = "max_tokens: 4096, prompt_tokens: 12 for 550e8400-e29b-41d4-a716-446655440000; the token expired"
+
+    expect(described_class.redacted(message)).to eq(message)
+  end
+end

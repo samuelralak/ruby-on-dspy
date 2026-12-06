@@ -736,10 +736,11 @@ def _score(score: object) -> object:
 def get_weather(city: str) -> str:
     """Get the current weather for a city."""
     if city == "Nowhere":
-        message = "ArgumentError: no such city"
+        message = "no such city"
+        named = {"__module__": "builtins", "__traceback__": None}
 
-        # What a Ruby tool's error is in DSPy, so the model is shown the same last line.
-        raise RubyError(message)
+        # What a Ruby tool's error is in DSPy: named as Ruby's class, with no traceback to show the model.
+        raise cast("type[RubyError]", type("ArgumentError", (RubyError,), named))(message)
 
     return f"Sunny in {city}"
 

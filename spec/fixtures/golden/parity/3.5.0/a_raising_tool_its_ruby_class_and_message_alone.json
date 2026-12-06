@@ -34,7 +34,7 @@
         },
         {
           "role": "user",
-          "content": "[[ ## tool_call_results ## ]]\n{\"tool_call_results\": [{\"call_id\": \"call_0_0\", \"name\": \"get_weather\", \"value\": \"Execution error in get_weather: \\nTraceback (most recent call last):\\n  File, in _execute_tool_calls\\n  File, in sync_wrapper\\n  File, in __call__\\n  File, in get_weather\\ndspy_rb.server.ruby.RubyError: ArgumentError: no such city\", \"is_error\": true}]}"
+          "content": "[[ ## tool_call_results ## ]]\n{\"tool_call_results\": [{\"call_id\": \"call_0_0\", \"name\": \"get_weather\", \"value\": \"Execution error in get_weather: \\nArgumentError: no such city\", \"is_error\": true}]}"
         },
         {
           "role": "user",

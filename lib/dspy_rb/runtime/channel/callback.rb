@@ -79,7 +79,14 @@ module DSPyRb
           fatal = FATAL.any? { error.is_a?(_1) }
 
           exchange&.keep(error) if fatal
-          raised(error.class.name || error.class.inspect, error.message, fatal:, of: of(error))
+          raised(error.class.name || error.class.inspect, message_of(error), fatal:, of: of(error))
+        end
+
+        # Its message, or none where its own to_s fails, so Python is answered whatever the exception does.
+        def message_of(error)
+          error.message.to_s
+        rescue StandardError, SystemStackError
+          ""
         end
 
         # The nested request whose own Python exception Python raises in this one's place.
@@ -95,7 +102,7 @@ module DSPyRb
           # DSPy shows both to the model as a tool's result (dspy/predict/react.py:251).
           text = Values::Types.marked("the exception's message") if Values::Types.marked?(text)
           ruby_class = Error.name if Values::Types.marked?(ruby_class)
-          error = Wire::RubyFailure.new({ ruby_class:, message: text, fatal:, of: }.compact)
+          error = Wire::RubyFailure.new({ ruby_class:, message: Secrets.redacted(text), fatal:, of: }.compact)
 
           Wire::Raised.new(id:, error:)
         end

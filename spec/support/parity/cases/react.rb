@@ -35,13 +35,12 @@ module Parity
         adapter: DSPyRb::Adapter.chat
       ),
       Case.new(
-        name: "a raising tool, its traceback a function's",
+        name: "a raising tool, its Ruby class and message alone",
         reference: "react.raising",
         program: -> { Programs.react(Programs::GetWeather) },
         runs: WEATHER,
         script: [turn(SUBMIT, match: "no such city"), turn([{ name: "get_weather", args: { city: "Nowhere" } }])],
-        adapter: DSPyRb::Adapter.chat,
-        tracebacks: true
+        adapter: DSPyRb::Adapter.chat
       ),
       Case.new(
         name: "a tool called without its argument, Python's own error",

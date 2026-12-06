@@ -346,6 +346,27 @@ def test_a_tool_gives_rubys_prediction_as_dspys_own(peer: Peer, ruby: Ruby) -> N
     assert str(outcome) == str(dspy.Prediction(verdict="Sunny", confidence=0.9))
 
 
+# A Ruby error's message, and what DSPy shows the model for it: the class alone for an empty one.
+SHOWN = [("unknown ticket 42", "ArgumentError: unknown ticket 42\n"), ("", "ArgumentError\n")]
+
+
+@pytest.mark.parametrize(("message", "shown"), SHOWN)
+def test_a_tools_ruby_error_shows_dspy_its_ruby_class_and_message_alone(
+    peer: Peer,
+    ruby: Ruby,
+    message: str,
+    shown: str,
+) -> None:
+    tool = standins.tool(DESCRIBED[0], ruby)
+    failure = RubyFailure(ruby_class="ArgumentError", message=message, fatal=False)
+    _, raised = asked(ruby, peer, lambda: tool(city="Paris"), Raised(id=1, error=failure))
+
+    assert isinstance(raised, RubyError)
+
+    # As DSPy formats a tool's error for the model (dspy/utils/exceptions.py:297-299).
+    assert "".join(traceback.format_exception(raised, limit=5)) == shown
+
+
 def later(first: str = "a", *, second: int) -> object:
     """Take a required argument after a default, as Python takes one only by keyword."""
     return first, second

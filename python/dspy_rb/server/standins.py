@@ -11,8 +11,8 @@ from typing import ClassVar, Final, Self, cast
 import dspy
 from dspy.propose import utils
 
-from dspy_rb.server import conversion
-from dspy_rb.server.ruby import Ruby
+from dspy_rb.server import conversion, facts
+from dspy_rb.server.ruby import Ruby, RubyError
 from dspy_rb.wire.shapes import (
     LM,
     DummyLM,
@@ -202,7 +202,6 @@ class _Answers(threading.local):
 
     def standin(self) -> object:
         """Ask Ruby's tool, its code given the tool's arguments after `self` as its only other locals (see `tool`)."""
-        # Raised in this frame, named as the tool, so the traceback DSPy shows the model ends as a function's own.
         if self.failed(locals()):
             raise self.error()
 
@@ -229,8 +228,20 @@ class _Answers(threading.local):
         return isinstance(self._answer, BaseException)
 
     def error(self) -> BaseException:
-        """Give what Ruby's answer stands for, to raise."""
-        return cast("BaseException", self._answer)
+        """Give what Ruby's answer stands for, to raise: an exception shows only its class and message, as Ruby's."""
+        answer = cast("BaseException", self._answer)
+
+        # What ends the request (Halted, Lost, RubyAbort) escapes DSPy's handlers as it is.
+        if not isinstance(answer, Exception):
+            return answer
+
+        # A nested request's own exception reads as Ruby's DSPyError does: its class and scrubbed first line.
+        described = str(answer) if type(answer) is RubyError else f"{type(answer).__name__}: {facts.scrub(str(answer))}"
+        ruby_class, message = described.split(": ", 1)
+        named = {"__module__": "builtins", "__traceback__": None}
+
+        # Named as Ruby's class, and reading no traceback, so DSPy's text holds no path (utils/exceptions.py:297-299).
+        return cast("type[RubyError]", type(ruby_class, (RubyError,), named))(message)
 
     def value(self) -> object:
         """Give what Ruby's tool returned."""

@@ -106,13 +106,13 @@ RSpec.describe DSPyRb::ReAct, "run by DSPy", :one_python do
       .to eq("Sunny in Paris")
   end
 
-  it "shows the model a raising tool's error as DSPy shows a function's, and a tool's own predictor call counts" do
+  it "shows the model a raising tool's Ruby class and message alone, and a tool's own predictor call counts" do
     script(turn("no such key", { name: "submit", args: { answer: "None" } }), turn("", { name: "lookup", args: {} }))
 
     result = described_class["question -> answer", tools: [Support::Programs::Failing.new]].call(question: "?")
 
-    expect(bodies.last).to include('error in lookup: \nTraceback')
-      .and include('in lookup\n    raise self.error()\ndspy_rb')
+    expect(bodies.last).to include('error in lookup: \nRuntimeError: no such key"')
+      .and exclude("Traceback", Dir.home, Support::ROOT, Support::ENVIRONMENT)
     expect([result.answer, result.spend.calls.size]).to eq(["None", 3])
   end
 
@@ -136,6 +136,25 @@ RSpec.describe DSPyRb::ReAct, "given a tool that returns a Prediction", :one_pyt
 
     expect(first.dig("tool_calls", "tool_calls")).to eq([{ "id" => "call_0_0", "name" => "lookup", "args" => {} }])
     expect(first.dig("tool_calls", "tool_call_results", "tool_call_results", 0, "value")).to eq("found" => "Paris")
+  end
+end
+
+RSpec.describe DSPyRb::ReAct, "given a tool whose own predictor call fails", :one_python do
+  it "shows the model that error as Ruby's DSPyError reads it, with no traceback" do
+    tool = Class.new(Support::Programs::Lookup) { tool_name "lookup" }
+    turn = ->(match, call) { { match:, fields: { next_thought: "Next.", tool_calls: { tool_calls: [call] } } } }
+
+    tool.define_method(:call) { |key:| DSPyRb::Predict["key -> found"].call(key:) }
+
+    script(
+      { match: "`found`", text: "Not the format." },
+      turn.call("AdapterParseError", { name: "submit", args: { answer: "None" } }),
+      turn.call("", { name: "lookup", args: {} })
+    )
+    described_class["question -> answer", tools: [tool.new]].call(question: "?")
+    shown = 'error in lookup: \\\\nAdapterParseError: LM response cannot be serialized to a JSON object.\\"'
+
+    expect(recorded.last["body"]).to include(shown).and exclude("Traceback", Dir.home, Support::ROOT, Support::ENVIRONMENT)
   end
 end
 
