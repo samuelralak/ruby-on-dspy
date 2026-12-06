@@ -55,7 +55,7 @@ module DSPyRb
 
           # Its answer is written though the thread is killed or raised into; the Ruby code alone is interruptible.
           Thread.handle_interrupt(Object => :never) do
-            answer = Thread.handle_interrupt(Object => :immediate) { answered(exchange) }
+            answer = Thread.handle_interrupt(Object => :immediate) { run(exchange) }
           ensure
             channel.notify(ending(answer || failed(exchange, $ERROR_INFO)))
           end
@@ -63,35 +63,38 @@ module DSPyRb
 
         private
 
-        def answered(exchange)
-          run(exchange)
-        ensure
-          @ended = changed
-        end
-
+        # Without what changed when JSON can't write its line, so the answer goes.
         def ending(answer)
-          ended.empty? ? answer : answer.new(ended:)
+          return answer if ended.empty?
+
+          answer.new(ended:).tap { Wire.write(_1) }
+        rescue StandardError
+          answer
         end
 
         # Each Array and Hash its calls were given and its code changed after, as it ended, once with every holder.
         def changed
-          # Marked text is left as sent, as a call refuses it (execution/inputs.rb:30).
-          holders.reject { |item, _| Values::Types.marked?(item) }.map do |item, inputs|
+          holders.filter_map do |item, inputs|
+            # Marked text is left as sent, as a call refuses it (execution/inputs.rb:30); so is what can't be sent.
+            next if Values::Types.marked?(item)
+
             typed = Values::Types.typed(value: item)
 
             Wire::Ended.new({ inputs:, value: Values::Types.carried(item), typed: }.compact)
+          rescue StandardError, ScriptError, SystemStackError
+            nil
           end
-        rescue StandardError, SystemStackError
-          []
         end
 
-        # The inputs holding each Array and Hash changed since its call, by the object itself.
+        # Each Array and Hash changed since its call, with the inputs holding it; eql?, as Python tells 2.0 from 2.
         def holders
           lock.synchronize { calls.dup }.each_with_object({}.compare_by_identity) do |(request, inputs, sent), found|
             inputs.each do |name, item|
-              next unless (item in ::Array | ::Hash) && Values::Types.carried(item) != sent[name]
+              next unless (item in ::Array | ::Hash) && !Values::Types.carried(item).eql?(sent[name])
 
               (found[item] ||= []) << { request:, name: name.to_s }
+            rescue StandardError, ScriptError, SystemStackError
+              nil
             end
           end
         end
@@ -102,6 +105,8 @@ module DSPyRb
           return gated(exchange) if message.is_a?(Wire::GateCall)
 
           served(exchange)
+        ensure
+          @ended = changed
         end
 
         def served(exchange)

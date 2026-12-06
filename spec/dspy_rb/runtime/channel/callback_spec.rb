@@ -190,12 +190,12 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering with what its call
 
   it "sends each Array and Hash changed after the calls once, naming every input holding it, on a raise too" do
     steps = []
-    notes = {}
+    notes = { "seen" => [] }
     holders = ->(*names) { [5, 6].product(names).map { |request, name| { "request" => request, "name" => name } } }
 
     answer = changing({ question: "q", steps:, again: steps, notes:, kept: [] }) do
       steps << "said"
-      notes["seen"] = 1
+      notes["seen"] << 1
       raise "halfway"
     end
 
@@ -203,7 +203,7 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering with what its call
       "kind" => "raised",
       "ended" => [
         { "inputs" => holders.call("steps", "again"), "value" => ["said"] },
-        { "inputs" => holders.call("notes"), "value" => { "seen" => 1 } }
+        { "inputs" => holders.call("notes"), "value" => { "seen" => [1] } }
       ]
     )
   end
@@ -217,16 +217,52 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering with what its call
   end
 end
 
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "comparing its calls' inputs as Python does" do
+  include_context "with a callback whose code changes its calls' inputs"
+
+  it "sends a whole number made a Float, as Python shows 2.0 apart from 2" do
+    scores = [2]
+
+    expect(changing({ scores: }) { scores[0] = 2.0 }.dig("ended", 0, "value")).to eql([2.0])
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Callback, "given an input it cannot send again" do
   include_context "with a callback whose code changes its calls' inputs"
 
-  { "made cyclic" => ->(list) { list << list }, "given a Time" => ->(list) { list << Time.at(0) } }.each do |how, add|
-    it "still answers, sending nothing back, when an input is #{how} after the calls" do
+  # Compared, it raises outside StandardError, as a method left unwritten does.
+  unwritten = Class.new do
+    def eql?(_other)
+      raise NotImplementedError
+    end
+  end
+
+  {
+    "made cyclic" => ->(list) { list << list },
+    "given a Time" => ->(list) { list << Time.at(0) },
+    "given what raises NotImplementedError compared" => ->(list) { list[0] = unwritten.new }
+  }.each do |how, add|
+    it "still answers, sending back the rest, when an input is #{how} after the calls" do
       steps = []
-      broken = []
+      broken = [1]
       answer = changing({ steps:, broken: }) { steps << "said" and add.call(broken) }
 
-      expect(answer).to eq("id" => 1, "kind" => "returned", "value" => 1)
+      expect(answer["ended"].map { _1["value"] }).to eq([["said"]])
+    end
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "given an input JSON cannot write" do
+  include_context "with a callback whose code changes its calls' inputs"
+
+  {
+    "a key not in UTF-8" => ->(list) { list << { "\xFF".b => 1 } },
+    "nested past JSON's limit" => ->(list) { list << 100.times.reduce([]) { |nested, _| [nested] } }
+  }.each do |how, add|
+    it "still answers when an input is given #{how} after the calls" do
+      broken = []
+
+      expect(changing({ broken: }) { add.call(broken) }).to eq("id" => 1, "kind" => "returned", "value" => 1)
     end
   end
 end
