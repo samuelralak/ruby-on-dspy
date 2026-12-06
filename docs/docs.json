@@ -98,7 +98,10 @@
           "reference/lm",
           "reference/context",
           "reference/example",
-          "reference/react"
+          "reference/react",
+          "reference/evaluate",
+          "reference/datasets",
+          "reference/save-and-load"
         ]
       },
       {

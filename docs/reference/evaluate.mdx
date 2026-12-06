@@ -1,0 +1,95 @@
+---
+title: "Evaluate and Metric"
+description: "Score a program on a devset with a metric, your own or one of DSPy's"
+---
+
+import Evaluate from "/snippets/examples/reference/evaluate/evaluate.mdx";
+import EvaluateOutput from "/snippets/examples/reference/evaluate/evaluate.output.mdx";
+import ExactMatch from "/snippets/examples/reference/evaluate/exact_match.mdx";
+import ExactMatchOutput from "/snippets/examples/reference/evaluate/exact_match.output.mdx";
+
+Measuring a program tells you how often it's right, and whether a change makes it better. DSPy measures a [program](/reference/module) on a devset, the fixed set of labelled [examples](/reference/example) you check it against, with a metric: a rule, in code, that scores an answer against its label.
+
+`DSPyRb::Evaluate` is DSPy's form of that measurement. It runs the program on each example's inputs, scores each prediction with the metric, and gives the average. [Datasets](/reference/datasets) loads and splits examples for a devset, and DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) tune a program against a metric of the same kind.
+
+<Evaluate />
+
+<EvaluateOutput />
+
+`score` is the average score, as a percentage. [Is it any good?](/helpdesk/evaluation) writes a metric and scores a program with it, step by step.
+
+## Options
+
+`DSPyRb::Evaluate[devset:, metric:]` takes:
+
+- `devset:`, an Array of [examples](/reference/example), each with its inputs marked by `with_inputs`.
+- `metric:`, your [metric](#metrics), or one of [DSPy's](#built-in-metrics).
+- DSPy's options for `Evaluate`, each as a keyword:
+  - `num_threads:` is how many examples run at once. DSPy's default is 8.
+  - `max_errors:` is how many failed examples stop the run. DSPy's default is 10.
+  - `failure_score:` is the score a failed example gets, 0 by default.
+  - `save_as_csv:` and `save_as_json:` write each example, its prediction and its score to a file, its path a String or a Pathname.
+  - `display_progress:`, `display_table:` and `provide_traceback:` are DSPy's too. What they print goes to standard error.
+
+`call(program)` runs it on a `DSPyRb::Predict`, `ChainOfThought`, `ReAct` or [`DSPyRb::Module`](/reference/module). For that call alone, `call` also takes `metric:`, `devset:`, `num_threads:`, `display_progress:`, `display_table:`, `save_as_csv:`, `save_as_json:` and DSPy's `callback_metadata:`.
+
+An option given as `nil` keeps DSPy's default. Make an `Evaluate` with `[]`, never `new`.
+
+## Metrics
+
+A metric is anything with `call` that takes an example and a prediction: a lambda, a method such as `method(:exact)`, or a module with `self.call`, as chapter 11's [triage metric](/helpdesk/evaluation#3-a-metric-for-triage) is.
+
+- It returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`, which can carry more fields beside it, such as `feedback`.
+- `Evaluate` passes it two arguments. While an optimizer bootstraps, DSPy passes a third, the trace, so a metric you use for both takes `trace = nil`.
+- DSPy reads the metric's own parameters, so one that requires more arguments than DSPy passes fails on every example. A `proc` takes any number.
+- A metric can call a model, and the result's `spend` counts its calls.
+
+## The result
+
+`call` returns a `DSPyRb::EvaluationResult`:
+
+- `score` is the average score as a percentage, rounded to two decimal places, as DSPy [rounds it](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L227).
+- `results` gives each example with its prediction and its score, as `[example, prediction, score]`, in the devset's order. [Read the misses](/helpdesk/evaluation#7-read-the-misses) reads them.
+- `spend` lists every model call the run made, the metric's included.
+
+An example whose program or metric raised has an empty prediction and scores `failure_score`, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py#L181).
+
+## Built-in metrics
+
+`DSPyRb::Metric` holds DSPy's own metrics. Each runs in DSPy, and you call it as you call yours:
+
+<ExactMatch />
+
+<ExactMatchOutput />
+
+- `Metric.answer_exact_match` checks the prediction's `answer` against the example's, a text or an Array of texts, ignoring case, punctuation and the articles "a", "an" and "the". With `frac:` below 1, an answer passes when its words overlap the label's with at least that F1.
+- `Metric.answer_passage_match` passes when a passage in the prediction's `context` holds the example's `answer`.
+- `Metric.semantic_f1` asks the model in force to compare the prediction's `response` with the example's, for the example's `question`, and gives a `DSPyRb::Prediction` whose `score` is an F1 of how much of each the other covers. `decompositional: true` has the model list each side's key ideas first.
+- `Metric.complete_and_grounded` asks the model how much of the example's `response` the prediction's covers, and how much of the prediction's `response` its `context` supports, and gives an F1 of the two as `score`.
+- `Metric.gsm8k_metric` compares the last number in the first line of each `answer`.
+- `Metric.math_metric` checks that the two `answer`s are equal as MATH's own grader judges them. It needs `setup --with data`, as [Datasets](/reference/datasets#the-data-group) explains.
+
+While an optimizer bootstraps, `semantic_f1` and `complete_and_grounded` pass an answer whose score reaches `threshold:`, 0.66 by default. A judge's calls are in the score's `spend`, and under `Evaluate` in the result's.
+
+## Errors
+
+- A misspelled option, or one only the other place takes, raises `DSPyRb::Error`, naming it: `DSPyRb::Evaluate takes no num_thread`.
+- A devset holding anything but examples raises `DSPyRb::Error`, naming its place: `examples come as an Array of DSPyRb::Example: item 0 is a Hash`.
+- A metric that doesn't take `call`, a program `Evaluate` can't score, or a call with no metric raises `DSPyRb::Error`.
+- When the program is a predictor, an example with an input name DSPy reserves raises `DSPyRb::Error` before anything is sent, naming the example. [Signatures](/reference/signatures#names) lists the names.
+- An empty devset raises `DSPyRb::DSPyError`: `ValueError: devset must contain at least one example, got an empty devset.`
+- Once `max_errors` examples have failed, the run stops and raises `DSPyRb::DSPyError`: `Exception: Execution cancelled due to errors or interruption.`
+- `Metric.semantic_f1` and the others raise `ArgumentError` for an option they don't take, and `DSPyRb::Error` for one of the wrong type. A metric's `call` given anything but an example and a prediction raises `DSPyRb::Error`.
+- `Metric.math_metric` without the data group raises `DSPyRb::Refused`.
+
+## Good to know
+
+<Note>
+- `Evaluate` runs your metric, your program's `forward` and its tools on several threads at once, so keep the state they share thread-safe. They run on the gem's threads, which [`around:`](/reference/context#threads) can give your request's state.
+- A failed example lowers the score quietly. `max_errors: 1` stops the run at the first one instead, as [chapter 11](/helpdesk/evaluation#6-every-ticket-with-evaluate) does.
+- A devset can't hold an image, audio or a file yet.
+</Note>
+
+## In DSPy
+
+`DSPyRb::Evaluate` is DSPy's [`dspy.Evaluate`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/evaluation/Evaluate.md), and DSPy's [metrics guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) explains metrics. The built-in metrics are DSPy's [evaluation functions and modules](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/evaluation/index.md).

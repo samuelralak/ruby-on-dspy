@@ -1,0 +1,102 @@
+---
+title: "Datasets"
+description: "Load DSPy's datasets and your own files as examples, and split and shuffle them as DSPy does"
+---
+
+import Colors from "/snippets/examples/reference/datasets/colors.mdx";
+import ColorsOutput from "/snippets/examples/reference/datasets/colors.output.mdx";
+import Split from "/snippets/examples/reference/datasets/split.mdx";
+import SplitOutput from "/snippets/examples/reference/datasets/split.output.mdx";
+import Shuffle from "/snippets/examples/reference/datasets/shuffle.mdx";
+import ShuffleOutput from "/snippets/examples/reference/datasets/shuffle.output.mdx";
+
+DSPy works from data at each step, split three ways. You measure a program on a development set, or devset; an [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) tunes it on a training set, or trainset; and a test set, held out until the end, gives a final score. Each item is a DSPy [example](/reference/example), which holds one item of data: the inputs a program gets, and the rest, its label.
+
+Ruby on DSPy has DSPy's tools for that data. `DSPyRb::Dataset` loads DSPy's own datasets, already split into `train`, `dev` and `test`:
+
+<Colors />
+
+<ColorsOutput />
+
+`DSPyRb::DataLoader` loads your own files and splits them, and `DSPyRb::PythonRandom` shuffles in Python's order. [Evaluate](/reference/evaluate) then scores a program on the examples.
+
+## The data group
+
+Every loader but `Dataset.colors` reads its data with Hugging Face's `datasets` library, which the gem's data group installs:
+
+```bash
+bundle exec ruby-on-dspy setup --with data
+```
+
+Without it, those loaders raise `DSPyRb::Refused`. `Dataset.colors`, `DataLoader.train_test_split`, `DataLoader.sample` and `PythonRandom` work either way, and `bundle exec ruby-on-dspy doctor` says whether the group is installed.
+
+## Datasets that come with DSPy
+
+- `Dataset.hot_pot_qa` loads HotPotQA's questions, each needing facts from more than one article, with DSPy's `only_hard_examples:`, `keep_details:` and `unofficial_dev:`.
+- `Dataset.gsm8k` loads GSM8K's grade-school math problems.
+- `Dataset.math(subset:)` loads MATH's competition problems from one subset, such as `"algebra"`.
+- `Dataset.colors` loads a list of color names, with no download. `sort_by_suffix:` is DSPy's option for it.
+
+`hot_pot_qa` and `colors` also take the options every DSPy dataset has:
+
+- `train_size:`, `dev_size:` and `test_size:` keep that many examples of a split, after DSPy shuffles it.
+- `train_seed:` seeds the `train` split's shuffle, and `eval_seed:` the `dev` and `test` splits'. Both are 0 by default.
+- `input_keys:` marks each example's inputs, as `with_inputs` does.
+
+Each split is an Array of examples. A split DSPy doesn't have, such as Colors' `test`, raises as you read it.
+
+## Your own files
+
+`DataLoader` reads a file into an Array of examples, one for each row:
+
+- `from_csv`, `from_json` and `from_parquet` read a CSV, JSON or Parquet file, its path a String or a Pathname such as `Rails.root.join("db/tickets.csv")`.
+- `fields:` keeps only those columns, and `input_keys:` marks the inputs: `DSPyRb::DataLoader.from_csv("tickets.csv", fields: [:ticket, :category], input_keys: [:ticket])`.
+- `from_huggingface` loads a dataset from the Hugging Face Hub or a local folder, taking `load_dataset`'s own arguments, such as `split: "train"`, with `fields:` and `input_keys:`. Without `split:`, it gives each split's examples in a Hash, by the split's name, such as `[:train]`.
+
+## Split and sample
+
+`DataLoader.train_test_split` shuffles examples and splits them, as DSPy does:
+
+<Split />
+
+<SplitOutput />
+
+- `train_size:` and `test_size:` are each a share, as a Float between 0 and 1, or a count, as an Integer. DSPy's default `train_size` is 0.75, and `test` takes the rest.
+- `random_state:` seeds the shuffle, so the same seed gives the same split.
+- It gives a Hash of the two, `train` and `test`.
+
+`DataLoader.sample(examples, count)` draws `count` of them from DSPy's shared random, so each call can differ.
+
+## Shuffle as DSPy does
+
+DSPy's docs shuffle data with Python's `random.Random(seed)`, as its [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) does. Ruby's own shuffle gives another order for the same seed, so `PythonRandom` gives Python's:
+
+<Shuffle />
+
+<ShuffleOutput />
+
+- `PythonRandom[seed].shuffle(rows)` gives the rows in a new Array, in Python's order, and leaves them as they were.
+- `sample(rows, count)` draws `count` of them as Python's `sample` does.
+- Each call starts again from the seed, so it gives the same order every time.
+- Rows can be anything, such as examples or Strings. Only their number goes to Python.
+
+## Errors
+
+- A loader that needs the data group raises `DSPyRb::Refused` without it, saying to run `ruby-on-dspy setup --with data`.
+- A misspelled option raises `DSPyRb::Error`, naming it: `Dataset.colors takes no train_sise`.
+- A split DSPy can't give raises `DSPyRb::DSPyError` as you read it.
+- A loaded column named for one of an example's own methods raises `DSPyRb::Error`: `a loaded column named class would be hidden by DSPyRb::Example#class: leave it out with fields:`.
+- A file that isn't there raises `DSPyRb::DSPyError`.
+- A size, seed or count of the wrong type raises `DSPyRb::Error`, naming it. A value DSPy refuses, such as `train_size: 1.5`, raises `DSPyRb::DSPyError`.
+- Asking `sample` for more rows than there are raises `DSPyRb::DSPyError`: `ValueError: Sample larger than population or is negative`.
+
+## Good to know
+
+<Note>
+- Downloads go to Hugging Face's cache. Set `HF_HOME` in [`config.env`](/reference/configuration#settings) to move it, or `HF_HUB_OFFLINE` to `"1"` to read only what's already there.
+- An example from DSPy's datasets also holds DSPy's `dspy_uuid` and `dspy_split` fields, which `keys` leaves out and `to_h` gives.
+</Note>
+
+## In DSPy
+
+`DSPyRb::Dataset` and `DSPyRb::DataLoader` are DSPy's [datasets](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/dataset.py) and [`DataLoader`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/datasets/dataloader.py), and DSPy's [data guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md) explains examples and splits. `PythonRandom` is Python's [`random.Random`](https://docs.python.org/3.12/library/random.html).

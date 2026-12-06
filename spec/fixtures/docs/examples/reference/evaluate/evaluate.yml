@@ -1,0 +1,7 @@
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini:
+    - answer: Paris
+prints: |
+  100.0

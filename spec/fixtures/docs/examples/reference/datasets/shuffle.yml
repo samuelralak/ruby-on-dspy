@@ -1,0 +1,4 @@
+answers: {}
+prints: |
+  ["Nairobi", "Paris", "Tokyo", "Lima"]
+  ["Nairobi", "Lima", "Tokyo", "Paris"]
