@@ -1,6 +1,6 @@
 priced: true
 # The tokens the real call used, which DSPy prices as it did then.
-usage: [140, 25]
+usage: [140, 29]
 loads:
   - hooks/model.rb
 answers:

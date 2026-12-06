@@ -46,7 +46,7 @@ helpdesk(dev)> DSPyRb::Predict["subject, body -> reply"].call(subject:, body:).r
 => "I’m sorry about that. I can help look into the duplicate charge for order 4417. Please share the dates and amounts of both charges, and whether either one is still pending. For your security, don’t send full payment card details."
 ```
 
-The model doesn't know the shop's policies, so it can't say when the refund comes. It asks for the charges' details and offers to "look into" the charge, steps the shop's policy doesn't have: the shop refunds the extra charge within 5 business days. The reply needs the help center's articles.
+The model doesn't know the shop's policies, so it can't say when the refund comes. It asks for the charges' details and offers to "look into" the charge. The shop's policy needs neither: it refunds the extra charge within 5 business days. The reply needs the help center's articles.
 
 ## 2. Articles for the help center
 
@@ -151,7 +151,7 @@ helpdesk(dev)> result.history.messages.first.dig("tool_calls", "tool_calls")
 => [{"id" => "call_0e864896e96e4ebca447ec5991fff5ba", "name" => "search_articles", "args" => {"word" => "charged"}}]
 ```
 
-Unlike step 1's, this reply says what the refunds article says, and cites it. The model chose "charged" itself, the word step 2 showed matters.
+Unlike step 1's, this reply says what the refunds article says, and cites it. The model chose "charged" itself, the word step 2 showed matters. It often tries "duplicate charge" first, finds nothing, and searches again, so its history has three messages.
 
 - `termination_reason` is `"submit"` when the model submitted, and `"forced_submit"` when DSPy had to ask for it.
 - `history.messages` holds a message for each turn: the model's thought, the tool calls it asked for, and their results.

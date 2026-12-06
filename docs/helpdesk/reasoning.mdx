@@ -36,7 +36,7 @@ helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket].call(subject:, body:).reason
 => "Review order #1234 and payment records for a duplicate charge, then arrange a refund for the extra charge or request any needed details."
 ```
 
-That's a plan for handling the ticket, not why the model triaged it as it did. What `reasoning` holds depends on the model: with its private reasoning off, as chapter 1 set it, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks for a short plan, and with it on, DSPy uses that private reasoning, so `reasoning` may be empty.
+That's a plan for handling the ticket, not why the model triaged it as it did. What `reasoning` holds depends on the model's private reasoning. Off, as chapter 1 set it, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks for a short plan. On, it takes the model's own reasoning, which is empty unless the provider returns a summary of it.
 
 `reasoning: :written` asks any model to write out its reasoning instead:
 
@@ -86,7 +86,7 @@ With reasoning, triage's scripted answer needs a `reasoning` too. Replace `test/
 
 <TicketAnswers />
 
-The scripted answer stays urgent, as in chapter 2's tests, though the model said otherwise: the tests check what the app does with an answer, not which answer a model gives.
+The scripted answer stays urgent, as in chapter 2's tests.
 
 The `Ticket` test gains a test for the reasoning. Replace `test/models/ticket_test.rb` with:
 

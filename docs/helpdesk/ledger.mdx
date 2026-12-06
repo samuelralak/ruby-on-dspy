@@ -30,9 +30,9 @@ Each fresh reply from chapter 8 is billed in full, and the app saves its cost no
 The simplest fix adds each suggestion's figures to the ticket's three columns from chapter 6. Two things go wrong:
 
 - The ticket can no longer tell which work cost what.
-- The `cost` column keeps six decimal places, too few to hold one call's cost.
+- The `cost` column keeps six decimal places, too few to hold most calls' costs.
 
-Assign chapter 6's second cost; this calls no model:
+Assign chapter 6's second cost, which needs seven places; this calls no model:
 
 ```irb
 $ bin/rails console
@@ -54,7 +54,7 @@ A payment ledger also corrects a mistake with new entries rather than an edit, a
 
 ## 3. The ledger's table
 
-The ledger keeps each cost in nano-dollars, billionths of a dollar. gpt-6-luna charges 100 of them for a prompt token and 500 for a completion token, so a cost is a whole number, and whole numbers add up exactly.
+The ledger keeps each cost in nano-dollars, billionths of a dollar. `gpt-6-luna` charges 100 of them for a prompt token and 500 for a completion token, so a cost is a whole number, and whole numbers add up exactly.
 
 Step 1's cost, in the same console:
 
