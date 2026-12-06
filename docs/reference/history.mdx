@@ -13,25 +13,25 @@ import UnfieldedOutput from "/snippets/examples/reference/history/unfielded.outp
 
 A history holds a conversation's earlier turns, so a [predictor](/reference/predict) can answer the latest message knowing what came before.
 
-A predictor remembers nothing between calls, and DSPy keeps no conversation for you. So your app keeps the turns, and passes them on each call in an input of DSPy's `History` type. Each turn is a Hash of one exchange, keyed by the signature's field names: that exchange's inputs and outputs.
+A predictor remembers nothing between calls, and neither does DSPy, so your app keeps the turns and passes them on each call. Each turn is a Hash of one exchange's inputs and outputs, keyed by the signature's field names.
 
 A [signature](/reference/signatures) declares the input with `DSPyRb::Types::History`:
 
 <Reply />
 
-Each call passes a `DSPyRb::History` of the turns so far, then adds its own. Here a stand-in model, scripted to reply, answers each call:
+Each call passes a `DSPyRb::History` of the turns so far, then adds its own:
 
 <Conversation />
 
 <ConversationOutput />
 
-DSPy sends each earlier turn as a user message with its inputs, then an assistant message with its outputs. The call's own message and the reply come last.
+DSPy sends each earlier turn as a user message with its inputs and an assistant message with its outputs, then the call's own message and the reply.
 
 ## Making one
 
-- `DSPyRb::History[messages: [...]]` takes an Array of turns, each a Hash, and `messages: []` for none.
-- A turn's keys are the signature's field names, as Symbols or Strings, except the history's own. A `ChainOfThought`'s turns may hold `reasoning` too.
-- A turn's values are what JSON carries: text, numbers, `true`, `false`, `nil`, and Arrays and Hashes of them.
+- `DSPyRb::History[messages: [...]]` takes an Array of turns, and `messages: []` for none.
+- A turn's keys may be Symbols or Strings, and never the history's own field. A `ChainOfThought`'s turns may hold `reasoning` too.
+- Its values are what JSON carries: text, numbers, `true`, `false`, `nil`, and Arrays and Hashes of them.
 - `DSPyRb::History` and `DSPyRb::Types::History` are the same class.
 
 `messages` gives the turns, keyed by Strings and frozen, so the next turn makes a new history:
@@ -48,20 +48,20 @@ A key that names no field is refused before anything is sent:
 
 <UnfieldedOutput />
 
-- DSPy sends only the first input typed `Types::History` as turns. Any other goes to the model as data.
-- A turn may also hold a model's tool calls with their results, under any key, as a ReAct's turns do.
+- DSPy sends only the first input typed `Types::History` as turns, and any other as data.
+- A turn may also hold a model's tool calls and their results, under any key, as a ReAct's do.
 
 ## ReAct and history
 
-- A [ReAct](/reference/react) keeps the input name `history` for itself, and returns its turns as `history`, a `DSPyRb::History`: for each turn, the model's thought, the tool calls it asked for, and their results. [An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) reads one.
+- A [ReAct](/reference/react) keeps the input name `history` for itself, and returns a `DSPyRb::History` as `history`: each turn's thought, tool calls and their results, as [An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) reads.
 - A ReAct takes a history input of another name as data, not as turns.
 
 ## Errors
 
-- `DSPyRb::History[messages:]` given anything but an Array of Hashes, a value JSON can't carry, or two keys that become one raises `DSPyRb::Error`: `DSPyRb::History takes messages as an Array, not a String`.
+- `DSPyRb::History[messages:]` given anything but an Array of Hashes, a value JSON can't carry, or two keys that become one raises `DSPyRb::Error`.
 - A history input given anything but a `DSPyRb::History`, such as a Hash, raises `DSPyRb::Error` before anything is sent.
-- A key that names no field raises `DSPyRb::Error` before anything is sent, as above. Inside a [program](/reference/module) under `Evaluate` or a compile, it fails that call.
-- A ReAct given an input named `history`, or a tool argument typed `Types::History`, raises `DSPyRb::Error`, as [Tool and ReAct](/reference/react#errors) lists.
+- A key that names no field raises `DSPyRb::Error`, as above. In a [program](/reference/module) under `Evaluate` or a compile, it fails that call.
+- A ReAct given an input named `history`, or a tool argument typed `Types::History`, raises `DSPyRb::Error`.
 
 ## Good to know
 
@@ -74,4 +74,4 @@ A key that names no field is refused before anything is sent:
 
 `DSPyRb::History` is DSPy's [`dspy.History`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/History.md), and DSPy's [conversation history tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/conversation_history/index.md) explains it.
 
-One difference: when a ReAct's tool returns a `DSPyRb::Prediction`, the ReAct's history holds the Prediction as a Hash of its fields. Passed back in a `DSPyRb::History`, the model sees those fields as JSON, where DSPy shows the Prediction as text.
+One difference: a ReAct's history holds a tool's `DSPyRb::Prediction` as a Hash of its fields, so passed back in a `DSPyRb::History`, the model sees JSON where DSPy shows the Prediction as text.

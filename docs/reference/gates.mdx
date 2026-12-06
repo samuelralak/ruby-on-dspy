@@ -14,9 +14,9 @@ import StackingOutput from "/snippets/examples/reference/gates/stacking.output.m
 import Default from "/snippets/examples/reference/gates/default.mdx";
 import DefaultOutput from "/snippets/examples/reference/gates/default.output.mdx";
 
-A gate runs before each model call is sent, and can refuse the call by raising an error. [`DSPyRb.context`](/reference/context#options)'s `before_call:` sets one for a block of code.
+A gate runs before each model call is sent, and can refuse it by raising an error. [`DSPyRb.context`](/reference/context#options)'s `before_call:` sets one for a block of code.
 
-One request can make many model calls: a [ReAct](/reference/react) takes turns, an [evaluation](/reference/evaluate) calls once per example, and a [compile](/reference/few-shot#compiling) calls hundreds of times. A gate stops them before they cost money, such as once a job has spent its budget. With a [listener](/reference/context#options) adding up each call's [cost](/reference/spend#cost), it keeps a budget, as [Hooks around model calls](/production/hooks#stop-a-job-before-it-spends-too-much) shows.
+A gate stops model calls before they cost money, such as a [compile](/reference/few-shot#compiling)'s hundreds. With a [listener](/reference/context#options) adding up each call's [cost](/reference/spend#cost), it keeps a budget, as [Hooks around model calls](/production/hooks#stop-a-job-before-it-spends-too-much) shows.
 
 <Refuse />
 
@@ -26,37 +26,34 @@ Nothing is sent, and the call raises the gate's own error.
 
 ## What a gate gets
 
-A gate is anything with `call`. It gets a `DSPyRb::PendingCall`, the call as it will go:
+A gate is anything with `call`. It gets a `DSPyRb::PendingCall`, the call as it will go, and lets it go by returning:
 
 <Pending />
 
 <PendingOutput />
 
-- `model`, the model it goes to;
-- `messages`, what will be sent, each with `role` and `text`;
-- `n`, how many answers DSPy asks for, each a request of its own;
+- `model`, and `messages`, each with `role` and `text`;
+- `n`, how many answers DSPy asks for, each its own request;
 - `settings`, such as `temperature` and `max_tokens`;
-- `component`, the [name](/reference/module#predictors-by-name) of the program's predictor making it;
-- `id`, the `id` the call's listeners get.
-
-A gate that returns lets the call go, whatever it returns.
+- `component`, the [name](/reference/module#predictors-by-name) of the predictor making it;
+- `id`, the `id` its listeners get.
 
 ## A refusal
 
-- Any error refuses the call, one outside `StandardError` too.
-- A refusal stops the whole call it was made under, a program's, an evaluation's or a compile's, even where `forward` rescues it. Calls already sent still finish, are billed, and reach your listeners.
-- DSPy's cache is read after the gate, so a call the cache will answer still reaches it. So do a `DummyLM`'s calls.
+- Any error refuses the call, even one outside `StandardError`.
+- A refusal stops the whole program, evaluation or compile it was made under, even where `forward` rescues it. Calls already sent still finish, are billed and reach your listeners.
+- A gate also sees calls DSPy's cache or a `DummyLM` will answer.
 
 ## Calls never sent
 
-A call a gate saw but that was never sent reaches your listeners once, with `outcome` `"unsent"` and `cost` `0.0`:
+A call a gate saw but never sent still reaches your listeners, once:
 
 <Unsent />
 
 <UnsentOutput />
 
-- It has no `usage`, and is in no spend.
-- A call a stop overtook, such as one under `Evaluate` when another row's call is refused, can reach your listeners just after the program's call returns. A listener that holds an estimate for each call releases it there.
+- It has no `usage` and is in no spend.
+- One a stop overtook, such as under `Evaluate` when another row's call is refused, can arrive just after the program's call returns.
 
 ## Gates inside contexts
 
@@ -66,7 +63,7 @@ Gates stack, outermost first, and the first to refuse ends the asking:
 
 <StackingOutput />
 
-`config.before_call` is the gate where no context sets one, such as in a console or a rake task. One that refuses keeps calls from running outside a budget:
+`config.before_call` is the gate where no context sets one, such as in a console, here refusing calls made outside a budget:
 
 <Default />
 
@@ -74,46 +71,36 @@ Gates stack, outermost first, and the first to refuse ends the asking:
 
 ## Budget rules
 
-[Hooks around model calls](/production/hooks#beyond-the-simple-budget) puts these into code:
+[Hooks around model calls](/production/hooks#beyond-the-simple-budget) follows these:
 
-- Calls that run at once, such as `Evaluate`'s, all pass the gate before any has cost anything. So hold an estimate for each call let through, and swap it for its cost in the listener.
-- A `nil` cost is unknown, never free, so count it as the whole limit.
-- A call with `cache_hit` true shows the cost of the call it repeats, though nothing was billed, so count it as nothing.
-- Gates and listeners can run on several threads at once, so keep a budget's figures under a lock.
-
-## Estimates that expire
-
-A few calls never reach their listeners, so give each estimate an expiry longer than your slowest call, which the model's `timeout:` and `num_retries:` bound. A call goes unreported when:
-
-- DSPy's process is lost: it crashes, freezes, or stops with calls still running after `grace`;
-- the gem couldn't record it, or it still runs an hour after its work ended;
-- its gate never returns;
-- a listener raises an error outside `StandardError`, or an around hook around a listener raises or skips its block;
-- your Ruby process ends first.
+- Calls that run at once, such as `Evaluate`'s, all pass the gate before any costs anything: hold an estimate for each until its cost arrives.
+- Count a `nil` cost as the whole limit, and a call with `cache_hit` true as nothing.
+- Gates and listeners run on several threads at once: keep the budget under a lock.
+- Give each estimate an expiry longer than your slowest call, which the model's `timeout:` and `num_retries:` bound. A call never reaches its listeners when:
+  - DSPy's process crashes, freezes, or stops after `grace` with calls running;
+  - the gem couldn't record it, or it still runs an hour after its work ended;
+  - its gate never returns;
+  - a listener raises an error outside `StandardError`, or its around hook raises or skips its block;
+  - your Ruby process ends first.
 
 ## A gate answers at once
 
-- Answer from what your app already holds, such as a figure in memory or a quick read of your database. The call's DSPy thread, one of `config.threads`, waits meanwhile.
-- To wait for budget, reserve it before the work, or refuse and retry later from your job queue.
-- A gate that gives no answer within 60 seconds has its call refused. Its own code runs on.
-
-## Request state
-
-A gate runs on one of the gem's threads, where it sees your `Fiber[]` values but not your thread's variables. `around:` sets them there, as [Context](/reference/context#threads) explains, and can't hide a gate's refusal.
+- Answer from what your app holds, such as a figure in memory or a quick database read: the call's DSPy thread, one of `config.threads`, waits.
+- To wait for budget, reserve it before the work, or refuse and retry from your job queue.
+- A gate runs on one of the gem's threads, seeing your `Fiber[]` values but not your thread's variables, which [`around:`](/reference/context#threads) sets.
 
 ## Errors
 
-- A gate's refusal comes out of the call as the error the gate raised.
-- A gate that makes a model call raises `DSPyRb::Error`, which refuses the call it was asked about: `a gate cannot make model calls`.
-- A gate with no answer within 60 seconds has its call refused with `DSPyRb::Error`: `a gate gave no answer within 60 s; the call was not sent`.
-- A `before_call:` or `config.before_call` without `call` raises `DSPyRb::Error`, as [Context](/reference/context#errors) lists.
+- A gate that makes a model call raises `DSPyRb::Error`, refusing the call it was asked about.
+- A gate silent for 60 seconds has its call refused with `DSPyRb::Error`, though its code runs on.
+- A `before_call:` or `config.before_call` without `call` raises `DSPyRb::Error`.
 
 ## Good to know
 
 <Note>
-- A gate's error is raised as it is, so it carries no [spend](/reference/spend). Your listener has what the work spent.
+- A gate's error carries no [spend](/reference/spend). Your listener has what the work spent.
 </Note>
 
 ## In DSPy
 
-Gates are Ruby on DSPy's own. DSPy's [callbacks](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/callback.py#L318-L337) see each call before it starts, but only log an error raised in one, so none can refuse a call.
+Gates are Ruby on DSPy's own. DSPy's [callbacks](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/callback.py#L318-L337) run before each call too, but only log their errors, so none can refuse one.

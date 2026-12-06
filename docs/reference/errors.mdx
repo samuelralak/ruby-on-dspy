@@ -16,17 +16,15 @@ import RubyOutput from "/snippets/examples/reference/errors/ruby.output.mdx";
 
 Every error Ruby on DSPy raises is a `DSPyRb::Error`, and an error DSPy raises comes back under DSPy's own name, such as `DSPyRb::LMRateLimitError`.
 
-The gem checks what you give it before anything reaches DSPy, and raises a plain `DSPyRb::Error` for what it refuses. What fails in DSPy, or between Ruby and DSPy's process, raises a `DSPyRb::RequestError`, which carries what the call [spent](/reference/spend). Each reference page lists the errors its API raises; this page is the whole tree.
+An error from outside DSPy's tree, such as Python's `ValueError` from DSPy's check of an empty devset, comes back as `DSPyRb::DSPyError` itself:
 
 <Rescue />
 
 <RescueOutput />
 
-DSPy's check of the empty devset raised Python's `ValueError`, which comes back as a `DSPyRb::DSPyError`.
-
 ## Arguments the gem refuses
 
-A plain `DSPyRb::Error` names what it refuses, never the value given:
+What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Error` naming it, never the value given:
 
 <Refused />
 
@@ -34,16 +32,14 @@ A plain `DSPyRb::Error` names what it refuses, never the value given:
 
 ## The classes
 
-- `DSPyRb::SetupError`: DSPy isn't installed for this version of the gem, or `ruby-on-dspy setup` couldn't install it. Run `bundle exec ruby-on-dspy setup`.
-- `DSPyRb::RequestError`, the parent of every error raised for one call into DSPy:
-  - `DSPyError`: DSPy, or Python under it, raised an error. Its subclasses keep [DSPy's names](#errors-from-dspy).
-  - `Refused`: DSPy's process refused the call, and nothing ran, such as when `api_key_env:` names a variable that isn't set, or a loader needs `setup --with data`.
-  - `StateError`: DSPy gave state your program can't hold, from a compile or a [saved file](/reference/save-and-load#errors) whose predictors have other fields. Nothing is applied.
-  - `Unavailable`: DSPy's process was lost, wrote nothing for 30 seconds during the call, or stopped as `grace` ran out, or no DSPy thread came free within an hour. The next call starts DSPy again.
-  - `Cancelled`: a tool, a metric or `forward` made a call after the call it was made within had stopped.
-  - `Malformed`: DSPy's process wrote a reply the gem couldn't read, which only a fault in the gem causes. It fails only that call.
-
-Each is under `DSPyRb::`.
+- `DSPyRb::SetupError`: DSPy isn't installed for this gem version, or setup failed; run `bundle exec ruby-on-dspy setup`.
+- `DSPyRb::RequestError`: a call failed in DSPy, or between Ruby and DSPy's process. Under it:
+  - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error. Its subclasses keep [DSPy's names](#errors-from-dspy).
+  - `DSPyRb::Refused`: DSPy's process refused the call before it ran, such as for an unset `api_key_env:` or a loader needing `setup --with data`.
+  - `DSPyRb::StateError`: a compile or a [saved file](/reference/save-and-load#errors) gave predictors other fields than your program's, so nothing is applied.
+  - `DSPyRb::Unavailable`: DSPy's process was lost, silent for 30 seconds mid-call, or stopped as `grace` ran out, or no DSPy thread came free within an hour. The next call restarts DSPy.
+  - `DSPyRb::Cancelled`: a tool, metric or `forward` made a call after the call it ran under had stopped.
+  - `DSPyRb::Malformed`: DSPy's process wrote a reply the gem couldn't read, only ever from a fault in the gem. It fails only that call.
 
 ## Errors from DSPy
 
@@ -53,45 +49,43 @@ Each is under `DSPyRb::`.
 
 <TreeOutput />
 
-- `AdapterParseError`: the model's reply didn't fit the signature's outputs.
-- `LMError`: a model call failed. Under it:
-  - `LMProviderError`: the provider answered with an error. Under it are `LMRateLimitError`, `LMTimeoutError`, `LMServerError`, `LMAuthError`, `LMBillingError`, and `LMInvalidRequestError`, which has `ContextWindowExceededError` and `LMUnsupportedModelError` under it.
-  - `LMTransportError`: the request failed before the provider answered, such as a refused connection.
-  - `LMConfigurationError`: the model isn't set up right. `LMNotConfiguredError`, under it, means no key reached DSPy, and says which variable to set.
-  - `LMUnsupportedFeatureError`: the model or provider can't do something the call asks for.
-  - `LMUnexpectedError`: an unclassified failure at the provider, with `LMStreamAssemblyError` under it.
+- `AdapterParseError`: the reply didn't fit the signature's outputs.
+- `LMError`: a model call failed, and `rescue DSPyRb::LMError` catches them all. Under it:
+  - `LMProviderError`: the provider answered with an error. Under it are `LMRateLimitError`, `LMTimeoutError`, `LMServerError`, `LMAuthError`, `LMBillingError`, and `LMInvalidRequestError`, over `ContextWindowExceededError` and `LMUnsupportedModelError`.
+  - `LMTransportError`: the request failed before the provider answered.
+  - `LMConfigurationError`: the model isn't set up right. `LMNotConfiguredError`, under it, means no key reached DSPy, and names the variable to set.
+  - `LMUnsupportedFeatureError`: the model or provider can't do what the call asks.
+  - `LMUnexpectedError`: an unclassified provider failure, over `LMStreamAssemblyError`.
   - `LMLockTimeoutError` and `LMCollectionLimitError`: limits DSPy hit on your machine.
-
-`rescue DSPyRb::LMError` catches every failed model call. An error from outside DSPy's tree, such as Python's `ValueError`, comes as `DSPyRb::DSPyError` itself.
 
 ## What an error carries
 
-On a stand-in model scripted to leave out `urgent`, a predictor of the `TriageTicket` signature from [Signatures](/reference/signatures) fails to parse its reply, and the error carries both tries DSPy made:
+A [`DummyLM`](/reference/dummy-lm) answer without [`TriageTicket`](/reference/signatures)'s `urgent` fails to parse, and the error carries DSPy's two tries:
 
 <Spend />
 
 <SpendOutput />
 
 - `spend`, on every `RequestError`, is the [spend](/reference/spend) of the calls made before it failed.
-- `retryable`, on a `DSPyError`, is DSPy's view of whether trying again may help: `true` for rate limits, timeouts, server errors, transport errors and lock timeouts.
-- `message` is plain. A `DSPyError`'s starts with Python's class name, then DSPy's first line, with anything key-like hidden.
-- `python_class` names the Python class, and `ancestry` that class with every class above it. A Python class the gem has no name for is raised as the nearest class above it that the gem has.
+- `retryable`, on a `DSPyError`, says whether DSPy thinks retrying may help: `true` for rate limits, timeouts, server and transport errors, and lock timeouts.
+- `message` is plain: for a `DSPyError`, Python's class name, then DSPy's first line, with anything key-like hidden.
+- `python_class` names the Python class, and `ancestry` it and every class above it. One the gem has no name for raises as its nearest ancestor the gem names.
 
 ## Ruby's own errors
 
-A misspelled keyword raises `ArgumentError` where Ruby checks it, and `[]` of an output a prediction doesn't have raises `KeyError`:
+A misspelled keyword raises `ArgumentError`, and `[]` of a missing output raises `KeyError`:
 
 <Ruby />
 
 <RubyOutput />
 
-An error your gate or listener raises stops the call, which raises it as it is. One your tool raises reaches the model instead, as [Tool and ReAct](/reference/react#what-a-tool-gives-back) explains.
+Your gate's or listener's error stops the call, which raises it as it is; a tool's goes to the model instead, as [Tool and ReAct](/reference/react#what-a-tool-gives-back) explains.
 
 ## Good to know
 
 <Note>
 - `retryable` is advice: a retried call is billed again, and the provider may have billed the first.
-- DSPy's errors in Python also hold the provider's status and `retry_after`. The gem gives the message, the class names and `retryable`.
+- DSPy's errors in Python also hold the provider's status and `retry_after`, which the gem doesn't give.
 </Note>
 
 ## In DSPy

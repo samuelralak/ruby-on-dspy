@@ -13,7 +13,7 @@ import BuildOutput from "/snippets/examples/reference/spend/build.output.mdx";
 
 Every prediction carries a `spend`, a record of the model calls behind it: each call's model, tokens, cost and how long it took.
 
-DSPy counts each call's tokens and estimates its cost from a price list. The gem hands you those facts, and your app decides what to total: [What a ticket cost](/helpdesk/cost) totals a ticket's calls, and [A ledger of model work](/helpdesk/ledger) keeps them. A [listener](/reference/context#options) gets each call as it ends, and a [gate](/reference/gates) before it's sent.
+DSPy counts each call's tokens and estimates its cost. Your app decides what to total, as [What a ticket cost](/helpdesk/cost) and [A ledger of model work](/helpdesk/ledger) do, and a [listener](/reference/context#options) gets each call as it ends.
 
 <Spend />
 
@@ -24,23 +24,23 @@ DSPy counts each call's tokens and estimates its cost from a price list. The gem
 `spend` is a `DSPyRb::Spend`, frozen:
 
 - `calls`, each model call as a `DSPyRb::Call`;
-- `unrecorded`, calls DSPy sent but couldn't record, which only a fault in the gem causes. Above 0, the real spend is higher than `calls` shows;
-- `running`, calls still running when the result came back. They're billed, and reach your listeners as they end.
+- `unrecorded`, calls DSPy sent but couldn't record, only ever from a fault in the gem, and so missing from `calls`;
+- `running`, calls still running when the result came back, billed and reaching your listeners as they end.
 
 ## Each call
 
 A `DSPyRb::Call` holds:
 
-- `model`, as `provider/model`, and `response_model`, the model that answered, when the provider names it;
+- `model`, as `provider/model`, and `response_model`, the one that answered, when the provider names it;
 - `usage`: `prompt_tokens`, which include `cached_tokens` and `cache_creation_tokens`, and `completion_tokens`, which include `reasoning_tokens`;
 - `cost`, DSPy's estimate in US dollars, and `cost_details`, its source or why there's none;
 - `cache_hit`, whether DSPy's cache answered it;
 - `duration_ms`;
 - `outcome`, `"completed"` or `"failed"`, and a failed call's `error`, with `ancestry`, `message` and `retryable`;
-- `messages`, what was sent and the reply, each with `role`, `text` and a reasoning model's `thinking`;
+- `messages`, sent and received, each with `role`, `text` and a reasoning model's `thinking`;
 - `settings`: `temperature`, `max_tokens`, `reasoning_effort` and `thinking_budget`;
-- `component`, the [name](/reference/module#predictors-by-name) of the program's predictor that made it, and `instruction`, the instructions it sent;
-- `id`, unique across processes, and the same in the call's gate and listeners.
+- `component`, the [name](/reference/module#predictors-by-name) of the predictor that made it, and `instruction`, the instructions it sent;
+- `id`, unique across processes, and the same in its gate and listeners.
 
 ## A program's spend
 
@@ -50,27 +50,27 @@ A program's spend covers every call made inside it, each named by its predictor:
 
 <ProgramOutput />
 
-- An evaluation's result has the spend of the whole run, and an error the gem raises has the spend of what ran before it, as [Errors](/reference/errors#what-an-error-carries) shows.
+- An evaluation's result has the whole run's spend, and an [error](/reference/errors#what-an-error-carries) the gem raises has the spend before it.
 - A compile returns a program, with no spend. Its calls reach your listeners.
-- `LM#call` returns its outputs alone. A listener sees its call, and inside a program, the program's spend counts it.
+- `LM#call` returns outputs alone, but a listener sees its call, and a program's spend counts it.
 - A predictor called alone has no `component`, and a direct `LM#call` has neither `component` nor `instruction`.
 
 ## Cost
 
-- `nil` means DSPy has no price, never that the call was free, and `cost_details` says why, as a [`DummyLM`'s calls](/reference/dummy-lm#its-spend) show.
-- A call DSPy's cache answered has `cache_hit` true and no `usage`, and keeps the cost of the call it repeats, though nothing was billed. [What a ticket cost](/helpdesk/cost#2-the-cache-in-the-spend) shows one.
+- A `nil` cost means DSPy has no price, never that the call was free, and `cost_details` says why.
+- A call DSPy's cache answered has no `usage`, and keeps the cost of the call it repeats, though nothing was billed, as [What a ticket cost](/helpdesk/cost#2-the-cache-in-the-spend) shows.
 - A failed call has no `usage` and no cost.
 
 ## Prices
 
-Prices come from the list DSPy ships, so a newer model may have none. To use another list, name it in `config.env`:
+DSPy prices calls from the list it ships, so a newer model may have none. To use another, name it in `config.env`:
 
 <Prices />
 
-- Without the URL, DSPy fetches LiteLLM's current list, and keeps its own if that fails.
-- DSPy keeps its own list if yours names fewer than half as many models, so add to a full copy.
-- The list also says what each model supports, such as tool calls, so a new list can change the requests DSPy sends.
-- `env` is read as DSPy's process starts, as [Configuration](/reference/configuration#when-a-change-takes-effect) explains.
+- Without the URL, DSPy fetches LiteLLM's current list, keeping its own if that fails.
+- DSPy also keeps its own if yours names under half as many models, so extend a full copy.
+- The list also says what each model supports, such as tool calls, so a new one can change DSPy's requests.
+- `env` is read as DSPy's process [starts](/reference/configuration#when-a-change-takes-effect).
 
 ## A spend for tests
 
@@ -87,7 +87,7 @@ Prices come from the list DSPy ships, so a newer model may have none. To use ano
 ## Good to know
 
 <Note>
-- A listener also gets calls a [gate](/reference/gates#calls-never-sent) kept from being sent, with `outcome` `"unsent"`, which are in no spend. Skip them when counting billed calls.
+- A listener also gets calls a [gate](/reference/gates#calls-never-sent) kept from being sent, with `outcome` `"unsent"`: skip them when counting billed calls.
 - `messages` shows an image, audio or file by its type and data length, or by its URL, never the data.
 </Note>
 
