@@ -102,10 +102,10 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup" do
   end
 end
 
-RSpec.describe DSPyRb::Setup::Environment, ".setup on a musl Linux" do
+RSpec.describe DSPyRb::Setup::Environment, ".setup by Ruby's own platform" do
   include Support::Setups
 
-  it "refuses it, as Ruby's own platform names it, before it runs uv" do
+  it "refuses a musl Linux before it runs uv" do
     uv = Support::StandInUv.place(managed_uv)
     refused = "Alpine and other musl Linux aren't supported; use a glibc Linux such as Debian or Ubuntu"
 
@@ -113,6 +113,19 @@ RSpec.describe DSPyRb::Setup::Environment, ".setup on a musl Linux" do
 
     expect { isolated { described_class.setup(out: StringIO.new) } }.to raise_error(DSPyRb::SetupError, refused)
     expect(File.exist?(File.join(File.dirname(uv), "calls.log"))).to be(false)
+  end
+
+  it "sets up a glibc Linux, however Ruby names it" do
+    uv = Support::StandInUv.place(managed_uv)
+    platforms = %w[x86_64-linux aarch64-linux x86_64-linux-gnu]
+
+    platforms.each do |platform|
+      stub_const("RUBY_PLATFORM", platform)
+
+      isolated { described_class.setup(out: StringIO.new) }
+    end
+
+    expect(Support::StandInUv.calls(uv).count { _1.start_with?("sync") }).to eq(platforms.size)
   end
 end
 
