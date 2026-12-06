@@ -1,7 +1,7 @@
 loads:
   - hooks/model.rb
 answers:
-  openai/gpt-4.1-mini:
+  openai/gpt-6-luna:
     - summary: Customer asks where order 3310 is.
     - summary: Customer asks where order 3310 is.
 prints: |

@@ -1,10 +1,10 @@
 priced: true
 # The tokens the real call used, which DSPy prices as it did then.
-usage: [141, 28]
+usage: [140, 28]
 loads:
   - hooks/model.rb
 answers:
-  openai/gpt-4.1-mini:
-    - summary: Customer reports being charged twice for order 4521 and is requesting a refund for one of the charges.
+  openai/gpt-6-luna:
+    - summary: Customer requests a refund for one of two charges for order 4521.
 prints: |
-  I, [2026-12-01T14:09:20.537612 #31220]  INFO -- : openai/gpt-4.1-mini completed, cost 0.0001012
+  I, [2026-12-06T17:50:39.703573 #14283]  INFO -- : openai/gpt-6-luna completed, cost 2.8e-05

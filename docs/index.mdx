@@ -33,7 +33,9 @@ It prints the model's answers:
 
 <TriageOutput />
 
-`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
+`DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, and its options. `config.lm` makes it the model every call uses.
+
+The model is OpenAI's `gpt-6-luna`, a reasoning model: it can reason privately before it answers. `reasoning_effort: "none"` turns that off, so it answers directly, which is quicker and costs less.
 
 A signature declares a task by its inputs and outputs. `TriageTicket` is a signature, written as a class. It has three parts:
 
