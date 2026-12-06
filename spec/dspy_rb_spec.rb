@@ -268,3 +268,12 @@ RSpec.describe DSPyRb, "given a context it cannot take" do
     end
   end
 end
+
+RSpec.describe DSPyRb, "loaded with RUBY_ON_DSPY_ENVIRONMENT set but empty" do
+  it "uses the default folder, as when it's unset" do
+    script = 'require "dspy_rb"; print DSPyRb.config.environment'
+    out, status = Open3.capture2e({ "RUBY_ON_DSPY_ENVIRONMENT" => "" }, RbConfig.ruby, "-Ilib", "-e", script)
+
+    expect([status.success?, out]).to eq([true, File.expand_path("~/.cache/ruby-on-dspy")])
+  end
+end

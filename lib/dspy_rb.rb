@@ -105,9 +105,9 @@ module DSPyRb
   setting :lm, constructor: taking[:lm, LMS.optional]
   setting :adapter, constructor: taking[:adapter, Wire::Adapter.optional]
 
-  # Read from RUBY_ON_DSPY_ENVIRONMENT, so `ruby-on-dspy setup` and the app agree.
+  # Read from RUBY_ON_DSPY_ENVIRONMENT, so `ruby-on-dspy setup` and the app agree; set but empty counts as unset.
   setting :environment,
-          default: ENV.fetch("RUBY_ON_DSPY_ENVIRONMENT", "~/.cache/ruby-on-dspy"),
+          default: ENV["RUBY_ON_DSPY_ENVIRONMENT"].then { _1.nil? || _1.empty? ? "~/.cache/ruby-on-dspy" : _1 },
           constructor: taking[:environment, Wire::Types::Path]
   setting :threads, default: 8, constructor: taking[:threads, Wire::Types::Strict::Integer.constrained(gteq: 1)]
 

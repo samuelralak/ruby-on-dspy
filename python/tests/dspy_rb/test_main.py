@@ -280,6 +280,7 @@ def test_a_cache_whose_disk_wont_open_keeps_to_memory_with_its_cap_and_dspys_war
     cache = vars(dspy)["cache"]
 
     assert (cache.enable_disk_cache, cache.memory_cache.maxsize) == (False, 7)
+    assert any(name == "dspy.clients" and level == logging.WARNING for name, level, _ in caplog.record_tuples)
     assert "falling back to memory-only cache" in caplog.text
 
 
