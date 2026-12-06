@@ -12,7 +12,7 @@ module DSPyRb
           once(valued, hash, place)
         end
 
-        # A Hash's keys as Symbols; a non-Hash, or a key not a String or Symbol, refused by its class, naming `place`.
+        # A Hash's keys as UTF-8 Symbols; a non-Hash, or a key of another class, refused by its class, naming `place`.
         def keyed(hash, place = nil)
           unless hash.is_a?(::Hash)
             refusal = place ? "#{place} takes values as" : "values come as"
@@ -21,7 +21,7 @@ module DSPyRb
           end
 
           hash.transform_keys do |key|
-            next key.to_sym if key.is_a?(::String) || key.is_a?(::Symbol)
+            next utf8(key.to_s, "a name").to_sym if key.is_a?(::String) || key.is_a?(::Symbol)
 
             refusal = place ? "#{place} takes a name as" : "a name is"
 
@@ -40,7 +40,10 @@ module DSPyRb
         def value(given, path = "value")
           case given
           when ::Array then given.each_with_index.map { |item, index| value(item, "#{path}[#{index}]") }
-          when ::Hash then once(given.to_h { |key, item| [key.to_s, value(item, "#{path}.#{key}")] }, given, path)
+          when ::Hash
+            written = given.to_h { |key, item| [utf8(key.to_s, "#{path}'s key"), value(item, "#{path}.#{key}")] }
+
+            once(written, given, path)
           else scalar(given, path)
           end
         end

@@ -34,3 +34,13 @@ RSpec.describe DSPyRb::Wire::Json, ".values" do
       .to raise_error(DSPyRb::Error, "when is a Time, which JSON cannot carry")
   end
 end
+
+RSpec.describe DSPyRb::Wire::Json, "given a key not in UTF-8" do
+  it "refuses it, nested or as a name, as it refuses such text" do
+    expect { described_class.value({ "\xFF".b => 1 }, "note") }
+      .to raise_error(DSPyRb::Error, "note's key is not text in UTF-8 (ASCII-8BIT)")
+
+    expect { described_class.keyed("\xFF".b => 1) }
+      .to raise_error(DSPyRb::Error, "a name is not text in UTF-8 (ASCII-8BIT)")
+  end
+end
