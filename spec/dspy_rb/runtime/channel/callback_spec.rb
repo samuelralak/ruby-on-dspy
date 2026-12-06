@@ -240,7 +240,9 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "given an input it cannot sen
   {
     "made cyclic" => ->(list) { list << list },
     "given a Time" => ->(list) { list << Time.at(0) },
-    "given what raises NotImplementedError compared" => ->(list) { list[0] = unwritten.new }
+    "given what raises NotImplementedError compared" => ->(list) { list[0] = unwritten.new },
+    "given a key not in UTF-8" => ->(list) { list << { "\xFF".b => 1 } },
+    "nested deeper than JSON carries" => ->(list) { list << 100.times.reduce([]) { |nested, _| [nested] } }
   }.each do |how, add|
     it "still answers, sending back the rest, when an input is #{how} after the calls" do
       steps = []
@@ -252,17 +254,15 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "given an input it cannot sen
   end
 end
 
-RSpec.describe DSPyRb::Runtime::Channel::Callback, "given an input JSON cannot write" do
-  include_context "with a callback whose code changes its calls' inputs"
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "returning a value nested deeper than JSON carries" do
+  include Support::ChannelPeer
 
-  {
-    "a key not in UTF-8" => ->(list) { list << { "\xFF".b => 1 } },
-    "nested past JSON's limit" => ->(list) { list << 100.times.reduce([]) { |nested, _| [nested] } }
-  }.each do |how, add|
-    it "still answers when an input is given #{how} after the calls" do
-      broken = []
+  deep = 99.times.reduce([]) { |nested, _| [nested] }
 
-      expect(changing({ broken: }) { add.call(broken) }).to eq("id" => 1, "kind" => "returned", "value" => 1)
+  { "a tool" => { value: deep }, "a forward" => { prediction: { answer: deep } } }.each do |who, returned|
+    it "answers #{who}'s as an exception, so Python's wait ends" do
+      expect(answered(->(_, _) { returned }).first)
+        .to include("ruby_class" => "DSPyRb::Error", "message" => end_with("is nested deeper than JSON carries"))
     end
   end
 end

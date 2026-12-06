@@ -44,3 +44,14 @@ RSpec.describe DSPyRb::Wire::Json, "given a key not in UTF-8" do
       .to raise_error(DSPyRb::Error, "a name is not text in UTF-8 (ASCII-8BIT)")
   end
 end
+
+RSpec.describe DSPyRb::Wire::Json, "given a value nested deep" do
+  it "takes it inside 90 Arrays and Hashes, and refuses one more, naming where, as JSON's limit is 100" do
+    deep = ->(levels) { levels.times.reduce(1) { |nested, _| [nested] } }
+
+    expect(described_class.value(deep.call(90), "x").flatten).to eq([1])
+
+    expect { described_class.value(deep.call(91), "x") }
+      .to raise_error(DSPyRb::Error, "x#{"[0]" * 91} is nested deeper than JSON carries")
+  end
+end

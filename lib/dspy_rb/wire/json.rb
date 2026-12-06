@@ -4,6 +4,9 @@ module DSPyRb
   module Wire
     # What JSON can carry, each value refused naming where it departs, never quoting it.
     module Json
+      # The Arrays and Hashes a value may sit in: JSON's limit of 100 (generator.c:790), less the wire's own around it.
+      DEPTH = 90
+
       class << self
         # Each value as JSON carries it, by its name; a refusal names `place`, the call it was given to, if any.
         def values(hash, place = nil)
@@ -37,11 +40,15 @@ module DSPyRb
         end
 
         # `given` as JSON carries it, a refusal naming where it departs from `path`, the place it was given at.
-        def value(given, path = "value")
+        def value(given, path = "value", depth = 0)
+          raise Error, "#{path} is nested deeper than JSON carries" if depth > DEPTH
+
           case given
-          when ::Array then given.each_with_index.map { |item, index| value(item, "#{path}[#{index}]") }
+          when ::Array then given.each_with_index.map { |item, index| value(item, "#{path}[#{index}]", depth + 1) }
           when ::Hash
-            written = given.to_h { |key, item| [utf8(key.to_s, "#{path}'s key"), value(item, "#{path}.#{key}")] }
+            written = given.to_h do |key, item|
+              [utf8(key.to_s, "#{path}'s key"), value(item, "#{path}.#{key}", depth + 1)]
+            end
 
             once(written, given, path)
           else scalar(given, path)

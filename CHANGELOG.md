@@ -10,6 +10,7 @@
 - DSPy's metrics now take a prediction holding images, audio, files or Predictions, which 0.2.0 refused.
 - As in DSPy, a list or Hash you change after giving it to a predictor reaches the trace as it ended, and so the demos, your metric and the optimizers, so a demo can show a step what was added after it answered. Give each call a copy, such as `steps.dup`, to keep each demo to what its step saw. Add with `<<` or `concat` where Python uses `append`, `extend` or `+=`, since Ruby's `+=` makes a new Array, which the trace never sees. Text edited in place inside it, such as `steps[0] << "more"`, shows only when something else in it changed too. If anything changed holds DSPy's custom-type markers or can't be sent, such as a `Time` or the list itself, it stays as each call had it. Your trainset rows are never changed, though Python's would be.
 - A Hash key that isn't UTF-8 text is refused, as such a value is. A tool or `forward` that returned one left its call waiting forever.
+- A value more than 90 lists or Hashes deep is refused, naming where, since JSON can't carry it. A tool or `forward` that returned one left its call waiting forever.
 
 ## 0.2.0 (2026-12-06)
 
