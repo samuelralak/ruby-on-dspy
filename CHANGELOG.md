@@ -16,6 +16,7 @@
 - A Hash key or a name must be UTF-8 text, as a value must, so encode one that isn't to UTF-8, even plain ASCII in a binary String such as `"plain".b`, which 0.2.0 sent. A tool or `forward` that returned such a key left its call waiting forever.
 - A value more than 90 lists or Hashes deep is refused, naming where, since JSON can't carry it. A tool or `forward` that returned one left its call waiting forever.
 - When the Python process ends before it starts, such as when it can't load DSPy, the first call fails at once rather than after 120 s; its stderr says why.
+- A Ruby error's message and the source MIPROv2 and SIMBA send hide more keys by their prefix, such as GitHub's `ghp_`, Hugging Face's `hf_`, Groq's `gsk_`, xAI's `xai-` and Stripe's `rk_live_`, and JWTs.
 
 ## 0.2.0 (2026-12-06)
 

@@ -16,8 +16,14 @@ module DSPyRb
     KEY_LIKE = /(?i)\b(?:sk|key|aiza)[-_][A-Za-z0-9_\-*.]{4,}|[A-Za-z0-9_-]{24,}/
     HIDDEN = "[hidden]"
 
-    # A key by its provider's prefix, holding a digit, so words such as key-value stay.
-    PREFIXED = /(?i)\b(?:(?:sk|key)[-_]|aiza)(?=[A-Za-z0-9_\-*.]*\d)[A-Za-z0-9_\-*.]{4,}/
+    # A key by its provider's prefix: with a digit, so key-value stays, or 20 long for prefixes no word has; or a JWT.
+    PREFIXED = /
+      (?i)\b(?:
+        (?:(?:sk|key)[-_]|aiza)(?=[A-Za-z0-9_\-*.]*\d)[A-Za-z0-9_\-*.]{4,}
+        |(?:ghp_|github_pat_|hf_|gsk_|xai-|pplx-|r8_|glpat-|xoxb-|rk_live_)[A-Za-z0-9_\-*.]{20,}
+        |eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*
+      )
+    /x
 
     # The value after a key's name in a message, `access_token=...` or `Authorization: Basic ...`; quoted, to its quote.
     NAMED = /

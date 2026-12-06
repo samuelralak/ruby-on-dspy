@@ -98,3 +98,14 @@ RSpec.describe DSPyRb::Secrets, "in an error's message" do
     expect(described_class.redacted(message)).to eq(message)
   end
 end
+
+RSpec.describe DSPyRb::Secrets, "in an error's message, by a key's prefix" do
+  it "hides more providers' keys by their prefix, and a JWT by its shape, keeping names that only start alike" do
+    made = "Zq7tR2vXqP" * 3
+    keys = %w[ghp_ github_pat_ hf_ gsk_ xai- pplx- r8_ glpat- xoxb- rk_live_].map { "#{_1}#{made}" }
+    shown = [*keys, "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.#{made}"].to_h { ["401 for #{_1}", "401 for [hidden]"] }
+    kept = "hf_hub_download, xai-grok-2 and r8_2023 failed"
+
+    expect([*shown.keys, kept].map { described_class.redacted(_1) }).to eq([*shown.values, kept])
+  end
+end
