@@ -53,14 +53,14 @@ A key that names no field is refused before anything is sent:
 
 ## ReAct and history
 
-- A [ReAct](/reference/react) keeps the input name `history` for itself, and returns a `DSPyRb::History` as `history`: each turn's thought, tool calls and their results, as [An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) reads.
-- A ReAct takes a history input of another name as data, not as turns.
+- A [ReAct](/reference/react) returns a `DSPyRb::History` as `history`: each turn's thought, tool calls and their results.
+- It takes a history input of another name as data, not as turns.
 
 ## Errors
 
 - `DSPyRb::History[messages:]` given anything but an Array of Hashes, a value JSON can't carry, or two keys that become one raises `DSPyRb::Error`.
 - A history input given anything but a `DSPyRb::History`, such as a Hash, raises `DSPyRb::Error` before anything is sent.
-- A key that names no field raises `DSPyRb::Error`, as above. In a [program](/reference/module) under `Evaluate` or a compile, it fails that call.
+- In a [program](/reference/module) under `Evaluate` or a compile, a key that names no field fails that call.
 - A ReAct given an input named `history`, or a tool argument typed `Types::History`, raises `DSPyRb::Error`.
 
 ## Good to know

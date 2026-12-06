@@ -30,14 +30,14 @@ A [predictor](/reference/predict) runs it:
 
 ## The class form
 
-- `instructions` tells the model the task. Without it, DSPy writes its own from the field names, as [the string form](#the-string-form) shows.
+- `instructions` tells the model the task. Without it, DSPy writes its own from the field names, as in [the string form](#the-string-form).
 - `input` and `output` declare a field by name and type, text when no type is given.
 - `desc:` describes a field to the model.
 - A subclass starts with its parent's fields and instructions.
 
 ## The string form
 
-A task that needs no types or descriptions can be a string of names, inputs before the arrow and outputs after it. DSPy writes its instructions from the names:
+A task that needs no types or descriptions can be a string of names, inputs before the arrow and outputs after it:
 
 <StringForm />
 
@@ -47,7 +47,7 @@ A typed string, such as `"question: str -> answer"`, is refused.
 
 ## Types
 
-- `String`, `Integer` and `Float`, DSPy's `str`, `int` and `float`, as Ruby's String, Integer and Float.
+- `String`, `Integer` and `Float`: DSPy's `str`, `int` and `float`.
 - `DSPyRb::Types::Boolean`, DSPy's `bool`, as `true` or `false`.
 - `Types::List[type]` and `Types::Dict[key, value]`, DSPy's `list` and `dict`, as an Array and a Hash.
 - `Types::Optional[type]`, DSPy's `Optional`, as the type, or `nil`.
@@ -55,7 +55,7 @@ A typed string, such as `"question: str -> answer"`, is refused.
 
 `List`, `Dict` and `Optional` nest: `Types::List[Types::Optional[Integer]]`.
 
-[Extraction](/helpdesk/extraction)'s `ExtractDetails` asks for two lists, which come back as Arrays:
+[Extraction](/helpdesk/extraction)'s `ExtractDetails` asks for two lists:
 
 <ExtractDetails />
 
@@ -75,7 +75,7 @@ Inputs also take [`Types::History`](/reference/history), a conversation's earlie
 ## Errors
 
 - A refused name, type or description raises `DSPyRb::Error` where it's declared, or where a string's predictor is made.
-- An output typed `Types::Image`, `Types::Audio` or `Types::File` raises `DSPyRb::Error`.
+- An image, audio or file output raises `DSPyRb::Error`.
 - A `Literal` of anything but Strings and Integers, or of nothing, and `instructions` that aren't text raise `DSPyRb::Error`.
 - Text holding DSPy's custom-type markers, `<<CUSTOM-TYPE-START-IDENTIFIER>>` and `<<CUSTOM-TYPE-END-IDENTIFIER>>`, in instructions, a description or an input raises `DSPyRb::Error` before anything is sent.
 - A reply that doesn't fit an output's type, or leaves out one that isn't `Optional`, raises `DSPyRb::AdapterParseError`.

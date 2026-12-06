@@ -15,7 +15,7 @@ Running the real DSPy, not a copy, means the model gets exactly what DSPy sends.
 
 ## The process
 
-- Each forked process, such as a Puma worker, starts its own DSPy, so each worker holds one in memory, as [Installation](/installation#start-dspy-with-your-app) notes.
+- Each forked process, such as a Puma worker, starts its own DSPy, so each worker holds one in memory.
 - When DSPy's process is lost, or silent for 30 seconds during a call, each call in it raises `DSPyRb::Unavailable`, and the next call starts DSPy again.
 
 ## Long calls

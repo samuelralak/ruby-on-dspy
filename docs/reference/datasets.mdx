@@ -30,7 +30,7 @@ Every loader but `Dataset.colors` needs Hugging Face's `datasets` library, from 
 bundle exec ruby-on-dspy setup --with data
 ```
 
-Splitting, sampling and shuffling work without it, and `bundle exec ruby-on-dspy doctor` says whether it's installed.
+Splitting, sampling and shuffling work without it. `bundle exec ruby-on-dspy doctor` says whether it's installed.
 
 ## Datasets that come with DSPy
 
@@ -55,13 +55,13 @@ Splitting, sampling and shuffling work without it, and `bundle exec ruby-on-dspy
 
 ## Split and sample
 
-`DataLoader.train_test_split` shuffles and splits examples as DSPy does, here four of the Helpdesk's labelled tickets:
+`DataLoader.train_test_split` shuffles and splits examples, here four of the Helpdesk's labelled tickets:
 
 <Split />
 
 <SplitOutput />
 
-- `train_size:` and `test_size:` are each a share, as a Float, or a count. `train_size` is 0.75 by default.
+- `train_size:`, 0.75 by default, and `test_size:` are each a share, as a Float, or a count.
 - `random_state:` seeds the shuffle.
 
 `DataLoader.sample(examples, count)` draws from DSPy's shared random, differing on each call.
@@ -81,7 +81,7 @@ DSPy's [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/do
 ## Errors
 
 - Without the data group, a loader raises `DSPyRb::Refused`.
-- A misspelled option, or a size, seed or count of the wrong type, raises `DSPyRb::Error`, naming it: `Dataset.colors takes no train_sise`.
+- A misspelled option, or a size, seed or count of the wrong type, raises `DSPyRb::Error`: `Dataset.colors takes no train_sise`.
 - A loaded column named for an example's method, such as `class`, raises `DSPyRb::Error`. Leave it out with `fields:`.
 - A missing file or split, such as Colors' `test`, or a value DSPy refuses, such as `train_size: 1.5` or a `sample` too large, raises `DSPyRb::DSPyError`.
 

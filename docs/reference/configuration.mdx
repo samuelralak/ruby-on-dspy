@@ -13,9 +13,9 @@ DSPy's [settings](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/divin
 
 <Configure />
 
-`DSPyRb::LM[...]` names the model, here with its own [reasoning turned off](/reference/lm#options). A [`DSPyRb.context`](/reference/context) block sets its own settings for that block alone.
+`DSPyRb::LM[...]` names the model, here with its [reasoning turned off](/reference/lm#options), and a [`DSPyRb.context`](/reference/context) block changes settings for that block alone.
 
-The adapter, which writes DSPy's prompts and reads the replies, is a setting too. `DSPyRb::Adapter.json` asks for a JSON object, as the call's [spend](/reference/spend#each-call) shows:
+The adapter writes DSPy's prompts and reads the replies. `DSPyRb::Adapter.json` asks for a JSON object, as the call's [spend](/reference/spend#each-call) shows:
 
 <Adapter />
 
@@ -27,7 +27,7 @@ The adapter, which writes DSPy's prompts and reads the replies, is a setting too
 
 <SettingsOutput />
 
-`env` shows its variables' names alone, so a key never shows in a log.
+`env` shows only its variables' names, so a key never shows in a log.
 
 ## Settings
 
@@ -38,7 +38,7 @@ The adapter, which writes DSPy's prompts and reads the replies, is a setting too
 | `env` | More variables for DSPy's process, as a Hash of Strings | None |
 | `threads` | How many calls DSPy runs at once | `8` |
 | `grace` | Seconds running calls get to finish as DSPy stops | `30` |
-| `logging` | `false` silences DSPy's own logs on standard error | `true` |
+| `logging` | `false` silences DSPy's logs on standard error | `true` |
 | `before_call` | A [gate](/reference/gates) where no `DSPyRb.context` sets one | None |
 
 ## When a change takes effect
@@ -53,7 +53,7 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 - A key in your app's environment, such as `OPENAI_API_KEY`, reaches DSPy.
 - `env` passes one from elsewhere, as the tutorial's [initializer](/helpdesk/new-rails-app#4-the-model-and-your-key) does from Rails credentials.
 - `api_key_env:` names an LM's own variable: `DSPyRb::LM["openai/gpt-6-luna", reasoning_effort: "none", api_key_env: "TEAM_OPENAI_KEY"]`.
-- `api_key:` raises `DSPyRb::Error`. Keep every credential, such as an `Authorization` header, out of an LM's options, which travel in every request.
+- `api_key:` raises `DSPyRb::Error`. Keep every credential, such as an `Authorization` header, out of an LM's options: they travel in every request.
 
 ## Start and stop
 
@@ -64,7 +64,7 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 
 ## Errors
 
-- A value a setting can't take raises `DSPyRb::Error`, never quoting it: `DSPyRb.config.threads cannot take the value given`.
+- A value a setting can't take raises `DSPyRb::Error`: `DSPyRb.config.threads cannot take the value given`.
 - A call with no `lm` raises `DSPyRb::Error` before DSPy starts: `no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context`.
 - A provider with no key raises `DSPyRb::LMNotConfiguredError`, saying where to set it. An unset `api_key_env:` variable raises `DSPyRb::Refused`.
 - DSPy not installed for this gem version raises `DSPyRb::SetupError`: run `bundle exec ruby-on-dspy setup`.

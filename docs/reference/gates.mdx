@@ -16,13 +16,13 @@ import DefaultOutput from "/snippets/examples/reference/gates/default.output.mdx
 
 A gate runs before each model call is sent, and can refuse it by raising an error. [`DSPyRb.context`](/reference/context#options)'s `before_call:` sets one for a block of code.
 
-A gate stops model calls before they cost money, such as a [compile](/reference/few-shot#compiling)'s hundreds. With a [listener](/reference/context#options) adding up each call's [cost](/reference/spend#cost), it keeps a budget, as [Hooks around model calls](/production/hooks#stop-a-job-before-it-spends-too-much) shows.
+A gate stops model calls before they cost money, such as a [compile](/reference/few-shot#compiling)'s hundreds. With a [listener](/reference/context#options) adding up each call's [cost](/reference/spend#cost), it keeps a [budget](/production/hooks#stop-a-job-before-it-spends-too-much).
 
 <Refuse />
 
 <RefuseOutput />
 
-Nothing is sent, and the call raises the gate's own error.
+Nothing is sent, and the call raises the gate's error.
 
 ## What a gate gets
 
@@ -57,13 +57,13 @@ A call a gate saw but never sent still reaches your listeners, once:
 
 ## Gates inside contexts
 
-Gates in nested contexts each see the call, from the outside in, and the first to refuse stops the rest from being asked:
+Gates in nested contexts each see the call, from the outside in, until one refuses:
 
 <Stacking />
 
 <StackingOutput />
 
-`config.before_call` is the gate where no context sets one, such as in a console, here refusing calls made outside a budget:
+`config.before_call` is the gate where no context sets one, such as in a console:
 
 <Default />
 
@@ -87,7 +87,7 @@ Gates in nested contexts each see the call, from the outside in, and the first t
 
 - Answer from what your app holds, such as a figure in memory or a quick database read: the call's DSPy thread, one of `config.threads`, waits.
 - To wait for budget, reserve it before the work, or refuse and retry from your job queue.
-- A gate runs on one of the gem's threads, seeing your `Fiber[]` values but not your thread's variables, which [`around:`](/reference/context#threads) sets.
+- A gate runs on one of the gem's threads: it sees your `Fiber[]` values, and [`around:`](/reference/context#threads) sets the rest.
 
 ## Errors
 

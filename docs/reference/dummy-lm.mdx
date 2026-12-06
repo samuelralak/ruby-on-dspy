@@ -77,7 +77,7 @@ A [`ReAct`](/reference/react)'s turns answer `next_thought` and `tool_calls`, th
 
 <ReactOutput />
 
-`tool_calls` nests its list under a second `tool_calls`, as [An agent suggests a reply](/helpdesk/agent#5-try-the-agent-in-the-console) explains. A tool's own predictor call takes the next answer.
+`tool_calls` nests its list under a second `tool_calls`. A tool's own predictor call takes the next answer.
 
 ## Running out
 
@@ -105,7 +105,7 @@ To test what your app does with costs, build a spend with [`DSPyRb::Spend.new`](
 - Answers that aren't a list or a Hash, an answer that isn't a Hash, or a value JSON can't carry raise `DSPyRb::Error`.
 - A text key given both as a Symbol and as a String raises `DSPyRb::Error`.
 - A misspelled option raises `ArgumentError`.
-- An optimizer given two `DummyLM`s answering from lists, such as your calls' and a [teacher](/reference/few-shot#bootstrapfewshot)'s, raises `DSPyRb::Error` before sending, since it can't tell the lists apart. Use one `DummyLM` for both, or key one's answers by text.
+- An optimizer given two `DummyLM`s answering from lists, such as your calls' and a [teacher](/reference/few-shot#bootstrapfewshot)'s, raises `DSPyRb::Error`: use one `DummyLM` for both, or key one's answers by text.
 
 ## Good to know
 

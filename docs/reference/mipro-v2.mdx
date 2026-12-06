@@ -12,13 +12,13 @@ import MiproV2Output from "/snippets/examples/reference/mipro-v2/mipro_v2.output
 2. A model proposes instructions from your data, your program and those demos.
 3. Trials score combinations on a valset, the examples an optimizer scores its candidates on. Optuna, a search library, chooses each combination from the scores so far.
 
-Where `BootstrapFewShot` tunes demos and [`GEPA`](/reference/gepa) instructions, MIPROv2 searches both. The copy `compile` returns holds the best combination:
+The copy `compile` returns holds the best combination:
 
 <MiproV2 />
 
 <MiproV2Output />
 
-On a [stand-in model](/reference/dummy-lm) that answers each question the same whatever the prompt, no combination beats your program's own, so the copy keeps them. DSPy's [RAG tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/rag/index.ipynb) runs MIPROv2 on a real model.
+On a [stand-in model](/reference/dummy-lm) that answers the same whatever the prompt, no combination beats your program's own instructions and demos, so the copy keeps them.
 
 ## Budgets
 
@@ -42,15 +42,15 @@ DSPy's proposer reads a program's code, so for a `DSPyRb::Module`, MIPROv2 sends
 
 ## Other options
 
-- `seed:` is 9 by default, and `nil` gives an unseeded run.
-- `log_dir:` is a folder for each program it scores, as JSON.
-- It takes DSPy's other options, such as `num_threads:` and `max_errors:`, and `compile` DSPy's, such as `data_aware_proposer:`.
+- `seed:`, 9 by default, or `nil` for an unseeded run.
+- `log_dir:`, a folder for each program it scores, as JSON.
+- DSPy's other options, such as `num_threads:` and `max_errors:`, and `compile`'s, such as `data_aware_proposer:`.
 
 ## Errors
 
 - `num_candidates:` or `num_trials:` with `auto:`, or `auto: nil` without both, raises `DSPyRb::DSPyError`.
 - With no `valset:`, a trainset of under two examples raises `DSPyRb::DSPyError`.
-- `requires_permission_to_run: true` raises `DSPyRb::DSPyError`: DSPy removed it.
+- `requires_permission_to_run: true`, which DSPy removed, raises `DSPyRb::DSPyError`.
 - The errors every optimizer shares are in [LabeledFewShot and Bootstrap](/reference/few-shot#errors).
 
 ## Good to know
@@ -61,4 +61,4 @@ DSPy's proposer reads a program's code, so for a `DSPyRb::Module`, MIPROv2 sends
 
 ## In DSPy
 
-`DSPyRb::MIPROv2` is DSPy's [`dspy.MIPROv2`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/MIPROv2.md).
+`DSPyRb::MIPROv2` is DSPy's [`dspy.MIPROv2`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/MIPROv2.md), which DSPy's [RAG tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/rag/index.ipynb) runs on a real model.

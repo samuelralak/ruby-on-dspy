@@ -23,8 +23,8 @@ A DSPy [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/lear
 
 ## Compiling
 
-- `compile(program, trainset:)` takes a predictor or a [`DSPyRb::Module`](/reference/module), and returns a tuned copy of the same kind, to read by [predictor name](/reference/module#predictors-by-name) and [save](/reference/save-and-load). Your program stays as it was.
-- `[]` and `compile` take DSPy's options as keywords. One left out, or `nil`, keeps DSPy's default.
+- `compile(program, trainset:)` takes a predictor or a [`DSPyRb::Module`](/reference/module) and returns a tuned copy, to read by [predictor name](/reference/module#predictors-by-name) and [save](/reference/save-and-load), leaving your program as it was.
+- `[]` and `compile` take DSPy's options as keywords, `nil` keeping the default.
 - Your `forward`, tools and metric run on the gem's threads, and every model call reaches your [gates](/reference/gates) and [listeners](/reference/context#options).
 
 ## LabeledFewShot
@@ -34,7 +34,9 @@ A DSPy [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/lear
 
 ## BootstrapFewShot
 
-`DSPyRb::BootstrapFewShot` runs a teacher, a copy of your program unless you give one, on each trainset example. A run your metric passes becomes a demo, which DSPy calls bootstrapping. On a [stand-in model](/reference/dummy-lm) scripted to triage each ticket right:
+`DSPyRb::BootstrapFewShot` runs a teacher, a copy of your program unless you give one, on each trainset example. A run your metric passes becomes a demo, which DSPy calls bootstrapping.
+
+On a [stand-in model](/reference/dummy-lm) scripted to triage each ticket right:
 
 <Bootstrap />
 
@@ -43,14 +45,20 @@ A DSPy [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/lear
 `augmented: true` marks a demo from a run.
 
 - `metric:` also gets the run's [trace](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md), each predictor's inputs and outputs, so give it `trace = nil`. `metric_threshold:` passes a numeric score that reaches it.
-- `max_bootstrapped_demos:`, 4 by default, caps demos from runs, and ends the runs there. `max_labeled_demos:`, 16, caps all demos, filling with labelled ones.
+- `max_bootstrapped_demos:`, 4 by default, caps demos from runs, and ends the runs there.
+- `max_labeled_demos:`, 16 by default, caps all demos, filling with labelled ones.
 - `max_rounds:`, 1 by default, is how many tries an example gets. Each retry [runs on a copy of the model](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/bootstrap.py#L162-L167) at temperature 1.0 with a new rollout ID.
 - `compile`'s `teacher:` gives a teacher of your own, and `teacher_settings: { lm: }` runs it on another model.
 - `max_errors:`, 10 by default, is how many failed runs stop the compile.
 
 ## BootstrapFewShotWithRandomSearch
 
-`DSPyRb::BootstrapFewShotWithRandomSearch` takes `BootstrapFewShot`'s options and `num_threads:`. It tries your program with no demos, labelled demos and bootstrapped ones, then `num_candidate_programs:` more sets, 16 by default, from shuffled trainsets. It keeps the best on `compile`'s `valset:`, the examples an optimizer scores its candidates on, else on the trainset, stopping early at `stop_at_score:`, a percentage.
+`DSPyRb::BootstrapFewShotWithRandomSearch` takes `BootstrapFewShot`'s options and `num_threads:`, and tries your program:
+
+- with no demos, labelled demos and bootstrapped ones;
+- with `num_candidate_programs:` more sets, 16 by default, from shuffled trainsets.
+
+It keeps the best on `compile`'s `valset:`, the examples an optimizer scores its candidates on, else on the trainset. `stop_at_score:`, a percentage, stops it early.
 
 ## BootstrapFewShotWithOptuna
 
@@ -76,7 +84,7 @@ DSPy's [guidance](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn
 - A program or `teacher:` that isn't a predictor or a Module, or an input name DSPy reserves, such as `lm`, raises `DSPyRb::Error`.
 - DSPy's own checks raise `DSPyRb::DSPyError`.
 - A gate's refusal, or a listener's error, stops the compile.
-- In tests, give a teacher its own `DummyLM` keyed by text, as [DummyLM](/reference/dummy-lm#errors) explains.
+- In tests, give a teacher its own `DummyLM` [keyed by text](/reference/dummy-lm#errors).
 
 ## Good to know
 

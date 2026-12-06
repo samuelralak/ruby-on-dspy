@@ -16,7 +16,7 @@ import GepaOutput from "/snippets/examples/reference/gepa/gepa.output.mdx";
 3. has a reflection model rewrite one predictor's instructions from those runs, taking the predictors in turn;
 4. [keeps the new candidate](https://github.com/gepa-ai/gepa/blob/v0.1.4/src/gepa/core/engine.py#L403-L422) only if it beats its parent on those three, then scores it on the whole valset.
 
-Where [`MIPROv2`](/reference/mipro-v2) picks proposals by score alone, GEPA learns from feedback: text that says why an answer got its score, given by its metric:
+Where [`MIPROv2`](/reference/mipro-v2) picks proposals by score alone, GEPA learns from feedback: text from your metric that says why an answer got its score:
 
 <AnswerFeedback />
 
@@ -32,7 +32,7 @@ A compile takes the metric and a reflection model:
 
 <GepaOutput />
 
-On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the prompt, no proposal scores better, so the run's only candidate is your program, scoring two in three. DSPy's [GEPA tutorials](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/gepa_ai_program/index.md) run it on real models.
+On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the prompt, no proposal scores better, so the only candidate is your program, scoring two in three.
 
 ## The metric
 
@@ -43,7 +43,7 @@ On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the
 
 - Give one budget: `auto:`, as `"light"`, `"medium"` or `"heavy"`; `max_full_evals:`; or `max_metric_calls:`.
 - `reflection_lm:`, required, writes the instructions, best on a strong model.
-- `reflection_minibatch_size:` is how many examples each reflection reads, 3 by default.
+- `reflection_minibatch_size:`, the examples each reflection reads, 3 by default.
 - Candidates score on `compile`'s `valset:`, else the trainset. GEPA does best with [a large trainset](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md) and a small, representative valset.
 
 ## Detailed results
@@ -60,8 +60,8 @@ On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the
 
 ## Other options
 
-- `seed:` is 0 by default, and `nil` gives an unseeded run.
-- It takes DSPy's other options, such as `num_threads:` and `use_merge:`, except those taking Python code or a vendor's tracking.
+- `seed:`, 0 by default, or `nil` for an unseeded run.
+- DSPy's other options, such as `num_threads:` and `use_merge:`, except those taking Python code or a vendor's tracking.
 
 ## Errors
 
@@ -76,4 +76,4 @@ On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the
 
 ## In DSPy
 
-`DSPyRb::GEPA` is DSPy's [`dspy.GEPA`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/overview.md), and its [advanced guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/GEPA_Advanced.md) covers its options.
+`DSPyRb::GEPA` is DSPy's [`dspy.GEPA`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/overview.md), which DSPy's [GEPA tutorials](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/gepa_ai_program/index.md) run on real models. Its [advanced guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/GEPA/GEPA_Advanced.md) covers its options.

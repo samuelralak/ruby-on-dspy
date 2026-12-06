@@ -24,7 +24,7 @@ DSPy counts each call's tokens and estimates its cost. Your app decides what to 
 `spend` is a `DSPyRb::Spend`, frozen:
 
 - `calls`, each model call as a `DSPyRb::Call`;
-- `unrecorded`, calls DSPy sent but couldn't record, only ever from a fault in the gem, and so missing from `calls`;
+- `unrecorded`, calls DSPy sent but couldn't record, only ever from a fault in the gem;
 - `running`, calls still running when the result came back, billed and reaching your listeners as they end.
 
 ## Each call
@@ -51,14 +51,13 @@ A program's spend covers every call made inside it, each named by its predictor:
 <ProgramOutput />
 
 - An evaluation's result has the whole run's spend, and an [error](/reference/errors#what-an-error-carries) the gem raises has the spend before it.
-- A compile returns a program, with no spend. Its calls reach your listeners.
-- `LM#call` returns outputs alone, but a listener sees its call, and a program's spend counts it.
-- A predictor called alone has no `component`, and a direct `LM#call` has neither `component` nor `instruction`.
+- A compile's calls reach your listeners, but the program it returns has no spend.
+- A direct [`LM#call`](/reference/lm#calling-it-directly) counts in a program's spend, with neither `component` nor `instruction`. A predictor called alone has no `component`.
 
 ## Cost
 
 - A `nil` cost means DSPy has no price, never that the call was free, and `cost_details` says why.
-- A call DSPy's cache answered has no `usage`, and keeps the cost of the call it repeats, though nothing was billed, as [What a ticket cost](/helpdesk/cost#2-the-cache-in-the-spend) shows.
+- A call DSPy's cache answered has no `usage`, and keeps the cost of the call it repeats, though nothing was billed.
 - A failed call has no `usage` and no cost.
 
 ## Prices
@@ -73,7 +72,7 @@ DSPy prices calls from the list it ships, so a newer model may have none. To use
 
 ## A spend for tests
 
-`DSPyRb::Spend.new` builds a spend from Hashes of each call's fields, as [A ledger of model work](/helpdesk/ledger#9-test-the-ledger) does, and `+` joins two:
+`DSPyRb::Spend.new` builds a spend from Hashes of each call's fields, and `+` joins two:
 
 <Build />
 

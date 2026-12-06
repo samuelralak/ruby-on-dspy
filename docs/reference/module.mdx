@@ -46,7 +46,7 @@ You and optimizers read and replace each predictor's instructions and demos by i
 <NamesOutput />
 
 - A name is the path to the predictor's instance variable, without the `@`: `inner.summarize` for `@summarize` in a program held at `@inner`.
-- A `ChainOfThought`'s predictor is at `predict`, as in DSPy: `triage.predict`.
+- A `ChainOfThought`'s predictor is at `predict`: `triage.predict`.
 - A predictor held at two variables takes the first one's name.
 - `named_predictors` gives `[name, predictor]` pairs, and `instructions` each one's instructions, DSPy's default where none were given.
 - `with_instructions("details" => "...")` gives a copy with new instructions for the predictors named, and `demos` and `with_demos("triage.predict" => [...])` do the same for demos.
@@ -63,7 +63,7 @@ You and optimizers read and replace each predictor's instructions and demos by i
 ## Good to know
 
 <Note>
-- Under `Evaluate` or `compile`, DSPy calls `forward` on the gem's threads, several at once under `Evaluate`: keep its shared state thread-safe, and pass it your request's state with [`around:`](/reference/context#threads).
+- Under `Evaluate` or a compile, `forward` runs on [the gem's threads](/reference/process#threads), several at once under `Evaluate`: keep its shared state thread-safe.
 </Note>
 
 ## In DSPy

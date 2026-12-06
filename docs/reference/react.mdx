@@ -23,7 +23,7 @@ DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-d
 
 A [predictor](/reference/predict) makes one call; an agent can search, read what it found, then search again.
 
-In Ruby on DSPy, a tool is a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.
+In Ruby, a tool is a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.
 
 <OrderStatus />
 
@@ -49,8 +49,8 @@ On a [stand-in model](/reference/dummy-lm) scripted to look the order up, then s
 
 ## Tools
 
-- `arg name, type, default:, desc:` declares an argument, typed as a [signature's field](/reference/signatures#types) is. `default:` makes it optional.
-- `call` takes every argument as a required keyword, with its default when the model leaves it out.
+- `arg name, type, default:, desc:` declares an argument, typed as a [signature's field](/reference/signatures#types) is, and optional with `default:`.
+- `call` takes every argument as a required keyword, given its default when the model leaves it out.
 - A tool's name is its class's in snake case, unless `tool_name "..."` gives another.
 
 `args` and `text` give the tool as DSPy describes it to the model:
@@ -74,15 +74,14 @@ On a stand-in model asking all three tools for order 4417, and `order_status` fo
 <ResultsOutput />
 
 - `call` returns text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, or a `DSPyRb::Prediction`, which `history` holds as a Hash.
-- Anything else, a raised error, or a result holding DSPy's custom-type markers reaches the model as an error, and the agent goes on.
-- A key in that error shows as `[hidden]`.
+- Anything else, a raised error, or a result holding DSPy's custom-type markers reaches the model as an error, with keys hidden, and the agent goes on.
 - An `Interrupt` or `SystemExit` in a tool ends the run, and the call raises it.
 
 ## ReAct
 
 `max_iters:` caps the turns, 20 by default.
 
-On the same stand-in, `history.messages` holds each turn, and `termination_reason` is `"submit"` when the model called `submit`:
+`history.messages` holds each turn, and `termination_reason` is `"submit"` when the model called `submit`:
 
 <History />
 
@@ -101,15 +100,13 @@ If the model asks for no tool, the turns run out, a reply can't be parsed or the
 
 - Tools that aren't `DSPyRb::Tool` instances, or whose `call` doesn't match their declared arguments, raise `DSPyRb::Error` when given to a ReAct.
 - An argument declared twice, named for a Python keyword, or typed `Types::History` or a media type raises `DSPyRb::Error`.
-- An input named `max_iters` or `history` raises `DSPyRb::Error` before anything is sent.
-- DSPy refuses inputs named `tools` or `turn_budget`, outputs named `history` or `termination_reason`, and a tool named `submit`, raising `DSPyRb::DSPyError` before any model call.
-- A last call with no `submit`, or whose `submit` fails, raises `DSPyRb::DSPyError`, such as `ValueError: ReAct failed to produce final outputs after max_iters: no submit call.`
-- A last call whose reply can't be parsed, or overflows the context, raises that error, such as `DSPyRb::AdapterParseError`.
+- Before any model call, an input named `max_iters` or `history` raises `DSPyRb::Error`, and DSPy raises `DSPyRb::DSPyError` for inputs named `tools` or `turn_budget`, outputs named `history` or `termination_reason`, or a tool named `submit`.
+- A last call with no `submit`, or whose `submit` fails, raises `DSPyRb::DSPyError`, such as `ValueError: ReAct failed to produce final outputs after max_iters: no submit call.` One whose reply can't be parsed, or overflows the context, raises that error, such as `DSPyRb::AdapterParseError`.
 
 ## Good to know
 
 <Note>
-- Under `Evaluate`, tools run on several threads at once: keep their shared state thread-safe, and pass them your request's state with [`around:`](/reference/context#threads).
+- Under `Evaluate`, tools run on [several threads at once](/reference/process#threads): keep their shared state thread-safe.
 - Two tools of the same name leave the last one, as in [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L74).
 - A ReAct takes an [image, audio or a file](/reference/media) as an input, but its history gives it back as text.
 </Note>

@@ -31,8 +31,8 @@ It holds what [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/d
 
 `DSPyRb::Predict[signature]` takes a signature, as a class or a string, and two options:
 
-- `instructions:`, sent as written in place of the signature's;
-- `demos:`, an Array of `DSPyRb::Example`s, which the model sees as earlier exchanges, as [Example](/reference/example#demos) shows.
+- `instructions:`, sent in place of the signature's;
+- `demos:`, an Array of [`DSPyRb::Example`s](/reference/example#demos), which the model sees as earlier exchanges.
 
 Make a predictor with `[]`, never `new`.
 
@@ -56,13 +56,13 @@ Where `Predict` asks for the outputs alone, `DSPyRb::ChainOfThought` has the mod
 
 <PredictionOutput />
 
-- `result[:urgent]`, or `result["urgent"]`, reads an output as DSPy's `pred["urgent"]` does.
-- `spend` lists its model calls, with tokens and cost, as [What a ticket cost](/helpdesk/cost) shows.
+- `[]` reads an output by Symbol or String.
+- [`spend`](/reference/spend) lists its model calls, with tokens and cost.
 - Its outputs are frozen.
 
 ## Instructions and demos
 
-`with_instructions` gives a copy with new instructions, and leaves the predictor as it was:
+`with_instructions` gives a copy with new instructions:
 
 <Instructions />
 
@@ -74,7 +74,7 @@ Where `Predict` asks for the outputs alone, `DSPyRb::ChainOfThought` has the mod
 ## Errors
 
 - A reply that doesn't fit the outputs' types raises `DSPyRb::AdapterParseError`.
-- A failed model call raises DSPy's error by name, such as `DSPyRb::LMRateLimitError`, whose `retryable` says whether a retry may help.
+- A failed model call raises [DSPy's error](/reference/errors#errors-from-dspy), such as `DSPyRb::LMRateLimitError`.
 - No model, or no key for it, raises an error [Configuration](/reference/configuration#errors) lists.
 - A [reserved input name](/reference/signatures#names), or text holding DSPy's custom-type markers, raises `DSPyRb::Error` before anything is sent.
 - Reading an output the prediction doesn't have raises `NoMethodError`, or `KeyError` with `[]`.
@@ -83,7 +83,7 @@ Where `Predict` asks for the outputs alone, `DSPyRb::ChainOfThought` has the mod
 ## Good to know
 
 <Note>
-- DSPy caches answers: the same call again gives the same answer, free. [Another reply](/helpdesk/another-reply) gets a fresh one.
+- DSPy [caches answers](/reference/lm#the-cache): the same call again gives the same answer, free.
 - A call missing an input, or given an extra one, still runs: DSPy [logs a warning](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L202-L242) and leaves the extra out.
 - Up to `config.threads` threads can call predictors at once.
 </Note>

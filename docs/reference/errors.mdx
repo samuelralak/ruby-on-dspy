@@ -34,7 +34,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
 
 - `DSPyRb::SetupError`: DSPy isn't installed for this gem version, or setup failed; run `bundle exec ruby-on-dspy setup`.
 - `DSPyRb::RequestError`: a call failed in DSPy, or between Ruby and DSPy's process. Under it:
-  - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error, such as when `Evaluate`'s failures reach [`max_errors:`](/reference/evaluate#when-an-example-fails). Its subclasses keep [DSPy's names](#errors-from-dspy).
+  - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error. Its subclasses keep [DSPy's names](#errors-from-dspy).
   - `DSPyRb::Refused`: DSPy's process refused the call before it ran, such as for an unset `api_key_env:` or a loader needing `setup --with data`.
   - `DSPyRb::StateError`: a compile or a [saved file](/reference/save-and-load#errors) gave predictors other fields than your program's, so nothing is applied.
   - `DSPyRb::Unavailable`: DSPy's process was lost, silent for 30 seconds mid-call, or stopped as `grace` ran out, or no DSPy thread came free within an hour. The next call restarts DSPy.
@@ -80,7 +80,7 @@ A misspelled keyword raises Ruby's `ArgumentError`, and `[]` of a missing output
 <RubyOutput />
 
 - [`DSPyRb::Spend.new`](/reference/spend#a-spend-for-tests) given a call it can't build raises dry-struct's `Dry::Struct::Error`.
-- Your gate's or listener's error stops the call, which raises it as it is. A tool's goes to the model instead, as [Tool and ReAct](/reference/react#what-a-tool-gives-back) explains.
+- Your gate's or listener's error stops the call, which raises it as it is. A tool's goes [to the model](/reference/react#what-a-tool-gives-back) instead.
 
 ## Good to know
 
