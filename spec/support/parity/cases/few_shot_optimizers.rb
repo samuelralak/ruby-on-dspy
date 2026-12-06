@@ -15,6 +15,11 @@ module Parity
       !trace.nil? && trace.size == 2 && example[:answer] == prediction.answer ? 1 : 0
     end
 
+    # 1 when DSPy's trace shows each call its steps as they ended, one added by each call, else 0.
+    def self.ended(_example, _prediction, trace = nil)
+      trace.all? { |_, inputs, _| inputs[:steps].size == trace.size } ? 1 : 0
+    end
+
     # DSPy's few-shot optimizers over a Ruby program, then a call of what they gave, against the same Python program's.
     FEW_SHOT_OPTIMIZERS = [
       Case.new(
@@ -49,6 +54,21 @@ module Parity
             name: "the teacher marked compiled, given no demos",
             reference: "optimizers.bootstrap_few_shot.marked"
           )
+        ]
+      ),
+      Case.new(
+        name: "BootstrapFewShot over one list given to two calls and added to after each, its metric reading the trace",
+        gated: true,
+        reference: "optimizers.bootstrap_few_shot.looped",
+        program: lambda do
+          optimizer = DSPyRb::BootstrapFewShot[metric: method(:ended), max_labeled_demos: 0]
+
+          Programs::Compiled.new(Support::Programs::Looping.new, optimizer, trainset: Programs::LABELED.first(1))
+        end,
+        runs: [Run.new(inputs: QUESTION)],
+        script: [
+          { match: "thought", fields: { thought: "The Moon pulls." } },
+          { fields: { answer: "The Moon" } }
         ]
       ),
       Case.new(

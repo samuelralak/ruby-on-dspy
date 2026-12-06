@@ -96,6 +96,19 @@ module DSPyRb
       attribute? :of, Types::Id
     end
 
+    # One input of a call made within a callback: the call's request, and the input's name.
+    class CallInput < Shape
+      attribute :request, Types::Id
+      attribute :name, Types::Name
+    end
+
+    # An Array or Hash given to calls and changed after, as it ended, as DSPy's trace holds it (predict.py:251).
+    class Ended < Shape
+      attribute :inputs, Types::Strict::Array.of(CallInput)
+      attribute :value, Types::JsonValue
+      attribute? :typed, Types::Strict::Array.of(Typed)
+    end
+
     # What a callback's Ruby code returned: a value, or a prediction's outputs.
     class Returned < Shape
       attribute :id, Types::Id
@@ -103,6 +116,7 @@ module DSPyRb
       attribute? :value, Types::JsonValue
       attribute? :prediction, Types::Values
       attribute? :typed, Types::Strict::Array.of(Typed)
+      attribute? :ended, Types::Strict::Array.of(Ended)
     end
 
     # A callback whose Ruby code raised.
@@ -110,6 +124,7 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("raised")
       attribute :error, RubyFailure
+      attribute? :ended, Types::Strict::Array.of(Ended)
     end
 
     # Ruby stopped waiting on a request, which takes no reply: nothing more starts for it.

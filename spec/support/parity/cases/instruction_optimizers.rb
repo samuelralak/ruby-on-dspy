@@ -86,8 +86,11 @@ module Parity
         judges: [nil],
         at_once: true,
 
-        # What DSPy logs as SIMBA gives its rule's scores and names as JSON text (dspy/teleprompt/simba_utils.py:159).
-        warns: %w[better_reward_value module_names worse_reward_value].map { "Type mismatch for field '#{_1}'" }
+        # Each run that raised, as SIMBA logs it (simba_utils.py:40), then its rule's scores and names given as text.
+        warns: [
+          *["No answer"] * 5,
+          *%w[better_reward_value module_names worse_reward_value].map { "Type mismatch for field '#{_1}'" }
+        ]
       ),
       Case.new(
         name: "SIMBA's rule over a Module holding a ReAct, its history among the outputs, then a call",

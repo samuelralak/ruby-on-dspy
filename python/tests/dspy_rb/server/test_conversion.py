@@ -10,7 +10,7 @@ import pytest
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
-from dspy_rb.wire.shapes import Example, Score, Typed
+from dspy_rb.wire.shapes import CallInput, Ended, Example, Score, Typed
 
 
 class _Point(pydantic.BaseModel):
@@ -101,6 +101,26 @@ def test_a_prediction_among_values_crosses_as_its_fields_where_typed_names_it() 
 
     assert conversion.outputs(prediction) == {"found": [{"note": "a shelf", "dspy_uuid": "u"}]}
     assert conversion.typed(prediction) == [Typed(path=["found", 0], type="Prediction")]
+
+
+def test_a_refill_puts_each_value_in_every_list_or_dict_holding_it_their_items_shared_one_that_fails_left() -> None:
+    steps: list[object] = ["sent"]
+    again: list[object] = ["sent"]
+    notes: dict[str, object] = {"seen": []}
+    kept: list[object] = ["sent"]
+    holders = [CallInput(request=9, name="x"), CallInput(request=5, name="steps"), CallInput(request=6, name="steps")]
+    missing = [Typed(path=["value", 3], type="History")]
+    ended = [
+        Ended(inputs=holders, value=[{"said": "a"}, "r"], typed=[Typed(path=["value", 1], type="Reasoning")]),
+        Ended(inputs=[CallInput(request=5, name="notes")], value={"seen": ["one"]}),
+        Ended(inputs=[CallInput(request=5, name="kept")], value=["x"], typed=missing),
+    ]
+
+    conversion.refill({5: {"steps": steps, "notes": notes, "kept": kept}, 6: {"steps": again}}, ended)
+
+    assert steps == again == [{"said": "a"}, dspy.Reasoning(content="r")]
+    assert steps[0] is again[0]
+    assert (notes, kept) == ({"seen": ["one"]}, ["sent"])
 
 
 def search(query: str) -> str:

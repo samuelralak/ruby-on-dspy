@@ -77,6 +77,22 @@ module Support
       end
     end
 
+    # One list given to a thought and an answer, and added to after each, as DSPy's tool_use tutorial; or a copy each.
+    class Looping < DSPyRb::Module
+      def initialize(copied: false)
+        super()
+        @think = DSPyRb::Predict["question, steps -> thought"]
+        @answer = DSPyRb::Predict["question, steps -> answer"]
+        @copied = copied
+      end
+
+      def forward(question:, steps: [])
+        steps << @think.call(question:, steps: @copied ? steps.dup : steps).thought
+
+        @answer.call(question:, steps: @copied ? steps.dup : steps).tap { steps << _1.answer }
+      end
+    end
+
     # A signature with a key pasted into its instructions.
     class Brief < DSPyRb::Signature
       instructions "Answer in key-value pairs, with sk-live-0123456789 in mind"

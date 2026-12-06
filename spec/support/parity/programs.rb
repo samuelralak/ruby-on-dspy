@@ -156,7 +156,7 @@ module Parity
       end
     end
 
-    # A ChainOfThought's reasoning passed on in steps of its own, then returned with them, as DSPy's tool_use tutorial.
+    # A ChainOfThought's reasoning passed on in steps, added to after the answer, as DSPy's tool_use; no answer raises.
     class Stepped < DSPyRb::Module
       def initialize
         super
@@ -167,8 +167,12 @@ module Parity
       def forward(question:)
         thought = @think.call(question:)
         steps = [{ reasoning: thought.reasoning }]
+        answered = @answer.call(question:, steps:)
 
-        DSPyRb::Prediction[**@answer.call(question:, steps:).to_h, reasoning: thought.reasoning, steps:]
+        steps << { answer: answered.answer }
+        raise "No answer" if answered.answer == "No idea"
+
+        DSPyRb::Prediction[**answered.to_h, reasoning: thought.reasoning, steps:]
       end
     end
 
@@ -520,8 +524,10 @@ module Parity
       pred_name ? DSPyRb::Prediction[score:, feedback: "#{pred_name}, #{pred_trace.size}: #{example[:answer]}."] : score
     end
 
-    # As feedback scores it, giving back the prediction's steps and the example's history, which SIMBA shows.
+    # As feedback scores it, with the prediction's steps and the example's history, which SIMBA shows; 0 on a raise.
     def self.noted(example, prediction)
+      return 0.0 unless prediction
+
       score = feedback(example, prediction)
 
       DSPyRb::Prediction[score:, steps: prediction.steps, history: example.history]

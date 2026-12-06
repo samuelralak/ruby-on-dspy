@@ -39,6 +39,9 @@ class Exchange:
     # The program copy whose callback it was made within, whose own parts serve its calls.
     program: dspy.Module | None = None
 
+    # A call's inputs as DSPy holds them, which a Ruby callback's answer refills.
+    inputs: dict[str, object] = field(default_factory=dict[str, object])
+
     def component_of(self, leaf: dspy.Predict | None) -> str | None:
         """Give the component a call `leaf` makes goes by: its own when named apart, else its request's."""
         return next((name for each, name in self.named if each is leaf), self.component)

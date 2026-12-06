@@ -167,6 +167,70 @@ RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering a DSPy error, a va
   end
 end
 
+RSpec.shared_context "with a callback whose code changes its calls' inputs" do
+  include Support::ChannelPeer
+
+  # What Ruby answered a callback whose code gives `inputs` to calls 5 and 6, then runs `after`.
+  def changing(inputs, &after)
+    serve = lambda do |callback, _|
+      [5, 6].each { callback.gave(_1, inputs, DSPyRb::Values::Types.carried(inputs)) }
+
+      after.call
+      { value: 1 }
+    end
+
+    serving(channel, serve)
+    reply(tool(1, requested["id"]))
+    requested
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "answering with what its calls' inputs became" do
+  include_context "with a callback whose code changes its calls' inputs"
+
+  it "sends each Array and Hash changed after the calls once, naming every input holding it, on a raise too" do
+    steps = []
+    notes = {}
+    holders = ->(*names) { [5, 6].product(names).map { |request, name| { "request" => request, "name" => name } } }
+
+    answer = changing({ question: "q", steps:, again: steps, notes:, kept: [] }) do
+      steps << "said"
+      notes["seen"] = 1
+      raise "halfway"
+    end
+
+    expect(answer.slice("kind", "ended")).to eq(
+      "kind" => "raised",
+      "ended" => [
+        { "inputs" => holders.call("steps", "again"), "value" => ["said"] },
+        { "inputs" => holders.call("notes"), "value" => { "seen" => 1 } }
+      ]
+    )
+  end
+
+  it "leaves an input given DSPy's markers after the calls as sent, as a call refuses them" do
+    steps = []
+    marked = ["plain"]
+    answer = changing({ steps:, marked: }) { steps << "said" and marked << "<<CUSTOM-TYPE-START-IDENTIFIER>>" }
+
+    expect(answer["ended"].map { _1["value"] }).to eq([["said"]])
+  end
+end
+
+RSpec.describe DSPyRb::Runtime::Channel::Callback, "given an input it cannot send again" do
+  include_context "with a callback whose code changes its calls' inputs"
+
+  { "made cyclic" => ->(list) { list << list }, "given a Time" => ->(list) { list << Time.at(0) } }.each do |how, add|
+    it "still answers, sending nothing back, when an input is #{how} after the calls" do
+      steps = []
+      broken = []
+      answer = changing({ steps:, broken: }) { steps << "said" and add.call(broken) }
+
+      expect(answer).to eq("id" => 1, "kind" => "returned", "value" => 1)
+    end
+  end
+end
+
 RSpec.describe DSPyRb::Runtime::Channel::Callback, "given a callback line that breaks the wire" do
   include Support::ChannelPeer
 

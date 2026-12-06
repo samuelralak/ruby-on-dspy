@@ -1,5 +1,6 @@
 """Every rule for a value crossing the wire: Python's values as JSON, outputs included, and Examples into DSPy's."""
 
+import contextlib
 import copy
 import functools
 import json
@@ -10,7 +11,7 @@ from typing import Any, Final, Literal, cast
 import dspy
 import pydantic
 
-from dspy_rb.wire.shapes import Example, JsonValue, Score, TraceStep, Typed
+from dspy_rb.wire.shapes import Ended, Example, JsonValue, Score, TraceStep, Typed
 
 # The attribute naming each leaf the gem builds as DSPy's named_predictors does; DSPy's deepcopy keeps it.
 NAMED: Final = "dspy_rb_name"
@@ -54,6 +55,16 @@ def retyped(item: JsonValue, types: list[Typed] | None) -> object:
         place[last] = TYPES[each.type](place[last])
 
     return held[0]
+
+
+def refill(inputs: dict[int, dict[str, object]], ended: list[Ended] | None) -> None:
+    """Refill in place each list or dict a call's inputs hold, as Ruby's code ended it; one that fails stays as sent."""
+    for each in ended or []:
+        with contextlib.suppress(Exception):
+            fresh = cast("dict[str, object]", retyped({"value": each.value}, each.typed))["value"]
+
+            for given in each.inputs:
+                _refilled(inputs.get(given.request, {}).get(given.name), fresh)
 
 
 def value(item: object, path: str) -> JsonValue:
@@ -148,6 +159,17 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
                 yield from _typed(each, (*path, index))
         case _:
             return
+
+
+# Shallow, from the one fresh value, so the holders share its items as DSPy's do.
+def _refilled(held: object, fresh: object) -> None:
+    if isinstance(held, list) and isinstance(fresh, list):
+        cast("list[object]", held)[:] = cast("list[object]", fresh)
+    elif isinstance(held, dict) and isinstance(fresh, dict):
+        kept = cast("dict[object, object]", held)
+
+        kept.clear()
+        kept.update(cast("dict[object, object]", fresh))
 
 
 # A Prediction by its fields, a medium by its round-trip ones, since a history dumps either as text (base_type.py:84).

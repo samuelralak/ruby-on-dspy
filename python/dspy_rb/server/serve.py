@@ -298,8 +298,10 @@ class Server:
         routed = standins.part(exchange.program, request.component)
         module = routed or build.predictor(request.predictor, self.ruby).module
 
+        exchange.inputs = cast("dict[str, object]", conversion.retyped(request.inputs, request.typed))
+
         with dspy.context(**self._context(request, exchange, recorder)):
-            prediction = module(**cast("dict[str, object]", conversion.retyped(request.inputs, request.typed)))
+            prediction = module(**exchange.inputs)
 
         return Completed(id=request.id, outputs=conversion.outputs(prediction), typed=conversion.typed(prediction))
 

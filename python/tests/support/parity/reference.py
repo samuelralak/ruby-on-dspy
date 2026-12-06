@@ -373,6 +373,24 @@ class _TwoStep(dspy.Module):
         return self.answer(question=question, passages=PASSAGES.get(query, []))
 
 
+class _Looped(dspy.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.think = dspy.Predict("question, steps -> thought")
+        self.answer = dspy.Predict("question, steps -> answer")
+
+    def forward(self, question: str) -> dspy.Prediction:
+        steps: list[str] = []
+
+        steps.append(self.think(question=question, steps=steps).thought)
+
+        answered = self.answer(question=question, steps=steps)
+
+        steps.append(answered.answer)
+
+        return answered
+
+
 class _Stepped(dspy.Module):
     def __init__(self) -> None:
         super().__init__()
@@ -383,6 +401,13 @@ class _Stepped(dspy.Module):
         thought = self.think(question=question)
         steps = [{"reasoning": thought.reasoning}]
         answered = self.answer(question=question, steps=steps)
+
+        steps.append({"answer": answered.answer})
+
+        if answered.answer == "No idea":
+            message = "No answer"
+
+            raise RuntimeError(message)
 
         return dspy.Prediction(**dict(answered.items()), reasoning=thought.reasoning, steps=steps)
 
@@ -518,6 +543,15 @@ class _Compiled(dspy.Module):
         )
 
 
+# 1 when the trace shows each call its steps as they ended, one added by each call, else 0.
+def _ended(example: dspy.Example, prediction: dspy.Prediction, trace: list[Any] | None = None) -> int:
+    del example, prediction
+
+    steps = trace or []
+
+    return int(all(len(step[1]["steps"]) == len(steps) for step in steps))
+
+
 def _traced(example: dspy.Example, prediction: dspy.Prediction, trace: list[object] | None = None) -> int:
     steps = len(_TwoStep().named_predictors())
 
@@ -602,8 +636,11 @@ TAUGHT: Final = [
 ]
 
 
-# As _by_predictor scores it, giving back the prediction's steps and the example's history, which SIMBA shows.
-def _noted(example: dspy.Example, prediction: dspy.Prediction) -> dspy.Prediction:
+# As _by_predictor scores it, with the prediction's steps and the example's history, which SIMBA shows; 0 on a raise.
+def _noted(example: dspy.Example, prediction: dspy.Prediction | None) -> float | dspy.Prediction:
+    if prediction is None:
+        return 0.0
+
     score = _by_predictor(example, prediction)
 
     return dspy.Prediction(score=score, steps=prediction.steps, history=example.history)
@@ -1228,6 +1265,11 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.bootstrap_few_shot": lambda _: _bootstrapped(_traced),
     "optimizers.bootstrap_few_shot.untraced": lambda _: _bootstrapped(_untraced),
     "optimizers.bootstrap_few_shot.marked": lambda _: _bootstrapped(_traced, marked=True),
+    "optimizers.bootstrap_few_shot.looped": lambda _: _Compiled(
+        _Looped(),
+        dspy.BootstrapFewShot(metric=_ended, max_labeled_demos=0),
+        trainset=LABELED[:1],
+    ),
     "optimizers.gepa": lambda _: _evolved(),
     "optimizers.gepa.seeded": lambda _: _evolved(seed=1),
     "optimizers.mipro_v2": lambda _: _proposed(),

@@ -130,6 +130,14 @@ class Call:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class CallInput:
+    """The wire's CallInput, as its struct in DSPyRb::Wire defines it."""
+
+    request: int
+    name: str
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class CallRequest:
     """The wire's CallRequest, as its struct in DSPyRb::Wire defines it."""
 
@@ -293,6 +301,15 @@ class DummyLM:
     reasoning: bool | None = None
     adapter: Adapter | None = None
     copies: list[Values] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Ended:
+    """The wire's Ended, as its struct in DSPyRb::Wire defines it."""
+
+    inputs: list[CallInput]
+    value: JsonValue
+    typed: list[Typed] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -826,6 +843,7 @@ class Raised:
     id: int
     kind: Literal["raised"] = "raised"
     error: RubyFailure
+    ended: list[Ended] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -855,6 +873,7 @@ class Returned:
     value: JsonValue | None = None
     prediction: Values | None = None
     typed: list[Typed] | None = None
+    ended: list[Ended] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1177,6 +1196,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "BootstrapFewShotWithRandomSearchCompile": BootstrapFewShotWithRandomSearchCompile,
     "BootstrapFewShotWithRandomSearchOptions": BootstrapFewShotWithRandomSearchOptions,
     "Call": Call,
+    "CallInput": CallInput,
     "CallRequest": CallRequest,
     "Cancel": Cancel,
     "Cancelled": Cancelled,
@@ -1190,6 +1210,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "DescribeTool": DescribeTool,
     "Described": Described,
     "DummyLM": DummyLM,
+    "Ended": Ended,
     "Evaluate": Evaluate,
     "EvaluateOptions": EvaluateOptions,
     "EvaluateOverrides": EvaluateOverrides,

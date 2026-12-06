@@ -23,9 +23,11 @@ module DSPyRb
         raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
 
         typed = Values::Types.typed(inputs)
-        inputs = Values::Types.carried(inputs)
+        sent = Values::Types.carried(inputs)
 
-        ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:, typed:) do |reply, spend|
+        ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs: sent, typed:) do |reply, spend|
+          traced(reply, inputs, sent)
+
           Values::Prediction.of(Values::Types.retyped(reply.outputs, reply.typed), spend)
         end
       end
@@ -125,6 +127,11 @@ module DSPyRb
 
           serve ? serve.call(message) : throw(Runtime::Channel::Callback::UNSERVED)
         end
+      end
+
+      # DSPy's trace holds a call's own inputs (dspy/predict/predict.py:251), so a callback sends back what changes.
+      def traced(reply, inputs, sent)
+        context.callback&.gave(reply.id, inputs, sent)
       end
 
       def failed(error, collector)

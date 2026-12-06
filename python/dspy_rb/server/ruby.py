@@ -9,7 +9,7 @@ from typing import Final, Self
 
 import dspy
 
-from dspy_rb.server import traffic
+from dspy_rb.server import conversion, traffic
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
 from dspy_rb.values import Broken, Gone, Wake
 from dspy_rb.wire import lines
@@ -59,6 +59,9 @@ class _Waiter:
     program: dspy.Module | None = None
     inbox: queue.SimpleQueue[Inbound] = field(default_factory=queue.SimpleQueue[Inbound])
     kept: dict[int, BaseException] = field(default_factory=dict[int, BaseException])
+
+    # The inputs of each call made within it, by its request's id, as DSPy's trace holds them.
+    inputs: dict[int, dict[str, object]] = field(default_factory=dict[int, dict[str, object]])
 
 
 @dataclass
@@ -158,10 +161,13 @@ class Ruby:
         while True:
             message = waiter.inbox.get()
 
+            # Refilled before DSPy reads its trace, which holds each call's own inputs (dspy/predict/predict.py:251).
             match message:
-                case Returned():
+                case Returned(ended=ended):
+                    conversion.refill(waiter.inputs, ended)
                     return message
-                case Raised(error=error):
+                case Raised(error=error, ended=ended):
+                    conversion.refill(waiter.inputs, ended)
                     return self._raised(waiter, error)
                 case Wake():
                     if waiter.exchange.stopped():
@@ -173,6 +179,8 @@ class Ruby:
                 case _Nested(request=request, exchange=exchange):
                     # Served here, where DSPy's context and trace for this request already are.
                     raised = self.serve(request, exchange)
+
+                    waiter.inputs[request.id] = exchange.inputs
 
                     if raised is not None:
                         waiter.kept[request.id] = raised

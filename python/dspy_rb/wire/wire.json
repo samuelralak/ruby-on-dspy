@@ -658,6 +658,26 @@
         }
       }
     },
+    "CallInput": {
+      "request": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      }
+    },
     "CallRequest": {
       "id": {
         "required": true,
@@ -1391,6 +1411,34 @@
             "constraints": {
               "excludes": "api_key"
             }
+          }
+        }
+      }
+    },
+    "Ended": {
+      "inputs": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "CallInput"
+          }
+        }
+      },
+      "value": {
+        "required": true,
+        "value": {
+          "type": "value"
+        }
+      },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
           }
         }
       }
@@ -3820,6 +3868,16 @@
           "type": "shape",
           "name": "RubyFailure"
         }
+      },
+      "ended": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Ended"
+          }
+        }
       }
     },
     "Refused": {
@@ -3913,6 +3971,16 @@
           "items": {
             "type": "shape",
             "name": "Typed"
+          }
+        }
+      },
+      "ended": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Ended"
           }
         }
       }

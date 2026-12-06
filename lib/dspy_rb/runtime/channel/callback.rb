@@ -25,6 +25,13 @@ module DSPyRb
         # Why it is answered without running: its line could not be read.
         option :refusal, Wire::Types::Text.optional, default: proc {}, reader: :private
 
+        # Each call made within it: its request, its inputs as the caller holds them, and as they were sent.
+        option :calls, default: proc { [] }, reader: :private
+        option :lock, default: proc { Mutex.new }, reader: :private
+
+        # What its calls' inputs became, worked out as its code returns or raises.
+        option :ended, default: proc { [] }, reader: :private
+
         # Given itself as the thread's argument, so the thread serves this callback whatever the reader takes next.
         def start
           Thread.new(self, &:serve)
@@ -37,19 +44,57 @@ module DSPyRb
           channel.ask(shape, within: id, parent: request && channel.exchange(request), **)
         end
 
+        # Keeps a call's inputs, so its answer sends back what its code changes in them after.
+        def gave(request, inputs, sent)
+          lock.synchronize { calls << [request, inputs, sent] }
+        end
+
         def serve
           Thread.current.report_on_exception = false
           exchange = request && channel.exchange(request)
 
           # Its answer is written though the thread is killed or raised into; the Ruby code alone is interruptible.
           Thread.handle_interrupt(Object => :never) do
-            answer = Thread.handle_interrupt(Object => :immediate) { run(exchange) }
+            answer = Thread.handle_interrupt(Object => :immediate) { answered(exchange) }
           ensure
-            channel.notify(answer || failed(exchange, $ERROR_INFO))
+            channel.notify(ending(answer || failed(exchange, $ERROR_INFO)))
           end
         end
 
         private
+
+        def answered(exchange)
+          run(exchange)
+        ensure
+          @ended = changed
+        end
+
+        def ending(answer)
+          ended.empty? ? answer : answer.new(ended:)
+        end
+
+        # Each Array and Hash its calls were given and its code changed after, as it ended, once with every holder.
+        def changed
+          # Marked text is left as sent, as a call refuses it (execution/inputs.rb:30).
+          holders.reject { |item, _| Values::Types.marked?(item) }.map do |item, inputs|
+            typed = Values::Types.typed(value: item)
+
+            Wire::Ended.new({ inputs:, value: Values::Types.carried(item), typed: }.compact)
+          end
+        rescue StandardError, SystemStackError
+          []
+        end
+
+        # The inputs holding each Array and Hash changed since its call, by the object itself.
+        def holders
+          lock.synchronize { calls.dup }.each_with_object({}.compare_by_identity) do |(request, inputs, sent), found|
+            inputs.each do |name, item|
+              next unless (item in ::Array | ::Hash) && Values::Types.carried(item) != sent[name]
+
+              (found[item] ||= []) << { request:, name: name.to_s }
+            end
+          end
+        end
 
         def run(exchange)
           return refused(refusal) if refusal
