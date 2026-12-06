@@ -1,0 +1,53 @@
+---
+title: "SIMBA"
+description: "Tune a program with demos and rules from runs of one example that score differently"
+---
+
+import Simba from "/snippets/examples/reference/simba/simba.mdx";
+
+`DSPyRb::SIMBA` is an [optimizer](/reference/few-shot) that tunes demos and instructions where your program is unsure. In each step it takes a mini-batch of the trainset and runs each example several times, on copies of the model with their own rollout IDs. Where your metric scores the runs of one example differently, it improves the program in one of two ways:
+
+- It adds a demo from the better run, as [`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) would.
+- Or its prompt model compares the better run with the worse and writes a rule for each predictor, added to its instructions.
+
+It keeps the new programs that score best on the batch, and after its last step, the one that scores best on the whole trainset. Where `BootstrapFewShot` keeps the runs that pass, SIMBA learns from the gap between a better and a worse run of the same example.
+
+This page shows the compile alone, since its runs come from a model:
+
+<Simba />
+
+[Compiling](/reference/few-shot#compiling) gives what every optimizer shares, such as the copy `compile` returns.
+
+## The metric
+
+- It takes the example and the prediction, and returns a score.
+- A run that raised gives it `nil` for the prediction, as DSPy gives `None`, so handle it, as `prediction&.answer` does.
+
+## Options
+
+- `bsize:` is the mini-batch's size, 32 by default. The trainset needs at least that many examples.
+- `num_candidates:` is how many new programs each step makes, 6 by default, and `max_steps:` how many steps it takes, 8 by default.
+- `max_demos:` is how many demos a predictor holds before SIMBA drops some, 4 by default. With 0, SIMBA writes rules alone.
+- `prompt_model:` writes the rules, the model in force unless given.
+- `seed:`, given to `compile`, is 0 by default, and `nil` gives an unseeded run.
+- `teacher_settings:`, `demo_input_field_maxlen:`, `num_threads:`, `temperature_for_sampling:` and `temperature_for_candidates:` are DSPy's options for SIMBA.
+
+## Source sent to the prompt model
+
+For a `DSPyRb::Module`, SIMBA sends its Ruby source to the prompt model with each rule it asks for, as DSPy sends a Python program's. It sends what [`MIPROv2`](/reference/mipro-v2#source-sent-to-the-prompt-model) sends, with the same text shown as `[hidden]`, so keep keys out of your source. No option keeps it out.
+
+## Errors
+
+- A trainset smaller than `bsize:` raises `DSPyRb::DSPyError` from `compile`: `AssertionError: Trainset too small: 3 < 32`.
+- The errors every optimizer shares are in [LabeledFewShot and Bootstrap](/reference/few-shot#errors).
+
+## Good to know
+
+<Note>
+- Every call a run or a rule makes reaches your gates and listeners, and a gate sees each run's copy of the model as `DSPyRb.lm`.
+- A compile prints DSPy's progress to standard error.
+</Note>
+
+## In DSPy
+
+`DSPyRb::SIMBA` is DSPy's [`dspy.SIMBA`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/optimizers/SIMBA.md), and DSPy's [optimizers guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) places it among the others.

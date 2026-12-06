@@ -6,7 +6,7 @@ description: "Keep a program's instructions and demos in DSPy's JSON file, and l
 import Save from "/snippets/examples/reference/save-and-load/save.mdx";
 import SaveOutput from "/snippets/examples/reference/save-and-load/save.output.mdx";
 
-A program's state is what DSPy keeps of each of its [predictors](/reference/predict): its signature, with its instructions, and its demos, the worked examples it shows the model. An [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) tunes it, in many model calls, so you save the state it gives once and load it wherever the program runs, rather than compiling again.
+A program's state is what DSPy keeps of each of its [predictors](/reference/predict): its signature, with its instructions, and its demos, the worked examples it shows the model. An [optimizer](/reference/few-shot) tunes it, in many model calls, so you save the state it gives once and load it wherever the program runs, rather than compiling again.
 
 `save` writes the state to DSPy's own JSON file, and `load` reads it back into a program built the same way:
 
@@ -29,8 +29,8 @@ A program's state is what DSPy keeps of each of its [predictors](/reference/pred
 
 ## What the file leaves out
 
-- Whether a program is compiled: a loaded program keeps its own `compiled?`.
-- GEPA's `detailed_results`, which DSPy doesn't save either.
+- Whether a program is compiled: a loaded program keeps its own [`compiled?`](/reference/few-shot#compiled-programs).
+- GEPA's [`detailed_results`](/reference/gepa#detailed-results), which DSPy doesn't save either.
 - The program itself. DSPy can also save a whole program, or its state, as a pickle, which can run code as it loads. The gem never writes or reads a pickle.
 
 ## Errors

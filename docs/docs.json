@@ -101,6 +101,15 @@
           "reference/react",
           "reference/evaluate",
           "reference/datasets",
+          {
+            "group": "Optimizers",
+            "pages": [
+              "reference/few-shot",
+              "reference/mipro-v2",
+              "reference/gepa",
+              "reference/simba"
+            ]
+          },
           "reference/save-and-load"
         ]
       },

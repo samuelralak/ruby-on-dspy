@@ -10,7 +10,7 @@ import ExactMatchOutput from "/snippets/examples/reference/evaluate/exact_match.
 
 Measuring a program tells you how often it's right, and whether a change makes it better. DSPy measures a [program](/reference/module) on a devset, the fixed set of labelled [examples](/reference/example) you check it against, with a metric: a rule, in code, that scores an answer against its label.
 
-`DSPyRb::Evaluate` is DSPy's form of that measurement. It runs the program on each example's inputs, scores each prediction with the metric, and gives the average. [Datasets](/reference/datasets) loads and splits examples for a devset, and DSPy's [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) tune a program against a metric of the same kind.
+`DSPyRb::Evaluate` is DSPy's form of that measurement. It runs the program on each example's inputs, scores each prediction with the metric, and gives the average. [Datasets](/reference/datasets) loads and splits examples for a devset, and [optimizers](/reference/few-shot) tune a program against a metric of the same kind.
 
 <Evaluate />
 
@@ -40,7 +40,7 @@ An option given as `nil` keeps DSPy's default. Make an `Evaluate` with `[]`, nev
 A metric is anything with `call` that takes an example and a prediction: a lambda, a method such as `method(:exact)`, or a module with `self.call`, as chapter 11's [triage metric](/helpdesk/evaluation#3-a-metric-for-triage) is.
 
 - It returns `true` or `false`, a number, or a `DSPyRb::Prediction` with a `score`, which can carry more fields beside it, such as `feedback`.
-- `Evaluate` passes it two arguments. While an optimizer bootstraps, DSPy passes a third, the trace, so a metric you use for both takes `trace = nil`.
+- `Evaluate` passes it two arguments. While an optimizer bootstraps, DSPy passes a third, the trace, so a metric you use for both takes `trace = nil`, as [BootstrapFewShot](/reference/few-shot#bootstrapfewshot) shows.
 - DSPy reads the metric's own parameters, so one that requires more arguments than DSPy passes fails on every example. A `proc` takes any number.
 - A metric can call a model, and the result's `spend` counts its calls.
 

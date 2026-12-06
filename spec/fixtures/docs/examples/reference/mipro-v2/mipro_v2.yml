@@ -1,0 +1,15 @@
+# Never printed: the page shows the compile alone. Each proposer's prompt is keyed before the questions it quotes.
+quiet: true
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-4.1-mini:
+    basic_instruction: {proposed_instruction: "Answer with the capital's name alone."}
+    "<module>": {module_description: "Answers a question in a word or two."}
+    program_code: {program_description: "Answers questions about capital cities."}
+    "{summary}": {summary: "Each question asks for a country's capital."}
+    "{observations}": {observations: "Each question asks for a country's capital."}
+    France: {answer: Paris}
+    Japan: {answer: Tokyo}
+    Kenya: {answer: Nairobi}
+prints: ""

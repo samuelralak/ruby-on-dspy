@@ -1,0 +1,13 @@
+# Never printed: the page shows the compile alone. One answer is wrong, so GEPA reflects.
+quiet: true
+loads:
+  - reference/configuration/configure.rb
+  - reference/gepa/answer_feedback.rb
+answers:
+  openai/gpt-4.1-mini:
+    France: {answer: Paris}
+    Japan: {answer: Tokyo}
+    Kenya: {answer: Mombasa}
+  openai/gpt-5:
+    current_instruction: {new_instruction: "Answer with the capital city's name alone."}
+prints: ""

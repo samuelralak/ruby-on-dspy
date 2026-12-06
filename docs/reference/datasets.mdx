@@ -10,7 +10,7 @@ import SplitOutput from "/snippets/examples/reference/datasets/split.output.mdx"
 import Shuffle from "/snippets/examples/reference/datasets/shuffle.mdx";
 import ShuffleOutput from "/snippets/examples/reference/datasets/shuffle.output.mdx";
 
-DSPy works from data at each step, split three ways. You measure a program on a development set, or devset; an [optimizer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/optimizers.md) tunes it on a training set, or trainset; and a test set, held out until the end, gives a final score. Each item is a DSPy [example](/reference/example), which holds one item of data: the inputs a program gets, and the rest, its label.
+DSPy works from data at each step, split three ways. You measure a program on a development set, or devset; an [optimizer](/reference/few-shot) tunes it on a training set, or trainset; and a test set, held out until the end, gives a final score. Each item is a DSPy [example](/reference/example), which holds one item of data: the inputs a program gets, and the rest, its label.
 
 Ruby on DSPy has DSPy's tools for that data. `DSPyRb::Dataset` loads DSPy's own datasets, already split into `train`, `dev` and `test`:
 
