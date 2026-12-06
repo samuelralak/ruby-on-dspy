@@ -38,8 +38,20 @@ RSpec.describe DSPyRb::Values::Types, "holding DSPy's own types" do
     history = DSPyRb::Values::History[messages: []]
     frozen = described_class.frozen({ "reasoning" => reasoning, "history" => history })
 
-    expect(frozen.values.map(&:class)).to eq(described_class::DSPY_TYPES.values)
+    expect(frozen.values.map(&:class)).to eq(described_class::DSPY_TYPES.values_at("Reasoning", "History"))
     expect(YAML.safe_load(YAML.dump(frozen))).to eq("reasoning" => "Because.", "history" => { "messages" => [] })
+  end
+end
+
+RSpec.describe DSPyRb::Values::Types, "carrying DSPy's media types" do
+  it "carries each as its fields, where typed names it, and holds it again from them, frozen" do
+    inputs = { photos: [DSPyRb::Values::Image.new(url: "https://example.com/a.png")] }
+    typed = described_class.typed(inputs)
+    carried = described_class.carried(inputs)
+
+    expect([carried, typed.map(&:to_h)])
+      .to eq([{ photos: [{ "url" => "https://example.com/a.png" }] }, [{ path: ["photos", 0], type: "Image" }]])
+    expect(described_class.retyped(carried, typed)).to match(eq(inputs).and(include(photos: [be_frozen])))
   end
 end
 

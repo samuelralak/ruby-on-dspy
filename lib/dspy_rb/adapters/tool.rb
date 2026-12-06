@@ -38,9 +38,11 @@ module DSPyRb
 
         declared = { name:, type: type && Types.annotation(type, place), desc:, **given(default, place) }
 
-        if history?(type)
+        if Types.holds?(type, [Types::History])
           raise Error, "#{place} takes no History, which a Ruby tool would get as a plain Hash: declare a Dict"
         end
+
+        Types.refuse_media(type, place)
 
         (@arguments ||= []) << Wire::Departure.taken(Wire::ToolArg, declared.compact, place)
       end
@@ -79,15 +81,6 @@ module DSPyRb
         taken = parameters.filter_map { |kind, name| name.to_s if kind == :keyreq }
 
         taken.sort == arguments.map(&:name).sort && parameters.none? { |kind, _| %i[req opt].include?(kind) }
-      end
-
-      # Held at any depth, since DSPy gives the function a History where Ruby would get a Hash.
-      def history?(type)
-        case type
-        when Types::List, Types::Optional then history?(type.of)
-        when Types::Dict then history?(type.key) || history?(type.value)
-        else type.equal?(Types::History)
-        end
       end
 
       # A default refused naming the declaration, as the wire's own check cannot.

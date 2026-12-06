@@ -5,7 +5,7 @@ module DSPyRb
     # Where values hold one of DSPy's own types, which go back to it as such: the keys and indexes to it, and its type.
     class Typed < Shape
       attribute :path, Types::Strict::Array.of(Types::Strict::String | Types::Strict::Integer)
-      attribute :type, Types::Strict::String.enum("Reasoning", "History")
+      attribute :type, Types::Strict::String.enum("Reasoning", "History", "Image", "Audio", "File")
     end
 
     # DSPyRb::Example as it crosses: every field in order, dspy_ ones too, and its input keys once they are set.

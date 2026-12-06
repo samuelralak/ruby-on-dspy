@@ -9,10 +9,10 @@ module Layers
   SHARED = %w[errors secrets version].freeze
 
   # The API's folders, named for DSPy's packages; their files' names are flat in DSPyRb, as DSPy exports them.
-  API = %w[predict teleprompt clients evaluate datasets signatures primitives].freeze
+  API = %w[predict teleprompt clients evaluate datasets signatures primitives adapters].freeze
 
-  # The command, which reads every layer, and API files whose DSPy package (propose, adapters/types) holds no other.
-  TOP = %w[cli source tool].freeze
+  # The command, which reads every layer, and API files whose DSPy package (propose) holds no other.
+  TOP = %w[cli source].freeze
 
   module_function
 

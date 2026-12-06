@@ -23,6 +23,7 @@
       "load_state": "LoadState",
       "load": "Load",
       "permute": "Permute",
+      "make": "Make",
       "returned": "Returned",
       "raised": "Raised",
       "cancel": "Cancel"
@@ -45,6 +46,7 @@
       "state_loaded": "StateLoaded",
       "loaded": "Loaded",
       "permuted": "Permuted",
+      "made": "Made",
       "failed": "Failed",
       "cancelled": "Cancelled",
       "unfit": "Unfit",
@@ -72,7 +74,8 @@
       "SaveState",
       "LoadState",
       "Load",
-      "Permute"
+      "Permute",
+      "Make"
     ],
     "Reply": [
       "Welcome",
@@ -88,6 +91,7 @@
       "StateLoaded",
       "Loaded",
       "Permuted",
+      "Made",
       "Failed",
       "Cancelled",
       "Unfit",
@@ -108,7 +112,8 @@
       "Compile",
       "SaveState",
       "LoadState",
-      "Load"
+      "Load",
+      "Make"
     ],
     "Called": [
       "CallRequest",
@@ -2891,6 +2896,119 @@
         }
       }
     },
+    "Made": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "made"
+          ]
+        },
+        "default": "made"
+      },
+      "fields": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      }
+    },
+    "Make": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "make"
+          ]
+        },
+        "default": "make"
+      },
+      "type": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "Image",
+            "Audio",
+            "File"
+          ]
+        }
+      },
+      "constructor": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "new",
+            "from_path",
+            "from_url",
+            "from_array",
+            "from_bytes",
+            "from_file_id"
+          ]
+        }
+      },
+      "text": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "path": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "bytes": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "samples": {
+        "required": false,
+        "value": {
+          "type": "shape",
+          "name": "Samples"
+        }
+      },
+      "options": {
+        "required": true,
+        "value": {
+          "type": "values"
+        }
+      },
+      "within": {
+        "required": false,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
     "Measure": {
       "id": {
         "required": true,
@@ -4038,6 +4156,29 @@
         }
       }
     },
+    "Samples": {
+      "dtype": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "float64",
+            "float32",
+            "int32",
+            "int16"
+          ]
+        }
+      },
+      "channels": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      }
+    },
     "SaveState": {
       "id": {
         "required": true,
@@ -4445,7 +4586,10 @@
           "type": "enum",
           "values": [
             "Reasoning",
-            "History"
+            "History",
+            "Image",
+            "Audio",
+            "File"
           ]
         }
       }

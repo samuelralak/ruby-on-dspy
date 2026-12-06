@@ -128,6 +128,13 @@ module DSPyRb
       attribute :parts, Types::Strict::Array.of(Types::Strict::Array.of(Types::Count))
     end
 
+    # A made value's fields, as DSPy dumps them to be validated back.
+    class Made < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("made")
+      attribute :fields, Types::Values
+    end
+
     # A request that raised.
     class Failed < Shape
       attribute :id, Types::Id
@@ -176,6 +183,7 @@ module DSPyRb
       StateLoaded,
       Loaded,
       Permuted,
+      Made,
       Failed,
       Cancelled,
       Unfit,

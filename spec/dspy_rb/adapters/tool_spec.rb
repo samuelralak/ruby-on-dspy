@@ -101,7 +101,7 @@ RSpec.describe DSPyRb::Tool, "declared wrongly" do
 end
 
 RSpec.describe DSPyRb::Tool, "given an argument holding a History" do
-  it "refuses it, told by its type, never its text" do
+  it "refuses it at any depth, as DSPy would read it from the model's text" do
     stub_const("LookUp", Class.new(described_class))
 
     expect { LookUp.arg(:thread, DSPyRb::Types::List[DSPyRb::Types::History]) }.to raise_error(
@@ -110,6 +110,17 @@ RSpec.describe DSPyRb::Tool, "given an argument holding a History" do
     )
 
     expect { LookUp.arg(:kind, DSPyRb::Types::Literal["dspy.History", "x"]) }.not_to raise_error
+  end
+end
+
+RSpec.describe DSPyRb::Tool, "given an argument holding media" do
+  it "refuses it, told by its type, never its text" do
+    stub_const("LookUp", Class.new(described_class))
+
+    expect { LookUp.arg(:photos, DSPyRb::Types::Dict[String, DSPyRb::Types::Image]) }.to raise_error(
+      DSPyRb::Error,
+      "LookUp.arg takes no Image, Audio or File, which DSPy would read from the model's text"
+    )
   end
 end
 

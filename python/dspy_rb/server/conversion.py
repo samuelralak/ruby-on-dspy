@@ -19,6 +19,9 @@ NAMED: Final = "dspy_rb_name"
 TYPES: Final[dict[str, Callable[[Any], object]]] = {
     "Reasoning": lambda content: dspy.Reasoning(content=content),
     "History": lambda fields: dspy.History(**fields),
+    "Image": dspy.Image.model_validate,
+    "Audio": dspy.Audio.model_validate,
+    "File": dspy.File.model_validate,
 }
 
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).

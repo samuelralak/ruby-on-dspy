@@ -23,6 +23,7 @@ module DSPyRb
         raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
 
         typed = Values::Types.typed(inputs)
+        inputs = Values::Types.carried(inputs)
 
         ask(Wire::CallRequest, Wire::Completed, serve:, predictor:, inputs:, typed:) do |reply, spend|
           Values::Prediction.of(Values::Types.retyped(reply.outputs, reply.typed), spend)
@@ -37,6 +38,17 @@ module DSPyRb
         options = Wire::Departure.taken(Wire::LM::Options, Wire::Json.values(options, place), place)
 
         ask(Wire::Generate, Wire::Generated, model:, prompt:, options:) { |reply, _| Values::Types.frozen(reply.outputs) }
+      end
+
+      # A value DSPy's media constructor made in Python as called, a keyword left nil left out for DSPy's default.
+      def made(type, constructor, place, source = nil, **arguments)
+        # A path or samples are the argument's own forms, which no DSPy constructor names as a keyword.
+        given = { **sourced(source, place), **arguments.slice(:path, :samples) }.compact
+        options = Wire::Json.values(arguments.except(:path, :samples).compact, place)
+        fields = Context.reply(Wire::Make, Wire::Made, type:, constructor:, options:, **given).fields
+
+        Values::Types.refuse_marked(fields, "#{place}'s value")
+        Values::Types::DSPY_TYPES.fetch(type).new(fields).freeze
       end
 
       # DSPy's default instruction for a predictor, read back; it needs no LM.
@@ -77,6 +89,16 @@ module DSPyRb
       end
 
       private
+
+      # A binary String is bytes, as File.binread gives them; any other String is text.
+      def sourced(source, place)
+        return {} if source.nil?
+        raise Error, "#{place} takes a String, not #{Error.class_of(source)}" unless source.is_a?(::String)
+        return { bytes: [source].pack("m0") } if source.encoding == Encoding::BINARY
+        return { text: Wire::Json.value(source, place) } if source.valid_encoding?
+
+        raise Error, "#{place} takes text in UTF-8, or bytes as a binary String, as File.binread gives them"
+      end
 
       # The settings in force that `shape` takes, under the fields given.
       def request(shape, model, fields)

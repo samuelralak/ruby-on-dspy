@@ -360,6 +360,18 @@ RSpec.describe DSPyRb::Predict, "given an input DSPy reserves only elsewhere", :
   end
 end
 
+RSpec.describe DSPyRb::Predict, "given media", :one_python do
+  it "records each part as DSPy's display shows it, in its place, with no base64" do
+    script({ fields: { answer: "A red square." } })
+
+    photo = DSPyRb::Image.from_path(File.join(Support::ROOT, "spec", "fixtures", "media", "photo.png"))
+    shown = described_class[Support::Programs::Looking].call(photo:).spend.calls.last.messages.map(&:text).join
+
+    expect(shown).to include("[[ ## photo ## ]]\n<image image/png: base64 (100 chars)>")
+    expect(shown).to exclude(photo.url.split(",").last)
+  end
+end
+
 RSpec.describe DSPyRb::Predict, "given a History", :one_python do
   let(:lm) { DSPyRb::DummyLM[[{ reply: "Friday." }]] }
 

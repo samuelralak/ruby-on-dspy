@@ -105,6 +105,19 @@ RSpec.describe DSPyRb::Signature, "refusing a declaration" do
   end
 end
 
+RSpec.describe DSPyRb::Signature, "given an output of media" do
+  it "refuses it, told by its type, never its text, as DSPy would read it from the model's text" do
+    stub_const("TriageTicket", Class.new(described_class))
+
+    expect { TriageTicket.output :scans, DSPyRb::Types::List[DSPyRb::Types::Audio] }.to raise_error(
+      DSPyRb::Error,
+      "TriageTicket.output takes no Image, Audio or File, which DSPy would read from the model's text"
+    )
+
+    expect { TriageTicket.output :format, DSPyRb::Types::Literal["dspy.Audio"] }.not_to raise_error
+  end
+end
+
 RSpec.describe DSPyRb::Signature, "given to a builder" do
   it "is a signature class as it is, or refused as anything else, naming the builder" do
     signature = Class.new(described_class) { input :question }

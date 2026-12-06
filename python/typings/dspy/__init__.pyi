@@ -7,6 +7,7 @@ from typing import Any, ClassVar, Self
 
 from dspy.teleprompt import Teleprompter
 from dspy.utils.callback import BaseCallback
+from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 __version__: str
@@ -151,6 +152,26 @@ class ToolCalls:
 class History:
     messages: list[dict[str, Any]]
     def __init__(self, *, messages: list[dict[str, Any]]) -> None: ...
+
+class Image(BaseModel):
+    url: str
+    def __init__(self, source: Any = None, /, **data: Any) -> None: ...
+    @classmethod
+    def from_path(cls, file_path: str) -> Image: ...
+
+class Audio(BaseModel):
+    def __init__(self, *args: Any, **data: Any) -> None: ...
+    @classmethod
+    def from_path(cls, file_path: str) -> Audio: ...
+    @classmethod
+    def from_array(cls, array: Any, sampling_rate: int, format: str = "wav") -> Audio: ...
+
+class File(BaseModel):
+    def __init__(self, *args: Any, **data: Any) -> None: ...
+    @classmethod
+    def from_path(cls, file_path: str, filename: str | None = None, mime_type: str | None = None) -> File: ...
+    @classmethod
+    def from_file_id(cls, file_id: str, filename: str | None = None) -> File: ...
 
 class ReAct(Module):
     # DSPy 3.5's ReAct makes its model calls through one Predict (predict/react.py:79).

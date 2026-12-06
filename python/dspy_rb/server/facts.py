@@ -40,9 +40,15 @@ from dspy_rb.wire.shapes import (
 MESSAGE_LIMIT: Final = 500
 LOGGER: Final = logging.getLogger(__name__)
 
+# The parts DSPy's display shows by their data's length, or where they lie (dspy/utils/inspect_history.py:55-60).
+MEDIA: Final = ("image", "audio", "video", "document", "binary")
+
 # Records must never hold a key, and a provider's message may echo one: Ruby's rules, carried in the wire's definition.
 SECRET_START: Final = re.compile(CUT_AT)
 KEYS: Final = re.compile(KEY_LIKE)
+
+# DSPy quotes text it cannot read whole (dspy/adapters/types/image.py:184), which may be base64: shown by length alone.
+BASE64: Final = re.compile(r"[A-Za-z0-9+/]{64,}={0,2}")
 
 
 class _Details(TypedDict, total=False):
@@ -80,6 +86,11 @@ class _Output(TypedDict, total=False):
 class _Part(TypedDict, total=False):
     type: str
     text: str
+    data: str
+    url: str
+    file_id: str
+    path: str
+    media_type: str
     name: str
     input: dict[str, JsonValue]
     content: list["_Part"]
@@ -256,6 +267,8 @@ def scrub(text: str) -> str:
     if cut is not None:
         line = line[: cut.start()] + "[cut]"
 
+    line = BASE64.sub(lambda run: f"<base64 ({len(run[0])} chars)>", line)
+
     return KEYS.sub("[redacted]", line)[:MESSAGE_LIMIT]
 
 
@@ -310,10 +323,22 @@ def _text(content: str | list[_Part]) -> str:
         return _utf8(content)
 
     # A tool's call or result has no text of its own (dspy/_vendor/lm15/serde.py:201-212), so each takes a line.
-    text = "".join(part.get("text", "") for part in content)
+    text = "".join(_shown(part) for part in content)
     tools = [_tool(part) for part in content if part.get("type") in {"tool_call", "tool_result"}]
 
     return _utf8("\n".join([text, *tools] if text else tools))
+
+
+def _shown(part: _Part) -> str:
+    if part.get("type") not in MEDIA:
+        return part.get("text", "")
+
+    data = part.get("data")
+    where = part.get("url") or part.get("file_id") or part.get("path") or ""
+    shown = where if data is None else f"base64 ({len(data)} chars)"
+
+    # As DSPy's display shows it, so no base64 reaches a record.
+    return f"<{part.get('type')} {part.get('media_type', '')}: {shown}>"
 
 
 def _tool(part: _Part) -> str:

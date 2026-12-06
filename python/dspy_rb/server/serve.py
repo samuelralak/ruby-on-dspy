@@ -11,7 +11,19 @@ import dspy
 from dspy.propose import grounded_proposer
 from dspy.teleprompt import simba_utils
 
-from dspy_rb.server import build, calls, conversion, data, evaluation, facts, optimization, standins, state, traffic
+from dspy_rb.server import (
+    build,
+    calls,
+    conversion,
+    data,
+    evaluation,
+    facts,
+    media,
+    optimization,
+    standins,
+    state,
+    traffic,
+)
 from dspy_rb.server.pulse import Pulse
 from dspy_rb.server.ruby import Lost, Ruby, RubyAbort
 from dspy_rb.server.traffic import Exchange, Halted, Traffic
@@ -46,6 +58,7 @@ from dspy_rb.wire.shapes import (
     LMDescribed,
     Load,
     LoadState,
+    Make,
     Measure,
     Measured,
     Permute,
@@ -216,13 +229,8 @@ class Server:
         match request:
             case Hello():
                 reply = self._welcome(request)
-            case Describe():
-                built = build.predictor(request.predictor, self.ruby)
-                reply = Described(id=request.id, instruction=facts.instruction(built.leaf))
-            case DescribeTool():
-                reply = self._tool(request)
-            case DescribeLM():
-                reply = LMDescribed(id=request.id, kwargs=build.kwargs(request.lm, self.ruby, request.id))
+            case Describe() | DescribeTool() | DescribeLM():
+                reply = self._described(request)
             case CallRequest() | Evaluate() | Measure() | Generate() | Compile():
                 reply = self._called(request, exchange, recorder)
             case SaveState():
@@ -233,10 +241,26 @@ class Server:
                 reply = data.load(request)
             case Permute():
                 reply = data.permute(request)
+            case Make():
+                reply = media.made(request)
             case _:
                 assert_never(request)
 
         return reply
+
+    # DSPy's own view of what Ruby described, read back with no model called.
+    def _described(self, request: Describe | DescribeTool | DescribeLM) -> Reply:
+        match request:
+            case Describe():
+                built = build.predictor(request.predictor, self.ruby)
+
+                return Described(id=request.id, instruction=facts.instruction(built.leaf))
+            case DescribeTool():
+                return self._tool(request)
+            case DescribeLM():
+                return LMDescribed(id=request.id, kwargs=build.kwargs(request.lm, self.ruby, request.id))
+
+        assert_never(request)
 
     # A request whose DSPy code may call a model, each under its own context.
     def _called(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> Reply:

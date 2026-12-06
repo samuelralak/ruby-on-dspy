@@ -40,11 +40,12 @@ RSpec.describe DSPyRb::Wire::Manifest, "its unions" do
     data = described_class.to_h
     asked = %w[hello describe describe_tool describe_lm call evaluate measure generate compile save_state load_state]
 
-    expect(data["from_ruby"]["shapes"].keys).to eq([*asked, "load", "permute", "returned", "raised", "cancel"])
+    expect(data["from_ruby"]["shapes"].keys).to eq([*asked, "load", "permute", "make", "returned", "raised", "cancel"])
     expect(data["from_python"]["shapes"].keys)
       .to include("progress", "generated", "tool", "metric", "program", "next", "gate")
     expect(data["groups"]).to include("Callback" => %w[ToolCall MetricCall ProgramCall NextCall GateCall])
-    expect(data["groups"]["Pooled"]).to eq(%w[CallRequest Evaluate Measure Generate Compile SaveState LoadState Load])
+    expect(data["groups"]["Pooled"])
+      .to eq(%w[CallRequest Evaluate Measure Generate Compile SaveState LoadState Load Make])
     expect(data.dig("shapes", "Returned", "value", "value")).to eq("type" => "value")
   end
 

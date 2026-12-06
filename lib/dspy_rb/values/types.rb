@@ -11,7 +11,13 @@ module DSPyRb
       Metric = Wire::Types::Any.constructor { |given| Types.metric(given) }
 
       # DSPy's own types a value crosses as, by name, each held in Ruby as a class of its own.
-      DSPY_TYPES = { "Reasoning" => Reasoning, "History" => History }.freeze
+      DSPY_TYPES = {
+        "Reasoning" => Reasoning,
+        "History" => History,
+        "Image" => Image,
+        "Audio" => Audio,
+        "File" => Attachment
+      }.freeze
 
       # A name Python takes for a field or an argument.
       NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/
@@ -98,6 +104,16 @@ module DSPyRb
           found unless found.empty?
         end
 
+        # `value` as JSON carries it, each of DSPy's media types as its fields, every Hash and Array on the way copied.
+        def carried(value)
+          case value
+          when Media then value.to_h.transform_keys(&:to_s)
+          when ::Hash then value.transform_values { carried(_1) }
+          when ::Array then value.map { carried(_1) }
+          else value
+          end
+        end
+
         # `value` with what each of `types` names held as that type again, every Hash and Array on its path copied.
         def retyped(value, types)
           types.to_a.reduce(value) { |held, each| holding(held, each.path, DSPY_TYPES.fetch(each.type)) }
@@ -117,9 +133,9 @@ module DSPyRb
           end
         end
 
-        # Both types' own replace takes the item's text or pairs, keeping its encoding; frozen, as History[] makes one.
+        # Frozen, as History[] and the media constructors make one.
         def holding(value, path, type)
-          return frozen(type.new.replace(value)) if path.empty?
+          return held(value, type) if path.empty?
 
           key, *rest = path
 
@@ -127,6 +143,11 @@ module DSPyRb
           when ::Hash then value.to_h { |name, item| [name, name.to_s == key ? holding(item, rest, type) : item] }
           else value.each_with_index.map { |item, index| index == key ? holding(item, rest, type) : item }
           end
+        end
+
+        # A medium is made of its fields; the others' own replace takes the item's text or pairs, keeping its encoding.
+        def held(value, type)
+          type < Media ? type.new(value).freeze : frozen(type.new.replace(value))
         end
       end
     end

@@ -94,6 +94,27 @@ module Parity
       DSPyRb::Example[question: "Capital of Chile?", context: [], answer: "Santiago"]
     ].freeze
 
+    # A photo, a clip that may be missing, and papers.
+    class Viewed < DSPyRb::Signature
+      input :photo, DSPyRb::Types::Image
+      input :clip, DSPyRb::Types::Optional[DSPyRb::Types::Audio]
+      input :papers, DSPyRb::Types::List[DSPyRb::Types::File]
+      output :answer
+    end
+
+    # A Predict at `view`, given the media a run's name makes as its call comes.
+    class Viewing < DSPyRb::Module
+      def initialize(views)
+        super()
+        @views = views
+        @view = DSPyRb::Predict[Viewed]
+      end
+
+      def forward(run:)
+        @view.call(**@views.fetch(run).call)
+      end
+    end
+
     # One predictor, at `answer`.
     class Single < DSPyRb::Module
       def initialize

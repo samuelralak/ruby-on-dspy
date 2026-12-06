@@ -608,6 +608,31 @@ class MIPROv2Options:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Made:
+    """The wire's Made, as its struct in DSPyRb::Wire defines it."""
+
+    id: int
+    kind: Literal["made"] = "made"
+    fields: Values
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Make:
+    """The wire's Make, as its struct in DSPyRb::Wire defines it."""
+
+    id: int
+    kind: Literal["make"] = "make"
+    type: Literal["Image", "Audio", "File"]
+    constructor: Literal["new", "from_path", "from_url", "from_array", "from_bytes", "from_file_id"]
+    text: str | None = None
+    path: str | None = None
+    bytes: str | None = None
+    samples: Samples | None = None
+    options: Values
+    within: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Measure:
     """The wire's Measure, as its struct in DSPyRb::Wire defines it."""
 
@@ -889,6 +914,14 @@ class SIMBAOptions:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class Samples:
+    """The wire's Samples, as its struct in DSPyRb::Wire defines it."""
+
+    dtype: Literal["float64", "float32", "int32", "int16"]
+    channels: int
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class SaveState:
     """The wire's SaveState, as its struct in DSPyRb::Wire defines it."""
 
@@ -1007,7 +1040,7 @@ class Typed:
     """The wire's Typed, as its struct in DSPyRb::Wire defines it."""
 
     path: list[str | int]
-    type: Literal["Reasoning", "History"]
+    type: Literal["Reasoning", "History", "Image", "Audio", "File"]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1058,6 +1091,7 @@ type FromRuby = (
     | LoadState
     | Load
     | Permute
+    | Make
     | Returned
     | Raised
     | Cancel
@@ -1076,6 +1110,7 @@ type FromPython = (
     | StateLoaded
     | Loaded
     | Permuted
+    | Made
     | Failed
     | Cancelled
     | Unfit
@@ -1102,6 +1137,7 @@ type Request = (
     | LoadState
     | Load
     | Permute
+    | Make
 )
 type Reply = (
     Welcome
@@ -1117,13 +1153,14 @@ type Reply = (
     | StateLoaded
     | Loaded
     | Permuted
+    | Made
     | Failed
     | Cancelled
     | Unfit
     | Refused
 )
 type Callback = ToolCall | MetricCall | ProgramCall | NextCall | GateCall
-type Pooled = CallRequest | Evaluate | Measure | Generate | Compile | SaveState | LoadState | Load
+type Pooled = CallRequest | Evaluate | Measure | Generate | Compile | SaveState | LoadState | Load | Make
 type Called = CallRequest | Evaluate | Measure | Generate | Compile
 
 COUNTED: Final = (Completed, Evaluated, Measured, Generated, Compiled, Loaded, Failed, Cancelled, Unfit)
@@ -1177,6 +1214,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Loaded": Loaded,
     "MIPROv2Compile": MIPROv2Compile,
     "MIPROv2Options": MIPROv2Options,
+    "Made": Made,
+    "Make": Make,
     "Measure": Measure,
     "Measured": Measured,
     "Message": Message,
@@ -1202,6 +1241,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "RubyProgram": RubyProgram,
     "SIMBACompile": SIMBACompile,
     "SIMBAOptions": SIMBAOptions,
+    "Samples": Samples,
     "SaveState": SaveState,
     "Score": Score,
     "Settings": Settings,

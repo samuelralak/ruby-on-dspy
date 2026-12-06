@@ -120,6 +120,15 @@ agent.call(question: "How do I export a report?").answer
 
 `max_iters` caps the turns. `call` returns strings, numbers, booleans, `nil`, and arrays and hashes of them; anything else reaches the model as an error. When a tool raises, the model sees the error and the agent goes on.
 
+## Images, audio and files
+
+Type an input `DSPyRb::Types::Image`, `Types::Audio` or `Types::File`, and pass a value DSPy makes: `DSPyRb::Image.from_path("photo.png")`, `DSPyRb::Image["https://..."]`, `DSPyRb::Audio.from_array(samples, sampling_rate: 16_000)` or `DSPyRb::Types::File.from_path("contract.pdf")`.
+
+- Each value is made in DSPy when you call it, so make it where you call, not when your app loads.
+- A value holds its bytes, so don't save or log it whole. `image.to_blob` and `image.media_type` give them to a Ruby image library.
+- `from_url` downloads the file with no check of the host, as DSPy's does, so give it only URLs you trust.
+- An input that isn't the type its field declares makes DSPy print a "Type mismatch" warning with the whole value.
+
 ## Evaluate
 
 Before you change a prompt or a model, measure. `Evaluate` runs a program over examples with your metric and gives the score:

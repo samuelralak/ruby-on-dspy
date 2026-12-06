@@ -1,5 +1,6 @@
 """DSPy written by hand for each parity case, a case a line on stdin, its outcomes and warnings a line on stdout."""
 
+import base64
 import contextlib
 import inspect
 import io
@@ -22,6 +23,7 @@ from typing import Any, Final, Literal, NotRequired, Optional, TypedDict, cast, 
 from warnings import filterwarnings
 
 import dspy
+import numpy as np
 import optuna
 import pydantic
 from dspy.datasets import DataLoader
@@ -201,6 +203,65 @@ class _ThreadedChainOfThought(_Threaded, dspy.ChainOfThought): ...
 
 
 class _ThreadedReAct(_Threaded, dspy.ReAct): ...
+
+
+MEDIA: Final = Path(__file__).parents[4] / "spec" / "fixtures" / "media"
+
+
+class _Viewed(dspy.Signature):
+    photo: dspy.Image = dspy.InputField()
+    clip: Optional[dspy.Audio] = dspy.InputField()  # noqa: UP045 - the form DSPy parses Ruby's Optional[...] into.
+    papers: list[dspy.File] = dspy.InputField()
+    answer: str = dspy.OutputField()
+
+
+# Each run's media, as a DSPy user makes them.
+VIEWS: Final[dict[str, Callable[[], dict[str, object]]]] = {
+    "paths": lambda: {
+        "photo": dspy.Image.from_path(str(MEDIA / "photo.png")),
+        "clip": dspy.Audio.from_path(str(MEDIA / "clip.wav")),
+        "papers": [dspy.File.from_path(str(MEDIA / "paper.pdf")), dspy.File.from_file_id("file-123")],
+    },
+    "bytes": lambda: {
+        "photo": dspy.Image((MEDIA / "photo.gif").read_bytes()),
+        "clip": None,
+        "papers": [
+            dspy.File(f"data:application/pdf;base64,{base64.b64encode((MEDIA / 'paper.pdf').read_bytes()).decode()}"),
+        ],
+    },
+    "arrays": lambda: {
+        "photo": dspy.Image("https://example.com/cat.png"),
+        "clip": dspy.Audio.from_array(np.array([[0.5, -0.5], [0.25, -0.25]]), 8000),
+        "papers": [],
+    },
+    "packed": lambda: {
+        "photo": dspy.Image.from_path(str(MEDIA / "photo.png")),
+        "clip": dspy.Audio.from_array(np.array([1000, -1000, 0], dtype="int16"), 8000, format="flac"),
+        "papers": [],
+    },
+    "positional": lambda: {
+        "photo": dspy.Image.from_path(str(MEDIA / "photo.png")),
+        "clip": dspy.Audio(np.array([0.1, 0.2], dtype="float32")),
+        "papers": [],
+    },
+}
+
+
+class _Viewing(dspy.Module):
+    """A Predict at `view` given a run's media, its photo as its data URI in text where `as_text` asks."""
+
+    def __init__(self, *, as_text: bool = False) -> None:
+        super().__init__()
+        self.as_text = as_text
+        self.view = dspy.Predict(_Viewed.with_updated_fields("photo", type_=str) if as_text else _Viewed)
+
+    def forward(self, run: str) -> dspy.Prediction:
+        given = VIEWS[run]()
+
+        if self.as_text:
+            given["photo"] = cast("dspy.Image", given["photo"]).url
+
+        return self.view(**given)
 
 
 # Demos complete, with extra fields, with dspy_ fields and missing one, and with an empty list.
@@ -1021,6 +1082,8 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "chain_of_thought_written.default": lambda texts: _gepa(dspy.ChainOfThought("question -> answer"), texts),
     "history": lambda _: _ThreadedPredict(_Conversation),
     "history.chain_of_thought": lambda _: _ThreadedChainOfThought(_Conversation),
+    "media": lambda _: _Viewing(),
+    "media.as_text": lambda _: _Viewing(as_text=True),
     "history.react": lambda _: _ThreadedReAct(_Conversation, tools=[get_weather], max_iters=3),
     "adapter": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "providers": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),

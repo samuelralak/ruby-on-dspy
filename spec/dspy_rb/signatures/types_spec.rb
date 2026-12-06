@@ -12,6 +12,8 @@ RSpec.describe DSPyRb::Types, "as annotations" do
 
     expect(annotation(list)).to eq("list[Optional[int]]")
     expect(annotation(described_class::Dict[String, Float])).to eq("dict[str, float]")
+    expect(annotation(described_class::List[described_class::File])).to eq("list[dspy.File]")
+    expect([described_class::Image, described_class::Audio].map { annotation(_1) }).to eq(%w[dspy.Image dspy.Audio])
     expect(
       annotation(
         described_class::Literal["bug",
@@ -23,7 +25,7 @@ RSpec.describe DSPyRb::Types, "as annotations" do
 
   it "refuses a type outside its vocabulary, naming the vocabulary and the declaration, a type within one too" do
     vocabulary = "TriageTicket.input takes a type that is String, Integer, Float, Types::Boolean, Types::History, " \
-                 "or a List, Dict, Optional or Literal of those"
+                 "Types::Image, Types::Audio, Types::File, or a List, Dict, Optional or Literal of those"
 
     expect { annotation(Hash) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not Hash")
     expect { annotation(described_class::List[{}]) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not a Hash")

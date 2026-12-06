@@ -174,6 +174,32 @@ module DSPyRb
       attribute? :random_state, Types::Strict::Integer
     end
 
+    # Audio samples as numpy's dtype, in frames of channels (dspy/adapters/types/audio.py:139).
+    class Samples < Shape
+      # soundfile's dtypes (soundfile.py:1405-1410), each packed by Ruby in the order numpy reads on this machine.
+      PACKS = { "float64" => "d*", "float32" => "f*", "int32" => "l*", "int16" => "s*" }.freeze
+
+      attribute :dtype, Types::Strict::String.enum(*PACKS.keys)
+      attribute :channels, Types::Strict::Integer.constrained(gteq: 1)
+    end
+
+    # One of DSPy's media constructors, run in Python as DSPy's own call: its argument in one form, and its keywords.
+    class Make < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("make")
+      attribute :type, Types::Strict::String.enum("Image", "Audio", "File")
+      attribute :constructor,
+                Types::Strict::String.enum("new", "from_path", "from_url", "from_array", "from_bytes", "from_file_id")
+      attribute? :text, Types::Text
+      attribute? :path, Types::Path
+
+      # Bytes as base64, as DSPy's own sandbox sends them (dspy/primitives/sandbox_guest.py:110-123); samples' too.
+      attribute? :bytes, Types::Text
+      attribute? :samples, Samples
+      attribute :options, Types::Values
+      attribute? :within, Types::Id
+    end
+
     REQUESTS = [
       Hello,
       Describe,
@@ -187,7 +213,8 @@ module DSPyRb
       SaveState,
       LoadState,
       Load,
-      Permute
+      Permute,
+      Make
     ].freeze
 
     # The requests whose DSPy code may call a model; a gated one asks Ruby's gates before each call it makes.
@@ -208,7 +235,8 @@ module DSPyRb
       Compile,
       SaveState,
       LoadState,
-      Load
+      Load,
+      Make
     ].freeze
   end
 end

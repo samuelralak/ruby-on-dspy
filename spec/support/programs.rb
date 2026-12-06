@@ -103,6 +103,12 @@ module Support
       end
     end
 
+    # A photo, answered about.
+    class Looking < DSPyRb::Signature
+      input :photo, DSPyRb::Types::Image
+      output :answer
+    end
+
     # A Predict of Brief at `brief`, and a search service's keys its author pasted in.
     class Briefing < DSPyRb::Module
       def initialize

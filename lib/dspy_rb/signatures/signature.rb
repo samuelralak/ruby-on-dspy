@@ -81,7 +81,7 @@ module DSPyRb
         refuse_name(name, place, "field")
         raise Error, "#{place} takes no second field named #{name}" if fields.any? { _1.name == name }
 
-        refuse_hidden(name, place) if role == "output"
+        refuse_output(name, type, place) if role == "output"
         Execution::Inputs.refuse_reserved({ name => nil }, place) if role == "input"
 
         field = { name:, role:, type: type && Types.annotation(type, place), desc: }.compact
@@ -89,9 +89,10 @@ module DSPyRb
         (@fields ||= []) << Wire::Departure.taken(Wire::Field, field, place)
       end
 
-      # Refused as it is declared, by the rule every Prediction keeps.
-      def refuse_hidden(name, place)
+      # Refused as it is declared, by the rule every Prediction keeps, and of a type DSPy would read from text.
+      def refuse_output(name, type, place)
         Values::Types.shown({ name => nil }, Prediction, "an output", remedy: "name it otherwise in #{place}")
+        Types.refuse_media(type, place)
       end
     end
   end

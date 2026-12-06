@@ -1,5 +1,6 @@
 """What DSPy tells Ruby, checked on its own: scrubbing, failures, the raw instruction, each call's facts."""
 
+import base64
 import contextlib
 import threading
 import uuid
@@ -26,6 +27,14 @@ def test_scrub_keeps_the_first_line_cut_where_a_key_may_start_and_short() -> Non
     assert facts.scrub("refused, x-api-key: sk-0123456789abcdef") == "refused, [cut]"
     assert facts.scrub("token AIza0123456789abcdef0123456789") == "token [redacted]"
     assert len(facts.scrub("a " * 1000)) == facts.MESSAGE_LIMIT
+
+
+def test_scrub_shows_base64_by_its_length_alone() -> None:
+    payload = base64.b64encode(bytes(range(256)) * 4).decode()
+
+    assert facts.scrub(f"Unrecognized image string: {payload}. Load it.") == (
+        f"Unrecognized image string: <base64 ({len(payload)} chars)>. Load it."
+    )
 
 
 def test_a_failure_gives_the_class_then_its_bases_and_dspys_retryable_verdict() -> None:

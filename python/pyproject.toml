@@ -12,6 +12,10 @@ dependencies = [
     "gepa==0.1.4",
     "litellm==1.111.0",
     "optuna==4.9.0",
+    # DSPy opens image bytes with Pillow, and encodes audio arrays with soundfile; the gem builds those arrays in numpy.
+    "numpy==2.5.5",
+    "pillow==13.0.0",
+    "soundfile==0.14.0",
 ]
 
 [dependency-groups]
