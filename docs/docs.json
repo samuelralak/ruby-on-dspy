@@ -81,7 +81,8 @@
           "helpdesk/labels",
           "helpdesk/evaluation",
           "helpdesk/trusted-score",
-          "helpdesk/conventions"
+          "helpdesk/conventions",
+          "helpdesk/examples"
         ]
       },
       {
