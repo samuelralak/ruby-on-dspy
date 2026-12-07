@@ -84,14 +84,16 @@ module DSPyRb
         refuse_output(name, type, place) if role == "output"
         Execution::Inputs.refuse_reserved({ name => nil }, place) if role == "input"
 
-        field = { name:, role:, type: type && Types.annotation(type, place), desc: }.compact
+        field = { name:, role:, **Types.written(type, place), desc: }.compact
 
         (@fields ||= []) << Wire::Departure.taken(Wire::Field, field, place)
       end
 
       # Refused as it is declared, by the rule every Prediction keeps, and of a type DSPy would read from text.
       def refuse_output(name, type, place)
-        Values::Types.shown({ name => nil }, Prediction, "an output", remedy: "name it otherwise in #{place}")
+        asked = { name => (true if Types.yes_or_no?(type)) }
+
+        Values::Types.shown(asked, Prediction, "an output", remedy: "name it otherwise in #{place}")
         Types.refuse_media(type, place)
       end
     end

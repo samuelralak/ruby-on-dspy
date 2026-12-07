@@ -75,6 +75,27 @@ RSpec.describe DSPyRb::Predict, "given text holding DSPy's custom-type markers" 
   end
 end
 
+RSpec.describe DSPyRb::Predict, "given a declared type holding DSPy's custom-type markers" do
+  let(:marked) { "<<CUSTOM-TYPE-START-IDENTIFIER>>[]<<CUSTOM-TYPE-END-IDENTIFIER>>" }
+
+  it "refuses it in a declaration's text or a Literal's label, wherever the type sits, by place alone" do
+    types = [
+      DSPyRb::Types::Noul[true => marked],
+      DSPyRb::Types::List[DSPyRb::Types::Score["Minor", { "what" => marked }]],
+      DSPyRb::Types::Choice[marked => "Picked"],
+      DSPyRb::Types::Optional[DSPyRb::Types::Literal[marked]]
+    ]
+
+    refused = types.map do |type|
+      described_class[Class.new(DSPyRb::Signature) { output(:pick, type) }]
+    rescue DSPyRb::Error => e
+      e.message
+    end
+
+    expect(refused).to all(start_with("a DSPyRb::Predict holds DSPy's custom-type markers"))
+  end
+end
+
 RSpec.describe DSPyRb::Predict, "copied or made by new wrongly" do
   it "refuses instructions of no text in a copy, naming the call" do
     expect { described_class["q -> a"].with_instructions(5) }
@@ -544,5 +565,111 @@ RSpec.describe DSPyRb::Predict, "given a History", :one_python do
 
     expect { DSPyRb.context(lm:) { replying.call(message: "Which day?", thread:) } }
       .to raise_error(DSPyRb::Error, /\ADSPyRb::Predict#call's input thread.messages\[0\] has the key answer, /)
+  end
+end
+
+RSpec.shared_context "with a model's evidence on each declared type" do
+  let(:triage) { DSPyRb::Predict[Support::Programs::Decided] }
+
+  # Urgent likely, severity between Major and Critical, category leaning technical.
+  let(:evidence) do
+    {
+      urgent: { noul: 0.72 },
+      severity: { probabilities: { "0": 0.2, "1": 0.3, "2": 0.5 }, confidence: 0.5 },
+      category: { probabilities: { billing: 0.3, technical: 0.7 }, confidence: 0.6 }
+    }
+  end
+
+  def decided(predictor)
+    DSPyRb.context(lm: DSPyRb::DummyLM[[evidence]]) { predictor.call(ticket: "The site is down.") }
+  end
+
+  # Urgent's answer, severity's level and the category picked.
+  def read(result)
+    [result.urgent?, result[:severity].level, result[:category].value]
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "deciding by declared types", :one_python do
+  include_context "with a model's evidence on each declared type"
+
+  it "gives each as DSPy decodes it, and decides again by the thresholds, cuts and weights given with_fields" do
+    fitted = triage.with_fields(
+      urgent: { threshold: 0.8 },
+      severity: { cuts: [0.5, 1.3] },
+      category: { weights: { "billing" => 8.0 } }
+    )
+
+    expect([read(decided(triage)), read(decided(fitted))]).to eq([[true, 1, "technical"], [false, 2, "billing"]])
+  end
+
+  it "shows the model criteria given with_criteria in place of those declared" do
+    sent = decided(triage.with_criteria(:urgent, { "true" => "Nobody can work." })).spend.calls.last.messages.first
+
+    expect(['"true": "Nobody can work."', '"true": "Blocked"'].map { sent.text.include?(_1) }).to eq([true, false])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given a declaration's text", :one_python do
+  include_context "with a model's evidence on each declared type"
+
+  it "sends a declaration's text as written, and takes a Literal label holding an arrow" do
+    texts = ['Say "no" -> close it', "this"]
+
+    signature = Class.new(DSPyRb::Signature) do
+      input :ticket
+      output :urgent, DSPyRb::Types::Noul[true => texts.first, false => texts.last], desc: "Blocked?"
+      output :step, DSPyRb::Types::Literal["escalate -> on-call", "reply"]
+    end
+
+    evidence.replace(urgent: { noul: 0.4 }, step: "escalate -> on-call")
+    result = decided(described_class[signature])
+
+    expect([result.urgent?, result.step]).to eq([false, "escalate -> on-call"])
+    expect(result.spend.calls.last.messages.first.text).to include(*texts.map { JSON.generate(_1) })
+  end
+
+  it "raises DSPy's own error at the call for a declaration DSPy refuses" do
+    single = Class.new(DSPyRb::Signature) { output :severity, DSPyRb::Types::Score["Only"], desc: "How bad?" }
+
+    expect { decided(described_class[single]) }
+      .to raise_error(DSPyRb::DSPyError, /\AValueError: Score requires at least two ordered level descriptions/)
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "deciding by declared types, as DSPy 3.5.0 saved it", :one_python do
+  include_context "with a model's evidence on each declared type"
+
+  # Kept as 3.5.0 wrote it, its text DSPy's (LICENSE-DSPy), so a later DSPy that can't read it fails here.
+  let(:saved) { File.join(Support::ROOT, "spec", "fixtures", "saved", "3.5.0", "decided_triage.json") }
+
+  it "loads whole, its demo's decisions as DSPy holds a loaded demo's, and decides by its fitted settings" do
+    loaded = triage.load(saved)
+    criteria = ["Cosmetic", { "what" => "Slow", "examples" => ["Pages take a minute"] }, "Down"]
+
+    expect(loaded.fields[:severity]).to eq("cuts" => [0.5, 1.3], "criteria" => criteria)
+    expect(loaded.demos.first[:urgent]).to eq("confidence" => 0.9, "value" => false, "probability" => 0.05)
+    expect([read(decided(loaded)), read(decided(triage))]).to eq([[false, 2, "billing"], [true, 1, "technical"]])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given a decision another one gave" do
+  let(:given) { DSPyRb::Noul.new(confidence: 0.4, value: true, probability: 0.7) }
+
+  it "passes it on as DSPy's own, made as its input's declared class, which DSPy takes without a word" do
+    paging = [DSPyRb::Types::Noul[true => "Blocked", false => "Usable"], DSPyRb::Types::Boolean].map do |type|
+      signature = Class.new(DSPyRb::Signature) do
+        input :urgent, type
+        output :page
+      end
+
+      described_class[signature]
+    end
+
+    logs = paging.map do |predictor|
+      fresh_python(lm: DSPyRb::DummyLM[[{ page: "Yes." }]], logging: true) { logged { predictor.call(urgent: given) } }
+    end
+
+    expect(logs).to match([exclude("Type mismatch"), include("Type mismatch for field 'urgent'")])
   end
 end

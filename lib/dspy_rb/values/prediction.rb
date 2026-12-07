@@ -38,7 +38,7 @@ module DSPyRb
       end
 
       def to_h
-        values
+        values.transform_values { _1.is_a?(Noul) ? _1.value : _1 }.freeze
       end
 
       # Dry::Struct's own to_hash reads the struct's attributes through [].
@@ -50,13 +50,36 @@ module DSPyRb
       end
 
       def respond_to_missing?(name, include_private = false)
-        values.key?(name) || super
+        values.key?(name) || !yes_or_no(name).nil? || super
       end
 
+      # An output by its name, and a yes-or-no one's answer by its name with ?, as ActiveRecord's attribute? reads one.
       def method_missing(name, *arguments)
-        return values[name] if arguments.empty? && values.key?(name)
+        return super unless arguments.empty?
 
-        super
+        answered = yes_or_no(name)
+
+        return answered unless answered.nil?
+        return super unless values.key?(name)
+
+        if values[name].is_a?(Noul)
+          # Read bare, a decision would be a yes in Ruby's eyes whatever it said, so it is refused, naming both readers.
+          raise BareDecision,
+                "#{name} is a yes-or-no decision, and Ruby reads every object but nil and false as yes: ask " \
+                "result.#{name}? for true or false, or read result[:#{name}] for its value, probability and confidence"
+        end
+
+        values[name]
+      end
+
+      private
+
+      # A yes-or-no output's answer, true or false, asked by its name with ?; nil for any other name.
+      def yes_or_no(name)
+        held = values[name.to_s.delete_suffix("?").to_sym] if name.end_with?("?")
+        held = held.value if held.is_a?(Noul)
+
+        held if [true, false].include?(held)
       end
     end
   end

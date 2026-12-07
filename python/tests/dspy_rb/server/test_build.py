@@ -2,10 +2,11 @@
 
 import dataclasses
 import logging
-from typing import Literal, get_args, get_type_hints
+from typing import Any, Literal, cast, get_args, get_type_hints
 
 import dspy
 import pytest
+from dspy.experimental import Noul
 
 from dspy_rb.server import build, conversion
 from dspy_rb.server.ruby import Ruby, RubyAbort
@@ -13,6 +14,7 @@ from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
     LM,
     Adapter,
+    CustomType,
     DummyLM,
     Field,
     NextCall,
@@ -205,3 +207,21 @@ def test_a_stand_ins_copy_logs_nothing_and_keeps_a_shared_predictor_shared(
     assert caplog.records == []
     assert vars(copied)["again"] is vars(copied)["first"]
     assert vars(copied)["first"] is not vars(made)["first"]
+
+
+def test_a_declared_type_is_dspys_own_made_from_its_data_bound_by_name_and_none_of_its_text_parsed(ruby: Ruby) -> None:
+    text = 'Say "no" -> close it'
+    urgent, steps = "Decision_" + "a" * 64, "Decision_" + "b" * 64
+    declared = {
+        urgent: CustomType(kind="Noul", options=[[True, text], [False, "Usable"]]),
+        steps: CustomType(kind="Literal", options=["escalate -> on-call", "reply"]),
+    }
+    fields = [
+        Field(name="ticket", role="input"),
+        Field(name="urgent", role="output", type=urgent, custom_types={urgent: declared[urgent]}),
+        Field(name="steps", role="output", type=f"list[{steps}]", custom_types={steps: declared[steps]}),
+    ]
+    made = build.predictor(Predictor(kind="predict", fields=fields), ruby).leaf.signature.fields
+
+    assert made["urgent"].annotation is cast("Any", Noul)[(True, text), (False, "Usable")]
+    assert made["steps"].annotation == list[Literal["escalate -> on-call", "reply"]]

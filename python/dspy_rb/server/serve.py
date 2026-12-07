@@ -299,13 +299,17 @@ class Server:
         # A part of the program copy whose callback asked runs as itself, its demos, text and trace the copy's own.
         routed = standins.part(exchange.program, request.component)
 
-        # A Ruby program, streamed whole, runs as its stand-in, which holds its parts.
+        inputs = cast("dict[str, object]", conversion.retyped(request.inputs, request.typed))
+
+        # A Ruby program, streamed whole, runs as its stand-in, which holds its parts; its forward reads its own inputs.
         if isinstance(request.program, RubyProgram):
             module = build.program(request.program, self.ruby)
+
+            exchange.inputs = inputs
         else:
             module = routed or build.predictor(request.program, self.ruby).module
 
-        exchange.inputs = cast("dict[str, object]", conversion.retyped(request.inputs, request.typed))
+            exchange.inputs = conversion.declared(inputs, module.named_predictors()[0][1].signature.fields)
 
         with dspy.context(**self._context(request, exchange, recorder)):
             if request.listeners is None:

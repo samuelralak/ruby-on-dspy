@@ -279,7 +279,7 @@ def _answers(
 def _signature(fields: list[Field]) -> type[dspy.Signature]:
     inputs = ", ".join(_declared(each) for each in fields if each.role == "input")
     outputs = ", ".join(_declared(each) for each in fields if each.role == "output")
-    signature = dspy.make_signature(f"{inputs} -> {outputs}")
+    signature = dspy.make_signature(f"{inputs} -> {outputs}", custom_types=conversion.declared_types(fields))
 
     for each in fields:
         # A description only when given: desc=None would show the model the word None.

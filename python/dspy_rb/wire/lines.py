@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final, Literal, NoReturn, cast, overload
@@ -25,6 +26,7 @@ CONSTRAINTS: Final[dict[str, tuple[Callable[[Any, Any], bool], str]]] = {
     "min_size": (lambda value, size: len(value) >= size, "shorter than {}"),
     "gteq": (lambda value, least: value >= least, "less than {}"),
     "excludes": (lambda value, key: key not in value, "holds {}"),
+    "format": (lambda value, pattern: re.fullmatch(pattern, value) is not None, "not of the form {}"),
 }
 
 

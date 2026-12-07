@@ -19,7 +19,8 @@ module DSPyRb
       CONSTRAINTS = {
         min_size?: "min_size",
         gteq?: "gteq",
-        excludes?: "excludes"
+        excludes?: "excludes",
+        format?: "format"
       }.freeze
 
       class << self
@@ -55,7 +56,10 @@ module DSPyRb
           end
         end
 
+        # A pattern as Python's re.fullmatch reads it, which anchors it whole.
         def json(argument)
+          return argument.source.delete_prefix("\\A").delete_suffix("\\z") if argument.is_a?(::Regexp)
+
           argument.is_a?(::Symbol) ? argument.to_s : argument
         end
 

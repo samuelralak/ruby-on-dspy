@@ -17,6 +17,21 @@ module Parity
         .with_criteria(:urgent, { "true" => "Nobody can use the site.", "false" => "Someone can still work." })
     end
 
+    # Triage by declared types: an arrow in urgent's text, a Hash in severity's, a Choice of labels made at run time.
+    def self.declared(labels)
+      category = DSPyRb::Types::Choice[labels.to_h { [_1, "#{_1.capitalize} team"] }]
+      severity = DSPyRb::Types::Score["Minor", { "what" => "Major", "examples" => ["Cannot log in"] }, "Critical"]
+
+      DSPyRb::Predict[
+        Class.new(DSPyRb::Signature) do
+          input :ticket
+          output :urgent, DSPyRb::Types::Noul[true => "Blocked -> page someone", false => "Usable"], desc: "Blocked?"
+          output :severity, severity, desc: "How bad?"
+          output :category, category, desc: "Which team?"
+        end
+      ]
+    end
+
     # Desk calibrated by ReAnchor on three tickets, the first alone urgent, on the case's LM, which caches nothing.
     def self.calibrated
       trainset = ["The site is down.", "Change my email.", "Add dark mode."].map.with_index do |ticket, index|
@@ -52,6 +67,26 @@ module Parity
         runs: TICKET,
         script: [{ fields: { reasoning: "Nobody can pay.", **EVIDENCE } }],
         controls: [Control.new(name: "a Predict in its place", reference: "decisions")]
+      ),
+      Case.new(
+        name: "Noul, Score and Choice declared, an arrow and a Hash in their texts, the Choice made at run time",
+        reference: "decisions.declared",
+        program: -> { declared(%w[billing technical]) },
+        runs: TICKET,
+        script: [
+          {
+            fields: {
+              urgent: { noul: 0.72 },
+              severity: { probabilities: { "0": 0.2, "1": 0.3, "2": 0.5 }, confidence: 0.5 },
+              category: { probabilities: { billing: 0.3, technical: 0.7 }, confidence: 0.6 }
+            }
+          }
+        ],
+        controls: [
+          Control.new(name: "urgent's text without its arrow", reference: "decisions.declared.arrowless"),
+          Control.new(name: "severity's Hash written as text", reference: "decisions.declared.flat"),
+          Control.new(name: "the Choice's labels in another order", reference: "decisions.declared.reordered")
+        ]
       ),
       Case.new(
         name: "ReAnchor fitting a Module's threshold on three tickets, its criteria kept, then a call",

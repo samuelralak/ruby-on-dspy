@@ -2,15 +2,16 @@
 
 import json
 import re
-from typing import cast
+from typing import Any, cast
 
 import dspy
 import pydantic
 import pytest
+from dspy.experimental import Choice, Noul, Score
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
-from dspy_rb.wire.shapes import CallInput, Ended, Example, Score, Typed
+from dspy_rb.wire.shapes import CallInput, Ended, Example, MetricScore, Typed
 
 
 class _Point(pydantic.BaseModel):
@@ -87,8 +88,8 @@ def test_a_demo_dspy_loads_from_a_file_is_a_dict_and_crosses_with_no_input_keys(
 
 
 def test_a_score_crosses_as_a_value_or_a_predictions_fields() -> None:
-    assert conversion.score(1) == Score(value=1)
-    assert conversion.score(dspy.Prediction(score=0.5, feedback="half")) == Score(
+    assert conversion.score(1) == MetricScore(value=1)
+    assert conversion.score(dspy.Prediction(score=0.5, feedback="half")) == MetricScore(
         prediction={"score": 0.5, "feedback": "half"},
     )
 
@@ -185,3 +186,38 @@ def test_a_react_demo_dspy_bootstraps_crosses_intact_its_prompt_dspys_own_under_
 
     for adapter in [dspy.JSONAdapter(), dspy.ChatAdapter()]:
         assert adapter.format(leaf.signature, [crossed], inputs) == adapter.format(leaf.signature, [demo], inputs)
+
+
+def test_a_decision_is_named_by_its_kind_and_made_again_as_its_input_fields_declared_class() -> None:
+    urgent: type[Noul] = cast("Any", Noul)[(True, "Blocked"), (False, "Usable")]
+    level: type[Score] = cast("Any", Score)["Minor", "Major"]
+    pick: type[Choice] = cast("Any", Choice)[("bug", None),]
+    prediction = dspy.Prediction(
+        urgent=urgent.model_validate({"confidence": 0.4, "value": True, "probability": 0.7}),
+        level=level.model_validate({"confidence": 0.5, "value": 0.8, "probabilities": {0: 0.2, 1: 0.8}}),
+        pick=pick.model_validate({"confidence": 0.6, "value": "bug"}),
+    )
+    crossed = cast(
+        "dict[str, object]",
+        conversion.retyped(conversion.outputs(prediction), conversion.typed(prediction)),
+    )
+    fields = dspy.make_signature("ticket, urgent: Urgent -> page", custom_types={"Urgent": urgent}).fields
+    given = conversion.declared({**crossed, "ticket": "x"}, fields)
+
+    assert [(type(each), cast("pydantic.BaseModel", each).model_dump()) for each in crossed.values()] == [
+        (kind, cast("pydantic.BaseModel", each).model_dump())
+        for kind, (_, each) in zip([Noul, Score, Choice], prediction.items(), strict=True)
+    ]
+    assert [type(given["urgent"]), type(given["level"]), given["ticket"]] == [urgent, Score, "x"]
+
+
+def test_a_decision_its_input_fields_class_refuses_goes_as_given_as_dspy_by_hand_sends_it() -> None:
+    pick: type[Choice] = cast("Any", Choice)[("x", "X"), ("y", "Y")]
+    level: type[Score] = cast("Any", Score)["Low", "High"]
+    fields = dspy.make_signature("pick: Pick, level: Level -> page", custom_types={"Pick": pick, "Level": level}).fields
+    given: dict[str, object] = {
+        "pick": Choice.model_validate({"confidence": 0.5, "value": "billing"}),
+        "level": Score.model_validate({"confidence": 0.5, "value": 2.5}),
+    }
+
+    assert conversion.declared(given, fields) == given

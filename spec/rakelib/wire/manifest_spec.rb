@@ -107,12 +107,14 @@ RSpec.describe DSPyRb::Wire::Manifest, "its constraints" do
     expect(value("Completed", "id")).to eq("type" => "integer", "constraints" => { "gteq" => 1 })
     expect(value("Usage", "prompt_tokens")).to eq("type" => "integer", "constraints" => { "gteq" => 0 })
     expect(value("Message", "text")).to eq("type" => "string")
+    expect(value("Field", "custom_types")["keys"])
+      .to eq("type" => "string", "constraints" => { "format" => "Decision_[0-9a-f]{64}" })
   end
 
   it "refuses a constraint it cannot write, rather than dropping it" do
-    odd = DSPyRb::Wire::Types::Strict::String.constrained(format: /x/)
+    odd = DSPyRb::Wire::Types::Strict::String.constrained(max_size: 3)
 
-    expect { DSPyRb::Wire::Descriptor.of(odd) }.to raise_error(KeyError, /format/)
+    expect { DSPyRb::Wire::Descriptor.of(odd) }.to raise_error(KeyError, /max_size/)
   end
 end
 

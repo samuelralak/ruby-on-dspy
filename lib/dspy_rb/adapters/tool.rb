@@ -36,12 +36,9 @@ module DSPyRb
         Signature.refuse_name(name, place, "argument")
         raise Error, "#{place} takes no second argument named #{name}" if arguments.any? { _1.name == name }
 
-        declared = { name:, type: type && Types.annotation(type, place), desc:, **given(default, place) }
+        declared = { name:, **Types.written(type, place), desc:, **given(default, place) }
 
-        if Types.holds?(type, [Types::History])
-          raise Error, "#{place} takes no History, which a Ruby tool would get as a plain Hash: declare a Dict"
-        end
-
+        Types.refuse_hashed(type, place)
         Types.refuse_media(type, place)
 
         (@arguments ||= []) << Wire::Departure.taken(Wire::ToolArg, declared.compact, place)

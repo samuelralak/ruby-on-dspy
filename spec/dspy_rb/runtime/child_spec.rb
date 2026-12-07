@@ -70,26 +70,7 @@ RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's cache options" do
   end
 end
 
-RSpec.shared_context "with a spawned Python's stderr" do
-  # What the spawned Python wrote to stderr while the block ran, its own exit included.
-  def logged
-    saved = $stderr.dup
-
-    Tempfile.create("stderr") do |file|
-      $stderr.reopen(file)
-      yield
-      DSPyRb::Runtime::Registry.shutdown(0)
-      $stderr.reopen(saved)
-      File.read(file.path)
-    end
-  ensure
-    $stderr.reopen(saved)
-  end
-end
-
 RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's logging" do
-  include_context "with a spawned Python's stderr"
-
   def evaluated
     script({ fields: { answer: "Paris" } })
 
@@ -109,8 +90,6 @@ RSpec.describe DSPyRb::Runtime::Child, "spawned with DSPy's logging" do
 end
 
 RSpec.describe DSPyRb::Runtime::Child, "spawned unbuffered" do
-  include_context "with a spawned Python's stderr"
-
   it "shows a line DSPy prints as it runs, as a compile's bootstrapping, with its logs off too" do
     trainset = [DSPyRb::Example[question: "Capital of France?", answer: "Paris"].with_inputs(:question)]
     compile = -> { DSPyRb::BootstrapFewShot[].compile(DSPyRb::Predict["question -> answer"], trainset:) }

@@ -139,6 +139,14 @@ module Support
       output :category, DSPyRb::Types::Literal["billing", "bug"]
     end
 
+    # A ticket's decisions declared as DSPy's page declares them, each described.
+    class Decided < DSPyRb::Signature
+      input :ticket
+      output :urgent, DSPyRb::Types::Noul[true => "Blocked", false => "Usable"], desc: "Blocked?"
+      output :severity, DSPyRb::Types::Score["Minor", "Major", "Critical"], desc: "How bad?"
+      output :category, DSPyRb::Types::Choice["billing" => "Payment", "technical" => "Product bug"], desc: "Which team?"
+    end
+
     # A photo, answered about.
     class Looking < DSPyRb::Signature
       input :photo, DSPyRb::Types::Image

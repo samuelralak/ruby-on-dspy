@@ -113,6 +113,27 @@ RSpec.describe DSPyRb::Tool, "given an argument holding a History" do
   end
 end
 
+RSpec.describe DSPyRb::Tool, "given an argument holding a decision" do
+  it "refuses a Noul, Score or Choice at any depth, declared or bare, and takes a Literal" do
+    stub_const("Route", Class.new(described_class))
+
+    refusals = [
+      DSPyRb::Types::Noul,
+      DSPyRb::Types::List[DSPyRb::Types::Score["Low", "High"]],
+      DSPyRb::Types::Optional[DSPyRb::Types::Choice["billing" => "Payment"]]
+    ].map.with_index do |type, index|
+      Route.arg(:"given_#{index}", type)
+    rescue DSPyRb::Error => e
+      e.message
+    end
+
+    refusal = "Route.arg takes no Noul, Score or Choice, which a Ruby tool would get as a plain Hash: declare a Dict"
+
+    expect(refusals).to eq([refusal] * 3)
+    expect { Route.arg(:step, DSPyRb::Types::Literal["escalate -> on-call"]) }.not_to raise_error
+  end
+end
+
 RSpec.describe DSPyRb::Tool, "given an argument holding media" do
   it "refuses it, told by its type, never its text" do
     stub_const("LookUp", Class.new(described_class))

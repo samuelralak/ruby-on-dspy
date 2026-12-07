@@ -28,7 +28,7 @@ import optuna
 import pydantic
 from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
-from dspy.experimental import ReAnchor
+from dspy.experimental import Choice, Noul, ReAnchor, Score
 from dspy.propose import grounded_proposer, utils
 from dspy.teleprompt import Teleprompter, simba_utils
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
@@ -1266,6 +1266,29 @@ def _triage(
     return program
 
 
+# Triage by declared types, as DSPy's page declares them; the Choice's labels given at run time.
+def _declared(
+    *,
+    arrow: bool = True,
+    structured: bool = True,
+    labels: tuple[str, ...] = ("billing", "technical"),
+) -> dspy.Module:
+    urgent = cast("Any", Noul)[(True, "Blocked -> page someone" if arrow else "Blocked"), (False, "Usable")]
+    major: object = {"what": "Major", "examples": ["Cannot log in"]} if structured else "Major"
+    severity = cast("Any", Score)["Minor", major, "Critical"]
+    category = cast("Any", Choice)[tuple((label, f"{label.capitalize()} team") for label in labels)]
+    signature = dspy.make_signature(
+        {
+            "ticket": (str, dspy.InputField()),
+            "urgent": (urgent, dspy.OutputField(desc="Blocked?")),
+            "severity": (severity, dspy.OutputField(desc="How bad?")),
+            "category": (category, dspy.OutputField(desc="Which team?")),
+        },
+    )
+
+    return dspy.Predict(signature)
+
+
 def _described_as_none(texts: Texts) -> dspy.Module:
     signature = _Described.with_updated_fields("category", desc=None)
 
@@ -1296,6 +1319,10 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "decisions.threshold": lambda _: _triage(dspy.Predict(_Triage), threshold=False),
     "decisions.criteria": lambda _: _triage(dspy.Predict(_Triage), criteria=False),
     "decisions.chain_of_thought": lambda _: _triage(dspy.ChainOfThought(_Triage)),
+    "decisions.declared": lambda _: _declared(),
+    "decisions.declared.arrowless": lambda _: _declared(arrow=False),
+    "decisions.declared.flat": lambda _: _declared(structured=False),
+    "decisions.declared.reordered": lambda _: _declared(labels=("technical", "billing")),
     "decisions.re_anchor": lambda _: _Compiled(
         _Desk(),
         ReAnchor(metric=_urgent, require_cache=False),

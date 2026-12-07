@@ -14,21 +14,44 @@ RSpec.describe DSPyRb::Types, "as annotations" do
     expect(annotation(described_class::Dict[String, Float])).to eq("dict[str, float]")
     expect(annotation(described_class::List[described_class::File])).to eq("list[dspy.File]")
     expect([described_class::Image, described_class::Audio].map { annotation(_1) }).to eq(%w[dspy.Image dspy.Audio])
-    expect(
-      annotation(
-        described_class::Literal["bug",
-                                 "other",
-                                 -1]
-      )
-    ).to eq('Literal["bug", "other", -1]')
+    expect(annotation(described_class::Noul)).to eq("dspy.experimental.Noul")
   end
 
   it "refuses a type outside its vocabulary, naming the vocabulary and the declaration, a type within one too" do
     vocabulary = "TriageTicket.input takes a type that is String, Integer, Float, Types::Boolean, Types::History, " \
-                 "Types::Image, Types::Audio, Types::File, or a List, Dict, Optional or Literal of those"
+                 "Types::Image, Types::Audio, Types::File, Types::Noul, a Types::Noul[...], Types::Score[...] or " \
+                 "Types::Choice[...], or a List, Dict, Optional or Literal of those"
 
     expect { annotation(Hash) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not Hash")
     expect { annotation(described_class::List[{}]) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not a Hash")
+    expect { annotation(described_class::Score) }.to raise_error(DSPyRb::Error, /not DSPyRb::Values::Score\z/)
+  end
+end
+
+RSpec.describe DSPyRb::Types, "writing a declared type" do
+  def written(type)
+    described_class.written(type, "Triage.output").values_at(:type, :custom_types)
+  end
+
+  it "names it in the annotation by its data's digest, the data bound to the name for DSPy to make it from" do
+    steps = described_class::Literal["escalate -> on-call", -1]
+    name = "Decision_#{Digest::SHA256.hexdigest('["Literal",["escalate -> on-call",-1]]')}"
+
+    expect(written(described_class::List[steps]))
+      .to eq(["list[#{name}]", { name => { kind: "Literal", options: ["escalate -> on-call", -1] } }])
+    expect(written(String)).to eq(["str", nil])
+  end
+
+  it "gives equal declarations one name, a Noul's pairs in either order, and keeps a description's key order" do
+    urgent = described_class::Noul[false => "Usable", true => { "what" => "Blocked", "examples" => ["login"] }]
+    major = described_class::Score["Minor", { "what" => "Major", "examples" => ["login"] }]
+    reordered = described_class::Score["Minor", { "examples" => ["login"], "what" => "Major" }]
+    dict = described_class::Dict[String, urgent]
+
+    expect(urgent.options).to eq([[true, { "what" => "Blocked", "examples" => ["login"] }], [false, "Usable"]])
+    expect(written(urgent)).to eq(written(described_class::Noul[urgent.options]))
+    expect([reordered == major, written(reordered).first == written(major).first]).to eq([true, false])
+    expect(written(dict)).to eq(["dict[str, #{written(urgent).first}]", written(urgent).last])
   end
 end
 

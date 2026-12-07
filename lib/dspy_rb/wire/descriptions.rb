@@ -2,12 +2,21 @@
 
 module DSPyRb
   module Wire
+    # A type DSPy makes from data with its own Noul[...], Score[...], Choice[...] or Literal[...].
+    class CustomType < Shape
+      attribute :kind, Types::Strict::String.enum("Noul", "Score", "Choice", "Literal")
+      attribute :options, Types::Strict::Array.of(Types::JsonValue)
+    end
+
     # A signature's field, with its type and description only when given.
     class Field < Shape
       attribute :name, Types::Name
       attribute :role, Types::Strict::String.enum("input", "output")
       attribute? :type, Types::Name
       attribute? :desc, Types::Text
+
+      # Each declared type its annotation names, by that name, for DSPy's make_signature(custom_types=).
+      attribute? :custom_types, Types::Strict::Hash.map(Types::Placeholder, CustomType)
     end
 
     # One argument of a Ruby tool, with its type and description only when given.
@@ -19,6 +28,9 @@ module DSPyRb
 
       # Left out for nil, which an argument that is not required defaults to when it declares none.
       attribute? :default, Types::JsonValue
+
+      # Each declared type its annotation names, as a field's.
+      attribute? :custom_types, Types::Strict::Hash.map(Types::Placeholder, CustomType)
     end
 
     # A Ruby tool, for Python's stand-in that DSPy reads as it reads a function.

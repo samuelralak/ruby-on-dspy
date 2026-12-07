@@ -65,7 +65,7 @@ module DSPyRb
     class Measured < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("measured")
-      attribute :score, Score
+      attribute :score, MetricScore
       attribute :unrecorded, UNRECORDED
       attribute :running, RUNNING
     end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "tempfile"
 
 # A spec's own Python and the settings it runs under, and a script's output on the environment's Python.
 module Support
@@ -9,6 +10,21 @@ module Support
   # Starts the Python the settings name now, its output going nowhere: DSPy's optimizers print as they run.
   def started_unheard
     unheard { DSPyRb.start }
+  end
+
+  # What a Python started in the block wrote to stderr, its own exit included; stderr is put back after.
+  def logged
+    saved = $stderr.dup
+
+    Tempfile.create("stderr") do |file|
+      $stderr.reopen(file)
+      yield
+      DSPyRb::Runtime::Registry.shutdown(0)
+      $stderr.reopen(saved)
+      File.read(file.path)
+    end
+  ensure
+    $stderr.reopen(saved)
   end
 
   # The block with stderr on the null device, which a Python started in it inherits; stderr is put back after.

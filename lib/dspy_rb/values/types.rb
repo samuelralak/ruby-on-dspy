@@ -18,7 +18,10 @@ module DSPyRb
         "Audio" => Audio,
         "File" => Attachment,
         "Prediction" => Prediction,
-        "ToolCalls" => ToolCalls
+        "ToolCalls" => ToolCalls,
+        "Noul" => Noul,
+        "Score" => Score,
+        "Choice" => Choice
       }.freeze
 
       # A name Python takes for a field or an argument.
@@ -47,10 +50,14 @@ module DSPyRb
 
         # Each field refused, by name alone, when a reader of `owner` would hide it; the caller gives the remedy.
         def shown(fields, owner, noun, remedy: "name it otherwise")
-          fields.each_key do |name|
-            next unless owner.public_method_defined?(name)
+          fields.each do |name, value|
+            # A Prediction answers a yes-or-no output by its name with ? too; true stands for one declared so.
+            asked = "#{name}?" if owner == Prediction && ([true, false].include?(value) || value.is_a?(Noul))
+            hidden = [name, asked].compact.find { owner.public_method_defined?(_1) }
 
-            reader = "DSPyRb::#{owner.name.split("::").last}##{name}"
+            next unless hidden
+
+            reader = "DSPyRb::#{owner.name.split("::").last}##{hidden}"
 
             raise Error, "#{noun} named #{name} would be hidden by #{reader}: #{remedy}"
           end
@@ -70,7 +77,7 @@ module DSPyRb
         # A value as it goes back to DSPy, a Prediction as its outputs, DSPy's types in it carried and named.
         def returned(value, place)
           Markers.refuse_marked(value, place)
-          key, held = value.is_a?(Prediction) ? [:prediction, value.to_h] : [:value, value]
+          key, held = value.is_a?(Prediction) ? [:prediction, value.values] : [:value, value]
 
           { key => carried(held), typed: typed(held) }.compact
         end
@@ -82,10 +89,11 @@ module DSPyRb
           found unless found.empty?
         end
 
-        # `value` as JSON carries it, each medium and Prediction as its fields, every Hash and Array on the way copied.
+        # `value` as JSON carries it, each medium, decision and Prediction as its fields, every Hash and Array copied.
         def carried(value)
           case value
-          when Media, Prediction then carried(value.to_h.transform_keys(&:to_s))
+          when Media, Decision then carried(value.to_h.transform_keys(&:to_s))
+          when Prediction then carried(value.values.transform_keys(&:to_s))
           when ::Hash then value.transform_values { carried(_1) }
           when ::Array then value.map { carried(_1) }
           else value
@@ -102,7 +110,8 @@ module DSPyRb
         # Each of DSPy's own types after those it holds, so each side makes it again from the inside out.
         def paths(value, path = [])
           inside = case value
-                   when ::Hash, Prediction then value.to_h.flat_map { |key, item| paths(item, [*path, key.to_s]) }
+                   when Prediction then paths(value.values, path)
+                   when ::Hash then value.flat_map { |key, item| paths(item, [*path, key.to_s]) }
                    when ::Array then value.each_with_index.flat_map { |item, index| paths(item, [*path, index]) }
                    else []
                    end
@@ -122,11 +131,11 @@ module DSPyRb
           end
         end
 
-        # A medium is made of its fields; the others' own replace takes the item's text or pairs, keeping its encoding.
+        # A medium or a decision is made of its fields; the others' replace takes the item's text or pairs, as encoded.
         def held(value, type)
           return Prediction.of(value).freeze if type == Prediction
 
-          type < Media ? type.new(value).freeze : frozen(type.new.replace(value))
+          type < Dry::Struct ? type.new(value).freeze : frozen(type.new.replace(value))
         end
       end
     end

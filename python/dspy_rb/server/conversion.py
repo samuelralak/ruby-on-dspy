@@ -5,13 +5,15 @@ import copy
 import functools
 import json
 import math
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any, Final, Literal, cast
 
 import dspy
 import pydantic
+from dspy.experimental import Choice, Noul, Score
+from pydantic.fields import FieldInfo
 
-from dspy_rb.wire.shapes import Ended, Example, JsonValue, Score, TraceStep, Typed
+from dspy_rb.wire.shapes import CustomType, Ended, Example, Field, JsonValue, MetricScore, ToolArg, TraceStep, Typed
 
 # The attribute naming each leaf the gem builds as DSPy's named_predictors does; DSPy's deepcopy keeps it.
 NAMED: Final = "dspy_rb_name"
@@ -25,7 +27,13 @@ TYPES: Final[dict[str, Callable[[Any], object]]] = {
     "File": dspy.File.model_validate,
     "Prediction": lambda fields: dspy.Prediction(**fields),
     "ToolCalls": lambda fields: _tool_calls(fields),
+    "Noul": Noul.model_validate,
+    "Score": Score.model_validate,
+    "Choice": Choice.model_validate,
 }
+
+# DSPy's own Noul[...], Score[...], Choice[...] and Literal[...], each by its kind's name alone.
+DECLARED: Final[dict[str, object]] = {"Noul": Noul, "Score": Score, "Choice": Choice, "Literal": Literal}
 
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
 type Trace = list[tuple[dspy.Predict, dict[object, object], dspy.Prediction]]
@@ -56,6 +64,16 @@ def retyped(item: JsonValue, types: list[Typed] | None) -> object:
         place[last] = TYPES[each.type](place[last])
 
     return held[0]
+
+
+def declared_types(fields: Iterable[Field | ToolArg]) -> dict[str, object]:
+    """Give each type the fields declare, made by DSPy from its data, by the name their annotations give it."""
+    return {name: _made(each) for field in fields for name, each in (field.custom_types or {}).items()}
+
+
+def declared(inputs: dict[str, object], fields: dict[str, FieldInfo]) -> dict[str, object]:
+    """Give `inputs` with each decision made again as its field's declared class, which DSPy checks it against."""
+    return {name: _declared(each, fields.get(name)) for name, each in inputs.items()}
 
 
 def refill(inputs: dict[int, dict[str, object]], ended: list[Ended] | None) -> None:
@@ -134,19 +152,19 @@ def trace(steps: Trace) -> list[TraceStep]:
     ]
 
 
-def score(item: object) -> Score:
+def score(item: object) -> MetricScore:
     """Give a metric's score as it crosses: a Prediction's fields, or the value itself."""
     if isinstance(item, dspy.Prediction):
-        return Score(prediction=outputs(item))
+        return MetricScore(prediction=outputs(item))
 
-    return Score(value=value(item, "score"))
+    return MetricScore(value=value(item, "score"))
 
 
 # Each by the keys and indexes JSON carries it at, as Ruby finds its own; a History or Prediction after what it holds.
 def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
     match item:
-        case dspy.Reasoning() | dspy.Image() | dspy.Audio() | dspy.File():
-            yield Typed(path=[*path], type=cast("Literal['Reasoning', 'Image', 'Audio', 'File']", type(item).__name__))
+        case dspy.Reasoning() | dspy.Image() | dspy.Audio() | dspy.File() | Noul() | Score() | Choice():
+            yield Typed(path=[*path], type=_named(item))
         case dspy.Prediction():
             yield from _typed(dict(item.items(include_dspy=True)), path)
             yield Typed(path=[*path], type="Prediction")
@@ -165,6 +183,33 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
                 yield from _typed(each, (*path, index))
         case _:
             return
+
+
+# Made from its dump by the field's own class, as DSPy's type check wants (predict/predict.py:212-229); else as it was.
+def _declared(item: object, field: FieldInfo | None) -> object:
+    declared = None if field is None else field.annotation
+
+    if isinstance(item, Noul | Score | Choice) and isinstance(declared, type) and issubclass(declared, type(item)):
+        # One the field's class refuses goes as given, for DSPy's own warning, as DSPy by hand sends it.
+        with contextlib.suppress(pydantic.ValidationError):
+            return declared.model_validate(item.model_dump())
+
+    return item
+
+
+# By its class's name, a decision by its kind's, since a declared one's is its declaration (types/decision.py:203).
+def _named(item: object) -> Literal["Reasoning", "Image", "Audio", "File", "Noul", "Score", "Choice"]:
+    kind = next((each for each in (Noul, Score, Choice) if isinstance(item, each)), type(item))
+
+    return cast("Literal['Reasoning', 'Image', 'Audio', 'File', 'Noul', 'Score', 'Choice']", kind.__name__)
+
+
+# By DSPy's own subscript, each pair a tuple as Noul[...] and Choice[...] take it; DSPy checks the rest.
+def _made(declared: CustomType) -> object:
+    paired = declared.kind in {"Noul", "Choice"}
+    options = tuple(tuple(each) if paired and isinstance(each, list) else each for each in declared.options)
+
+    return cast("Any", DECLARED[declared.kind])[options]
 
 
 # Its results as a ReAct holds them (dspy/predict/react.py:286-293), which ToolCalls alone keeps as a dict.

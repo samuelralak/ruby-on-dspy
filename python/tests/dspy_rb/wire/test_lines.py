@@ -31,6 +31,14 @@ from dspy_rb.wire.shapes import (
 UNNAMED: dict[str, JsonValue] = {"kind": "predict", "fields": [{"name": "", "role": "input"}]}
 BARE: dict[str, JsonValue] = {"kind": "predict", "fields": []}
 
+# A declared type bound to any name but the gem's own form.
+NAMED_ANY: dict[str, JsonValue] = {
+    "name": "u",
+    "role": "output",
+    "type": "dspy",
+    "custom_types": {"dspy": {"kind": "Noul", "options": []}},
+}
+
 # A key travels in no request, so the reader refuses one before anything is built.
 KEYED: dict[str, JsonValue] = {"model": "openai/m", "options": {"api_key": "a secret"}}
 
@@ -101,6 +109,11 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
             ),
             11,
             "lm.answers.crashes: not values",
+        ),
+        (
+            json.dumps({"id": 12, "kind": "describe", "predictor": {"kind": "predict", "fields": [NAMED_ANY]}}),
+            12,
+            "predictor.fields[0].custom_types.dspy: not of the form Decision_[0-9a-f]{64}",
         ),
     ],
 )

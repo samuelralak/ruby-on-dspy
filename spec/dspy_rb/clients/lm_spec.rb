@@ -416,3 +416,22 @@ RSpec.describe DSPyRb::LM, "on TypeSafe's Jev, given what only a generative mode
     expect(Support.recorded.first["body"]).not_to include("temperature")
   end
 end
+
+RSpec.describe DSPyRb::LM, "on TypeSafe's Jev, given declared types", :one_python do
+  it "asks each by its kind with its declared criteria, and gives DSPy's decisions" do
+    severity = { probabilities: { "0": 0.1, "1": 0.2, "2": 0.7 }, confidence: 0.8 }
+    category = { choice: "technical", probabilities: { billing: 0.2, technical: 0.8 }, confidence: 0.9 }
+
+    Support.script({ fields: { urgent: { noul: 0.65 }, severity:, category: } })
+
+    result = DSPyRb.context(lm: Support.jev) { DSPyRb::Predict[Support::Programs::Decided].call(ticket: "Down.") }
+    asked = JSON.parse(Support.recorded.first["body"])["questions"].transform_values { _1.slice("type", "criteria") }
+
+    expect(asked).to eq(
+      "urgent" => { "type" => "noul", "criteria" => { "true" => "Blocked", "false" => "Usable" } },
+      "severity" => { "type" => "score", "criteria" => %w[Minor Major Critical] },
+      "category" => { "type" => "choice", "criteria" => { "billing" => "Payment", "technical" => "Product bug" } }
+    )
+    expect([result.urgent?, result[:severity].level, result[:category].value]).to eq([true, 2, "technical"])
+  end
+end

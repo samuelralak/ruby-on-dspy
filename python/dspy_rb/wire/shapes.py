@@ -246,6 +246,14 @@ class Completed:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class CustomType:
+    """The wire's CustomType, as its struct in DSPyRb::Wire defines it."""
+
+    kind: Literal["Noul", "Score", "Choice", "Literal"]
+    options: list[JsonValue]
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class DSPyDataset:
     """The wire's DSPyDataset, as its struct in DSPyRb::Wire defines it."""
 
@@ -422,6 +430,7 @@ class Field:
     role: Literal["input", "output"]
     type: str | None = None
     desc: str | None = None
+    custom_types: dict[str, CustomType] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -688,7 +697,7 @@ class Measured:
 
     id: int
     kind: Literal["measured"] = "measured"
-    score: Score
+    score: MetricScore
     unrecorded: int = 0
     running: int = 0
 
@@ -734,6 +743,14 @@ class MetricCall:
     pred_name: str | None = None
     pred_trace: list[TraceStep] | None = None
     in_force: InForce | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class MetricScore:
+    """The wire's MetricScore, as its struct in DSPyRb::Wire defines it."""
+
+    value: JsonValue | None = None
+    prediction: Values | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -900,7 +917,7 @@ class Result:
 
     prediction: Values
     typed: list[Typed] | None = None
-    score: Score
+    score: MetricScore
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -989,14 +1006,6 @@ class SaveState:
     program: Predictor | RubyProgram
     path: str
     within: int | None = None
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class Score:
-    """The wire's Score, as its struct in DSPyRb::Wire defines it."""
-
-    value: JsonValue | None = None
-    prediction: Values | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1096,6 +1105,7 @@ class ToolArg:
     desc: str | None = None
     required: bool
     default: JsonValue | None = None
+    custom_types: dict[str, CustomType] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1136,7 +1146,18 @@ class Typed:
     """The wire's Typed, as its struct in DSPyRb::Wire defines it."""
 
     path: list[str | int]
-    type: Literal["Reasoning", "History", "Image", "Audio", "File", "Prediction", "ToolCalls"]
+    type: Literal[
+        "Reasoning",
+        "History",
+        "Image",
+        "Audio",
+        "File",
+        "Prediction",
+        "ToolCalls",
+        "Noul",
+        "Score",
+        "Choice",
+    ]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1281,6 +1302,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Compile": Compile,
     "Compiled": Compiled,
     "Completed": Completed,
+    "CustomType": CustomType,
     "DSPyDataset": DSPyDataset,
     "DataFile": DataFile,
     "Describe": Describe,
@@ -1321,6 +1343,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Message": Message,
     "Metric": Metric,
     "MetricCall": MetricCall,
+    "MetricScore": MetricScore,
     "NextCall": NextCall,
     "Parameter": Parameter,
     "Part": Part,
@@ -1345,7 +1368,6 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "SIMBAOptions": SIMBAOptions,
     "Samples": Samples,
     "SaveState": SaveState,
-    "Score": Score,
     "Settings": Settings,
     "Split": Split,
     "StateLoaded": StateLoaded,

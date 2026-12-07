@@ -13,6 +13,9 @@ module DSPyRb
       Number = Strict::Integer | Strict::Float
       Values = Strict::Hash.constructor { |hash| Json.values(hash) }
 
+      # A declared type's name in a field's annotation, as the gem writes it, bound to that type in Python.
+      Placeholder = Strict::String.constrained(format: /\ADecision_[0-9a-f]{64}\z/)
+
       # Any one value JSON carries, as a Ruby callback returns it.
       JsonValue = Any.constructor { |value| Json.value(value) }
 

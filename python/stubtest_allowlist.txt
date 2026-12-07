@@ -27,8 +27,11 @@ dspy\.clients\.call_result\.CallResult\.__init__
 # A program is streamed whole, with no status message of its own, async with no listener or sync with them.
 dspy\.streamify
 
-# A signature is made from its string form only.
+# A signature is made from its string form or its fields, its declared types bound by name.
 dspy\.make_signature
+
+# A decision type is declared through Any, by DSPy's own subscript, which the stub leaves to pydantic's.
+dspy\.experimental\.(Noul|Score|Choice)\.__class_getitem__
 
 # DSPy's and pydantic's metaclasses add nothing the type checkers read.
 dspy\.(ChainOfThought|History|Module|Predict|ReAct|Reasoning|Signature|Tool|ToolCalls|ToolCalls\.ToolCall)

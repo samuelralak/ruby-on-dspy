@@ -371,3 +371,18 @@ RSpec.describe DSPyRb::Evaluate, "given examples with a History key that names n
       .to raise_error(DSPyRb::Error, /\Aan evaluate's example 1's input thread.messages\[0\] has the key answer, /)
   end
 end
+
+RSpec.describe DSPyRb::Evaluate, "run by DSPy, its metric reading a decision bare", :one_python, :quiet do
+  it "stops with the gem's refusal, where DSPy would score the example 0 and go on" do
+    signature = Class.new(DSPyRb::Signature) do
+      input :ticket
+      output :urgent, DSPyRb::Types::Noul[true => "It is down."], desc: "Must a person act today?"
+    end
+
+    devset = [DSPyRb::Example[ticket: "Down.", urgent: true].with_inputs(:ticket)]
+    metric = ->(example, prediction) { example[:urgent] == prediction.urgent }
+
+    expect { DSPyRb.context(lm: DSPyRb::DummyLM[[{ urgent: { noul: 0.9 } }]]) { described_class[devset:, metric:].call(DSPyRb::Predict[signature]) } }
+      .to raise_error(DSPyRb::BareDecision, /\Aurgent is a yes-or-no decision/)
+  end
+end

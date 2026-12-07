@@ -19,10 +19,19 @@
 - It opts in every `Types::Boolean` and `Types::Literal` output, so each needs a `desc:` or `instructions:`. Without one, the compile stops partway with DSPy's "Execution cancelled due to errors or interruption", and DSPy's log above it names the output.
 - It fits a Module's predictors and a ChainOfThought's. A ReAct's answers come through its submit tool, not as decisions, so ReAnchor leaves it as it is, and DSPy raises for a ReAct alone.
 - TypeSafe's Jev works as an ordinary LM: `DSPyRb.context(lm: DSPyRb::LM["typesafe:jev-latest"]) { triage.call(ticket: "...") }`. Set `TYPESAFE_API_KEY` in your environment or `DSPyRb.config.env`. `with_fields`, `with_criteria` and `DSPyRb::ReAnchor` work on it as on any model.
-- Jev answers only decisions: every output is a `Types::Boolean` or `Types::Literal`, each one a decision without `with_fields`, so each needs a `desc:` or `instructions:`. A text output or a ChainOfThought raises `DSPyRb::DSPyError` before anything is sent.
+- Jev answers only decisions: every output is a `Types::Boolean`, a `Types::Literal` or a declared decision (below), each one a decision without `with_fields`, so each needs a `desc:` or `instructions:`. A text output or a ChainOfThought raises `DSPyRb::DSPyError` before anything is sent.
 - DSPy sends Jev none of an LM's sampling settings, such as `temperature` or `max_tokens`, and `adaptations` doesn't list them. Leave `n:` off a Jev LM: DSPy raises `DSPyRb::DSPyError` for it, naming `temperature`, or makes one call anyway.
 - A Jev call in `spend` and `on_call` now shows the instructions, inputs and demos it sent, as JSON, in its user message, where 0.4.0 showed an empty one.
 - DSPy marks Jev's support experimental, as it does decisions, so it may change.
+- `DSPyRb::Types::Noul`, `Score` and `Choice` declare DSPy's decision types, such as `Urgent = DSPyRb::Types::Noul[true => "Blocked", false => "Has a workaround"]`, `DSPyRb::Types::Score["Minor", "Major", "Critical"]` and `DSPyRb::Types::Choice["billing" => "Payment", "technical" => "Bug"]`, then `output :urgent, Urgent, desc: "..."`. `DSPyRb::Types::Noul` alone works too. A description is text, a Hash or an Array, as in DSPy. A Choice's values are Strings, Integers, `true`, `false` or `nil`. DSPy marks these experimental, so they may change.
+- `result.urgent?` gives a Noul's answer, `true` or `false`, and `to_h` holds that answer. `result[:urgent]` is DSPy's decision, a `DSPyRb::Noul` with `value`, `probability` and `confidence`. `result.urgent` alone raises `DSPyRb::BareDecision`, since Ruby would read its "no" as yes, and in a metric it stops the evaluate or compile, where DSPy would score it 0.
+- `result[:severity]` is a `DSPyRb::Score` (`value`, `to_f`, `level`, `probabilities` keyed by level) and `result[:category]` a `DSPyRb::Choice` (`value`, `probabilities` keyed by label).
+- A declaration matches its own results in `case ... when Urgent` and `in Urgent`. It is a value, not a class, so `is_a?(Urgent)` raises `TypeError`.
+- `with_fields`, `with_criteria`, `save`, `load`, `DSPyRb::ReAnchor` and Jev work on them as on DSPy's own. A file's demos hold them as Hashes, as DSPy's loaded demos do.
+- Pass `result[:urgent]` to the next predictor, and DSPy gets its own decision, of the declared type.
+- A tool argument can't be a Noul, Score or Choice, which your tool would get as a plain Hash; declare a Dict.
+- A `Types::Literal` value holding `->` works, where 0.4.0 raised DSPy's "Invalid signature format".
+- A yes-or-no output (`Types::Boolean` or a Noul) named so that its name with `?` is Ruby's own, such as `frozen`, is refused as it is declared.
 
 ## 0.4.0 (2026-12-07)
 

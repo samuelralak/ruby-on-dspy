@@ -93,3 +93,39 @@ RSpec.describe DSPyRb::Prediction, "frozen through" do
     expect { prediction.to_h[:answer] << "!" }.to raise_error(FrozenError)
   end
 end
+
+RSpec.describe DSPyRb::Prediction, "holding a yes-or-no decision" do
+  let(:no) { DSPyRb::Noul.new(confidence: 0.4, value: false, probability: 0.3) }
+
+  let(:result) { described_class[urgent: no, reviewed: true, category: "bug"] }
+
+  it "answers it by its name with ?, true or false, as it answers a plain true or false, and no other output so" do
+    expect([result.urgent?, result.reviewed?, result.respond_to?(:urgent?), result.respond_to?(:category?)])
+      .to eq([false, true, true, false])
+    expect { result.category? }.to raise_error(NoMethodError)
+  end
+
+  it "refuses it read bare, naming both readers, and gives DSPy's own decision by []" do
+    refusal = "urgent is a yes-or-no decision, and Ruby reads every object but nil and false as yes: ask " \
+              "result.urgent? for true or false, or read result[:urgent] for its value, probability and confidence"
+
+    expect { result.urgent }.to raise_error(DSPyRb::Error, refusal)
+    expect([result[:urgent], result[:urgent].probability, result.category]).to eq([no, 0.3, "bug"])
+  end
+
+  it "gives its answer in to_h, and DSPy's decision to YAML and back to DSPy" do
+    dump = { "confidence" => 0.4, "value" => false, "probability" => 0.3 }
+
+    expect([result.to_h, result.to_hash]).to all(eq(urgent: false, reviewed: true, category: "bug").and(be_frozen))
+    expect(YAML.safe_load(YAML.dump(result))["urgent"]).to eq(dump)
+    expect(DSPyRb::Values::Types.returned(result, "a forward").transform_values { _1.to_a.first })
+      .to eq(prediction: [:urgent, dump], typed: DSPyRb::Wire::Typed[path: ["urgent"], type: "Noul"])
+  end
+
+  it "refuses a yes-or-no output whose name with ? Ruby already answers, naming that reader; others keep the name" do
+    hidden = "an output named frozen would be hidden by DSPyRb::Prediction#frozen?: name it otherwise"
+
+    expect { described_class[frozen: no] }.to raise_error(DSPyRb::Error, hidden)
+    expect(described_class[frozen: "x"].frozen).to eq("x")
+  end
+end

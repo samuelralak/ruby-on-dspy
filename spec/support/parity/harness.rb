@@ -72,7 +72,7 @@ module Parity
         calls = []
 
         DSPyRb.context(on_call: ->(call) { calls << call }) do
-          outputs = DSPyRb::Values::Types.carried(built.call(**run.inputs).to_h)
+          outputs = DSPyRb::Values::Types.carried(built.call(**run.inputs))
 
           [{ "outputs" => JSON.parse(JSON.generate(outputs)), "instructions" => held }, calls]
         end

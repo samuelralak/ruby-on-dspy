@@ -83,6 +83,7 @@ module DSPyRb
           if type.is_a?(::Class) && type < Shape then [type]
           elsif type.is_a?(Dry::Types::Sum) then held(type.left) + held(type.right)
           elsif type.respond_to?(:member) then held(type.member)
+          elsif type.is_a?(Dry::Types::Map) then held(type.value_type)
           else []
           end
         end

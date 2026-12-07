@@ -33,6 +33,9 @@ module DSPyRb
   # DSPy gave state a Ruby program cannot hold, so nothing was applied; `spend` says what a compile that ran cost.
   class StateError < RequestError; end
 
+  # A yes-or-no decision read bare, which ends the request it is read in, since DSPy would score a metric's as 0.
+  class BareDecision < Error; end
+
   # The Python process was lost, or wrote nothing for a whole window.
   class Unavailable < RequestError; end
 

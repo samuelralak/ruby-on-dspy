@@ -278,7 +278,7 @@ def tool(description: Tool, ruby: Ruby, *, teacher: bool | None = None) -> dspy.
         co_qualname=name,
     )
     function = types.FunctionType(code, template.__globals__)
-    hints = {each.name: _annotation(each.type) for each in description.args if each.type is not None}
+    hints = {each.name: _annotation(each) for each in description.args if each.type is not None}
     described = {each.name: each.desc for each in description.args if each.desc is not None}
 
     # Each read by dspy.Tool, as a hand-written function's are (adapters/types/tool.py:155-163).
@@ -377,6 +377,8 @@ def _signature(receiver: str, args: list[ToolArg], positional: int, hints: dict[
     return inspect.Signature([inspect.Parameter(receiver, inspect.Parameter.POSITIONAL_OR_KEYWORD), *parameters])
 
 
-def _annotation(text: str) -> object:
-    # Parsed by DSPy's own signature parser, as a signature's field types are.
-    return dspy.make_signature(f"value: {text} -> output").fields["value"].annotation
+def _annotation(arg: ToolArg) -> object:
+    # Parsed by DSPy's own signature parser, as a signature's field types are, its declared types bound by name.
+    signature = dspy.make_signature(f"value: {arg.type} -> output", custom_types=conversion.declared_types([arg]))
+
+    return signature.fields["value"].annotation

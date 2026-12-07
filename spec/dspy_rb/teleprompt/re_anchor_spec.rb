@@ -105,6 +105,22 @@ RSpec.describe DSPyRb::ReAnchor, "fitting on TypeSafe's Jev, by DSPy", :one_pyth
   end
 end
 
+RSpec.describe DSPyRb::ReAnchor, "fitting a declared Noul, by DSPy", :one_python, :quiet do
+  include_context "with three tickets, a model over-calling two as urgent"
+
+  let(:metric) { ->(example, prediction) { example[:urgent] == prediction.urgent? && prediction.category == "bug" } }
+
+  it "fits its threshold as a Boolean's, the metric reading its answer by urgent?" do
+    declared = Class.new(DSPyRb::Signature) do
+      input :ticket
+      output :urgent, DSPyRb::Types::Noul[true => "It is down."], desc: "Must a person act today?"
+      output :category, DSPyRb::Types::Literal["billing", "bug"]
+    end
+
+    expect(calibrated(DSPyRb::Predict[declared].with_fields(category:)).fields[:urgent]).to eq("threshold" => 0.8)
+  end
+end
+
 RSpec.describe DSPyRb::ReAnchor, "what it fitted, as DSPy 3.5.0 saved it", :one_python do
   include_context "with three tickets, a model over-calling two as urgent"
 

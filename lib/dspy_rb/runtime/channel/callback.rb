@@ -9,8 +9,8 @@ module DSPyRb
       class Callback
         extend Dry::Initializer
 
-        # What ends its request, as only KeyboardInterrupt and SystemExit escape DSPy's handlers in Python.
-        FATAL = [SignalException, SystemExit, NoMemoryError].freeze
+        # What ends its request, escaping DSPy's handlers as only KeyboardInterrupt and SystemExit do in Python.
+        FATAL = [SignalException, SystemExit, NoMemoryError, BareDecision].freeze
 
         # Thrown by a request's serve for a callback it takes not, refused as a request's that takes none is.
         UNSERVED = :dspy_rb_unserved

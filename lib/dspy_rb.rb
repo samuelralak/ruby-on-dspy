@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "dry-configurable"
 require "dry-initializer"
 require "dry-struct"
@@ -18,6 +19,12 @@ require_relative "dspy_rb/values/image"
 require_relative "dspy_rb/values/audio"
 require_relative "dspy_rb/values/attachment"
 require_relative "dspy_rb/values/spend"
+require_relative "dspy_rb/values/literal"
+require_relative "dspy_rb/values/declaration"
+require_relative "dspy_rb/values/decision"
+require_relative "dspy_rb/values/noul"
+require_relative "dspy_rb/values/score"
+require_relative "dspy_rb/values/choice"
 require_relative "dspy_rb/values/prediction"
 require_relative "dspy_rb/values/markers"
 require_relative "dspy_rb/values/types"
@@ -32,7 +39,6 @@ require_relative "dspy_rb/values/check"
 require_relative "dspy_rb/values/list"
 require_relative "dspy_rb/values/dict"
 require_relative "dspy_rb/values/optional"
-require_relative "dspy_rb/values/literal"
 require_relative "dspy_rb/secrets"
 require_relative "dspy_rb/setup/uv"
 require_relative "dspy_rb/setup/stale"
@@ -152,6 +158,9 @@ module DSPyRb
   StreamResponse = Wire::StreamResponse
   StatusMessage = Wire::StatusMessage
   Prediction = Values::Prediction
+  Noul = Values::Noul
+  Score = Values::Score
+  Choice = Values::Choice
   Example = Values::Example
   History = Values::History
   EvaluationResult = Values::EvaluationResult

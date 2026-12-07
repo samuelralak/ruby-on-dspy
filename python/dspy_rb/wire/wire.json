@@ -1191,6 +1191,29 @@
         "default": 0
       }
     },
+    "CustomType": {
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "Noul",
+            "Score",
+            "Choice",
+            "Literal"
+          ]
+        }
+      },
+      "options": {
+        "required": true,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "value"
+          }
+        }
+      }
+    },
     "DSPyDataset": {
       "name": {
         "required": true,
@@ -1988,6 +2011,22 @@
         "required": false,
         "value": {
           "type": "string"
+        }
+      },
+      "custom_types": {
+        "required": false,
+        "value": {
+          "type": "map",
+          "keys": {
+            "type": "string",
+            "constraints": {
+              "format": "Decision_[0-9a-f]{64}"
+            }
+          },
+          "values": {
+            "type": "shape",
+            "name": "CustomType"
+          }
         }
       }
     },
@@ -3289,7 +3328,7 @@
         "required": true,
         "value": {
           "type": "shape",
-          "name": "Score"
+          "name": "MetricScore"
         }
       },
       "unrecorded": {
@@ -3481,6 +3520,20 @@
         "value": {
           "type": "shape",
           "name": "InForce"
+        }
+      }
+    },
+    "MetricScore": {
+      "value": {
+        "required": false,
+        "value": {
+          "type": "value"
+        }
+      },
+      "prediction": {
+        "required": false,
+        "value": {
+          "type": "values"
         }
       }
     },
@@ -4140,7 +4193,7 @@
         "required": true,
         "value": {
           "type": "shape",
-          "name": "Score"
+          "name": "MetricScore"
         }
       }
     },
@@ -4524,20 +4577,6 @@
         }
       }
     },
-    "Score": {
-      "value": {
-        "required": false,
-        "value": {
-          "type": "value"
-        }
-      },
-      "prediction": {
-        "required": false,
-        "value": {
-          "type": "values"
-        }
-      }
-    },
     "Settings": {
       "temperature": {
         "required": false,
@@ -4851,6 +4890,22 @@
         "value": {
           "type": "value"
         }
+      },
+      "custom_types": {
+        "required": false,
+        "value": {
+          "type": "map",
+          "keys": {
+            "type": "string",
+            "constraints": {
+              "format": "Decision_[0-9a-f]{64}"
+            }
+          },
+          "values": {
+            "type": "shape",
+            "name": "CustomType"
+          }
+        }
       }
     },
     "ToolCall": {
@@ -5006,7 +5061,10 @@
             "Audio",
             "File",
             "Prediction",
-            "ToolCalls"
+            "ToolCalls",
+            "Noul",
+            "Score",
+            "Choice"
           ]
         }
       }

@@ -13,11 +13,14 @@ RSpec.describe DSPyRb::Signature, "declared as a class" do
   end
 
   it "keeps its fields in order, each with a type and a description only when given" do
+    literal = "Decision_#{Digest::SHA256.hexdigest('["Literal",["billing","bug"]]')}"
+    custom_types = { literal => { kind: "Literal", options: %w[billing bug] } }
+
     expect(ticket.fields.map(&:to_h)).to eq(
       [
         { name: "ticket", role: "input", type: "str", desc: "The customer's words." },
         { name: "tags", role: "input", type: "list[str]" },
-        { name: "category", role: "output", type: 'Literal["billing", "bug"]' }
+        { name: "category", role: "output", type: literal, custom_types: }
       ]
     )
     expect(ticket.instructions).to eq("Classify the ticket.")
@@ -162,6 +165,13 @@ RSpec.describe DSPyRb::Signature, "naming outputs" do
       .to raise_error(DSPyRb::Error, /output named spend/)
 
     expect { Class.new(described_class) { input :values } }.not_to raise_error
+  end
+
+  it "refuses a yes-or-no output whose name with ? Ruby answers, and keeps that name for any other output" do
+    expect { Class.new(described_class) { output :frozen, DSPyRb::Types::Boolean } }
+      .to raise_error(DSPyRb::Error, /\Aan output named frozen would be hidden by DSPyRb::Prediction#frozen\?/)
+
+    expect { Class.new(described_class) { output :frozen, String } }.not_to raise_error
   end
 end
 
