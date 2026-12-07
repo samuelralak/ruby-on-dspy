@@ -176,14 +176,15 @@ RSpec.describe Conformance::Ledger, "at a failed call" do
     expect([*refusals.map { ledger.call(_1) }, ledger.stopped, ledger.spent]).to eq([nil, nil, nil, 0.0])
   end
 
-  it "stops at a failure that may have billed, one DSPy would retry or with tokens counted, naming it" do
+  it "stops at a failure that may have billed, one DSPy would retry or one from a reply it was sent, naming it" do
     billed = [
       failed("LMTimeoutError", retryable: true),
-      failed("LMAuthError", retryable: false, usage: none.merge(prompt_tokens: 40))
+      failed("LMInvalidRequestError", retryable: false)
     ]
 
     reasons = billed.map { |call| catch(described_class::STOP) { described_class.new.call(call) } }
-    named = %w[LMTimeoutError LMAuthError].map { "a call to openai/priced failed: #{_1}: No credits remaining." }
+    failure = "a call to openai/priced failed: %s: No credits remaining."
+    named = %w[LMTimeoutError LMInvalidRequestError].map { format(failure, _1) }
 
     expect(reasons).to eq(named)
   end

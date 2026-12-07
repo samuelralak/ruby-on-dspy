@@ -87,9 +87,11 @@ module Conformance
 
     private
 
-    # Raised before a Python or a request: no key set, or a file a case reads that no fetch has downloaded.
-    def refuse(keys)
-      raise Missing, "conformance:live needs one of #{keys.keys.join(", ")} in the environment" if live.empty?
+    # Raised before a Python or a request: OpenAI's key unset (the compile cases need it), or a file unfetched.
+    def refuse(_keys)
+      luna = SHAPES.fetch("OpenAI Responses").first
+
+      raise Missing, "conformance:live needs OPENAI_API_KEY for the compile cases" unless live.include?(luna)
 
       absent = CASES.select(&:live).flat_map { Fixtures.missing(_1) }.uniq
 

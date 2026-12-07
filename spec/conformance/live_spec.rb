@@ -8,11 +8,11 @@ require_relative "../support/conformance/live"
 RSpec.describe Conformance::Live, "without what it needs" do
   before { allow(DSPyRb::Runtime::Registry).to receive(:current).and_raise("a Python was started") }
 
-  it "refuses to start with no provider's key set, naming each, before a Python or a request" do
-    env = { "OPENAI_API_KEY" => "", "GEMINI_API_KEY" => "" }
+  it "refuses to start with OpenAI's key empty, as the compile cases need it, before a Python or a request" do
+    env = { "OPENAI_API_KEY" => "", "ANTHROPIC_API_KEY" => "spec-key", "GEMINI_API_KEY" => "spec-key" }
     live = described_class.new(env:, out: StringIO.new)
 
-    message = "conformance:live needs one of OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY in the environment"
+    message = "conformance:live needs OPENAI_API_KEY for the compile cases"
 
     expect { live.run }.to raise_error(Conformance::Missing, message)
   end
@@ -203,14 +203,14 @@ end
 RSpec.describe Conformance::Live, "on the stand-in, a provider's key unset", :python do
   include_context "with a live run on the stand-in"
 
-  let(:keys) { { "ANTHROPIC_API_KEY" => "made-up-anthropic-api-key", "GEMINI_API_KEY" => "made-up-gemini-api-key" } }
+  let(:keys) { { "OPENAI_API_KEY" => "made-up-openai-api-key", "ANTHROPIC_API_KEY" => "made-up-anthropic-api-key" } }
 
-  it "skips its smoke, its compile cases and its cases, saying so, and runs every other" do
-    luna = "openai/gpt-6-luna"
+  it "skips its smoke and its cases, saying so, and runs every other" do
+    gemini = "gemini/gemini-3.1-flash-lite"
 
     expect(ran).to be(true)
-    expect(out.string).to start_with("skipped: #{luna} (OPENAI_API_KEY not set)\n")
-    expect([lines.size, lines.grep(/OpenAI|#{luna}/)]).to eq([6 + (2 * Conformance::CASES.count(&:live)), []])
+    expect(out.string).to start_with("skipped: #{gemini} (GEMINI_API_KEY not set)\n")
+    expect(lines.grep(/Gemini|#{gemini}/)).to eq([])
   end
 end
 

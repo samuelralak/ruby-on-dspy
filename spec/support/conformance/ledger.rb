@@ -84,11 +84,9 @@ module Conformance
       "a call to #{call.model} failed: #{call.error.ancestry.first}: #{call.error.message}"
     end
 
-    # A provider's refusal with no tokens, as for want of credit; a retryable error may bill (utils/exceptions.py:269).
+    # Refused before any work, so nothing billed; lm15 raises other provider errors from replies it was sent.
     def refused?(call)
-      tokens = call.usage.to_h.values_at(:prompt_tokens, :completion_tokens).sum(&:to_i)
-
-      call.error.ancestry.include?("LMProviderError") && !call.error.retryable && tokens.zero?
+      call.error.ancestry.intersect?(%w[LMAuthError LMBillingError])
     end
 
     def over
