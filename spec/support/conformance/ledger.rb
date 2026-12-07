@@ -21,6 +21,9 @@ module Conformance
     # An auth refusal that says so is out of credit, as Gemini's "outstanding balance" is; a wrong key never is.
     CREDIT = /billing|credit|balance|quota/i
 
+    # Anthropic's spent credit: a 400 known only by how its message begins, as Smith's BillingRefusals reads it.
+    SPENT = /\A\[[^\]]*\] Your credit balance is too low/
+
     # Raised off the run's thread, where no catch waits; as a listener's raise, it ends the call's outermost request.
     class Over < StandardError; end
 
@@ -103,15 +106,17 @@ module Conformance
 
     # Refused before any work, so nothing billed; lm15 raises other provider errors from replies it was sent.
     def refused?(call)
-      call.error.ancestry.intersect?(%w[LMAuthError LMBillingError])
+      call.error.ancestry.intersect?(%w[LMAuthError LMBillingError]) || call.error.message.match?(SPENT)
     end
 
-    # Its provider owed from its first refusal for credit: a billing one, or an auth one that says so.
+    # Its provider owed from its first refusal for credit: a billing one, or another refusal that says so.
     def owe(call)
-      kind = call.error&.ancestry || []
-      credit = kind.include?("LMBillingError") || (kind.include?("LMAuthError") && call.error.message.match?(CREDIT))
+      error = call.error
 
-      owed[call.model] ||= "#{kind.first}: #{call.error.message[/.{0,100}/]}" if credit
+      return unless error && refused?(call)
+      return unless error.ancestry.include?("LMBillingError") || error.message.match?(CREDIT)
+
+      owed[call.model] ||= "#{error.ancestry.first}: #{error.message[/.{0,100}/]}"
     end
 
     def over

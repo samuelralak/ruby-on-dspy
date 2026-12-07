@@ -193,16 +193,28 @@ end
 RSpec.describe Conformance::Ledger, "at a refusal for credit" do
   let(:ledger) { described_class.new }
 
-  # An auth refusal on openai/priced, saying `message`.
-  def refused(message)
-    error = { ancestry: %w[LMAuthError LMProviderError Exception], message:, retryable: false }
+  # A refusal of `kind` on `model`, saying `message` as the gem carries it.
+  def refused(model, message, kind = "LMAuthError")
+    error = { ancestry: [kind, "LMProviderError", "Exception"], message: "[#{model}] #{message}", retryable: false }
 
-    DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/priced", outcome: "failed", error:))
+    DSPyRb::Call.new(Support.model_call({}).merge(model:, outcome: "failed", error:))
   end
 
-  it "owes the provider at an auth refusal that says it is out of credit, but never at a wrong key's" do
-    [refused("Incorrect API key provided."), refused("No credits remaining.")].each { ledger.call(_1) }
+  it "owes Gemini's balance and Anthropic's spent credit, as they refuse, and never a wrong key, billing nothing" do
+    calls = [
+      refused("openai/priced", "Incorrect API key provided."),
+      refused("gemini/priced", "Your billing account has an outstanding balance."),
+      refused("anthropic/priced", "Your credit balance is too low.", "LMInvalidRequestError")
+    ]
 
-    expect([ledger.owed, ledger.stopped]).to eq([{ "openai/priced" => "LMAuthError: No credits remaining." }, nil])
+    calls.each { ledger.call(_1) }
+
+    expect([ledger.owed.keys, ledger.stopped, ledger.spent]).to eq([%w[gemini/priced anthropic/priced], nil, 0.0])
+  end
+
+  it "never owes a provider at a reply it served, though its error names a quota, and stops" do
+    ledger.capped { ledger.call(refused("openai/priced", "Rate limit reached; quota resets.", "LMRateLimitError")) }
+
+    expect([ledger.owed, ledger.stopped]).to match([{}, start_with("a call to openai/priced failed: LMRateLimitError")])
   end
 end
