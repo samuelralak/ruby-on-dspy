@@ -156,15 +156,35 @@ end
 RSpec.describe Conformance::Ledger, "at a failed call" do
   let(:ledger) { described_class.new(prices: { "openai/priced" => [0.15, 0.60] }) }
 
-  let(:refused) do
-    error = { ancestry: %w[RateLimitError Exception], message: "You have no credits remaining.", retryable: false }
-
-    DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/priced", outcome: "failed", error:))
+  let(:none) do
+    { prompt_tokens: 0, completion_tokens: 0, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 }
   end
 
-  it "stops naming its failure, the real cause, not an unknown price, and counts it as no spend" do
-    reason = "a call to openai/priced failed: RateLimitError: You have no credits remaining."
+  # A call on openai/priced that failed with a provider's error `name`, and any usage.
+  def failed(name, retryable:, usage: nil)
+    error = { ancestry: [name, "LMProviderError", "Exception"], message: "No credits remaining.", retryable: }
 
-    expect([catch(described_class::STOP) { ledger.call(refused) }, ledger.spent]).to eq([reason, 0.0])
+    DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/priced", outcome: "failed", error:, usage:).compact)
+  end
+
+  it "counts a provider's refusal as no spend, with no usage or none counted, and goes on" do
+    refusals = [
+      failed("LMBillingError", retryable: false),
+      failed("LMAuthError", retryable: false, usage: none)
+    ]
+
+    expect([*refusals.map { ledger.call(_1) }, ledger.stopped, ledger.spent]).to eq([nil, nil, nil, 0.0])
+  end
+
+  it "stops at a failure that may have billed, one DSPy would retry or with tokens counted, naming it" do
+    billed = [
+      failed("LMTimeoutError", retryable: true),
+      failed("LMAuthError", retryable: false, usage: none.merge(prompt_tokens: 40))
+    ]
+
+    reasons = billed.map { |call| catch(described_class::STOP) { described_class.new.call(call) } }
+    named = %w[LMTimeoutError LMAuthError].map { "a call to openai/priced failed: #{_1}: No credits remaining." }
+
+    expect(reasons).to eq(named)
   end
 end

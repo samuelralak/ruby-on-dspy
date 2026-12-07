@@ -76,11 +76,19 @@ module Conformance
       stopped
     end
 
-    # Why a call has no price: its failure when it failed, such as a refusal for want of credit.
+    # Why a call with no price stops the run, naming its failure if it failed; nil for a refusal, which billed nothing.
     def unpriced(call)
       return "a call to #{call.model} has no known price" unless call.error
+      return if refused?(call)
 
       "a call to #{call.model} failed: #{call.error.ancestry.first}: #{call.error.message}"
+    end
+
+    # A provider's refusal with no tokens, as for want of credit; a retryable error may bill (utils/exceptions.py:269).
+    def refused?(call)
+      tokens = call.usage.to_h.values_at(:prompt_tokens, :completion_tokens).sum(&:to_i)
+
+      call.error.ancestry.include?("LMProviderError") && !call.error.retryable && tokens.zero?
     end
 
     def over

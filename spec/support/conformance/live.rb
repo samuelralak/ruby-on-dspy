@@ -76,7 +76,7 @@ module Conformance
     option :out, default: proc { $stdout }, reader: :private
     option :failures, default: proc { [] }, reader: :private
 
-    # True when every case and smoke call completed under the cap; refused first if a key or a case's file is missing.
+    # True when each case and smoke call with a key completed under the cap; refused with no key or a file missing.
     def run
       keys = PROVIDERS.values.to_h { [_1, env[_1].to_s] }
 
@@ -87,11 +87,9 @@ module Conformance
 
     private
 
-    # Raised before a Python or a request: each key unset, and each file a case reads that no fetch has downloaded.
+    # Raised before a Python or a request: no key set, or a file a case reads that no fetch has downloaded.
     def refuse(keys)
-      unset = keys.select { |_, key| key.empty? }.keys
-
-      raise Missing, "conformance:live needs #{unset.join(", ")} in the environment" if unset.any?
+      raise Missing, "conformance:live needs one of #{keys.keys.join(", ")} in the environment" if live.empty?
 
       absent = CASES.select(&:live).flat_map { Fixtures.missing(_1) }.uniq
 
@@ -121,15 +119,24 @@ module Conformance
     end
 
     def everything
+      (PROVIDERS.keys - live).each { out.puts("skipped: #{_1} (#{PROVIDERS[_1]} not set)") }
+
       smoke
       compiles
 
-      PROVIDERS.each_key { cases(_1) }
+      live.each { cases(_1) }
     end
 
-    # Each compile case on OpenAI Responses alone.
+    # Each provider's model whose key is set; the rest are skipped.
+    def live
+      PROVIDERS.reject { |_, key| env[key].to_s.empty? }.keys
+    end
+
+    # Each compile case on OpenAI Responses alone, when its key is set.
     def compiles
       model, options = SHAPES.fetch("OpenAI Responses")
+
+      return unless live.include?(model)
 
       DSPyRb.config.lm = DSPyRb::LM[model, cache: false, **options]
 
@@ -138,7 +145,7 @@ module Conformance
 
     # One question on each shape under each adapter, its answer parsed.
     def smoke
-      SHAPES.to_a.product(ADAPTERS).each do |(shape, (model, options)), adapter|
+      SHAPES.select { live.include?(_2.first) }.to_a.product(ADAPTERS).each do |(shape, (model, options)), adapter|
         report("smoke: #{shape}, #{adapter.kind} adapter", asked(DSPyRb::LM[model, cache: false, **options], adapter))
       end
     end

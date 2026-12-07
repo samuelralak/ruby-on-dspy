@@ -8,11 +8,11 @@ require_relative "../support/conformance/live"
 RSpec.describe Conformance::Live, "without what it needs" do
   before { allow(DSPyRb::Runtime::Registry).to receive(:current).and_raise("a Python was started") }
 
-  it "refuses to start, naming each missing variable, before a Python or a request" do
-    env = { "OPENAI_API_KEY" => "spec-openai-key", "GEMINI_API_KEY" => "" }
+  it "refuses to start with no provider's key set, naming each, before a Python or a request" do
+    env = { "OPENAI_API_KEY" => "", "GEMINI_API_KEY" => "" }
     live = described_class.new(env:, out: StringIO.new)
 
-    message = "conformance:live needs ANTHROPIC_API_KEY, GEMINI_API_KEY in the environment"
+    message = "conformance:live needs one of OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY in the environment"
 
     expect { live.run }.to raise_error(Conformance::Missing, message)
   end
@@ -183,6 +183,34 @@ RSpec.describe Conformance::Live, "on the stand-in, failing", :python do
     expect(ran).to be(false)
     expect(lines.grep(/\AFAILED /))
       .to eq(each_provider { "FAILED tutorials/rag#12 on #{_1}: tutorials/rag#12 raised no TypeError" })
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, a provider refusing", :python do
+  include_context "with a live run on the stand-in"
+
+  before { stub_const("Conformance::Compiles::CASES", []) }
+
+  it "fails the case with its error, which billed nothing, and runs every other" do
+    refused = each_provider { start_with("FAILED index#3 on #{_1}: DSPyRb::LMAuthError: LMAuthError: [#{_1}] scripted") }
+
+    expect(ran("index#3" => [{ status: 401 }])).to be(false)
+    expect([out.string.include?("stopped:"), lines.size]).to eq([false, 12 + (3 * Conformance::CASES.count(&:live))])
+    expect(lines.grep(/\AFAILED /)).to match(refused)
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, a provider's key unset", :python do
+  include_context "with a live run on the stand-in"
+
+  let(:keys) { { "ANTHROPIC_API_KEY" => "made-up-anthropic-api-key", "GEMINI_API_KEY" => "made-up-gemini-api-key" } }
+
+  it "skips its smoke, its compile cases and its cases, saying so, and runs every other" do
+    luna = "openai/gpt-6-luna"
+
+    expect(ran).to be(true)
+    expect(out.string).to start_with("skipped: #{luna} (OPENAI_API_KEY not set)\n")
+    expect([lines.size, lines.grep(/OpenAI|#{luna}/)]).to eq([6 + (2 * Conformance::CASES.count(&:live)), []])
   end
 end
 
