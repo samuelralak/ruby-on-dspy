@@ -17,7 +17,7 @@ After reading this guide, you will know:
 - how to judge a tuned program by the check the words passed, and why one compile isn't enough to trust;
 - whether examples alone made triage better.
 
-Chapter 13's description cut triage's misses on the 24 test tickets from about 6 a run to about 1. Writing it took someone who knew the team's rules.
+Chapter 13's description cut triage's misses on the 24 test tickets from about 6 a run to 1.2. Writing it took someone who knew the team's rules.
 
 A model can also learn a convention from worked examples, and DSPy can choose them from labelled tickets. In this chapter, you take the words out and give triage examples instead, first by hand, then chosen by DSPy. By the end, you know whether examples alone make triage better by the check the words passed, and you have a training set ready for DSPy's other optimizers.
 
@@ -232,9 +232,9 @@ helpdesk(dev)*   end
 
 A compile is one draw: the reasoning in its four demos comes from the model, and its runs vary like any others. So we ran steps 2 to 7 up to five times, each with its own runs of triage as it is, and stopped once the answer was clear. Examples count as better if the first three compiles pass, or four of five.
 
-**[If better]** Examples alone made triage better, by the same check: CAPTURE:k of CAPTURE:n compiles passed. Today the tuned desk missed CAPTURE:tuned-24-mean of the 24 a run, against CAPTURE:as-is-24-mean as it is. The words missed about 1 against about 6, on chapter 13's day, so examples fell CAPTURE:short-of-words short of them.
+**[If better]** Examples alone made triage better, by the same check: CAPTURE:k of CAPTURE:n compiles passed. Today the tuned desk missed CAPTURE:tuned-24-mean of the 24 a run, against CAPTURE:as-is-24-mean as it is. The words missed 1.2 against about 6, on chapter 13's day, so examples fell CAPTURE:short-of-words short of them.
 
-**[If not better]** Examples alone didn't make triage better, by the same check: CAPTURE:k of CAPTURE:n compiles passed. Today the tuned desk missed CAPTURE:tuned-24-mean of the 24 a run, against CAPTURE:as-is-24-mean as it is, and the words missed about 1 against about 6 on chapter 13's day. Tickets examples made worse: CAPTURE:worse-tickets. "Not better" can still hide a gain of a third of triage's misses or less, or a real gain undone by tickets made worse.
+**[If not better]** Examples alone didn't make triage better, by the same check: CAPTURE:k of CAPTURE:n compiles passed. Today the tuned desk missed CAPTURE:tuned-24-mean of the 24 a run, against CAPTURE:as-is-24-mean as it is, and the words missed 1.2 against about 6 on chapter 13's day. Tickets examples made worse: CAPTURE:worse-tickets. "Not better" can still hide a gain of a third of triage's misses or less, or a real gain undone by tickets made worse.
 
 **[If not steady]** CAPTURE:k of CAPTURE:n compiles passed, so you can't count on examples here. CAPTURE:not-steady-line
 
@@ -259,7 +259,7 @@ helpdesk(dev)> helper.dollars(cost / testset.size)
 => CAPTURE:as-is-ticket-cost
 ```
 
-With examples, a ticket costs about CAPTURE:cost-ratio as much as triage as it is, and about CAPTURE:cost-ratio-words as much as with the words, $0.000149 in chapter 13's runs.
+With examples, a ticket costs about CAPTURE:cost-ratio as much as triage as it is, and about CAPTURE:cost-ratio-words as much as with the words, $0.000148 in chapter 13's runs.
 
 ## 10. Put the words back
 
