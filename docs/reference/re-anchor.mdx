@@ -1,0 +1,73 @@
+---
+title: "ReAnchor"
+description: "Fit each decision's threshold, cuts or weights to your metric"
+---
+
+import ReAnchor from "/snippets/examples/reference/re-anchor/re_anchor.mdx";
+import ReAnchorOutput from "/snippets/examples/reference/re-anchor/re_anchor.output.mdx";
+
+<Warning>
+Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, and so in a later Ruby on DSPy. The gem pins its DSPy, so nothing changes until you upgrade the gem, and its notes then say what changed and what to do.
+</Warning>
+
+`DSPyRb::ReAnchor` is an [optimizer](/reference/few-shot) that fits each [decision](/reference/decisions)'s setting, its threshold, cuts or weights, to your metric. It changes no instructions, descriptions or demos.
+
+For each decision, [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/reanchor/calibrate.py#L112-L150):
+
+1. runs your program on the trainset, recording the evidence the decision is read from on every call;
+2. tries each setting between the values it saw, such as a threshold halfway between two probabilities, on the whole trainset;
+3. keeps the best only if it scores strictly better than the setting before and passes a [fold check](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L66-L78): chosen on all but one part of the trainset, it must still win on the part left out, across up to five parts.
+
+On a [stand-in model](/reference/dummy-lm) scripted to find every ticket at least 55% likely urgent, [`AssessTicket`](/reference/decisions) calls all four urgent at the default threshold of 0.5:
+
+<ReAnchor />
+
+<ReAnchorOutput />
+
+The stand-in caches nothing, so the compile passes `require_cache: false`. On your model, with DSPy's cache on, leave it out.
+
+Severity and team don't change this metric's score, so no setting of theirs beats the default, and the copy holds urgent's alone.
+
+## Compiling
+
+- `compile(program, trainset:)` takes a predictor or a [Module](/reference/module) and returns a copy holding the fitted settings in [`fields`](/reference/decisions#settings), leaving your program as it was.
+- It fits every decision in every predictor, a Module's and a ChainOfThought's included.
+- It opts in every `Types::Boolean` and `Types::Literal` output, so each needs a `desc:` or `instructions:`.
+- On a few examples, it may change no setting.
+- `compile`'s `valset:` takes examples to score the program on before and after, without fitting anything to them.
+- A [ReAct](/reference/react) answers through its `submit` tool, not as decisions, so ReAnchor leaves a program's ReAct as it is.
+
+## The report
+
+`compile` fills in the optimizer's `report`, as DSPy does, and it's `{}` before one:
+
+- `train_score_before` and `train_score`, the metric's average on the trainset before and after;
+- `val_score_before` and `val_score`, the same on the valset, when one is given;
+- `fitted`, a row for each output, keyed by text: its `predictor`, `field` and `parameter`, and the fitted `value` or why it was `skipped`.
+
+`log_dir:` also writes the report to `report.json` in that folder.
+
+## Options
+
+- `metric:` takes the example and the prediction, and returns a number, or a prediction with a `score`.
+- `require_cache:`, true by default, refuses a model whose cache is off, since every setting tried runs the whole trainset again. `false` runs it anyway.
+- `num_threads:` and `log_dir:`.
+
+## Errors
+
+- A model whose cache is off raises `DSPyRb::DSPyError`: `ValueError: Predictors ['self'] do not cache responses, so every candidate setting would send new requests.`
+- A program with no decision, such as a ReAct alone, or an empty trainset, raises `DSPyRb::DSPyError`.
+- A Boolean or Literal output with neither `desc:` nor `instructions:` stops the compile with `DSPyRb::DSPyError`: `Exception: Execution cancelled due to errors or interruption.` DSPy's log above it names the output.
+- A metric that reads a Noul bare, as `prediction.urgent`, stops the compile with `DSPyRb::BareDecision`.
+- The errors every optimizer shares are in [LabeledFewShot and Bootstrap](/reference/few-shot#errors).
+
+## Good to know
+
+<Note>
+- Settings aren't part of a request, so with DSPy's cache on, the runs that try them [come from the cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L80-L94). Opting in a Boolean or Literal output changes its request, so the model answers it once more.
+- A compile prints DSPy's progress to standard error.
+</Note>
+
+## In DSPy
+
+`DSPyRb::ReAnchor` is DSPy's [`dspy.experimental.ReAnchor`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md), and DSPy's [Jev tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/jev_decisions/index.md) calibrates decisions with it.

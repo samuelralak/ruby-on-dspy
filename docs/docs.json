@@ -106,7 +106,8 @@
               "reference/few-shot",
               "reference/mipro-v2",
               "reference/gepa",
-              "reference/simba"
+              "reference/simba",
+              "reference/re-anchor"
             ]
           },
           "reference/save-and-load",
