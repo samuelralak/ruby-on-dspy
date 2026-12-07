@@ -13,7 +13,7 @@ import TriageTicket from "/snippets/examples/helpdesk/chapter-13/app/signatures/
 After reading this guide, you will know:
 
 - how demos, the worked examples DSPy shows the model before the inputs, teach triage without words;
-- how a training set, labelled tickets you never score on, lets DSPy's `BootstrapFewShot` choose demos for you;
+- how a training set, labelled tickets you never score on, lets one of DSPy's optimizers choose demos for you;
 - how to judge a tuned program by the check the words passed, and why one compile isn't enough to trust;
 - whether examples alone made triage better.
 
@@ -31,7 +31,7 @@ You put the words back at the end.
 
 ## 2. Triage as it is, today
 
-Scores move from day to day, so score triage as it is again with chapter 13's code: the 60 ten times, and the 24 ten times, so step 7 can check at five runs or ten. The twenty runs cost about $0.11, and take about six minutes:
+Score triage as it is again, with chapter 13's console lines: the 60 ten times, and the 24 ten times, so step 7 can check at five runs or ten. The twenty runs cost about $0.11, and take about six minutes:
 
 ```irb
 $ bin/rails console
@@ -75,7 +75,7 @@ helpdesk(dev)> test_runs.map(&:score)
 
 ## 3. Show triage an example
 
-Chapter 13 told triage the rules in words. Another way is to show it some: demos, the worked examples DSPy shows the model before the inputs.
+Chapter 13 told triage the rules in words. Another way is to show it examples: demos, the worked examples DSPy shows the model before the inputs.
 
 Try it on "Charged twice", a wrong charge we took. List each run's misses with chapter 12's `missed`, and count the runs that missed it:
 
@@ -95,7 +95,7 @@ helpdesk(dev)> desk.named_predictors.map(&:first)
 => ["triage.predict", "details"]
 ```
 
-[`with_demos`](/reference/module#predictors-by-name) gives a copy of a program with demos for the predictors you name. Show triage three labelled tickets, one a wrong delivery charge we took, and triage "Charged twice" three times, for under a tenth of a cent:
+[`with_demos`](/reference/module#predictors-by-name) gives a copy of a program with demos for the predictors you name. Show triage three labelled tickets, one a wrong delivery charge we took, then run it on "Charged twice" three times, for under a tenth of a cent:
 
 ```irb
 helpdesk(dev)> examples = [
@@ -115,9 +115,9 @@ Urgent all three times.
 
 ## 4. A training set
 
-Those three were picked by someone who knew the team's rules, the knowledge the words took. DSPy can pick demos itself, from a [training set](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md): labelled tickets a program learns from. They must be apart from the devset and the test set, or triage would be scored on its own demos.
+Picking those three took someone who knew the team's rules, as writing the words did. DSPy can pick demos itself, from a [training set](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md): labelled tickets a program learns from. They must be apart from the devset and the test set, or triage would be scored on its own demos.
 
-The team has labelled 13, with tickets of the four kinds the words name, such as "Smaller tea box" and "Wrong amount charged". Create `db/trainsets/triage.yml`:
+The team has labelled 13 from every category, among them each kind the words name, such as "Smaller tea box" and "Wrong amount charged". Create `db/trainsets/triage.yml`:
 
 <Accordion title="The 13 training tickets">
   <Trainset />
@@ -127,7 +127,7 @@ Load it the way chapter 13 loads the test set. Create `app/evaluation/trainsets/
 
 <TrainsetLoader />
 
-A test checks that. Create `test/evaluation/trainsets/triage_test.rb`:
+A test checks that no training ticket is one triage is scored on. Create `test/evaluation/trainsets/triage_test.rb`:
 
 <TrainsetTest />
 
@@ -154,7 +154,7 @@ It calls your metric with a third argument, `trace`: what each predictor got and
 
 <TriageMetric />
 
-Run `reload!`, then compile. `compile` takes triage as it is and returns a tuned copy, leaving `desk` as it was. It costs about a tenth of a cent:
+Run `reload!`, then compile. `compile` returns a tuned copy, and leaves `desk` as it was. It costs about a tenth of a cent:
 
 ```irb
 helpdesk(dev)> reload!
@@ -176,7 +176,7 @@ Compile again and you get the same `tuned`, without paying: DSPy answers the rep
 
 ## 6. Score the tuned desk
 
-Score `tuned` as step 2 scored `desk`: the 60 ten times, and the 24 five times. The fifteen runs cost about $0.12, and take about five minutes:
+Score `tuned`: the 60 ten times, and the 24 five times. The fifteen runs cost about $0.12, and take about five minutes:
 
 ```irb
 helpdesk(dev)> tuned_runs = 10.times.map do
@@ -250,17 +250,17 @@ helpdesk(dev)*   end
 => []
 ```
 
-This compile passes: the rule holds, and neither check on the 60 finds clear harm.
+Ours passes: the rule holds, and neither check on the 60 finds clear harm.
 
 ## 8. One compile isn't enough
 
-A compile is one draw: the reasoning in its four demos comes from the model, and its runs vary like any others. So we ran steps 2 to 7 three times, each with its own runs of triage as it is. Better needs the first three to pass, or four of five.
+A compile is one draw: which four tickets become demos, and their reasoning, come from the model. So the tutorial ran steps 2 to 7 three times, each with its own runs of triage as it is. Better needs the first three compiles to pass, or four of five.
 
-Examples alone didn't make triage better, by the same check: 1 of 3 compiles passed. Ours passed; the other two failed the ticket-by-ticket check on "Parcel running late", which the tuned desks missed in 29 of 30 runs, against 5 of 30 as is. Every compile passed the rule: examples cut triage's misses from 6.1 to 2.4 a run on the 24, and from 5.8 to 4.7 on the 60, where the words, on chapter 13's day, cut them to 1.2 and 1.4.
+Examples alone didn't make triage better, by the same check: 1 of 3 compiles passed, too few to reach four of five. Ours passed; the other two failed the ticket-by-ticket check on "Parcel running late", which all three tuned desks, ours included, missed in 29 of 30 runs, against 5 of 30 as is. Every compile still passed the rule: examples cut triage's misses from 6.1 to 2.4 a run on the 24, and from 5.8 to 4.7 on the 60. The words, in chapter 13, cut them to 1.2 and 1.4.
 
-Both got the same knowledge: the 24 were written for the kinds the words name, and the training set holds tickets of each. Both first tries also failed the same check, the words' on "Paid too much"; the words passed after four corrections, and examples got none here.
+The training set holds a ticket or two of each kind the words name, and the 24 test those kinds. Both first tries failed the ticket-by-ticket check, the words' on "Paid too much". The words passed after four corrections; examples got none.
 
-Yours may pass: about 2 in 10 runs like yours do.
+About 1 reader in 5 sees their compile pass, as ours did.
 
 ## 9. What examples cost
 
@@ -275,7 +275,7 @@ helpdesk(dev)> helper.dollars(cost / testset.size)
 => "$0.000133"
 ```
 
-With examples, a ticket costs about 2.3 times as much as triage as it is, and about twice as much as with the words, $0.000148 in chapter 13's runs.
+With examples, a ticket costs about 2.3 times as much as triage as it is, and about twice as much as with the words ($0.000148 in chapter 13).
 
 ## 10. Put the words back
 
@@ -283,7 +283,7 @@ With examples, a ticket costs about 2.3 times as much as triage as it is, and ab
 
 <TriageTicket />
 
-The app keeps the words, which passed the check examples didn't. Saving a tuned program, so an app can use one, comes in a later chapter.
+The app keeps the words: they passed the check, and examples didn't. [Save and load](/reference/save-and-load) keeps a tuned program for an app.
 
 ## 11. Check your work
 
@@ -299,11 +299,11 @@ Both should pass, with no offenses and 22 tests.
 <Warning>
 If `Trainsets::Triage` raises `NameError`, the console hasn't read the new folder. Run `reload!`.
 
-If the compile prints "TypeError: too many positional arguments" ten times and stops with `DSPyRb::DSPyError`, the metric doesn't take `trace` yet. Check step 5's change, run `reload!`, and make `optimizer` again.
+If the compile stops with `DSPyRb::DSPyError: TypeError: too many positional arguments`, the metric doesn't take `trace` yet. Check step 5's change, run `reload!`, and make `optimizer` again.
 
 If a run stops with "Execution cancelled due to errors or interruption", a call failed, and `max_errors: 1` stopped the run. Read the error above it. If your key's rate limit refused the call, take `num_threads: 16` out of both `Evaluate`s, and run the step again.
 
-If your check in step 7 fails, often on "Parcel running late", that's the chance step 8 describes. Running the steps again until one passes would turn chance into a verdict, so don't. Put the words back, so your app matches the tutorial's.
+If your check in step 7 fails, often on "Parcel running late", that's the chance step 8 describes. Running the steps again until one passes would turn chance into a verdict, so don't.
 </Warning>
 
 ## Comparing with the tag
