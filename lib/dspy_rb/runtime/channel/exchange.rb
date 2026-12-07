@@ -86,16 +86,16 @@ module DSPyRb
           lock.synchronize { (kept.nil? && !cancelled && answer.nil?).tap { |keeping| @kept = error if keeping } }
         end
 
-        # Its last line, giving each model call to `report` as it arrives; a silent window is the block's to answer.
-        def wait
-          loop do
-            item = take
-
-            return answered(yield) if item.nil?
+        # Its last line: model calls to `report`, streamed values to its waiting caller's `stream`, silence the block's.
+        def wait(stream = nil)
+          while (item = take)
             next add(item.call) if item.is_a?(Wire::Progress)
+            next stream&.call(item.value) if item.is_a?(Wire::Streamed)
 
             return answered(item)
           end
+
+          answered(yield)
         end
 
         # The model calls still running at its reply, each given to `report` as it arrives, for at most `seconds`.

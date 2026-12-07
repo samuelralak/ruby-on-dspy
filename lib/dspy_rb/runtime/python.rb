@@ -22,8 +22,9 @@ module DSPyRb
         child&.pid
       end
 
-      def ask(shape, **)
-        channel.ask(shape, **)
+      # A streamed request's values go to `stream`: one is Ruby's own, never made within a callback.
+      def ask(shape, stream: nil, **)
+        channel.ask(shape, **, &stream)
       end
 
       def replaceable?

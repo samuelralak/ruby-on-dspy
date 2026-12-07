@@ -6,6 +6,7 @@ import socket
 import sys
 import threading
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Final, cast, override
@@ -17,8 +18,11 @@ OUTPUTS: Final = re.compile(r"Your output fields are:\n(.*?)(?:\n\n|\Z)", re.DOT
 FIELD: Final = re.compile(r"^\d+\. `(\w+)`", re.MULTILINE)
 USAGE: Final = (40, 8)
 OK: Final = 200
+
+# Characters in each piece of a streamed reply's text.
+PIECE: Final = 6
 RULE_KEYS: Final = frozenset(
-    {"match", "fields", "text", "status", "delay", "tool_calls", "retry_after", "once", "usage"},
+    {"match", "fields", "text", "status", "delay", "tool_calls", "retry_after", "once", "usage", "pause", "cut"},
 )
 
 
@@ -54,6 +58,12 @@ class Rule:
 
     # The prompt and completion tokens the reply reports, as a real call's were captured, in place of USAGE.
     usage: tuple[int, int] = USAGE
+
+    # Seconds before each piece of a streamed reply.
+    pause: float = 0.0
+
+    # Pieces of a streamed reply written before an error ends it, as a provider failing mid-answer does; 0, none.
+    cut: int = 0
 
     @classmethod
     def of(cls, data: dict[str, Json], place: int = 0) -> "Rule":
@@ -101,6 +111,8 @@ class Rule:
             retry_after=retry_after,
             once=_typed(data, "once", bool, False),  # noqa: FBT003 - the default, by its place in the call.
             usage=_usage(data.get("usage", list(USAGE))),
+            pause=_typed(data, "pause", float, 0.0),
+            cut=_typed(data, "cut", int, 0),
         )
 
 
@@ -112,8 +124,8 @@ class Script:
     recorded: list[Json] = field(default_factory=list[Json])
     lock: threading.Lock = field(default_factory=threading.Lock)
 
-    def reply(self, path: str, raw: str, headers: dict[str, Json]) -> tuple[int, Json, dict[str, str]]:
-        """Record the request, then answer it as the first matching rule says, with the headers it adds."""
+    def reply(self, path: str, raw: str, headers: dict[str, Json]) -> tuple[int, Json, dict[str, str], Rule]:
+        """Record the request, then answer it as the first matching rule says: the reply, its headers, and the rule."""
         with self.lock:
             self.recorded.append({"path": path, "body": raw, "headers": headers})
             rule = next((rule for rule in self.rules if rule.match in raw), Rule())
@@ -127,13 +139,13 @@ class Script:
             failure: Json = {"error": {"message": "scripted failure", "type": "scripted", "code": rule.status}}
             added = {} if rule.retry_after is None else {"Retry-After": str(rule.retry_after)}
 
-            return rule.status, failure, added
+            return rule.status, failure, added, rule
 
         body = cast("dict[str, Json]", json.loads(raw))
 
         text = rule.text if rule.text is not None else _rendered(body, rule.fields)
 
-        return OK, _shaped(path, body, text, rule.tool_calls, rule.usage), {}
+        return OK, _shaped(path, body, text, rule.tool_calls, rule.usage), {}, rule
 
 
 def _strings(value: Json) -> list[str]:
@@ -282,7 +294,12 @@ def _handler(script: Script) -> type[BaseHTTPRequestHandler]:
                 # Every header, by its name in lower case, as HTTP compares names.
                 headers: dict[str, Json] = {name.lower(): value for name, value in self.headers.items()}
 
-                self.answer(*script.reply(self.path, raw, headers))
+                status, body, added, rule = script.reply(self.path, raw, headers)
+
+                if status == OK and self.path.endswith("/chat/completions") and json.loads(raw).get("stream"):
+                    self.stream(cast("dict[str, Json]", body), rule)
+                else:
+                    self.answer(status, body, added)
 
         def answer(self, status: int, body: Json, added: dict[str, str] | None = None) -> None:
             """Write `body` as the JSON reply with `status`, and any headers `added`."""
@@ -297,6 +314,13 @@ def _handler(script: Script) -> type[BaseHTTPRequestHandler]:
 
             self.end_headers()
             self.wfile.write(data)
+
+        def stream(self, body: dict[str, Json], rule: Rule) -> None:
+            """Write a chat completion as OpenAI streams it, a frame at a time."""
+            self.send_response(OK)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            self.wfile.writelines(_frames(body, rule))
 
         def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
             """Log no line per request: the recorded requests say what came."""
@@ -368,6 +392,29 @@ def _usage(value: Json) -> tuple[int, int]:
             message = "a rule's usage is its prompt and completion tokens"
 
             raise ScriptError(message)
+
+
+def _frames(body: dict[str, Json], rule: Rule) -> Iterator[bytes]:
+    # Its text in pieces and its tool calls, then its end, or an error where the rule cuts it, each after the pause.
+    choice = cast("list[dict[str, Json]]", body["choices"])[0]
+    message = cast("dict[str, Json]", choice["message"])
+    text = cast("str", message["content"])
+    calls = cast("list[dict[str, Json]]", message.get("tool_calls", []))
+    deltas: list[Json] = [{"content": text[at : at + PIECE]} for at in range(0, len(text), PIECE)]
+
+    deltas.extend({"tool_calls": [{"index": at, **call}]} for at, call in enumerate(calls))
+
+    frames: list[Json] = [{"choices": [{"index": 0, "delta": delta}]} for delta in deltas[: rule.cut or None]]
+    failure: Json = {"error": {"message": "scripted failure", "code": "server_error"}}
+    finish: Json = {"choices": [{"index": 0, "delta": {}, "finish_reason": choice["finish_reason"]}]}
+    usage: Json = {"choices": [], "usage": body["usage"]}
+
+    for frame in [*frames, failure] if rule.cut else [*frames, finish, usage]:
+        time.sleep(rule.pause)
+
+        yield f"data: {json.dumps(frame)}\n\n".encode()
+
+    yield b"data: [DONE]\n\n"
 
 
 def _typed[T](data: dict[str, Json], key: str, kind: type[T], default: T) -> T:

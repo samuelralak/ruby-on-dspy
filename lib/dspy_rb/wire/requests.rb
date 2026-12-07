@@ -30,6 +30,16 @@ module DSPyRb
       attribute :lm, LM | DummyLM
     end
 
+    # DSPy's StreamListener of an output: DSPyRb::StreamListener["answer", allow_reuse: true].
+    class StreamListener < Shape
+      attribute :signature_field_name, Types::Name
+      attribute? :allow_reuse, Types::Strict::Bool
+
+      def self.[](signature_field_name, allow_reuse: false)
+        Departure.taken(self, { signature_field_name: signature_field_name.to_s, allow_reuse: }, "DSPyRb::StreamListener")
+      end
+    end
+
     # One predictor call.
     class CallRequest < Shape
       attribute :id, Types::Id
@@ -44,6 +54,9 @@ module DSPyRb
       attribute? :typed, Types::Strict::Array.of(Typed)
       attribute? :within, Types::Id
       attribute? :gated, Types::Strict::Bool
+
+      # Present for a streamed call: Python runs it under DSPy's streamify, each value a Streamed line before the reply.
+      attribute? :listeners, Types::Strict::Array.of(StreamListener)
     end
 
     # DSPy's Evaluate options beside devset and metric (dspy/evaluate/evaluate.py:71-85); left out, DSPy's defaults.

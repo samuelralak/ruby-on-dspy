@@ -1,4 +1,4 @@
-"""The stand-in provider: DSPy reads the tool calls it makes natively, in each provider's shape."""
+"""The stand-in provider: DSPy reads the tool calls it makes natively, in each provider's shape, streamed too."""
 
 import json
 import socket
@@ -9,6 +9,7 @@ from typing import cast
 
 import dspy
 import pytest
+from dspy.streaming import StreamListener
 
 from tests.support.bounds import WAIT
 from tests.support.provider import Server
@@ -56,6 +57,21 @@ def test_dspy_reads_the_tool_calls_a_reply_makes_natively(
 
     assert [request["path"].endswith(path) for request in recorded(provider)] == [True]
     assert [(call.name, call.args) for call in calls] == [("weather", {"city": "Paris"})]
+
+
+def test_dspy_streams_a_chat_completion_written_in_pieces_and_reads_its_native_tool_calls(provider: str) -> None:
+    rule = {"fields": {"thought": "Look it up."}, "tool_calls": [{"name": "weather", "args": {"city": "Paris"}}]}
+    lm = dspy.LM("openai/gpt-4.1-mini", api_base=f"{provider}/v1", model_type="chat", cache=False, num_retries=0)
+    stream = dspy.streamify(dspy.Predict(Asked), stream_listeners=[StreamListener("thought")], async_streaming=False)
+
+    script(provider, rule)
+
+    with dspy.context(lm=lm, adapter=dspy.JSONAdapter()):
+        *chunks, predicted = stream(question="Weather in Paris?", tools=[dspy.Tool(weather)])
+
+    calls = cast("dspy.ToolCalls", cast("dspy.Prediction", predicted).tool_calls).tool_calls
+
+    assert (len(chunks) > 1, [(call.name, call.args) for call in calls]) == (True, [("weather", {"city": "Paris"})])
 
 
 def test_a_rule_once_answers_one_request_and_a_failure_names_its_retry_after(provider: str) -> None:

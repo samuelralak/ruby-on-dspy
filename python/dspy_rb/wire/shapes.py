@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final, Literal
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
-PROTOCOL: Final = 4
+PROTOCOL: Final = 5
 PACKAGE: Final = "0.4.0"
 REQUESTS_FD: Final = 3
 REPLIES_FD: Final = 4
@@ -163,6 +163,7 @@ class CallRequest:
     typed: list[Typed] | None = None
     within: int | None = None
     gated: bool | None = None
+    listeners: list[StreamListener] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -1035,6 +1036,40 @@ class StateSaved:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class StatusMessage:
+    """The wire's StatusMessage, as its struct in DSPyRb::Wire defines it."""
+
+    message: str
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class StreamListener:
+    """The wire's StreamListener, as its struct in DSPyRb::Wire defines it."""
+
+    signature_field_name: str
+    allow_reuse: bool | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class StreamResponse:
+    """The wire's StreamResponse, as its struct in DSPyRb::Wire defines it."""
+
+    predict_name: str
+    signature_field_name: str
+    chunk: str
+    is_last_chunk: bool
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Streamed:
+    """The wire's Streamed, as its struct in DSPyRb::Wire defines it."""
+
+    id: int
+    kind: Literal["streamed"] = "streamed"
+    value: StreamResponse | StatusMessage
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class TeacherSettings:
     """The wire's TeacherSettings, as its struct in DSPyRb::Wire defines it."""
 
@@ -1175,6 +1210,7 @@ type FromPython = (
     | Unfit
     | Refused
     | Progress
+    | Streamed
     | Alive
     | ToolCall
     | MetricCall
@@ -1312,6 +1348,10 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Split": Split,
     "StateLoaded": StateLoaded,
     "StateSaved": StateSaved,
+    "StatusMessage": StatusMessage,
+    "StreamListener": StreamListener,
+    "StreamResponse": StreamResponse,
+    "Streamed": Streamed,
     "TeacherSettings": TeacherSettings,
     "Tool": Tool,
     "ToolArg": ToolArg,

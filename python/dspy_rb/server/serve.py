@@ -22,6 +22,7 @@ from dspy_rb.server import (
     optimization,
     standins,
     state,
+    streaming,
     traffic,
 )
 from dspy_rb.server.pulse import Pulse
@@ -301,7 +302,10 @@ class Server:
         exchange.inputs = cast("dict[str, object]", conversion.retyped(request.inputs, request.typed))
 
         with dspy.context(**self._context(request, exchange, recorder)):
-            prediction = module(**exchange.inputs)
+            if request.listeners is None:
+                prediction = module(**exchange.inputs)
+            else:
+                prediction = streaming.streamed(module, request.listeners, exchange, self.channel)
 
         return Completed(id=request.id, outputs=conversion.outputs(prediction), typed=conversion.typed(prediction))
 
@@ -344,6 +348,9 @@ class Server:
 
     def _context(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
         context: dict[str, object] = {traffic.KEY: exchange, calls.KEY: recorder}
+
+        # DSPy's one limiter, shared by every stream's own loop, never contended: one stream a pool thread, none nested.
+        context["async_max_workers"] = self.threads
 
         # With none named, a configured LM serves it, as in DSPy, or none does, as for a metric that calls no model.
         if request.lm is not None:

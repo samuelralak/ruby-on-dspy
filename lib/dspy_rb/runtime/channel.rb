@@ -40,7 +40,7 @@ module DSPyRb
       end
 
       # A window with no line from Python loses the channel; `parent` is the exchange whose callback makes it.
-      def ask(shape, report: nil, serve: nil, parent: nil, **fields)
+      def ask(shape, report: nil, serve: nil, parent: nil, **fields, &stream)
         raise Unavailable.new(FORGOTTEN, Values::Spend.new) if forgotten
 
         exchange = exchange_for(shape, fields, report: report && report_for(report), serve:, parent:)
@@ -48,7 +48,7 @@ module DSPyRb
         traffic.admit(exchange)
         post(exchange)
 
-        exchange.wait { lose(silent(exchange)) }
+        exchange.wait(stream) { lose(silent(exchange)) }
 
         exchange
       ensure
@@ -82,9 +82,12 @@ module DSPyRb
         "Python wrote nothing for #{exchange.window} s"
       end
 
-      # A line of Python's, for the request it belongs to.
+      # A line of Python's, for the request it belongs to; its reply frees its pool slot at once, read or not.
       def deliver(id, item)
-        traffic[id]&.deliver(item)
+        exchange = traffic[id]
+
+        traffic.release(exchange) if exchange && !item.is_a?(Wire::Progress) && !item.is_a?(Wire::Streamed)
+        exchange&.deliver(item)
       end
 
       def exchange(id)

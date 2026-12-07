@@ -11,8 +11,8 @@ module Layers
   # The API's folders, named for DSPy's packages; their files' names are flat in DSPyRb, as DSPy exports them.
   API = %w[predict teleprompt clients evaluate datasets signatures primitives adapters].freeze
 
-  # The command, which reads every layer, and API files whose DSPy package (propose) holds no other.
-  TOP = %w[cli source].freeze
+  # The command, which reads every layer, and API files whose DSPy package (propose, streaming) holds no other.
+  TOP = %w[cli source streaming].freeze
 
   module_function
 

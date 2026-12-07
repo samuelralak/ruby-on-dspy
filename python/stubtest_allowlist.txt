@@ -24,7 +24,7 @@ dspy\.(LabeledFewShot|BootstrapFewShot|GEPA|MIPROv2|BootstrapFewShotWithOptuna|B
 # A sent call's CallResult is only ever read, or copied with its replies replaced.
 dspy\.clients\.call_result\.CallResult\.__init__
 
-# A program is streamed whole, with no listener nor status message, its chunks read as they come.
+# A program is streamed whole, with no status message of its own, async with no listener or sync with them.
 dspy\.streamify
 
 # A signature is made from its string form only.

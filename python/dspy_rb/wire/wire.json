@@ -1,5 +1,5 @@
 {
-  "protocol": 4,
+  "protocol": 5,
   "package": "0.4.0",
   "requests_fd": 3,
   "replies_fd": 4,
@@ -52,6 +52,7 @@
       "unfit": "Unfit",
       "refused": "Refused",
       "progress": "Progress",
+      "streamed": "Streamed",
       "alive": "Alive",
       "tool": "ToolCall",
       "metric": "MetricCall",
@@ -814,6 +815,16 @@
         "required": false,
         "value": {
           "type": "boolean"
+        }
+      },
+      "listeners": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "StreamListener"
+          }
         }
       }
     },
@@ -4636,6 +4647,100 @@
           ]
         },
         "default": "state_saved"
+      }
+    },
+    "StatusMessage": {
+      "message": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "StreamListener": {
+      "signature_field_name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "allow_reuse": {
+        "required": false,
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "StreamResponse": {
+      "predict_name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "signature_field_name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "chunk": {
+        "required": true,
+        "value": {
+          "type": "string"
+        }
+      },
+      "is_last_chunk": {
+        "required": true,
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Streamed": {
+      "id": {
+        "required": true,
+        "value": {
+          "type": "integer",
+          "constraints": {
+            "gteq": 1
+          }
+        }
+      },
+      "kind": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "streamed"
+          ]
+        },
+        "default": "streamed"
+      },
+      "value": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "StreamResponse"
+            },
+            {
+              "type": "shape",
+              "name": "StatusMessage"
+            }
+          ]
+        }
       }
     },
     "TeacherSettings": {

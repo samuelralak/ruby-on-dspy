@@ -272,3 +272,44 @@ RSpec.describe DSPyRb::Runtime::Channel::Exchange, "with requests made within it
     expect([exchange.spend.calls.map(&:model), exchange.spend.unrecorded]).to eq([["program"], 0])
   end
 end
+
+RSpec.describe DSPyRb::Runtime::Channel::Exchange, "streamed" do
+  include Support::ChannelPeer
+
+  # A call whose values `stream` takes, asked on a thread of its own: the channel, the thread and the call's id.
+  def streaming(stream)
+    subject = channel
+    asking = quietly { subject.ask(DSPyRb::Wire::CallRequest, **Support::ChannelPeer::CALL, &stream) }
+
+    [subject, asking, requested["id"]]
+  end
+
+  def streamed(id, chunk)
+    { id:, kind: "streamed", value: { predict_name: "self", signature_field_name: "a", chunk:, is_last_chunk: false } }
+  end
+
+  it "gives its block each value on its caller's thread, in order, among its model calls" do
+    seen = []
+    _, asking, id = streaming(->(value) { seen << [value.chunk, Thread.current] })
+
+    [streamed(id, "Pa"), progress(id), streamed(id, "ris"), { id:, kind: "completed", outputs: {} }].each { reply(_1) }
+
+    expect([asking.value.spend.calls.size, seen]).to eq([1, [["Pa", asking], ["ris", asking]]])
+  end
+
+  it "gives its block none once its caller stopped waiting, though Python writes on" do
+    seen = []
+    subject, asking, id = streaming(->(value) { (seen << value.chunk).then { raise "closed" } })
+
+    reply(streamed(id, "Pa"))
+
+    expect { asking.join(2) }.to raise_error(RuntimeError, "closed")
+    expect(requested).to eq("kind" => "cancel", "of" => id)
+
+    [streamed(id, "ris"), { id:, kind: "cancelled" }].each { reply(_1) }
+
+    wait_until { subject.exchange(id).nil? }
+
+    expect(seen).to eq(["Pa"])
+  end
+end

@@ -84,6 +84,30 @@ module DSPyRb
       attribute? :call, Call
     end
 
+    # DSPy's StreamResponse: a piece of a field's text as the model writes it.
+    class StreamResponse < Shape
+      attribute :predict_name, Types::Name
+      attribute :signature_field_name, Types::Name
+      attribute :chunk, Types::Text
+      attribute :is_last_chunk, Types::Strict::Bool
+
+      def last_chunk?
+        is_last_chunk
+      end
+    end
+
+    # DSPy's StatusMessage, such as a tool's start and end.
+    class StatusMessage < Shape
+      attribute :message, Types::Text
+    end
+
+    # A value DSPy streamed for a request, written before its reply.
+    class Streamed < Shape
+      attribute :id, Types::Id
+      attribute :kind, kind_type("streamed")
+      attribute :value, StreamResponse | StatusMessage
+    end
+
     # Python is alive, written while a request or a model call of Ruby's is open in it, whatever DSPy waits on.
     class Alive < Shape
       attribute :kind, kind_type("alive")

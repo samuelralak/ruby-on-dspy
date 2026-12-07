@@ -76,6 +76,7 @@ require_relative "dspy_rb/predict/predict"
 require_relative "dspy_rb/predict/chain_of_thought"
 require_relative "dspy_rb/adapters/tool"
 require_relative "dspy_rb/predict/react"
+require_relative "dspy_rb/streaming"
 require_relative "dspy_rb/primitives/module"
 require_relative "dspy_rb/primitives/parts"
 require_relative "dspy_rb/source"
@@ -148,6 +149,9 @@ module DSPyRb
   Adapter = Wire::Adapter
   PendingCall = Wire::PendingCall
   Call = Wire::Call
+  StreamListener = Wire::StreamListener
+  StreamResponse = Wire::StreamResponse
+  StatusMessage = Wire::StatusMessage
   Prediction = Values::Prediction
   Example = Values::Example
   History = Values::History

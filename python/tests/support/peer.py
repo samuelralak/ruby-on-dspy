@@ -21,11 +21,12 @@ from dspy_rb.wire.shapes import (
     Pooled,
     Progress,
     Reply,
+    Streamed,
 )
 from tests.support.bounds import WAIT
 
 # Python's lines a test reads: any but its alive lines, which the peer counts apart.
-type Heard = Reply | Progress | Callback
+type Heard = Reply | Progress | Streamed | Callback
 
 # What the `running` fixture gives: start a server's run on a thread of its own, ended within a bound after the test.
 type Start = Callable[[Server], threading.Thread]

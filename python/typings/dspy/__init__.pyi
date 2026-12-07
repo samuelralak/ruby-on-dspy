@@ -3,8 +3,9 @@
 
 from collections.abc import AsyncIterator, Callable, Coroutine, Iterable, Iterator
 from contextlib import AbstractContextManager
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar, Literal, Self, overload
 
+from dspy.streaming import StreamListener
 from dspy.teleprompt import Teleprompter
 from dspy.utils.callback import BaseCallback
 from pydantic import BaseModel
@@ -232,8 +233,16 @@ def configure_cache(
 def context(**kwargs: object) -> AbstractContextManager[None]: ...
 def asyncify[**P, T](program: Callable[P, T]) -> Callable[P, Coroutine[object, object, T]]: ...
 
-# A program streamed to its end, its chunks and its last Prediction, with no listener nor status message.
+# A program streamed to its end, its values and its last Prediction: async with no listener, or sync with them.
+@overload
 def streamify(program: Module) -> Callable[..., AsyncIterator[object]]: ...
+@overload
+def streamify(
+    program: Module,
+    *,
+    stream_listeners: list[StreamListener],
+    async_streaming: Literal[False],
+) -> Callable[..., Iterator[object]]: ...
 def disable_logging() -> None: ...
 def enable_logging() -> None: ...
 def is_retryable_lm_error(error: Exception) -> bool: ...

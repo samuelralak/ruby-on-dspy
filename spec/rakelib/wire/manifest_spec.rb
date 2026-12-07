@@ -30,7 +30,8 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
       "inputs" => true,
       "typed" => false,
       "within" => false,
-      "gated" => false
+      "gated" => false,
+      "listeners" => false
     )
   end
 end
