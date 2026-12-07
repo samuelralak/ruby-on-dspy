@@ -1,0 +1,7 @@
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-6-luna:
+    - summary: Customer asks where the refund for order 4521 is.
+prints: |
+  :stopped

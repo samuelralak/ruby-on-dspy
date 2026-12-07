@@ -1,0 +1,10 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/streaming/reply_writer.rb
+answers:
+  openai/gpt-6-luna:
+    - reply: We're sorry for the double charge on order 4521. We've refunded one of the charges.
+    - reply: Sorry about the double charge on order 4521. We've refunded one of the two charges, and it should reach your card within five working days.
+prints: |
+  Sorry about the double charge on order 4521. We've refunded one of the two charges, and it should reach your card within five working days.
+  ["polish"]

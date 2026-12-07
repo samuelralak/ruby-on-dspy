@@ -1,0 +1,81 @@
+---
+title: "Streaming"
+description: "Show a program's output piece by piece, as the model writes it"
+---
+
+import Stream from "/snippets/examples/reference/streaming/stream.mdx";
+import StreamOutput from "/snippets/examples/reference/streaming/stream.output.mdx";
+import Status from "/snippets/examples/reference/streaming/status.mdx";
+import StatusOutput from "/snippets/examples/reference/streaming/status.output.mdx";
+import ReplyWriter from "/snippets/examples/reference/streaming/reply_writer.mdx";
+import Program from "/snippets/examples/reference/streaming/program.mdx";
+import ProgramOutput from "/snippets/examples/reference/streaming/program.output.mdx";
+import Stop from "/snippets/examples/reference/streaming/stop.mdx";
+import StopOutput from "/snippets/examples/reference/streaming/stop.output.mdx";
+
+Streaming gives you a program's output piece by piece as the model writes it, so a person sees an answer arrive instead of waiting for all of it.
+
+DSPy's [`streamify`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/streaming/index.md) wraps a program, and a stream listener names the output that streams. `DSPyRb.streamify` gives a lambda: its `call` takes the inputs, hands each piece to the block on your thread, and returns the prediction:
+
+<Stream />
+
+<StreamOutput />
+
+- It streams a [`Predict`](/reference/predict), a `ChainOfThought`, a [`ReAct`](/reference/react) or your own [Module](/reference/module).
+- One lambda streams every call it's given, from any thread.
+
+## What the block gets
+
+- A `DSPyRb::StreamResponse` for each piece: `chunk`, its text; `signature_field_name`, the output it belongs to; `predict_name`, its predictor's [name](/reference/module#predictors-by-name), `"self"` for a lone `Predict`; and `last_chunk?`, true for an output's last piece.
+- A `DSPyRb::StatusMessage` as a ReAct calls each tool, its `message` saying what's happening:
+
+<Status />
+
+<StatusOutput />
+
+A ReAct writes a `next_thought` on every turn, so its listener takes `allow_reuse: true` to stream each one. Their pieces reach the block too, which skips them here.
+
+## In a program
+
+In a Module, a listener streams the predictor that gives its output. `ReplyWriter` drafts a reply, then polishes it, so both of its predictors give `reply`:
+
+<ReplyWriter />
+
+Where two give the same output, `predict:` picks one, and `predict_name:` labels its pieces:
+
+<Program />
+
+<ProgramOutput />
+
+Without `predict:`, DSPy can't tell which `reply` to stream, and raises `DSPyRb::DSPyError`.
+
+## Stopping
+
+`break` in the block ends the call at once, and `call` returns `break`'s value instead of the prediction:
+
+<Stop />
+
+<StopOutput />
+
+- Raising in the block stops it too, and `call` raises that error.
+- The model call already running finishes, so it's billed, cached and given to your [`on_call` listeners](/reference/context#options). Nothing new starts.
+
+## Errors
+
+- Streaming inside a tool, or other code DSPy calls such as a metric or `forward`, raises `DSPyRb::Error`: `a call can't stream inside a tool or other code DSPy calls`. In a tool, the model sees it, as it sees [any tool's error](/reference/react#what-a-tool-gives-back).
+- `call` without a block raises `DSPyRb::Error`.
+- `streamify` given no listeners, a `predict:` the program doesn't hold, or a program that's neither a predictor nor a Module raises `DSPyRb::Error`.
+- A predictor holding a [decision](/reference/decisions) raises `DSPyRb::DSPyError`: `NotImplementedError: Streaming decision evidence is not supported.`
+- A model call that fails mid-answer raises as from `call`, after the pieces that arrived.
+
+## Good to know
+
+<Note>
+- A cached answer streams nothing: the block gets no pieces, and `call` returns the prediction. So show the prediction `call` returns, not only what streamed.
+- A stopped call returns no prediction to read [`spend`](/reference/spend) from, so record spend from `on_call`, which gets every call as it ends. Skip a call whose `cache_hit` is true: it [keeps the cost](/reference/spend#cost) of the call it repeats, though nothing was billed.
+- The block can make model calls of its own.
+</Note>
+
+## In DSPy
+
+`DSPyRb.streamify` runs DSPy's [`dspy.streamify`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/streamify.md) with `async_streaming=False`. Its block takes what DSPy's generator yields, and `call` returns the final prediction. `DSPyRb::StreamListener[...]` is DSPy's [`dspy.streaming.StreamListener`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/StreamListener.md), and `StreamResponse` and `StatusMessage` are DSPy's. `streamify`'s other options, such as `status_message_provider`, [aren't in Ruby on DSPy yet](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet).

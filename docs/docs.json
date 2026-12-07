@@ -92,6 +92,7 @@
           "reference/signatures",
           "reference/predict",
           "reference/module",
+          "reference/streaming",
           "reference/lm",
           "reference/context",
           "reference/example",
