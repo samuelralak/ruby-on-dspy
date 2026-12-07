@@ -50,6 +50,7 @@ You and optimizers read and replace each predictor's instructions and demos by i
 - A predictor held at two variables takes the first one's name.
 - `named_predictors` gives `[name, predictor]` pairs, and `instructions` each one's instructions, DSPy's default where none were given.
 - `with_instructions("details" => "...")` gives a copy with new instructions for the predictors named, and `demos` and `with_demos("triage.predict" => [...])` do the same for demos.
+- `fields` and `with_fields("triage.predict" => { urgent: { threshold: 0.8 } })` do the same for [decision settings](/reference/decisions#in-a-program).
 - A copy shares its other instance variables, such as a cache, with the original, unlike a DSPy copy.
 
 ## Errors
@@ -57,7 +58,7 @@ You and optimizers read and replace each predictor's instructions and demos by i
 - A program with no `forward`, or one returning anything but a prediction, raises `DSPyRb::Error`: `Summarize#forward returned a String, not a DSPyRb::Prediction`.
 - Calling a predictor the program doesn't hold in an instance variable raises `DSPyRb::Error`.
 - Predictors inside an Array or a Hash raise `DSPyRb::Error`, though DSPy takes them: hold each in its own variable.
-- A name `with_instructions` or `with_demos` can't find raises `DSPyRb::Error`.
+- A name `with_instructions`, `with_demos` or `with_fields` can't find raises `DSPyRb::Error`.
 - A predictor's error comes out of `call` unless `forward` rescues it, but a [gate's refusal](/reference/gates#a-refusal) or a [listener's error](/reference/context#errors) stops the whole call regardless.
 
 ## Good to know

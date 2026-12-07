@@ -9,6 +9,8 @@ import ChainOfThought from "/snippets/examples/reference/predict/chain_of_though
 import ChainOfThoughtOutput from "/snippets/examples/reference/predict/chain_of_thought.output.mdx";
 import Prediction from "/snippets/examples/reference/predict/prediction.mdx";
 import PredictionOutput from "/snippets/examples/reference/predict/prediction.output.mdx";
+import Matching from "/snippets/examples/reference/predict/matching.mdx";
+import MatchingOutput from "/snippets/examples/reference/predict/matching.output.mdx";
 import Instructions from "/snippets/examples/reference/predict/instructions.mdx";
 import InstructionsOutput from "/snippets/examples/reference/predict/instructions.output.mdx";
 
@@ -61,9 +63,16 @@ A predictor takes no model options, such as `temperature`, unlike DSPy's `Predic
 <PredictionOutput />
 
 - `[]` reads an output by Symbol or String.
+- An output that's `true` or `false` also answers its name with `?`, as `urgent?` does.
 - [`spend`](/reference/spend) lists its model calls, with tokens and cost.
 - Its outputs are frozen.
 - `YAML.dump` writes its outputs, not its spend, so `YAML.safe_load` reads them back as a Hash.
+
+`case ... in` matches its outputs as `to_h` gives them:
+
+<Matching />
+
+<MatchingOutput />
 
 ## Instructions and demos
 
@@ -75,6 +84,7 @@ A predictor takes no model options, such as `temperature`, unlike DSPy's `Predic
 
 - `instruction` gives the instructions DSPy uses, and `given_instruction` only those given, or `nil`.
 - `with_demos(examples)` gives a copy with new demos, and `demos` reads them.
+- `with_fields` and `with_criteria` give a copy with new [decision settings](/reference/decisions#settings), and `fields` reads them.
 
 ## Errors
 
@@ -82,7 +92,7 @@ A predictor takes no model options, such as `temperature`, unlike DSPy's `Predic
 - A failed model call raises [DSPy's error](/reference/errors#errors-from-dspy), such as `DSPyRb::LMRateLimitError`.
 - No model, or no key for it, raises an error [Configuration](/reference/configuration#errors) lists.
 - A [reserved input name](/reference/signatures#names), or text holding DSPy's custom-type markers, raises `DSPyRb::Error` before anything is sent.
-- Reading an output the prediction doesn't have raises `NoMethodError`, or `KeyError` with `[]`.
+- Reading an output the prediction doesn't have raises `NoMethodError`, or `KeyError` with `[]`. Reading a [Noul](/reference/decisions#reading-a-yes-or-no) bare, as `result.urgent`, raises `DSPyRb::BareDecision`.
 - A misspelled option raises `ArgumentError`. A `reasoning:` other than `:written`, or `instructions:` that aren't text, raise `DSPyRb::Error`.
 
 ## Good to know

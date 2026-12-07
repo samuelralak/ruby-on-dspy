@@ -104,7 +104,7 @@ If the model asks for no tool, the turns run out, a reply can't be parsed or the
 ## Errors
 
 - Tools that aren't `DSPyRb::Tool` instances, or whose `call` doesn't match their declared arguments, raise `DSPyRb::Error` when given to a ReAct.
-- An argument declared twice, named for a Python keyword, or typed `Types::History` or a media type raises `DSPyRb::Error`.
+- An argument declared twice, named for a Python keyword, or typed `Types::History`, a media type or a [decision type](/reference/decisions) raises `DSPyRb::Error`.
 - Before any model call, an input named `max_iters` or `history` raises `DSPyRb::Error`, and DSPy raises `DSPyRb::DSPyError` for inputs named `tools` or `turn_budget`, outputs named `history` or `termination_reason`, or a tool named `submit`.
 - A last call with no `submit`, or whose `submit` fails, raises `DSPyRb::DSPyError`, such as `ValueError: ReAct failed to produce final outputs after max_iters: no submit call.` One whose reply can't be parsed, or overflows the context, raises that error, such as `DSPyRb::AdapterParseError`.
 

@@ -84,6 +84,7 @@ To change an example, make a copy:
 - `keys`, `values` and `items` leave out fields named `dspy_...` unless given `include_dspy: true`. `size` always leaves them out.
 - `key?` sees every field, `dspy_...` ones too.
 - `to_h` gives every field as a Hash.
+- `in` matches its fields as `to_h` gives them, as in `example in { answer: String }`.
 - Two examples are equal when their fields are, whatever their inputs.
 - Its fields hold text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media#in-examples-and-demos), Arrays and Hashes of them, a `DSPyRb::History` or a `DSPyRb::Prediction`, and they're frozen.
 

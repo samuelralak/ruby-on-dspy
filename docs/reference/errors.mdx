@@ -33,6 +33,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
 ## The classes
 
 - `DSPyRb::SetupError`: DSPy isn't installed for this gem version, or setup failed; run `bundle exec ruby-on-dspy setup`.
+- `DSPyRb::BareDecision`: a yes-or-no [decision](/reference/decisions#reading-a-yes-or-no) read bare, as `result.urgent`, which Ruby would take as yes whatever it said. Read `result.urgent?` or `result[:urgent]` instead.
 - `DSPyRb::RequestError`: a call failed in DSPy, or between Ruby and DSPy's process. Under it:
   - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error. Its subclasses keep [DSPy's names](#errors-from-dspy).
   - `DSPyRb::Refused`: DSPy's process refused the call before it ran, such as for an unset `api_key_env:` or a loader needing `setup --with data`.
@@ -53,7 +54,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
 - `LMError`: a model call failed, and `rescue DSPyRb::LMError` catches them all. Under it:
   - `LMProviderError`: the provider answered with an error. Under it are `LMRateLimitError`, `LMTimeoutError`, `LMServerError`, `LMAuthError`, `LMBillingError`, and `LMInvalidRequestError`, over `ContextWindowExceededError` and `LMUnsupportedModelError`.
   - `LMTransportError`: the request failed before the provider answered.
-  - `LMConfigurationError`: the model isn't set up right. `LMNotConfiguredError`, under it, means no key reached DSPy, and names the variable to set.
+  - `LMConfigurationError`: the model isn't set up right. `LMNotConfiguredError`, under it, means no key reached DSPy, and names the variable to set for OpenAI, Anthropic and Gemini.
   - `LMUnsupportedFeatureError`: the model or provider can't do what the call asks.
   - `LMUnexpectedError`: an unclassified provider failure, over `LMStreamAssemblyError`.
   - `LMLockTimeoutError` and `LMCollectionLimitError`: limits DSPy hit on your machine.

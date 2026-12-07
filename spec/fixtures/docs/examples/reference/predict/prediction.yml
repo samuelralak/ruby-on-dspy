@@ -2,4 +2,5 @@ answers: {}
 prints: |
   "billing"
   true
+  true
   {category: "billing", urgent: true}

@@ -32,7 +32,7 @@ A [predictor](/reference/predict) runs it:
 
 - `instructions` tells the model the task. Without it, DSPy writes its own from the field names, as in [the string form](#the-string-form).
 - `input` and `output` declare a field by name and type, text when no type is given.
-- `desc:` describes a field to the model.
+- `desc:` describes a field to the model, in any text, `->` included.
 - A subclass starts with its parent's fields and instructions.
 
 ## The string form
@@ -51,7 +51,8 @@ A typed string, such as `"question: str -> answer"`, is refused, though DSPy tak
 - `DSPyRb::Types::Boolean`, DSPy's `bool`, as `true` or `false`.
 - `Types::List[type]` and `Types::Dict[key, value]`, DSPy's `list` and `dict`, as an Array and a Hash.
 - `Types::Optional[type]`, DSPy's `Optional`, as the type, or `nil`.
-- `Types::Literal[*values]`, DSPy's `Literal`, as one of its values, Strings or Integers.
+- `Types::Literal[*values]`, DSPy's `Literal`, as one of its values, Strings or Integers. A String may hold `->`.
+- `Types::Noul`, `Types::Score[...]` and `Types::Choice[...]`, DSPy's [decision types](/reference/decisions), as DSPy decides them from how likely the model finds each answer.
 
 `List`, `Dict` and `Optional` nest: `Types::List[Types::Optional[Integer]]`.
 
@@ -72,6 +73,7 @@ DSPy's other field types, such as Pydantic models and `dspy.Code`, aren't in Rub
 - A field's name is letters, digits and underscores, not starting with a digit, not a Python keyword such as `from`, and declared once.
 - Inputs can't be named `config`, `demos`, `lm`, `signature` or `new_signature`, which DSPy takes as call options. A ReAct [refuses more](/reference/react#errors).
 - An output can't be named for a prediction's method, such as `spend` or `to_h`.
+- A yes-or-no output, a `Types::Boolean` or a Noul, can't be named so that its name with `?` is one either, such as `frozen`, since a prediction also answers it as [`urgent?`](/reference/predict#the-prediction).
 - An input named `prediction` can't be a Hash with `type: "content"` and a `content` key, which DSPy [sends as OpenAI's predicted outputs](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L186-L195).
 
 ## Errors
