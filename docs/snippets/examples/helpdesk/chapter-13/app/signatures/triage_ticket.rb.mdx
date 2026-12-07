@@ -15,8 +15,8 @@ class TriageTicket < DSPyRb::Signature
                "shipping for getting an order to the customer, including where we deliver, tracking " \
                "and anything missing from the parcel; " \
                "returns for sending items back once they've arrived, and items that are damaged, faulty or wrong; " \
-               "account for signing in, and the customer's account, its details and the data we hold; " \
-               "bug for the site or the app not working as it should; " \
+               "account for signing in, and the customer's own account and its settings; " \
+               "bug for the site or the app not working as it should, including showing data it shouldn't; " \
                "other for anything else, such as questions about products, special requests and thanks"
   output :urgent,
          DSPyRb::Types::Boolean,

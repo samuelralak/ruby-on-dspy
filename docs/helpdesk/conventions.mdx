@@ -16,7 +16,7 @@ After reading this guide, you will know:
 
 Chapter 12 turned private reasoning back on, and triage now misses about 6 of the 60 tickets a run. Many of those misses break the team's conventions. "Skip a month" asks to pause a subscription: the model files it under `account`, but the team files subscriptions under `billing`.
 
-The model can't follow a convention nobody told it. In this chapter, you write the team's conventions into triage's signature, and check the change on tickets it was never written from. By the end, triage knows what each category covers and when a ticket needs a reply today, and misses about half as many of the 60.
+The model can't follow a convention nobody told it. In this chapter, you write the team's conventions into triage's signature, and check the change on tickets it was never written from. By the end, triage knows what each category covers and when a ticket needs a reply today, and misses about a quarter as many of the 60.
 
 ## 1. A test set
 
@@ -145,37 +145,37 @@ helpdesk(dev)> described = TicketDesk.new;
 
 ## 5. Score it with the conventions
 
-Score `described` as step 2 scored `desk`. The fifteen runs cost about $0.11, and take about five minutes:
+Score `described` as step 2 scored `desk`. The fifteen runs cost about $0.11, and take about four minutes:
 
 ```irb
 helpdesk(dev)> described_runs = 10.times.map do
 helpdesk(dev)*   DSPyRb.context(lm: fresh) { evaluate.call(described) }
 helpdesk(dev)*   end;
-2026/12/07 12:32:35 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
-2026/12/07 12:32:57 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
-2026/12/07 12:33:18 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
-2026/12/07 12:33:38 INFO dspy.evaluate.evaluate: Average Metric: 57 / 60 (95.0%)
-2026/12/07 12:34:01 INFO dspy.evaluate.evaluate: Average Metric: 57 / 60 (95.0%)
-2026/12/07 12:34:21 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
-2026/12/07 12:34:43 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
-2026/12/07 12:35:04 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
-2026/12/07 12:35:25 INFO dspy.evaluate.evaluate: Average Metric: 57 / 60 (95.0%)
-2026/12/07 12:35:46 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+2026/12/07 17:33:49 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
+2026/12/07 17:34:09 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+2026/12/07 17:34:28 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+2026/12/07 17:34:48 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
+2026/12/07 17:35:08 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+2026/12/07 17:35:28 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+2026/12/07 17:35:48 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+2026/12/07 17:36:07 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
+2026/12/07 17:36:27 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+2026/12/07 17:36:46 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
 helpdesk(dev)> described_test_runs = 5.times.map do
 helpdesk(dev)*   DSPyRb.context(lm: fresh) { test_evaluate.call(described) }
 helpdesk(dev)*   end;
-2026/12/07 12:35:56 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
-2026/12/07 12:36:07 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
-2026/12/07 12:37:04 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
-2026/12/07 12:37:15 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
-2026/12/07 12:37:25 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 17:36:56 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 17:37:07 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 17:37:17 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 17:37:27 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 17:37:36 INFO dspy.evaluate.evaluate: Average Metric: 22 / 24 (91.7%)
 helpdesk(dev)> described_runs.map(&:score)
-=> [96.67, 90.0, 96.67, 95.0, 95.0, 93.33, 93.33, 96.67, 95.0, 98.33]
+=> [96.67, 98.33, 98.33, 96.67, 98.33, 98.33, 98.33, 96.67, 98.33, 96.67]
 helpdesk(dev)> described_test_runs.map(&:score)
-=> [95.83, 95.83, 95.83, 95.83, 95.83]
+=> [95.83, 95.83, 95.83, 95.83, 91.67]
 ```
 
-On the 24, triage now scores 96% in every run, against 71% to 79%.
+On the 24, triage now scores 92% to 96%, against 71% to 79%.
 
 ## 6. Is it better?
 
@@ -186,12 +186,12 @@ helpdesk(dev)> described_test_misses = described_test_runs.map { |run| missed.ca
 helpdesk(dev)> test_misses.sum(&:size)
 => 29
 helpdesk(dev)> described_test_misses.sum(&:size)
-=> 5
+=> 6
 helpdesk(dev)> test_misses.sum(&:size) - described_test_misses.sum(&:size) >= 18
 => true
 ```
 
-The description missed 24 fewer test tickets, so it's better: skip the block below and go on to step 7.
+The description missed 23 fewer test tickets, so it's better: skip the block below and go on to step 7.
 
 If yours prints `false`, score each desk five more times on the test set, then check all ten:
 
@@ -220,7 +220,7 @@ helpdesk(dev)> described_misses = described_runs.map { |run| missed.call(run) };
 helpdesk(dev)> misses.sum(&:size)
 => 59
 helpdesk(dev)> described_misses.sum(&:size)
-=> 30
+=> 14
 helpdesk(dev)> described_misses.sum(&:size) - misses.sum(&:size) >= 20
 => false
 helpdesk(dev)> newly_missed = devset.map(&:subject).select do |subject|
@@ -230,12 +230,12 @@ helpdesk(dev)*   end
 => []
 ```
 
-Neither check finds clear harm, so the description stays. Triage now misses about 3 of the 60 a run, against about 6.
+Neither check finds clear harm, so the description stays. Triage now misses fewer than 2 of the 60 a run, against about 6.
 
-Not every ticket gained. Eleven tickets triage used to miss are never missed now, but six are missed more often: "Marked delivered" in 9 of 10 runs against 4, "Paid too much" in 4 against none, two others by 3 or 4 runs, and two by a single run.
+Not every ticket gained. Thirteen tickets triage used to miss are never missed now, but "Marked delivered" was missed in 4 of 10 runs as is and in all 10 with the description, always as "can wait"; "Paid too much" was missed in 3 of 10, from none.
 
 <Note>
-The money rule first read "Money taken that shouldn't have been ... is urgent". With it, triage called "Paid too much", an overpayment the customer asked to keep as credit, urgent in all ten runs, though the total still fell. Only the ticket-by-ticket check caught it, which is why the check is there, and the rule now says "a wrong or extra charge we took".
+The description took several corrections, each one prompted by a ticket the ticket-by-ticket check caught.
 </Note>
 
 ## 8. Test the test set
@@ -262,7 +262,7 @@ If a run stops with "Execution cancelled due to errors or interruption", a call 
 
 If step 6's check over ten runs prints `false`, your runs didn't show a gain of 2 tickets a run. Running the steps again until one prints `true` would turn chance into a verdict, so don't. Keep the description, so your app matches the tutorial's.
 
-If `newly_missed` names a ticket, the description made it worse in your runs; about 3 readers in 10 see one, most often "Marked delivered" or "Card number on my order page". Keep the description, so your app matches the tutorial's. In your own app, look at the description again.
+If `newly_missed` names "Marked delivered", as it does for about 1 reader in 5, it's the cost step 7 states: triage as it was got that ticket right only about half the time. Keep the description, so your app matches the tutorial's.
 </Warning>
 
 ## Comparing with the tag
