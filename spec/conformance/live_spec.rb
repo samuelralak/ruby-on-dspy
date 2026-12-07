@@ -127,7 +127,7 @@ RSpec.describe Conformance::Live, "its stop" do
     most = described_class::MOST.fetch(:max_tokens)
     prices = Conformance::Ledger::PRICES.values
 
-    # A call's ceiling: 4,000 tokens in, above the 1,863 of parity's longest prompt, and MOST out.
+    # A call's ceiling: 4,000 tokens in, as approved, and MOST out; longer prompts let fewer calls go.
     dearest = prices.map { |input, output| ((4_000 * input) + (most * output)) / 1_000_000.0 }.max
 
     expect(Conformance::Ledger::CAP + (16 * dearest) + 0.155).to be <= 0.43
@@ -218,5 +218,16 @@ RSpec.describe Conformance::Live, "on the stand-in, stopped off its thread", :py
     # Each case's script starts the provider's record again, so the ledger's spend counts every provider's calls.
     expect([out.string, recorded.size, ledger.spent <= 4.5 * price])
       .to match([include("stopped: the calls in flight"), a_value_between(3, 4), true])
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, its ledger stopped", :python do
+  include_context "with a live run on the stand-in"
+
+  let(:options) { { ledger: Conformance::Ledger.new(stopped: "stopped before") } }
+
+  it "sends no request, as the ledger's gate refuses the first call" do
+    expect(ran).to be(false)
+    expect([out.string, Support.recorded]).to match([include("stopped: stopped before"), be_empty])
   end
 end
