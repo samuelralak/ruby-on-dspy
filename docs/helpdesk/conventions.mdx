@@ -191,7 +191,7 @@ helpdesk(dev)> test_misses.sum(&:size) - described_test_misses.sum(&:size) >= 18
 => true
 ```
 
-The description missed 24 fewer test tickets, so it's better, and you can stop here.
+The description missed 24 fewer test tickets, so it's better: skip the block below and go on to step 7.
 
 If yours prints `false`, score each desk five more times on the test set, then check all ten:
 
@@ -262,7 +262,7 @@ If a run stops with "Execution cancelled due to errors or interruption", a call 
 
 If step 6's check over ten runs prints `false`, your runs didn't show a gain of 2 tickets a run. Running the steps again until one prints `true` would turn chance into a verdict, so don't. Keep the description, so your app matches the tutorial's.
 
-If `newly_missed` names a ticket, the description made it worse in your runs; about 3 readers in 10 see one, most often "Marked delivered". Keep the description, so your app matches the tutorial's. In your own app, look at the description again.
+If `newly_missed` names a ticket, the description made it worse in your runs; about 3 readers in 10 see one, most often "Marked delivered" or "Card number on my order page". Keep the description, so your app matches the tutorial's. In your own app, look at the description again.
 </Warning>
 
 ## Comparing with the tag
