@@ -29,6 +29,7 @@ import pydantic
 from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
 from dspy.experimental import Choice, Noul, ReAnchor, Score
+from dspy.lm15 import CacheConfig
 from dspy.propose import grounded_proposer, utils
 from dspy.teleprompt import Teleprompter, simba_utils
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
@@ -1051,15 +1052,16 @@ class _Agent(dspy.Module):
 class _Rollout(dspy.Module):
     """The program it holds, called under a copy of the LM in force, as DSPy's own retries copy it."""
 
-    def __init__(self, program: dspy.Module) -> None:
+    def __init__(self, program: dspy.Module, **changes: object) -> None:
         super().__init__()
         self.program = program
+        self.changes = {"rollout_id": 1, "temperature": 1.0, **changes}
 
     def forward(self, **inputs: object) -> dspy.Prediction:
-        """Call the program under the LM in force, copied with a rollout and a temperature."""
+        """Call the program under the LM in force, copied with a rollout, a temperature and any other changes."""
         lm = cast("dspy.BaseLM", dspy.settings.lm)
 
-        with dspy.context(lm=lm.copy(rollout_id=1, temperature=1.0)):
+        with dspy.context(lm=lm.copy(**self.changes)):
             return self.program(**inputs)
 
 
@@ -1212,10 +1214,13 @@ def _lm(case: LMCase | DummyLMCase) -> dspy.BaseLM:
     if "answers" in case:
         return _dummy(case)
 
-    options = dict(case["options"])
+    options: dict[str, object] = dict(case["options"])
 
     if "api_key_env" in case:
         options["api_key"] = os.environ[case["api_key_env"]]
+
+    if "prompt_cache" in options:
+        options["prompt_cache"] = CacheConfig(**cast("dict[str, Any]", options["prompt_cache"]))
 
     return dspy.LM(case["model"], **options)
 
@@ -1398,11 +1403,13 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "rollout.chain_of_thought": lambda _: _Rollout(dspy.ChainOfThought("question -> answer")),
     "rollout.react": lambda _: _Rollout(_react([get_weather])),
     "rollout.program": lambda _: _Rollout(_TwoStep()),
+    "rollout.prompt_cache": lambda _: _Rollout(dspy.Predict("question -> answer"), prompt_cache=CacheConfig()),
     "generation.prompt": lambda _: _Generating(),
     "generation.options": lambda _: _Generating({"temperature": 0.5, "max_tokens": 50, "stop": ["\n\n"]}),
     "generation.options.dropped": lambda _: _Generating({"max_tokens": 50, "stop": ["\n\n"]}),
     "generation.candidates": lambda _: _Generating({"n": 2}),
     "generation.candidates.one": lambda _: _Generating(),
+    "generation.prompt_cache": lambda _: _Generating({"prompt_cache": CacheConfig(prefix="history")}),
     "generation.module": lambda texts: _gepa(_Outlined(), texts),
     "cost_details": lambda texts: _gepa(_Priced(), texts),
     "cost_details.cost": lambda texts: _gepa(_Priced("cost"), texts),

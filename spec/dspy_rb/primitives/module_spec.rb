@@ -337,6 +337,8 @@ RSpec.describe DSPyRb::Module, "its public methods" do
           compiled?
           save
           load
+          dump_state
+          load_state
           detailed_results
         ]
       )

@@ -250,6 +250,8 @@ RSpec.describe DSPyRb::Predict, "its public methods" do
         compiled?
         save
         load
+        dump_state
+        load_state
         detailed_results
       ]
     )
@@ -291,6 +293,17 @@ RSpec.describe DSPyRb::Predict, "loading DSPy's state", :one_python do
 
       expect { viewing.load(path) }.to raise_error(DSPyRb::Error, /\Aan example holds DSPy's custom-type markers/)
     end
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "asked for several candidates", :one_python do
+  it "keeps each, as DSPy's Completions orders them, its first the outputs; asked for one, the one" do
+    answers = [{ answer: "Paris" }, { answer: "paris." }, { answer: "Rome" }]
+    asked = ->(lm) { DSPyRb.context(lm:) { described_class["question -> answer"].call(question: "Capital?") } }
+    several = asked[DSPyRb::DummyLM[answers].copy(n: 3)]
+
+    expect([several.answer, several.completions.map(&:answer)]).to eq(["Paris", %w[Paris paris. Rome]])
+    expect(asked[DSPyRb::DummyLM[answers]].completions.map(&:to_h)).to eq([{ answer: "Paris" }])
   end
 end
 

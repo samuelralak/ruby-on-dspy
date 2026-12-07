@@ -2,6 +2,7 @@
 
 import contextlib
 import copy
+import dataclasses
 import functools
 import json
 import math
@@ -11,6 +12,7 @@ from typing import Any, Final, Literal, cast
 import dspy
 import pydantic
 from dspy.experimental import Choice, Noul, Score
+from dspy.lm15 import CacheConfig
 from pydantic.fields import FieldInfo
 
 from dspy_rb.wire.shapes import CustomType, Ended, Example, Field, JsonValue, MetricScore, ToolArg, TraceStep, Typed
@@ -88,6 +90,10 @@ def refill(inputs: dict[int, dict[str, object]], ended: list[Ended] | None) -> N
 
 def value(item: object, path: str) -> JsonValue:
     """Give `item` as the JSON value Ruby reads; anything JSON cannot carry raises ValueError, naming `path`."""
+    # A prompt cache goes by the fields set, as DSPy saves one (clients/lm.py:504-507).
+    if isinstance(item, CacheConfig):
+        item = {name: each for name, each in dataclasses.asdict(item).items() if each is not None}
+
     match item:
         # Reasoning is str-like: adapters treat it as its text (dspy/adapters/types/reasoning.py:14-22).
         case dspy.Reasoning():

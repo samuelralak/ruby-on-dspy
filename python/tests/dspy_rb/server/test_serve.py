@@ -25,6 +25,7 @@ from dspy_rb.wire.shapes import (
     Completed,
     Described,
     DummyLM,
+    Example,
     Failed,
     GateCall,
     Generated,
@@ -266,6 +267,19 @@ def test_a_dummy_lm_is_built_once_for_each_request_a_direct_calls_too(
         ["<answer>\nParis\n</answer>"],
     ]
     assert len({id(each) for each in built}) == len(built) == len(replies)
+
+
+def test_a_call_of_several_candidates_carries_each_as_dspy_orders_them_and_a_call_of_one_none(
+    peer: Peer,
+    running: Start,
+) -> None:
+    running(Server(peer.channel))
+    replies = [peer.ask(call(6, lm={**KEYED, "copies": [{"n": 2}]})), peer.ask(call(7, lm=KEYED))]
+
+    assert [reply.completions for reply in replies if isinstance(reply, Completed)] == [
+        [Example(record={"answer": "Shakespeare"})] * 2,
+        None,
+    ]
 
 
 def test_a_dummy_lms_call_is_dspys_own_unpriced_and_free_of_tokens(peer: Peer, running: Start) -> None:

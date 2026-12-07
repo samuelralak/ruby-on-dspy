@@ -3,6 +3,8 @@
 module DSPyRb
   # A DSPy program written in Ruby.
   class Module
+    include BaseModule
+
     def call(**inputs)
       parent = Execution::Context.current.collector
       collector = Execution::Collector.new(parent ? parent.names : Parts.new(self).names, parent)

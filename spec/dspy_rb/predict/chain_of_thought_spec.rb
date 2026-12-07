@@ -34,3 +34,14 @@ RSpec.describe DSPyRb::ChainOfThought do
     expect(program.call(question: "?").spend.calls.map(&:component)).to eq(["think.predict"])
   end
 end
+
+RSpec.describe DSPyRb::ChainOfThought, "asked for several candidates", :one_python do
+  it "keeps DSPy's own types in each, its reasoning a Reasoning" do
+    script(*%w[Paris Rome].map { { fields: { reasoning: "Because.", answer: _1 }, once: true } })
+
+    result = DSPyRb.context(lm: DSPyRb.lm.copy(n: 2)) { described_class["question -> answer"].call(question: "?") }
+
+    expect(result.completions.map { [_1[:reasoning].class, _1.answer] })
+      .to eq([[DSPyRb::Values::Reasoning, "Paris"], [DSPyRb::Values::Reasoning, "Rome"]])
+  end
+end

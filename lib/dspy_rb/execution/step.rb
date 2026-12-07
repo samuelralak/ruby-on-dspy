@@ -28,7 +28,7 @@ module DSPyRb
         ask(Wire::CallRequest, Wire::Completed, serve:, **fields) do |reply, spend|
           traced(reply, inputs, sent)
 
-          Values::Prediction.of(Values::Types.retyped(reply.outputs, reply.typed), spend)
+          Values::Prediction.completed(reply, spend)
         end
       end
 

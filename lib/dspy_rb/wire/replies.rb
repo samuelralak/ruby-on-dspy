@@ -47,6 +47,9 @@ module DSPyRb
       attribute :kind, kind_type("completed")
       attribute :outputs, Types::Values
       attribute? :typed, Types::Strict::Array.of(Typed)
+
+      # Each candidate's outputs where it asked for several, in DSPy's order, as the Example DSPy's Prediction is.
+      attribute? :completions, Types::Strict::Array.of(Example)
       attribute :unrecorded, UNRECORDED
       attribute :running, RUNNING
     end

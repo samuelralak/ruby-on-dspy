@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `prompt_cache:` turns on the provider's prompt caching, as DSPy's `CacheConfig` does: `DSPyRb::LM["anthropic/claude-haiku-5-5", prompt_cache: { mode: "auto" }]`. `copy` and a direct `call` take it too. Its keys are `CacheConfig`'s: `mode`, `prefix`, `prefix_until_index`, `retention`, `key` and `resource`. It is apart from DSPy's own response cache, and the provider may charge for cache writes. A call's `usage` counts the tokens it read from the cache (`cached_tokens`) and wrote to it (`cache_creation_tokens`).
+- `dump_state` gives a Predict's or Module's state as a Hash, as DSPy's `dump_state` does, so you can keep a tuned program in a database column. `load_state(hash)` loads it, or one Python's DSPy dumped, as `load` loads a file: a Predict gives a copy, a Module loads in place. Load only state you trust, as with a file.
+- A predictor asked for several answers, such as with `n: 3`, keeps them all: `result.completions` holds each as a Prediction, in DSPy's order, so `result.completions.map(&:answer)` lists them. Before, only the first was kept. A Prediction you make yourself has none, and an output can no longer be named `completions`.
+- `DSPyRb.inspect_history(result)` prints the model calls behind a result, or an error's `spend`, laid out as DSPy's `inspect_history` prints them to a file; `DSPyRb.inspect_history(result, 3)` prints the last three. It prints no time, which calls don't record, shows tool calls and a list of images as `spend` records them, and hides key-like text, as a call's `inspect` does.
+
 ## 0.5.0 (2026-12-08)
 
 - `DSPyRb.streamify` streams a Predict, ChainOfThought, ReAct or your own Module, as DSPy's `streamify` does: `stream = DSPyRb.streamify(predict, stream_listeners: [DSPyRb::StreamListener["answer"]])`. `stream.call(question: "...") { |value| ... }` gives the block each `DSPyRb::StreamResponse` (its `chunk`) and `DSPyRb::StatusMessage` on your thread, then returns the Prediction. One lambda streams on every call, from any thread.

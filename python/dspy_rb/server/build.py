@@ -8,9 +8,10 @@ import os
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
-from typing import Final, assert_never, cast
+from typing import Any, Final, assert_never, cast
 
 import dspy
+from dspy.lm15 import CacheConfig
 from dspy.utils import dummies
 
 from dspy_rb.server import conversion, standins
@@ -108,9 +109,17 @@ def dummy_lm(description: DummyLM, ruby: Ruby, request: int) -> dummies.DummyLM:
     return _copied(built, description)
 
 
+def taken(options: Values) -> dict[str, object]:
+    """Give options as DSPy takes them, a prompt cache's fields as its own CacheConfig (clients/lm.py:226-229)."""
+    cache = options.get("prompt_cache")
+    cached = {"prompt_cache": CacheConfig(**cast("dict[str, Any]", cache))} if isinstance(cache, dict) else {}
+
+    return {**options, **cached}
+
+
 def lm(description: LM) -> dspy.LM:
     """DSPy's own LM for `description`, built anew, its key read from the variable api_key_env names."""
-    options: dict[str, object] = dict(description.options)
+    options = taken(description.options)
 
     if description.api_key_env is not None:
         key = os.environ.get(description.api_key_env)
@@ -164,7 +173,7 @@ class LMTable:
 # Each copy Ruby made, by DSPy's own copy (base_lm.py:317-370), tagged as built; DSPy's copies keep the tag.
 def _copied[Model: dspy.BaseLM](built: Model, description: LM | DummyLM) -> Model:
     for options in description.copies or []:
-        built = built.copy(**options)
+        built = built.copy(**taken(options))
 
     setattr(built, standins.BUILT, (description, dict(built.kwargs)))
 

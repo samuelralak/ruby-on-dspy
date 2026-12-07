@@ -7,6 +7,7 @@ from typing import Any, Literal, cast, get_args, get_type_hints
 import dspy
 import pytest
 from dspy.experimental import Noul
+from dspy.lm15 import CacheConfig
 
 from dspy_rb.server import build, conversion
 from dspy_rb.server.ruby import Ruby, RubyAbort
@@ -108,6 +109,14 @@ def test_copies_are_made_by_dspys_own_copy_in_the_order_ruby_made_them() -> None
     built = build.lm(LM(model="openai/m", options={}, copies=[{"top_p": 0.9, "rollout_id": 1}, {"top_p": None}]))
 
     assert ("top_p" in built.kwargs, built.kwargs["rollout_id"]) == (False, 1)
+
+
+def test_a_prompt_cache_is_dspys_own_cache_config_in_an_lm_its_copies_and_a_calls_options() -> None:
+    cached = LM(model="anthropic/m", options={"prompt_cache": {"prefix": "stable"}})
+
+    assert build.lm(cached).kwargs["prompt_cache"] == CacheConfig(prefix="stable")
+    assert build.lm(dataclasses.replace(cached, copies=[{"prompt_cache": {}}])).kwargs["prompt_cache"] == CacheConfig()
+    assert build.taken({"prompt_cache": {"key": "k"}, "n": 2}) == {"prompt_cache": CacheConfig(key="k"), "n": 2}
 
 
 def test_a_variable_api_key_env_names_that_is_not_set_is_refused() -> None:

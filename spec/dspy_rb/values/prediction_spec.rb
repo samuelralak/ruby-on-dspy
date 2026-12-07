@@ -36,6 +36,27 @@ RSpec.describe DSPyRb::Prediction do
   end
 end
 
+RSpec.describe DSPyRb::Prediction, "made from a call's candidates" do
+  it "holds each as a Prediction, frozen, DSPy's own types as its outputs hold them; one made here holds none" do
+    typed = [DSPyRb::Wire::Typed.new(path: ["photo"], type: "Image")]
+    shown = %w[a b].map { { photo: { "url" => "https://example.com/#{_1}.png" } } }
+    candidates = shown.map { DSPyRb::Wire::Example.new(record: _1, typed:) }
+    reply = DSPyRb::Wire::Completed.new(id: 1, outputs: shown.first, typed:, completions: candidates)
+    made = described_class.completed(reply, DSPyRb::Spend.new)
+
+    expect(made.completions.map { _1[:photo].url }).to eq(%w[https://example.com/a.png https://example.com/b.png])
+    expect(made.completions).to be_frozen.and(all(be_a(described_class)))
+    expect(described_class[answer: "Paris"].completions).to be_nil
+  end
+
+  it "shares its outputs with the one candidate a call of one gives, so it holds them once" do
+    made = described_class.completed(DSPyRb::Wire::Completed.new(id: 1, outputs: { answer: +"Paris" }), DSPyRb::Spend.new)
+
+    expect(made.completions.map(&:to_h)).to eq([{ answer: "Paris" }])
+    expect(made.completions.first.answer).to equal(made.answer)
+  end
+end
+
 RSpec.describe DSPyRb::Prediction, "given what is no name" do
   it "refuses an output named by it, by its class alone, never quoting the outputs" do
     expect { described_class.new(values: { 1 => "a secret" }, spend: DSPyRb::Spend.new) }

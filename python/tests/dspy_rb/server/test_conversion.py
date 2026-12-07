@@ -8,6 +8,7 @@ import dspy
 import pydantic
 import pytest
 from dspy.experimental import Choice, Noul, Score
+from dspy.lm15 import CacheConfig
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
@@ -55,6 +56,10 @@ def test_a_set_crosses_sorted_and_one_whose_items_have_no_order_sorted_by_their_
 def test_an_output_json_cannot_carry_fails_naming_where(value: object, where: str) -> None:
     with pytest.raises(ValueError, match=f"^{re.escape(where)}$"):
         conversion.outputs(dspy.Prediction(answer=value))
+
+
+def test_a_prompt_cache_crosses_as_the_fields_set_as_dspy_saves_one() -> None:
+    assert conversion.value(CacheConfig(prefix="stable"), "kwargs") == {"mode": "auto", "prefix": "stable"}
 
 
 def test_an_example_is_dspys_own_its_record_as_its_base_and_its_input_keys_set() -> None:

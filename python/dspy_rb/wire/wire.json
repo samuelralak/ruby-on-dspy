@@ -1170,6 +1170,16 @@
           }
         }
       },
+      "completions": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      },
       "unrecorded": {
         "required": true,
         "value": {

@@ -16,7 +16,7 @@ type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
 # Every DSPy adapter lists the output fields so in its system message.
 OUTPUTS: Final = re.compile(r"Your output fields are:\n(.*?)(?:\n\n|\Z)", re.DOTALL)
 FIELD: Final = re.compile(r"^\d+\. `(\w+)`", re.MULTILINE)
-USAGE: Final = (40, 8)
+USAGE: Final = (40, 8, 0, 0)
 OK: Final = 200
 
 # Characters in each piece of a streamed reply's text.
@@ -56,8 +56,8 @@ class Rule:
     # Answers one request, then gives way to the rules after it.
     once: bool = False
 
-    # The prompt and completion tokens the reply reports, as a real call's were captured, in place of USAGE.
-    usage: tuple[int, int] = USAGE
+    # The prompt and completion tokens the reply reports, then Anthropic's cache reads and writes, in place of USAGE.
+    usage: tuple[int, int, int, int] = USAGE
 
     # Seconds before each piece of a streamed reply.
     pause: float = 0.0
@@ -182,7 +182,7 @@ def _rendered(body: dict[str, Json], values: dict[str, Json]) -> str:
     return "\n".join(f"<{name}>\n{value}\n</{name}>" for name, value in shown.items())
 
 
-def _decided(body: dict[str, Json], values: dict[str, Json], usage: tuple[int, int]) -> Json:
+def _decided(body: dict[str, Json], values: dict[str, Json], usage: tuple[int, int, int, int]) -> Json:
     # As TypeSafe's System One answers: each question by the rule's evidence for it, typed as asked.
     questions = cast("dict[str, dict[str, Json]]", body["questions"])
     answers: dict[str, Json] = {
@@ -193,9 +193,15 @@ def _decided(body: dict[str, Json], values: dict[str, Json], usage: tuple[int, i
     return {"model": body["model"], "answers": answers, "usage": {"input_tokens": usage[0], "output_tokens": usage[1]}}
 
 
-def _shaped(path: str, body: dict[str, Json], text: str, calls: tuple[ToolCall, ...], usage: tuple[int, int]) -> Json:
+def _shaped(
+    path: str,
+    body: dict[str, Json],
+    text: str,
+    calls: tuple[ToolCall, ...],
+    usage: tuple[int, int, int, int],
+) -> Json:
     model = body.get("model", "standin")
-    sent, said = usage
+    sent, said, read, written = usage
 
     if path.endswith("/chat/completions"):
         message: dict[str, Json] = {"role": "assistant", "content": text}
@@ -261,8 +267,8 @@ def _shaped(path: str, body: dict[str, Json], text: str, calls: tuple[ToolCall, 
             "usage": {
                 "input_tokens": sent,
                 "output_tokens": said,
-                "cache_read_input_tokens": 0,
-                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": read,
+                "cache_creation_input_tokens": written,
             },
         }
 
@@ -398,12 +404,12 @@ def _tool_calls(data: Json, place: int) -> tuple[ToolCall, ...]:
     return tuple(calls)
 
 
-def _usage(value: Json) -> tuple[int, int]:
+def _usage(value: Json) -> tuple[int, int, int, int]:
     match value:
-        case [int() as sent, int() as said] if not isinstance(sent, bool) and not isinstance(said, bool):
-            return sent, said
+        case [int(), int()] | [int(), int(), int(), int()] if not any(isinstance(each, bool) for each in value):
+            return cast("tuple[int, int, int, int]", (*value, 0, 0)[:4])
         case _:
-            message = "a rule's usage is its prompt and completion tokens"
+            message = "a rule's usage is its prompt and completion tokens, then any cache reads and writes"
 
             raise ScriptError(message)
 

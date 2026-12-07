@@ -23,6 +23,15 @@ class Config:
     top_k: int | None
     extensions: dict[str, Any] | None
 
+@dataclass(frozen=True)
+class CacheConfig:
+    mode: str = "auto"
+    retention: str | None = None
+    key: str | None = None
+    prefix_until_index: int | None = None
+    prefix: str | None = None
+    resource: str | None = None
+
 class Adaptation:
     field: str
     action: str

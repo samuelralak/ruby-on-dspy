@@ -37,6 +37,17 @@ module Parity
         ]
       ),
       Case.new(
+        name: "a direct LM call caching its prompt",
+        reference: "generation.prompt_cache",
+        program: -> { Programs::Generating.new(options: { prompt_cache: { prefix: "history" } }) },
+        runs: PROMPTED,
+        script: SAID,
+        model: "anthropic/claude-haiku-4-5",
+        options: {},
+        direct: true,
+        controls: [Control.new(name: "the prompt cache dropped", reference: "generation.prompt")]
+      ),
+      Case.new(
         name: "a direct LM call inside a program, beside a predictor",
         reference: "generation.module",
         program: -> { Programs::Outlined.new(DSPyRb.config.lm) },

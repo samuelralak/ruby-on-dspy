@@ -39,6 +39,16 @@ module Parity
           { fields: { query: "tides" } }
         ],
         controls: [Control.new(name: "the LM not copied", reference: "program")]
+      ),
+      Case.new(
+        name: "a Predict under a copy of the LM caching its prompt",
+        reference: "rollout.prompt_cache",
+        program: -> { Programs::Rollout.new(DSPyRb::Predict["question -> answer"], prompt_cache: {}) },
+        runs: HAMLET,
+        script: ANSWERED,
+        model: "anthropic/claude-haiku-4-5",
+        options: {},
+        controls: [Control.new(name: "the prompt cache dropped", reference: "rollout.predict")]
       )
     ].freeze
   end

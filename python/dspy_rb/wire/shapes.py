@@ -241,6 +241,7 @@ class Completed:
     kind: Literal["completed"] = "completed"
     outputs: Values
     typed: list[Typed] | None = None
+    completions: list[Example] | None = None
     unrecorded: int = 0
     running: int = 0
 

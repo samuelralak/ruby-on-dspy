@@ -406,13 +406,14 @@ module Parity
 
     # The program it holds, at `program`, called under a copy of the LM in force, as a retry for another answer is.
     class Rollout < DSPyRb::Module
-      def initialize(program)
+      def initialize(program, **changes)
         super()
         @program = program
+        @changes = { rollout_id: 1, temperature: 1.0, **changes }
       end
 
       def forward(**inputs)
-        DSPyRb.context(lm: DSPyRb.lm.copy(rollout_id: 1, temperature: 1.0)) { @program.call(**inputs) }
+        DSPyRb.context(lm: DSPyRb.lm.copy(**@changes)) { @program.call(**inputs) }
       end
     end
 

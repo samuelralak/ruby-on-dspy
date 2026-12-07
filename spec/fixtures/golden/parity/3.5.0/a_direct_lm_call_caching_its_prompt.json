@@ -1,0 +1,24 @@
+[
+  {
+    "path": "/messages",
+    "body": {
+      "model": "claude-haiku-4-5",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is the capital of France?",
+              "cache_control": {
+                "type": "ephemeral"
+              }
+            }
+          ]
+        }
+      ],
+      "stream": false,
+      "max_tokens": 64000
+    }
+  }
+]

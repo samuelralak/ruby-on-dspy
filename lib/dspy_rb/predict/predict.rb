@@ -4,6 +4,7 @@ module DSPyRb
   # DSPy's Predict, which Python builds afresh for each call: DSPyRb::Predict[signature, instructions: "..."].
   class Predict
     extend Dry::Initializer
+    include BaseModule
 
     # What Python builds it from: its kind, fields, demos, and the text given here, else in the signature.
     param :predictor, proc { |given, program| described(given, program.class) }

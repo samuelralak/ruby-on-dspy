@@ -23,6 +23,16 @@ module Parity
         options: {}
       ),
       Case.new(
+        name: "an Anthropic model caching its prompt",
+        reference: "providers",
+        program: -> { DSPyRb::Predict["question -> answer"] },
+        runs: HAMLET,
+        script: ANSWERED,
+        model: "anthropic/claude-haiku-4-5",
+        options: { prompt_cache: { mode: "auto" } },
+        controls: [Control.new(name: "the prompt cache dropped", options: {})]
+      ),
+      Case.new(
         name: "a Gemini model",
         reference: "providers",
         program: -> { DSPyRb::Predict["question -> answer"] },

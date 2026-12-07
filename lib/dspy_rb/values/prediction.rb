@@ -12,6 +12,9 @@ module DSPyRb
       attribute(:values, Wire::Types::Strict::Hash.constructor { |values| outputs(values) })
       attribute :spend, Spend
 
+      # A predictor call's candidates, each a Prediction, as DSPy's Completions gives them; nil for one made here.
+      attribute?(:completions, Wire::Types::Strict::Array.constructor { |candidates| Types.frozen(candidates) })
+
       # DSPy's Prediction(**values), as Prediction[answer: "Paris"].
       def self.[](**values)
         of(values)
@@ -20,6 +23,14 @@ module DSPyRb
       # Outputs by name, with what was spent for them.
       def self.of(values, spend = Spend.new)
         new(values:, spend:)
+      end
+
+      # A call's outputs as Python gave them, with its candidates: those asked for, else its own, shared, as the one.
+      def self.completed(reply, spend)
+        values = Types.frozen(Types.retyped(reply.outputs, reply.typed))
+        several = reply.completions&.map { of(Types.retyped(_1.record, _1.typed)) }
+
+        new(values:, spend:, completions: several || [of(values)])
       end
 
       # Its outputs by name, none hidden by its readers, what it owns frozen and any other object kept as given.

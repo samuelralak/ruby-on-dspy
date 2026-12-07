@@ -51,6 +51,7 @@ from dspy_rb.wire.shapes import (
     DummyLM,
     Evaluate,
     Evaluated,
+    Example,
     Failed,
     FromRuby,
     Generate,
@@ -317,7 +318,17 @@ class Server:
             else:
                 prediction = streaming.streamed(module, request.listeners, exchange, self.channel)
 
-        return Completed(id=request.id, outputs=conversion.outputs(prediction), typed=conversion.typed(prediction))
+        # Each candidate where DSPy holds several, by its own index (primitives/prediction.py:142-147).
+        held = prediction.completions
+        several = [held[index] for index in range(len(held))] if held is not None and len(held) > 1 else []
+        completions = [Example(record=conversion.outputs(each), typed=conversion.typed(each)) for each in several]
+
+        return Completed(
+            id=request.id,
+            outputs=conversion.outputs(prediction),
+            typed=conversion.typed(prediction),
+            completions=completions or None,
+        )
 
     def _evaluate(self, request: Evaluate, exchange: Exchange, recorder: facts.Recorder) -> Evaluated:
         program = build.program(request.program, self.ruby)
@@ -345,7 +356,7 @@ class Server:
 
         # Options pass whole: DSPy takes cache and rollout_id and refuses messages= (clients/base_lm.py:182-188).
         with dspy.context(**context):
-            outputs = lm(request.prompt, **request.options)
+            outputs = lm(request.prompt, **build.taken(request.options))
 
         return Generated(
             id=request.id,

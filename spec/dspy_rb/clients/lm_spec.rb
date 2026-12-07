@@ -157,6 +157,31 @@ RSpec.describe DSPyRb::LM, "read back, by DSPy", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::LM, "caching its prompt, by DSPy", :one_python do
+  let(:lm) { described_class["anthropic/claude-haiku-4-5", api_base: Support.provider, cache: false, num_retries: 0] }
+
+  it "takes DSPy's CacheConfig as a Hash, in itself and a copy, read back by its fields, a stray key refused" do
+    cached = described_class["anthropic/claude-haiku-4-5", prompt_cache: { mode: "auto", prefix: "stable" }]
+
+    expect([cached, cached.copy(prompt_cache: {})].map { _1.kwargs[:prompt_cache] })
+      .to eq([{ "mode" => "auto", "prefix" => "stable" }, { "mode" => "auto" }])
+
+    expect { described_class["anthropic/claude-haiku-4-5", prompt_cache: { mood: "auto" }].kwargs }
+      .to raise_error(DSPyRb::DSPyError, /\ATypeError: .*unexpected keyword argument 'mood'/)
+  end
+
+  it "gives the cache's reads and writes the provider reports in the call's usage, as DSPy reads them" do
+    Support.script({ text: "Paris.", usage: [40, 8, 300, 100] })
+
+    calls = []
+    cached = { prompt_cache: { prefix: "history" } }
+
+    DSPyRb.context(on_call: ->(call) { calls << call }) { lm.call("Capital of France?", **cached) }
+
+    expect(calls.first.usage.to_h).to include(cached_tokens: 300, cache_creation_tokens: 100)
+  end
+end
+
 RSpec.describe DSPyRb::LM, "called directly" do
   include Support::Programs
   include Support::PlayedHosts
