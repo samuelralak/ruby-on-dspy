@@ -1,0 +1,46 @@
+{
+  "traces": [],
+  "train": [],
+  "demos": [],
+  "signature": {
+    "instructions": "Given the fields `ticket`, produce the fields `urgent`, `category`.",
+    "fields": [
+      {
+        "prefix": "Ticket:",
+        "description": "${ticket}"
+      },
+      {
+        "prefix": "Urgent:",
+        "description": "Must a person act today?"
+      },
+      {
+        "prefix": "Category:",
+        "description": "${category}"
+      }
+    ]
+  },
+  "fields": {
+    "urgent": {
+      "threshold": 0.8,
+      "instructions": "Is it urgent?",
+      "criteria": {
+        "true": "It is down."
+      }
+    },
+    "category": {
+      "weights": {
+        "billing": 1.0,
+        "bug": 0.1
+      },
+      "instructions": "Which team owns it?"
+    }
+  },
+  "lm": null,
+  "metadata": {
+    "dependency_versions": {
+      "python": "3.12",
+      "dspy": "3.5.0",
+      "cloudpickle": "3.1"
+    }
+  }
+}

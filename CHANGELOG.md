@@ -8,6 +8,11 @@
 - A Module takes them by predictor name, as it takes instructions: `desk.with_fields("triage" => { urgent: { threshold: 0.8 } })`.
 - An output with no `desc:` needs `instructions:` in its settings, such as `category: { instructions: "Which team owns it?" }`, or the call raises `DSPyRb::DSPyError`.
 - `save` writes them, and `load` reads a file holding them, where 0.4.0 raised `DSPyRb::StateError`.
+- `DSPyRb::ReAnchor` is DSPy's ReAnchor: `DSPyRb::ReAnchor[metric:].compile(triage, trainset:, valset:)` fits each decision's threshold or weights to your metric, and gives a copy holding them in `fields`. It keeps a setting only when it beats the old one across your examples, so on a few examples it may change none. DSPy marks it experimental, so it may change.
+- `compile` fills in the report on the optimizer, as DSPy does: after it, `optimizer.report` holds the scores before and after, and a row for each output, fitted or skipped. Before a compile it is `{}`. `log_dir:` also writes it to `report.json`.
+- It tries each setting on your whole trainset, so it refuses a model whose cache is off. Pass `require_cache: false` to run it anyway, as on `DSPyRb::DummyLM`, which caches nothing.
+- It opts in every `Types::Boolean` and `Types::Literal` output, so each needs a `desc:` or `instructions:`. Without one, the compile stops partway with DSPy's "Execution cancelled due to errors or interruption", and DSPy's log above it names the output.
+- It fits a Module's predictors and a ChainOfThought's. A ReAct's answers come through its submit tool, not as decisions, so ReAnchor leaves it as it is, and DSPy raises for a ReAct alone.
 
 ## 0.4.0 (2026-12-07)
 

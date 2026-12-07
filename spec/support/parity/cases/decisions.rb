@@ -17,6 +17,17 @@ module Parity
         .with_criteria(:urgent, { "true" => "Nobody can use the site.", "false" => "Someone can still work." })
     end
 
+    # Desk calibrated by ReAnchor on three tickets, the first alone urgent, on the case's LM, which caches nothing.
+    def self.calibrated
+      trainset = ["The site is down.", "Change my email.", "Add dark mode."].map.with_index do |ticket, index|
+        DSPyRb::Example[ticket:, urgent: index.zero?].with_inputs(:ticket)
+      end
+
+      metric = ->(example, prediction) { example[:urgent] == prediction.urgent }
+
+      Programs::Compiled.new(Programs::Desk.new, DSPyRb::ReAnchor[metric:, require_cache: false], trainset:)
+    end
+
     # Native outputs DSPy decides once their settings opt them in.
     DECISIONS = [
       Case.new(
@@ -41,6 +52,19 @@ module Parity
         runs: TICKET,
         script: [{ fields: { reasoning: "Nobody can pay.", **EVIDENCE } }],
         controls: [Control.new(name: "a Predict in its place", reference: "decisions")]
+      ),
+      Case.new(
+        name: "ReAnchor fitting a Module's threshold on three tickets, its criteria kept, then a call",
+        gated: true,
+        reference: "decisions.re_anchor",
+        program: -> { calibrated },
+        runs: TICKET,
+        script: [
+          { match: "The site is down.", fields: { urgent: { noul: 0.9 } } },
+          { fields: { urgent: { noul: 0.6 } } }
+        ],
+        at_once: true,
+        controls: [Control.new(name: "its criteria left out", reference: "decisions.re_anchor.uncriteria")]
       )
     ].freeze
   end

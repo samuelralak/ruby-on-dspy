@@ -1,0 +1,402 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nAdd dark mode.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nChange my email.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `ticket` (str):\nYour output fields are:\n1. `urgent` (NoulEvidence): \n{\n  \"instructions\": \"Must a person act today?\",\n  \"type\": \"noul\",\n  \"criteria\": {\n    \"true\": \"Nobody can use the site.\"\n  }\n}\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\nIn adhering to this structure, your objective is: \n        Given the fields `ticket`, produce the fields `urgent`."
+        },
+        {
+          "role": "user",
+          "content": "<ticket>\nThe site is down.\n</ticket>\n\nOutput format (replace placeholders):\n<urgent>\n{urgent}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"noul\": {\"type\": \"number\", \"description\": \"Probability that the answer is true.\", \"maximum\": 1, \"minimum\": 0, \"title\": \"Noul\"}}, \"required\": [\"noul\"], \"title\": \"NoulEvidence\"}\n</urgent>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+        }
+      ]
+    }
+  }
+]

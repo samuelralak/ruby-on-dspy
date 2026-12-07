@@ -197,6 +197,7 @@ class Compile:
         | BootstrapFewShotWithOptunaOptions
         | BootstrapFewShotWithRandomSearchOptions
         | SIMBAOptions
+        | ReAnchorOptions
     )
     compiling: (
         LabeledFewShotCompile
@@ -206,6 +207,7 @@ class Compile:
         | BootstrapFewShotWithOptunaCompile
         | BootstrapFewShotWithRandomSearchCompile
         | SIMBACompile
+        | ReAnchorCompile
         | None
     ) = None
     student: Predictor | RubyProgram
@@ -225,6 +227,7 @@ class Compiled:
     state: ProgramState
     results: Values | None = None
     typed: list[Typed] | None = None
+    report: Values | None = None
     unrecorded: int = 0
     running: int = 0
 
@@ -863,6 +866,25 @@ class Raised:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class ReAnchorCompile:
+    """The wire's ReAnchorCompile, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["re_anchor"] = "re_anchor"
+    valset: list[Example] | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ReAnchorOptions:
+    """The wire's ReAnchorOptions, as its struct in DSPyRb::Wire defines it."""
+
+    name: Literal["re_anchor"] = "re_anchor"
+    metric: Metric | RubyMetric
+    num_threads: int | None = None
+    log_dir: str | None = None
+    require_cache: bool | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Refused:
     """The wire's Refused, as its struct in DSPyRb::Wire defines it."""
 
@@ -1273,6 +1295,8 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "ProgramState": ProgramState,
     "Progress": Progress,
     "Raised": Raised,
+    "ReAnchorCompile": ReAnchorCompile,
+    "ReAnchorOptions": ReAnchorOptions,
     "Refused": Refused,
     "Result": Result,
     "Returned": Returned,

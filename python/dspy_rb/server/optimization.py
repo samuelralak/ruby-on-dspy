@@ -4,6 +4,7 @@ import dataclasses
 from typing import Final, cast
 
 import dspy
+from dspy.experimental import ReAnchor
 from dspy.teleprompt import Teleprompter
 
 from dspy_rb.server import build, conversion, evaluation, state
@@ -20,6 +21,7 @@ OPTIMIZERS: Final[dict[str, type[Teleprompter]]] = {
     "bootstrap_few_shot_with_optuna": dspy.BootstrapFewShotWithOptuna,
     "bootstrap_few_shot_with_random_search": dspy.BootstrapFewShotWithRandomSearch,
     "simba": dspy.SIMBA,
+    "re_anchor": ReAnchor,
 }
 
 
@@ -38,6 +40,7 @@ def compiled(request: Compile, ruby: Ruby) -> Compiled:
         state=state.read(result, request.student, ruby, "compiled"),
         results=cast("shapes.Values | None", conversion.value(detailed, "detailed_results")),
         typed=conversion.typed(detailed),
+        report=_report(optimizer),
     )
 
 
@@ -87,3 +90,10 @@ def _detailed(result: dspy.Module) -> dict[str, object] | None:
     detailed = getattr(result, "detailed_results", None)
 
     return None if detailed is None else cast("dict[str, object]", detailed.to_dict())
+
+
+# ReAnchor's report, which DSPy keeps on the optimizer, not the program (dspy/teleprompt/reanchor/reanchor.py:74-78).
+def _report(optimizer: Teleprompter) -> shapes.Values | None:
+    report = optimizer.report if isinstance(optimizer, ReAnchor) else None
+
+    return cast("shapes.Values | None", conversion.value(report, "report"))

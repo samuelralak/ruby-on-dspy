@@ -85,6 +85,11 @@ model on real providers, with keys from the environment, under a $1 cap; it cost
 5. Copy each block in `spec/fixtures/conformance/docs/` from DSPy's docs at the new tag, from the `source` it names,
    into a file named for the new version.
 6. Run `bundle exec rake conformance:live` once, under its cap.
+7. DSPy marks its decision types and ReAnchor experimental, and has broken them between releases. Read DSPy's diff of
+   `dspy/experimental/`, `adapters/decision.py`, `adapters/decision_state.py`, `adapters/types/decision.py`,
+   `teleprompt/reanchor/` and `_vendor/lm15/providers/typesafe.py`, and its release notes for "experimental". The
+   saved files in `spec/fixtures/saved/` must still load; a bump that changes these makes a minor release whose
+   CHANGELOG says what changed and what to do.
 
 ## Commits
 

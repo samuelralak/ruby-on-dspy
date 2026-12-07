@@ -216,6 +216,27 @@ module DSPyRb
       attribute? :none, Types::Strict::Array.of(Types::Strict::String.enum("seed"))
     end
 
+    # DSPy's ReAnchor options (dspy/teleprompt/reanchor/reanchor.py:40), by its name; left out, DSPy's default.
+    class ReAnchorOptions < Shape
+      attribute :name, kind_type("re_anchor")
+
+      # One taking an example and a prediction, giving a number or a Prediction with a score (reanchor.py:29-30).
+      attribute :metric, Metric | RubyMetric
+      attribute? :num_threads, Types::Strict::Integer
+
+      # The folder DSPy writes report.json to (reanchor.py:80-82).
+      attribute? :log_dir, Types::Path
+
+      # true refuses a model that caches no answers, as a DummyLM never does (reanchor.py:62-67, utils/dummies.py:89).
+      attribute? :require_cache, Types::Strict::Bool.meta(dspy_default: true)
+    end
+
+    # What ReAnchor's compile takes beside the student and trainset (dspy/teleprompt/reanchor/reanchor.py:48).
+    class ReAnchorCompile < Shape
+      attribute :name, kind_type("re_anchor")
+      attribute? :valset, Types::Strict::Array.of(Example)
+    end
+
     # Every optimizer's options and its compile's, which a compile request takes.
     OPTIMIZER_OPTIONS = [
       LabeledFewShotOptions,
@@ -224,7 +245,8 @@ module DSPyRb
       MIPROv2Options,
       BootstrapFewShotWithOptunaOptions,
       BootstrapFewShotWithRandomSearchOptions,
-      SIMBAOptions
+      SIMBAOptions,
+      ReAnchorOptions
     ].freeze
 
     COMPILE_OPTIONS = [
@@ -234,7 +256,8 @@ module DSPyRb
       MIPROv2Compile,
       BootstrapFewShotWithOptunaCompile,
       BootstrapFewShotWithRandomSearchCompile,
-      SIMBACompile
+      SIMBACompile,
+      ReAnchorCompile
     ].freeze
   end
 end

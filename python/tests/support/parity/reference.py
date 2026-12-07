@@ -28,6 +28,7 @@ import optuna
 import pydantic
 from dspy.datasets import DataLoader
 from dspy.evaluate import SemanticF1
+from dspy.experimental import ReAnchor
 from dspy.propose import grounded_proposer, utils
 from dspy.teleprompt import Teleprompter, simba_utils
 from dspy.teleprompt.gepa.gepa_utils import DspyAdapter
@@ -181,6 +182,11 @@ class _Triage(dspy.Signature):
     ticket: str = dspy.InputField()
     urgent: bool = dspy.OutputField(desc="Must a person act today?")
     category: Literal["billing", "bug"] = dspy.OutputField()
+
+
+class _Urgency(dspy.Signature):
+    ticket: str = dspy.InputField()
+    urgent: bool = dspy.OutputField(desc="Must a person act today?")
 
 
 class _QA(dspy.Signature):
@@ -371,6 +377,19 @@ class _Both(dspy.Module):
         return self.reason(question=question)
 
 
+class _Desk(dspy.Module):
+    def __init__(self, *, criteria: bool = True) -> None:
+        super().__init__()
+        self.triage = dspy.Predict(_Urgency)
+        self.triage.fields["urgent"] = {}
+
+        if criteria:
+            self.triage.set_criteria("urgent", {"true": "Nobody can use the site."})
+
+    def forward(self, ticket: str) -> dspy.Prediction:
+        return self.triage(ticket=ticket)
+
+
 class _TwoStep(dspy.Module):
     def __init__(self) -> None:
         super().__init__()
@@ -513,6 +532,17 @@ LABELED: Final = [
 ]
 
 
+# Three tickets, the first alone urgent.
+TICKETS: Final = [
+    dspy.Example(ticket=ticket, urgent=index == 0).with_inputs("ticket")
+    for index, ticket in enumerate(["The site is down.", "Change my email.", "Add dark mode."])
+]
+
+
+def _urgent(example: dspy.Example, prediction: dspy.Prediction) -> bool:
+    return bool(example.urgent == prediction.urgent)
+
+
 @dataclass(eq=False)
 class _Compiled(dspy.Module):
     """DSPy's compile of a program on LABELED, then a call of what it gave, as the Ruby case gives them."""
@@ -529,7 +559,7 @@ class _Compiled(dspy.Module):
         return self.program.named_predictors()
 
     def forward(self, **inputs: object) -> dspy.Prediction:
-        """Compile the program, then call what it gave, with its instructions, demos, mark and GEPA's results."""
+        """Compile the program, then call what it gave, with its texts, demos, fields, mark and results."""
         # What DSPy prints as it makes an optimizer and compiles is dropped, apart from the answers this script writes.
         with contextlib.redirect_stdout(io.StringIO()):
             optimizer = self.optimizer if isinstance(self.optimizer, Teleprompter) else self.optimizer()
@@ -544,10 +574,15 @@ class _Compiled(dspy.Module):
         found = getattr(compiled, "detailed_results", None)
         results = {} if found is None else {"results": found.to_dict()}
 
+        # ReAnchor's report, which DSPy keeps on the optimizer, not the program.
+        if isinstance(optimizer, ReAnchor):
+            results["report"] = optimizer.report
+
         return dspy.Prediction(
             **dict(compiled(**inputs).items()),
             instructions={name: leaf.signature.__doc__ for name, leaf in compiled.named_predictors()},
             demos=demos,
+            fields={name: leaf.fields for name, leaf in compiled.named_predictors()},
             compiled=compiled._compiled,  # noqa: SLF001 - DSPy's own mark, as the Ruby case reads it.
             **results,
         )
@@ -1261,6 +1296,16 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "decisions.threshold": lambda _: _triage(dspy.Predict(_Triage), threshold=False),
     "decisions.criteria": lambda _: _triage(dspy.Predict(_Triage), criteria=False),
     "decisions.chain_of_thought": lambda _: _triage(dspy.ChainOfThought(_Triage)),
+    "decisions.re_anchor": lambda _: _Compiled(
+        _Desk(),
+        ReAnchor(metric=_urgent, require_cache=False),
+        trainset=TICKETS,
+    ),
+    "decisions.re_anchor.uncriteria": lambda _: _Compiled(
+        _Desk(criteria=False),
+        ReAnchor(metric=_urgent, require_cache=False),
+        trainset=TICKETS,
+    ),
     "history": lambda _: _ThreadedPredict(_Conversation),
     "history.chain_of_thought": lambda _: _ThreadedChainOfThought(_Conversation),
     "media": lambda _: _Viewing(),

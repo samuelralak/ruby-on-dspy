@@ -22,13 +22,15 @@ module DSPyRb
       option :source, Wire::Types::Strict::String.optional, default: proc {}, reader: :private
 
       # DSPy's compile of the student's parts on the trainset's Examples, under the gates and listeners in force.
-      def compile(student, trainset)
+      def compile(student, trainset, &)
         program = Program.new(student)
         serve = ->(message) { served(student.program, message) }
         fields = { optimizer:, compiling:, student: described(program), trainset: trainset.map(&:wire) }
 
         holding do
           Step.new.ask(Wire::Compile, Wire::Compiled, serve:, **fields) do |reply, _|
+            reported(reply, &)
+
             detailed(program.applied(reply.state), reply)
           end
         end
@@ -39,6 +41,11 @@ module DSPyRb
       # The student's description, holding its Ruby source where one is given.
       def described(program)
         source ? program.description.new(source:) : program.description
+      end
+
+      # The block given ReAnchor's report, frozen, which DSPy keeps on the optimizer, not the program.
+      def reported(reply)
+        yield Values::Types.frozen(reply.report) if reply.report
       end
 
       # The copy, holding GEPA's detailed results, DSPy's own types in them held again, frozen, where DSPy gave them.

@@ -33,13 +33,16 @@ module DSPyRb
       refuse_inputs(student, examples, compiling, place)
       called = { **called_back(compiling[:teacher], place), source: source(student, taken) }
 
-      Execution::Optimization.new(options, taken, **called).compile(parts, examples)
+      Execution::Optimization.new(options, taken, **called).compile(parts, examples) { kept(_1) }
     end
 
     private
 
     # The student's source, sent only to an optimizer that reads a program's.
     def source(_student, _compiling); end
+
+    # The report DSPy keeps on the optimizer, kept only by one whose DSPy keeps one.
+    def kept(_report); end
 
     # What DSPy calls back: the metric given, the teacher, and the DummyLMs the options name.
     def called_back(teacher, place)

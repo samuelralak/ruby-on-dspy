@@ -931,6 +931,10 @@
             {
               "type": "shape",
               "name": "SIMBAOptions"
+            },
+            {
+              "type": "shape",
+              "name": "ReAnchorOptions"
             }
           ]
         }
@@ -967,6 +971,10 @@
             {
               "type": "shape",
               "name": "SIMBACompile"
+            },
+            {
+              "type": "shape",
+              "name": "ReAnchorCompile"
             }
           ]
         }
@@ -1077,6 +1085,12 @@
             "type": "shape",
             "name": "Typed"
           }
+        }
+      },
+      "report": {
+        "required": false,
+        "value": {
+          "type": "values"
         }
       },
       "unrecorded": {
@@ -3984,6 +3998,77 @@
             "type": "shape",
             "name": "Ended"
           }
+        }
+      }
+    },
+    "ReAnchorCompile": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "re_anchor"
+          ]
+        },
+        "default": "re_anchor"
+      },
+      "valset": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Example"
+          }
+        }
+      }
+    },
+    "ReAnchorOptions": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "enum",
+          "values": [
+            "re_anchor"
+          ]
+        },
+        "default": "re_anchor"
+      },
+      "metric": {
+        "required": true,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Metric"
+            },
+            {
+              "type": "shape",
+              "name": "RubyMetric"
+            }
+          ]
+        }
+      },
+      "num_threads": {
+        "required": false,
+        "value": {
+          "type": "integer"
+        }
+      },
+      "log_dir": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "require_cache": {
+        "required": false,
+        "value": {
+          "type": "boolean"
         }
       }
     },

@@ -59,6 +59,12 @@ module Parity
       output :echo
     end
 
+    # One decision, which ReAnchor fits.
+    class Urgency < DSPyRb::Signature
+      input :ticket
+      output :urgent, DSPyRb::Types::Boolean, desc: "Must a person act today?"
+    end
+
     # A search query for a question.
     class Query < DSPyRb::Signature
       input :question
@@ -138,6 +144,18 @@ module Parity
       def forward(question:)
         @answer.call(question:)
         @reason.call(question:)
+      end
+    end
+
+    # Urgency at `triage`, opted in by its criteria, which ReAnchor keeps as it fits the threshold.
+    class Desk < DSPyRb::Module
+      def initialize
+        super
+        @triage = DSPyRb::Predict[Urgency].with_criteria(:urgent, { "true" => "Nobody can use the site." })
+      end
+
+      def forward(ticket:)
+        @triage.call(ticket:)
       end
     end
 
@@ -499,7 +517,7 @@ module Parity
       end
     end
 
-    # DSPy's compile of a program on LABELED, then a call of what it gave: outputs, texts, demos, mark, GEPA's results.
+    # DSPy's compile of a program on LABELED, then a call of what it gave: outputs, texts, demos, fields, mark, results.
     class Compiled
       extend Dry::Initializer
 
@@ -510,10 +528,24 @@ module Parity
 
       def call(**inputs)
         compiled = optimizer.compile(program, trainset:, **compiling)
-        read = { instructions: compiled.instructions, demos: compiled.demos.transform_values { _1.map(&:to_h) } }
-        results = { results: compiled.detailed_results }.compact
+        results = { results: compiled.detailed_results, report: }.compact
 
-        DSPyRb::Prediction[**compiled.call(**inputs).to_h, **read, compiled: compiled.compiled?, **results]
+        DSPyRb::Prediction[**compiled.call(**inputs).to_h, **read(compiled), compiled: compiled.compiled?, **results]
+      end
+
+      private
+
+      def read(compiled)
+        {
+          instructions: compiled.instructions,
+          demos: compiled.demos.transform_values { _1.map(&:to_h) },
+          fields: compiled.fields
+        }
+      end
+
+      # ReAnchor's report, which DSPy keeps on the optimizer, not the program.
+      def report
+        optimizer.report if optimizer.respond_to?(:report)
       end
     end
 

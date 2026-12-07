@@ -90,6 +90,9 @@ module DSPyRb
 
       # Where the results hold DSPy's own types, as best_outputs_valset's Predictions.
       attribute? :typed, Types::Strict::Array.of(Typed)
+
+      # ReAnchor's report, which DSPy keeps on the optimizer (dspy/teleprompt/reanchor/reanchor.py:74-78).
+      attribute? :report, Types::Values
       attribute :unrecorded, UNRECORDED
       attribute :running, RUNNING
     end
