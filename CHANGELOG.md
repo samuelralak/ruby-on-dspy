@@ -17,6 +17,11 @@
 - It tries each setting on your whole trainset, so it refuses a model whose cache is off. Pass `require_cache: false` to run it anyway, as on `DSPyRb::DummyLM`, which caches nothing.
 - It opts in every `Types::Boolean` and `Types::Literal` output, so each needs a `desc:` or `instructions:`. Without one, the compile stops partway with DSPy's "Execution cancelled due to errors or interruption", and DSPy's log above it names the output.
 - It fits a Module's predictors and a ChainOfThought's. A ReAct's answers come through its submit tool, not as decisions, so ReAnchor leaves it as it is, and DSPy raises for a ReAct alone.
+- TypeSafe's Jev works as an ordinary LM: `DSPyRb.context(lm: DSPyRb::LM["typesafe:jev-latest"]) { triage.call(ticket: "...") }`. Set `TYPESAFE_API_KEY` in your environment or `DSPyRb.config.env`. `with_fields`, `with_criteria` and `DSPyRb::ReAnchor` work on it as on any model.
+- Jev answers only decisions: every output is a `Types::Boolean` or `Types::Literal`, each one a decision without `with_fields`, so each needs a `desc:` or `instructions:`. A text output or a ChainOfThought raises `DSPyRb::DSPyError` before anything is sent.
+- DSPy sends Jev none of an LM's sampling settings, such as `temperature` or `max_tokens`, and `adaptations` doesn't list them. Leave `n:` off a Jev LM: DSPy raises `DSPyRb::DSPyError` for it, naming `temperature`, or makes one call anyway.
+- A Jev call in `spend` and `on_call` now shows the instructions, inputs and demos it sent, as JSON, in its user message, where 0.4.0 showed an empty one.
+- DSPy marks Jev's support experimental, as it does decisions, so it may change.
 
 ## 0.4.0 (2026-12-07)
 

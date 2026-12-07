@@ -9,7 +9,8 @@ module Support
   KEYS = {
     "OPENAI_API_KEY" => "spec-openai-key",
     "ANTHROPIC_API_KEY" => "spec-anthropic-key",
-    "GEMINI_API_KEY" => "spec-gemini-key"
+    "GEMINI_API_KEY" => "spec-gemini-key",
+    "TYPESAFE_API_KEY" => "spec-typesafe-key"
   }.freeze
 
   # The run's own folder for every cache it makes, which the run removes, so nothing is written to the home folder.

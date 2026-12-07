@@ -2,7 +2,9 @@
 
 RSpec.shared_context "with three tickets, a model over-calling two as urgent" do
   # Each ticket's label, and how likely the model thinks it urgent.
-  tickets = { "The site is down." => [true, 0.9], "Change my email." => [false, 0.6], "Add dark mode." => [false, 0.6] }
+  let(:tickets) do
+    { "The site is down." => [true, 0.9], "Change my email." => [false, 0.6], "Add dark mode." => [false, 0.6] }
+  end
 
   let(:trainset) do
     tickets.map { |ticket, (urgent, _)| DSPyRb::Example[ticket:, urgent:, category: "bug"].with_inputs(:ticket) }
@@ -86,6 +88,20 @@ RSpec.describe DSPyRb::ReAnchor, "fitting a program's decisions, by DSPy", :one_
 
     expect { calibrated(agent) }
       .to raise_error(DSPyRb::DSPyError, /\AValueError: The student must contain at least one Predict with a decision/)
+  end
+end
+
+RSpec.describe DSPyRb::ReAnchor, "fitting on TypeSafe's Jev, by DSPy", :one_python, :quiet do
+  include_context "with three tickets, a model over-calling two as urgent"
+
+  let(:lm) { Support.jev }
+
+  it "fits urgent's threshold from Jev's evidence for each ticket, as from any model's" do
+    category = { choice: "bug", probabilities: { billing: 0.1, bug: 0.9 }, confidence: 0.8 }
+
+    Support.script(*tickets.map { |ticket, (_, noul)| { match: ticket, fields: { urgent: { noul: }, category: } } })
+
+    expect(calibrated(triage).fields).to eq(fitted)
   end
 end
 

@@ -361,3 +361,58 @@ RSpec.describe DSPyRb::LM, "priced by DSPy from a price map the app names" do
       .to eq([nil, { kind: "unknown", reason: "a billed token dimension has no known rate" }])
   end
 end
+
+RSpec.describe DSPyRb::LM, "on TypeSafe's Jev, by DSPy", :one_python do
+  let(:triage) do
+    DSPyRb::Predict[Support::Programs::Triage]
+      .with_fields(urgent: { threshold: 0.7 }, category: { instructions: "Which team owns it?" })
+      .with_criteria(:urgent, { "true" => "It is down." })
+      .with_demos([DSPyRb::Example[ticket: "Refund me.", urgent: false, category: "billing"]])
+  end
+
+  it "sends DSPy's state and questions with the key, decides by the settings, and records the state it sent, priced" do
+    category = { choice: "bug", probabilities: { billing: 0.2, bug: 0.8 }, confidence: 0.9 }
+
+    Support.script({ fields: { urgent: { noul: 0.65 }, category: }, usage: [150, 0] })
+
+    result = DSPyRb.context(lm: Support.jev) { triage.call(ticket: "The site is down.") }
+    sent, = Support.recorded
+    body = JSON.parse(sent["body"])
+    call = result.spend.calls.first
+
+    expect([sent["path"], sent["headers"]["authorization"], body.dig("state", "demos", 0, "ticket")])
+      .to eq(["/v1/systemone", "Bearer spec-typesafe-key", "Refund me."])
+    expect(body["questions"].transform_values { _1.slice("instructions", "criteria") }).to eq(
+      "urgent" => { "instructions" => "Must a person act today?", "criteria" => { "true" => "It is down." } },
+      "category" => { "instructions" => "Which team owns it?", "criteria" => { "billing" => nil, "bug" => nil } }
+    )
+    expect(call.messages.map { [_1.role, _1.role == "user" ? JSON.parse(_1.text) : _1.text] })
+      .to eq([["user", body["state"]], ["assistant", '{"urgent": true, "category": "bug"}']])
+    expect([result.to_h, call.usage.prompt_tokens, call.cost]).to eq([{ urgent: false, category: "bug" }, 150, 6.3e-06])
+  end
+end
+
+RSpec.describe DSPyRb::LM, "on TypeSafe's Jev, given what only a generative model answers", :one_python do
+  it "raises DSPy's refusal of a text output, a ChainOfThought or n: before sending, and leaves out temperature" do
+    triage = DSPyRb::Predict[Support::Programs::Triage].with_fields(category: { instructions: "Which team owns it?" })
+    category = { choice: "bug", probabilities: { billing: 0.2, bug: 0.8 }, confidence: 0.9 }
+    asked = [
+      [DSPyRb::Predict["ticket -> summary"], Support.jev],
+      [DSPyRb::ChainOfThought[Support::Programs::Triage], Support.jev],
+      [triage, Support.jev.copy(n: 2)]
+    ]
+
+    Support.script({ fields: { urgent: { noul: 0.9 }, category: } })
+
+    refused = asked.map do |program, lm|
+      DSPyRb.context(lm:) { program.call(ticket: "x") }
+    rescue DSPyRb::DSPyError => e
+      e.message[/'\w+'/]
+    end
+
+    DSPyRb.context(lm: Support.jev.copy(temperature: 0.5)) { triage.call(ticket: "x") }
+
+    expect([refused, Support.recorded.size]).to eq([["'summary'", "'reasoning'", "'temperature'"], 1])
+    expect(Support.recorded.first["body"]).not_to include("temperature")
+  end
+end

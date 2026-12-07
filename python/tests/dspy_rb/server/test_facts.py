@@ -228,6 +228,24 @@ def test_a_tools_calls_and_results_are_recorded_by_name_args_and_text_each_on_a_
     ]
 
 
+def test_a_data_part_is_recorded_as_its_value_in_json_as_a_decision_request_sends_jev_its_state(
+    peer: Peer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = {"inputs": {"ticket": "Le café est fermé"}, "demos": [{"urgent": False}]}
+
+    # A decision request's state as DSPy's history_messages writes it (dspy/_vendor/lm15/serde.py:214-215).
+    def written(_: object) -> list[dict[str, object]]:
+        return [{"role": "user", "content": [{"type": "data", "value": state}]}]
+
+    monkeypatch.setattr(facts, "history_messages", written)
+
+    with serving(recorder(peer, 14)):
+        lm(Engine(raw="{}"))("Urgent?")
+
+    assert peer.made().messages[0].text == '{"inputs": {"ticket": "Le café est fermé"}, "demos": [{"urgent": false}]}'
+
+
 def test_each_call_carries_an_id_of_its_own_a_random_uuid(peer: Peer) -> None:
     recorded = recorder(peer, 11)
     model = lm(Engine(raw="Paris."))

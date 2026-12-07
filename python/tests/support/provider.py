@@ -1,4 +1,4 @@
-"""A stand-in for the OpenAI, Anthropic and Gemini APIs on 127.0.0.1, answering by script, native tool calls too."""
+"""A stand-in for OpenAI, Anthropic, Gemini and TypeSafe on 127.0.0.1, answering by script, native tool calls too."""
 
 import json
 import re
@@ -143,6 +143,9 @@ class Script:
 
         body = cast("dict[str, Json]", json.loads(raw))
 
+        if path.endswith("/systemone"):
+            return OK, _decided(body, rule.fields, rule.usage), {}, rule
+
         text = rule.text if rule.text is not None else _rendered(body, rule.fields)
 
         return OK, _shaped(path, body, text, rule.tool_calls, rule.usage), {}, rule
@@ -177,6 +180,17 @@ def _rendered(body: dict[str, Json], values: dict[str, Json]) -> str:
         return json.dumps(answers)
 
     return "\n".join(f"<{name}>\n{value}\n</{name}>" for name, value in shown.items())
+
+
+def _decided(body: dict[str, Json], values: dict[str, Json], usage: tuple[int, int]) -> Json:
+    # As TypeSafe's System One answers: each question by the rule's evidence for it, typed as asked.
+    questions = cast("dict[str, dict[str, Json]]", body["questions"])
+    answers: dict[str, Json] = {
+        name: {"type": asked["type"], **cast("dict[str, Json]", values.get(name, {}))}
+        for name, asked in questions.items()
+    }
+
+    return {"model": body["model"], "answers": answers, "usage": {"input_tokens": usage[0], "output_tokens": usage[1]}}
 
 
 def _shaped(path: str, body: dict[str, Json], text: str, calls: tuple[ToolCall, ...], usage: tuple[int, int]) -> Json:

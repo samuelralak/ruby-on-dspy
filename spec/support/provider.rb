@@ -44,6 +44,11 @@ module Support
     JSON.parse(Net::HTTP.get(URI("#{provider}/__recorded")))["requests"]
   end
 
+  # TypeSafe's Jev, at the stand-in.
+  def jev
+    DSPyRb::LM["typesafe:jev-latest", api_base: provider, cache: false, num_retries: 0]
+  end
+
   def openai(**)
     DSPyRb::LM[
       "openai/gpt-4.1-mini",

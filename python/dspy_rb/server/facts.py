@@ -95,6 +95,7 @@ class _Part(TypedDict, total=False):
     name: str
     input: dict[str, JsonValue]
     content: list["_Part"]
+    value: JsonValue
 
 
 class _Record(TypedDict):
@@ -333,6 +334,10 @@ def _text(content: str | list[_Part]) -> str:
 
 
 def _shown(part: _Part) -> str:
+    # A data part, the state DSPy sends Jev, as DSPy writes one's text in a reply (dspy/clients/call_result.py:37).
+    if part.get("type") == "data":
+        return json.dumps(part.get("value"), ensure_ascii=False)
+
     if part.get("type") not in MEDIA:
         return part.get("text", "")
 
