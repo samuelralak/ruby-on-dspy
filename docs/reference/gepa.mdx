@@ -34,7 +34,7 @@ A compile takes the metric and a reflection model:
 
 <GepaOutput />
 
-On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the prompt, no proposal scores better, so the only candidate is your program, scoring two in three.
+On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the prompt, no proposal scores better, so the only candidate is your program, scoring two in three, and Kenya's best output is its wrong answer.
 
 ## The metric
 
@@ -54,7 +54,7 @@ On a [stand-in model](/reference/dummy-lm) that answers Kenya wrong whatever the
 `track_stats: true` gives the copy `detailed_results`, DSPy's `to_dict()` of the run, as a frozen Hash:
 
 - Keys inside it are text, so validation example 0 is `"0"`.
-- `track_best_outputs: true` adds `best_outputs_valset`: for each valset example, the [best candidates' outputs](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/gepa/gepa.py#L102), each as `[candidate, prediction]`, the prediction a `DSPyRb::Prediction`.
+- `track_best_outputs: true` adds `best_outputs_valset`: for each valset example, the [best candidates](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/gepa/gepa.py#L102) as `[index, prediction]` pairs, each prediction a `DSPyRb::Prediction`.
 - Copies carry it, and [`save`](/reference/save-and-load) doesn't. Other programs' is `nil`.
 
 ## Resuming a run

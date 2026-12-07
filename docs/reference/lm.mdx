@@ -20,7 +20,8 @@ A [predictor](/reference/predict) sends an LM the prompt DSPy writes from a sign
 
 - Each keyword after the model is a DSPy LM option, such as `temperature:`, `max_tokens:` or `cache:`, checked when DSPy first uses the LM.
 - `reasoning_effort: "none"` turns a reasoning model's reasoning off where the model allows it, as gpt-6-luna does. An effort set on the LM applies to every call but a ReAct's [forced last call](/reference/react#react), which DSPy [sends without one](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/react.py#L304-L310).
-- On Claude, `"none"` sends no effort, so Opus 5.5 and Sonnet 5.5 still think, at the provider's default. On Anthropic's API, the call's [`adaptations`](/reference/spend#each-call) show it `dropped`.
+- On Claude, `"none"` sends no effort, so Opus 5.5 and Sonnet 5.5 still think, at the provider's default, and Opus 5, Sonnet 5 and Haiku 5.5 may. A call's [record](/reference/spend#each-call) shows the effort asked and what went out.
+- On Opus 5.5 and Sonnet 5.5, `"low"` is the least effort. On Sonnet 5.5, `thinking: { type: "between_tools" }` turns thinking off.
 - For OpenAI's `o`-series models, and `gpt-5` models other than `-chat` ones, leave out `temperature:` and `max_tokens:`, or give 1.0 and at least 16,000. DSPy [raises `DSPyRb::LMConfigurationError`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L251-L258) for other values.
 - On Anthropic's API, a Claude model that [DSPy's model list](/reference/spend#prices) says refuses sampling options, such as Opus 4.8, Opus 5.5 or Sonnet 5.5, gets no `temperature` below 1.0, `top_p` or `top_k`. The gem leaves them out, and the call's [`adaptations`](/reference/spend#each-call) show it.
 - For Claude on Bedrock, Vertex AI or Azure, pass `drop_params: true`, so LiteLLM leaves out what the model refuses. Its changes don't show in `adaptations`.
@@ -74,6 +75,8 @@ Make an LM with `[]`, never `new`.
 - A value JSON can't carry, or `api_key:`, raises `DSPyRb::Error` at once: `DSPyRb::LM's temperature is a Time, which JSON cannot carry`.
 - `copy` given an option it refuses, or `call` given a prompt that isn't text, raises `DSPyRb::Error`.
 - An option DSPy refuses, or a failed model call, raises DSPy's own error, such as `DSPyRb::LMRateLimitError`.
+- A key `config.cache` doesn't take, or a String key, raises `DSPyRb::Error` naming it: `DSPyRb.config.cache takes no safe_types`. So does a value it can't take, such as `disk_cache_dir: ""`.
+- `config.cache` is frozen, so changing it in place raises `FrozenError`: assign a new Hash.
 
 ## Good to know
 

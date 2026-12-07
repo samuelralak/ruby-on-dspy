@@ -1,6 +1,6 @@
 ---
 title: "Images, audio and files"
-description: "Give a predictor an image, audio or a file as an input"
+description: "Give a predictor images, audio and files, as inputs and in demos"
 ---
 
 import DescribeDamage from "/snippets/examples/reference/media/describe_damage.mdx";
@@ -51,7 +51,7 @@ A file:
 <ValuesOutput />
 
 - Each constructor runs in DSPy, starting it if needed, so make values at the call, not as your app loads.
-- A value from a file, bytes or samples holds all its data, so don't save or log it whole.
+- A value from a file, bytes or samples holds all its data, so a saved program's file holds it whole; don't log it.
 - Each value is frozen, and `image.is_a?(DSPyRb::Image)` is true.
 - Its fields keep DSPy's names: an image's `url`, audio's `data` and `audio_format`, and a file's `file_data`, `file_id` and `filename`.
 - A [ReAct](/reference/react)'s history holds the ones it was given or its tools returned.
@@ -64,18 +64,18 @@ An image holding its data, here a one-pixel PNG data URI, gives an image library
 
 ## In examples and demos
 
-An [example](/reference/example) holds them like any other field, so a [demo](/reference/example#demos) can show the model a photo with its answer:
+An [example](/reference/example) holds an image, audio or file like any other field, so a [demo](/reference/example#demos) can show the model a photo with its answer:
 
 <Demo />
 
 <DemoOutput />
 
 - Every [optimizer](/reference/few-shot) compiles on examples holding them.
-- [`save` and `load`](/reference/save-and-load) keep them, in a ReAct's history too. `load` sends a saved file's image URLs and file ids [as DSPy does](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L47-L49), so load only files you trust.
+- [`save` and `load`](/reference/save-and-load#good-to-know) keep them in the fields your signature types for them.
 
 ## Outputs and tool arguments
 
-An output or a tool's argument can't be one, since DSPy would read it from the model's text. An output typed as one is refused where it's declared:
+An output or a tool's argument can't be an image, audio or file, since DSPy would read it from the model's text. An output typed as one is refused where it's declared:
 
 <Unsupported />
 
@@ -83,7 +83,7 @@ An output or a tool's argument can't be one, since DSPy would read it from the m
 
 ## Errors
 
-- An output typed `Types::Image`, `Types::Audio` or `Types::File` raises `DSPyRb::Error` where it's declared, since DSPy would read it from the model's text.
+- An output typed `Types::Image`, `Types::Audio` or `Types::File` raises `DSPyRb::Error` where it's declared.
 - A missing path or a failed download raises `DSPyRb::DSPyError` as the value is made, with DSPy's message.
 - `to_blob` or `media_type` of an image held by its URL raises `DSPyRb::Error`, since it holds no bytes.
 - `Audio.from_array` given samples it can't pack exactly, such as `1.5` for `dtype: "int16"`, raises `DSPyRb::Error` before DSPy is asked.

@@ -13,3 +13,4 @@ answers:
 prints: |
   Given the fields `question`, produce the fields `answer`.
   [0.6666666666666666]
+  [0, "Mombasa"]

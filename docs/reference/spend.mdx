@@ -47,9 +47,9 @@ Each adaptation has a `field`, an `action` such as `"dropped"`, a `reason`, and 
 
 For a reasoning model:
 
-- `settings` show the effort asked, `"none"` as DSPy's `"off"`, or `nil` when no effort was set and the provider's default applied.
-- On Anthropic's API, `"none"` for a model [DSPy's model list](#prices) says always thinks, such as Opus 5.5 or Sonnet 5.5, shows in `adaptations` as `dropped`. The request goes out unchanged, so the model may still think, at the provider's default.
-- Opus 5, Sonnet 5 and Haiku 5.5 may still think on `"none"`, with no `adaptations` entry.
+- `settings` show the effort asked, `"none"` as DSPy's `"off"`, or `nil` when the call went with no effort, at the provider's default.
+- On Anthropic's API, `"none"` shows in `adaptations` as `dropped` for Opus 5.5 and Sonnet 5.5, which [DSPy's model list](#prices) says always think. DSPy sends them no effort, so they still think, at the provider's default.
+- Opus 5, Sonnet 5 and Haiku 5.5 get no entry, though they may [still think](/reference/lm#options).
 
 ## A program's spend
 

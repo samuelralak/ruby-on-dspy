@@ -50,13 +50,14 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 - `save_program: true`, or a path that's neither a String nor a Pathname, raises `DSPyRb::Error`.
 - `save` into a missing folder raises `DSPyRb::Error`, and writes nothing: `DSPyRb::Predict#save finds no folder for the path: create it first`.
 - `load` of a missing file, or of one with other predictor names, raises `DSPyRb::DSPyError`, leaving the program as it was.
+- `load` of a file whose demo holds an image, audio or file in a field your signature doesn't type for it raises `DSPyRb::Error`: `an example holds DSPy's custom-type markers, which DSPy reserves for its own types: remove the markers from the text`.
 
 ## Good to know
 
 <Note>
 - `save` and `load` start DSPy if needed.
-- A saved program keeps the [images, audio and files](/reference/media#in-examples-and-demos) in its demos, in a ReAct's history too.
-- `load` sends a saved file's image URLs and file ids [as DSPy does](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L47-L49), so load only files you trust.
+- A saved program keeps the [images, audio and files](/reference/media#in-examples-and-demos) in its demos, in the fields your signature types for them and in a ReAct's history.
+- A loaded program's calls send the image URLs and file ids its file holds, [as DSPy's do](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/base_type.py#L154-L160), so load only files you trust.
 </Note>
 
 ## In DSPy

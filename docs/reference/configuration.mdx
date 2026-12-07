@@ -69,7 +69,7 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 
 ## Errors
 
-- A value a setting can't take, such as `0` threads or `""` for a folder, raises `DSPyRb::Error`: `DSPyRb.config.threads cannot take the value given`.
+- A value a setting can't take raises `DSPyRb::Error`: `DSPyRb.config.threads cannot take the value given`.
 - A call with no `lm` raises `DSPyRb::Error` before DSPy starts: `no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context`.
 - A provider with no key raises `DSPyRb::LMNotConfiguredError`, saying where to set it. An unset `api_key_env:` variable raises `DSPyRb::Refused`.
 - DSPy not installed for this gem version raises `DSPyRb::SetupError`: run `bundle exec ruby-on-dspy setup`.
