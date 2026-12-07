@@ -243,8 +243,9 @@ RSpec.describe DSPyRb::Predict, "loading DSPy's state", :one_python do
     expect([plain.given_instruction, plain.demos]).to eq([nil, []])
   end
 
-  it "holds again an image a save wrote where a field takes one, and refuses DSPy's markers in a sentence there" do
-    demos = [DSPyRb::Example[photo: DSPyRb::Values::Image.new(url: "https://example.com/a.png"), answer: "A mug."]]
+  it "holds again an image a save wrote, in a field its signature lacks too, and refuses markers in a sentence" do
+    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
+    demos = [DSPyRb::Example[photo:, answer: "A mug.", other: photo]]
     viewing = DSPyRb::Predict[Support::Programs::Looking]
 
     Dir.mktmpdir do |folder|

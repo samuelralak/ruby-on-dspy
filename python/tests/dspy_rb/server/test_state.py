@@ -165,7 +165,7 @@ def test_a_save_writes_dspys_own_file_and_a_load_reads_its_dict_demos_back_witho
     )
 
 
-def test_a_load_reads_back_each_medium_a_save_wrote_where_its_field_takes_it_any_other_text_kept(
+def test_a_load_reads_back_each_medium_a_save_wrote_in_any_field_any_other_text_kept(
     ruby: Ruby,
     tmp_path: Path,
 ) -> None:
@@ -182,8 +182,9 @@ def test_a_load_reads_back_each_medium_a_save_wrote_where_its_field_takes_it_any
     text = str(photo)
     paper = dspy.File(file_id="file-1")
     malformed = [text.replace('"type": "image", ', ""), text.replace('"https://example.com/a.png"', "1")]
-    unread = [f"See {text}", text.replace('"url"', '"path"'), text.replace("https:", "ftp:"), *malformed, str(paper)]
+    unread = [f"See {text}", text.replace('"url"', '"path"'), text.replace("https:", "ftp:"), *malformed]
 
+    # Any field takes any medium: a text field, `note`, one the signature lacks, `other`, and a file in `photo`.
     built.leaf.demos = [
         dspy.Example(
             photo=photo,
@@ -191,8 +192,10 @@ def test_a_load_reads_back_each_medium_a_save_wrote_where_its_field_takes_it_any
             note=text,
             clip=dspy.Audio("data:audio/wav;base64,UklG"),
             papers=[paper],
+            other=paper,
         ),
-        *(dspy.Example(photo=each, note=each) for each in unread),
+        dspy.Example(photo=paper),
+        *(dspy.Example(photo=each, note=each, other=each) for each in unread),
     ]
     built.module.save(str(path))
 
@@ -203,12 +206,17 @@ def test_a_load_reads_back_each_medium_a_save_wrote_where_its_field_takes_it_any
             (["photo"], "Image"),
             (["history", "messages", 0, "photo"], "Image"),
             (["history", "messages", 0, "paper"], "File"),
+            (["note"], "Image"),
             (["clip"], "Audio"),
             (["papers", 0], "File"),
+            (["other"], "File"),
         ],
+        [(["photo"], "File")],
         *([] for _ in unread),
     ]
-    assert [demo.record["note"] for demo in read.demos] == [text, *unread]
+    assert [[demo.record[key] for key in ("photo", "note", "other")] for demo in read.demos[2:]] == [
+        [each] * 3 for each in unread
+    ]
 
 
 def test_a_compile_reads_no_media_back_from_a_demos_text(ruby: Ruby) -> None:

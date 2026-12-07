@@ -1,7 +1,7 @@
 """A program's state: DSPy's own save and load, and what a compile or a load gave, checked that Ruby holds it all."""
 
 import contextlib
-from typing import Final, Literal, cast, get_args
+from typing import Final, Literal, cast
 
 import dspy
 from dspy.adapters.types.base_type import parts_from_text
@@ -70,8 +70,7 @@ def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, 
 def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source: Source) -> PredictorState:
     instructions = facts.instruction(leaf)
     unchanged = held is not None and facts.instruction(held) == instructions
-    taking = {field: _holding(info.annotation) for field, info in leaf.signature.fields.items()}
-    demos = [_read_back(each, taking) if isinstance(each, dict) and source == "loaded" else each for each in leaf.demos]
+    demos = [_read_back(each) if isinstance(each, dict) and source == "loaded" else each for each in leaf.demos]
 
     return PredictorState(
         name=name,
@@ -80,27 +79,19 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source:
     )
 
 
-# The media an annotation names, inside it too; a History takes any.
-def _holding(annotation: object) -> set[type]:
-    history = isinstance(annotation, type) and issubclass(annotation, dspy.History)
-    named = {each for each in MEDIA.values() if history or annotation is each}
-
-    return named.union(*map(_holding, get_args(annotation)))
+# Each medium read back in any field, as a save wrote it and DSPy would send it; `_check` proves it.
+def _read_back(demo: dict[str, object]) -> dict[str, object]:
+    return {name: _media(item) for name, item in demo.items()}
 
 
-# Each field's media read back where its annotation names them; `_check` proves each renders so.
-def _read_back(demo: dict[str, object], taking: dict[str, set[type]]) -> dict[str, object]:
-    return {name: _media(item, taking.get(name, set())) for name, item in demo.items()}
-
-
-def _media(item: object, taken: set[type]) -> object:
+def _media(item: object) -> object:
     match item:
         case dict():
-            return {key: _media(each, taken) for key, each in cast("dict[object, object]", item).items()}
+            return {key: _media(each) for key, each in cast("dict[object, object]", item).items()}
         case list():
-            return [_media(each, taken) for each in cast("list[object]", item)]
+            return [_media(each) for each in cast("list[object]", item)]
         case str():
-            return made if type(made := _medium(item)) in taken else item
+            return _medium(item)
         case _:
             return item
 
