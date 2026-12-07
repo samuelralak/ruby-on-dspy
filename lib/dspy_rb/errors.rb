@@ -113,15 +113,16 @@ module DSPyRb
 
   # Python's scrub cuts DSPy's account of a missing key at "API key", so the gem says it plainly and where the key goes.
   class LMNotConfiguredError < LMConfigurationError
-    # The variable DSPy 3.5.0 reads a key from, by the model's prefix (dspy/_vendor/lm15/access.py:76, 132, 164, 186).
+    # The variable DSPy 3.5.0 reads a key from, by provider (dspy/_vendor/lm15/access.py:76, 87, 132, 164, 186).
     VARIABLES = {
       "openai" => "OPENAI_API_KEY",
       "anthropic" => "ANTHROPIC_API_KEY",
-      "gemini" => "GEMINI_API_KEY or GOOGLE_API_KEY"
+      "gemini" => "GEMINI_API_KEY or GOOGLE_API_KEY",
+      "typesafe" => "TYPESAFE_API_KEY"
     }.freeze
 
     # A missing key alone, as Python cuts DSPy's "[model] no API key found ..." (dspy/_vendor/lm15/router.py:1063-1068).
-    MISSING_KEY = %r{\A\[(?:(?<provider>[^/\]]+)/)?[^\]]*\] no \[cut\]\z}
+    MISSING_KEY = %r{\A\[(?:(?<provider>[^/:\]]+)[/:])?(?:\[redacted\]|[^\]])*\] no \[cut\]\z}
 
     private
 

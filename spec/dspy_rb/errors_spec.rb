@@ -121,11 +121,15 @@ end
 RSpec.describe DSPyRb::LMNotConfiguredError, "for a missing key" do
   include_context "with LMNotConfiguredErrors as Python sends them"
 
-  it "says no API key plainly, with the variable DSPy reads the model's key from, by its provider" do
+  # Python's scrub hides a long token, so a dated model's name, anthropic/claude-sonnet-4-5-20250929, comes [redacted].
+  it "says no API key plainly, with the variable DSPy reads the model's key from, by its provider before / or :" do
     variables = {
       "openai/gpt-4.1-mini" => "OPENAI_API_KEY",
       "anthropic/claude-sonnet-4-5" => "ANTHROPIC_API_KEY",
-      "gemini/gemini-2.5-flash" => "GEMINI_API_KEY or GOOGLE_API_KEY"
+      "gemini/gemini-2.5-flash" => "GEMINI_API_KEY or GOOGLE_API_KEY",
+      "typesafe:jev-latest" => "TYPESAFE_API_KEY",
+      "openai/gpt-x:free" => "OPENAI_API_KEY",
+      "anthropic/[redacted]" => "ANTHROPIC_API_KEY"
     }
 
     config = "DSPyRb.config.env"

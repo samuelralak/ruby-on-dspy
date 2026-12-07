@@ -79,3 +79,27 @@ RSpec.describe DSPyRb::Values::Declaration, "as it is made" do
     expect(count.call).to be <= before + 1
   end
 end
+
+RSpec.describe DSPyRb::Values::Declaration, "inspected" do
+  include_context "with a declaration of each kind, and results"
+
+  it "reads as declared, a Noul's options in DSPy's order and a Score's levels each alone, whatever they hold" do
+    shown = [
+      'DSPyRb::Types::Noul[true => "Blocked", false => "Usable"]',
+      'DSPyRb::Types::Score["Minor", "Major", "Critical"]',
+      'DSPyRb::Types::Choice["billing" => "Payment", 2 => "Second line"]',
+      'DSPyRb::Types::Score[["Minor", "Low"], ["Major", "High"]]'
+    ]
+    declared = [DSPyRb::Types::Noul[false => "Usable", true => "Blocked"], severity, category]
+
+    expect([*declared, DSPyRb::Types::Score[%w[Minor Low], %w[Major High]]].map(&:inspect)).to eq(shown)
+  end
+
+  # As DSPy's own Choice["billing", "Payment"] passes one pair (adapters/types/decision.py:179-181).
+  it "shows one pair given flat as the one Array given, not as two values" do
+    flat = [DSPyRb::Types::Choice[%w[billing Payment]], DSPyRb::Types::Noul[[true, "Blocked"]]]
+
+    expect(flat.map(&:inspect))
+      .to eq(['DSPyRb::Types::Choice[["billing", "Payment"]]', 'DSPyRb::Types::Noul[[true, "Blocked"]]'])
+  end
+end

@@ -164,7 +164,7 @@ The gem has eight of DSPy's optimizers:
 - `MIPROv2` proposes instructions, then picks instructions and demos by trials.
 - `GEPA` rewrites instructions from your metric's feedback. Its metric takes five arguments and returns a score, or `DSPyRb::Prediction[score:, feedback:]`.
 - `SIMBA` adds demos and rules from runs whose scores differ.
-- `ReAnchor` fits each `Types::Boolean` output's threshold and each `Types::Literal` output's weights to your metric. DSPy marks it experimental, so it may change.
+- `ReAnchor` fits each `Types::Boolean` or `Types::Noul` output's threshold, `Types::Score` output's cuts and `Types::Literal` or `Types::Choice` output's weights to your metric. DSPy marks it experimental, so it may change.
 
 MIPROv2 and SIMBA send your program's Ruby source to the model that proposes, as DSPy sends a Python program's. Some key-like text is hidden, not all, so keep keys out of your source. `program_aware_proposer: false` keeps it out of MIPROv2; SIMBA always sends it.
 

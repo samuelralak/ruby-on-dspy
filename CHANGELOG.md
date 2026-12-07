@@ -6,6 +6,8 @@
 - `dump_state` gives a Predict's or Module's state as a Hash, as DSPy's `dump_state` does, so you can keep a tuned program in a database column. `load_state(hash)` loads it, or one Python's DSPy dumped, as `load` loads a file: a Predict gives a copy, a Module loads in place. Load only state you trust, as with a file.
 - A predictor asked for several answers, such as with `n: 3`, keeps them all: `result.completions` holds each as a Prediction, in DSPy's order, so `result.completions.map(&:answer)` lists them. Before, only the first was kept. A Prediction you make yourself has none, and an output can no longer be named `completions`.
 - `DSPyRb.inspect_history(result)` prints the model calls behind a result, or an error's `spend`, laid out as DSPy's `inspect_history` prints them to a file; `DSPyRb.inspect_history(result, 3)` prints the last three. It prints no time, which calls don't record, shows tool calls and a list of images as `spend` records them, and hides key-like text, as a call's `inspect` does.
+- A missing key now names its variable for a model written `provider:model` too, such as `TYPESAFE_API_KEY` for `DSPyRb::LM["typesafe:jev-latest"]`, and for a dated model such as `anthropic/claude-sonnet-4-5-20250929`.
+- `inspect` and `pp` show a value by the name you use, such as `#<DSPyRb::Prediction ...>`, `#<DSPyRb::Noul ...>` or `#<DSPyRb::Call ...>`, not `DSPyRb::Values::...` or `DSPyRb::Wire::...`. A declared decision shows as you wrote it, such as `DSPyRb::Types::Noul[true => "Blocked", false => "Usable"]`.
 
 ## 0.5.0 (2026-12-08)
 

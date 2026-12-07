@@ -25,6 +25,16 @@ module DSPyRb
         else other.is_a?(Choice) && options.any? { |value, _| value.eql?(other.value) }
         end
       end
+
+      # As declared, such as DSPyRb::Types::Noul[true => "Blocked", false => "Usable"]; a Score's levels stand alone.
+      def inspect
+        shown = if kind == "Score" then options.map(&:inspect)
+                elsif options.all? { _1 in [_, _] } then options.map { _1.map(&:inspect).join(" => ") }
+                else [options.inspect]
+                end
+
+        "DSPyRb::Types::#{kind}[#{shown.join(", ")}]"
+      end
     end
   end
 end
