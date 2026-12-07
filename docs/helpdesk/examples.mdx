@@ -19,7 +19,7 @@ After reading this guide, you will know:
 
 Chapter 13's description cut triage's misses on the 24 test tickets from about 6 a run to 1.2. Writing it took someone who knew the team's rules.
 
-A model can also learn a convention from worked examples, and DSPy can choose them from labelled tickets. In this chapter, you take the words out and give triage examples instead, first by hand, then chosen by DSPy. By the end, you know whether examples alone make triage better by the check the words passed, and you have a training set ready for DSPy's other optimizers.
+A model can also learn a convention from worked examples. In this chapter, you take the words out and give triage examples instead, first by hand, then chosen by DSPy. By the end, you know whether examples alone make triage better by the check the words passed, and you have a training set for DSPy's other optimizers.
 
 ## 1. Take the words out
 
@@ -31,7 +31,7 @@ You put the words back at the end.
 
 ## 2. Triage as it is, today
 
-Scores move from day to day, so score triage as it is again, with chapter 13's code: the 60 ten times, and the 24 ten times, so step 7's check can use five runs or ten. The twenty runs cost about CAPTURE:as-is-cost, and take about CAPTURE:as-is-minutes minutes:
+Scores move from day to day, so score triage as it is again with chapter 13's code: the 60 ten times, and the 24 ten times, so step 7 can check at five runs or ten. The twenty runs cost about $0.11, and take about six minutes:
 
 ```irb
 $ bin/rails console
@@ -44,18 +44,34 @@ helpdesk(dev)> fresh = DSPyRb.lm.copy(cache: false);
 helpdesk(dev)> runs = 10.times.map do
 helpdesk(dev)*   DSPyRb.context(lm: fresh) { evaluate.call(desk) }
 helpdesk(dev)*   end;
-CAPTURE:as-is-60-log
+2026/12/07 19:44:18 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 19:44:37 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
+2026/12/07 19:44:57 INFO dspy.evaluate.evaluate: Average Metric: 53 / 60 (88.3%)
+2026/12/07 19:45:21 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 19:45:41 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
+2026/12/07 19:46:03 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 19:46:24 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
+2026/12/07 19:46:44 INFO dspy.evaluate.evaluate: Average Metric: 53 / 60 (88.3%)
+2026/12/07 19:47:04 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 19:47:30 INFO dspy.evaluate.evaluate: Average Metric: 53 / 60 (88.3%)
 helpdesk(dev)> test_runs = 10.times.map do
 helpdesk(dev)*   DSPyRb.context(lm: fresh) { test_evaluate.call(desk) }
 helpdesk(dev)*   end;
-CAPTURE:as-is-24-log
+2026/12/07 19:47:41 INFO dspy.evaluate.evaluate: Average Metric: 17 / 24 (70.8%)
+2026/12/07 19:47:50 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
+2026/12/07 19:48:00 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
+2026/12/07 19:48:44 INFO dspy.evaluate.evaluate: Average Metric: 16 / 24 (66.7%)
+2026/12/07 19:48:53 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
+2026/12/07 19:49:03 INFO dspy.evaluate.evaluate: Average Metric: 19 / 24 (79.2%)
+2026/12/07 19:49:14 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
+2026/12/07 19:49:23 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
+2026/12/07 19:49:33 INFO dspy.evaluate.evaluate: Average Metric: 17 / 24 (70.8%)
+2026/12/07 19:49:42 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
 helpdesk(dev)> runs.map(&:score)
-=> CAPTURE:as-is-60-scores
+=> [90.0, 91.67, 88.33, 93.33, 91.67, 90.0, 91.67, 88.33, 90.0, 88.33]
 helpdesk(dev)> test_runs.map(&:score)
-=> CAPTURE:as-is-24-scores
+=> [70.83, 75.0, 75.0, 66.67, 75.0, 79.17, 75.0, 75.0, 70.83, 75.0]
 ```
-
-On the 60, triage scores CAPTURE:as-is-60-range; on the 24, CAPTURE:as-is-24-range.
 
 ## 3. Show triage an example
 
@@ -69,7 +85,7 @@ helpdesk(dev)*   result.results.filter_map { |example, _prediction, score| examp
 helpdesk(dev)*   end;
 helpdesk(dev)> misses = runs.map { |run| missed.call(run) };
 helpdesk(dev)> misses.count { |run_misses| run_misses.include?("Charged twice") }
-=> CAPTURE:charged-twice-missed
+=> 7
 ```
 
 Demos belong to a predictor. `named_predictors` lists a program's predictors by name; triage's is `triage.predict`, inside chapter 4's `ChainOfThought`:
@@ -79,7 +95,7 @@ helpdesk(dev)> desk.named_predictors.map(&:first)
 => ["triage.predict", "details"]
 ```
 
-[`with_demos`](/reference/module#predictors-by-name) gives a copy of a program with demos for the predictors you name. Show triage three labelled tickets, one a wrong delivery charge we took, and triage "Charged twice" three times, for CAPTURE:hand-demos-cost:
+[`with_demos`](/reference/module#predictors-by-name) gives a copy of a program with demos for the predictors you name. Show triage three labelled tickets, one a wrong delivery charge we took, and triage "Charged twice" three times, for under a tenth of a cent:
 
 ```irb
 helpdesk(dev)> examples = [
@@ -92,10 +108,10 @@ helpdesk(dev)> charged_twice = devset.find { |example| example.subject == "Charg
 helpdesk(dev)> DSPyRb.context(lm: fresh) do
 helpdesk(dev)*   3.times.map { shown.call(subject: charged_twice.subject, body: charged_twice.body).urgent }
 helpdesk(dev)*   end
-=> CAPTURE:hand-demos-urgent
+=> [true, true, true]
 ```
 
-CAPTURE:hand-demos-line
+Urgent all three times.
 
 ## 4. A training set
 
@@ -111,7 +127,7 @@ Load it the way chapter 13 loads the test set. Create `app/evaluation/trainsets/
 
 <TrainsetLoader />
 
-Its test checks that no training ticket is in the devset or the test set. Create `test/evaluation/trainsets/triage_test.rb`:
+A test checks that. Create `test/evaluation/trainsets/triage_test.rb`:
 
 <TrainsetTest />
 
@@ -138,7 +154,7 @@ It calls your metric with a third argument, `trace`: what each predictor got and
 
 <TriageMetric />
 
-Run `reload!`, then compile. `compile` takes triage as it is and returns a tuned copy, leaving `desk` as it was. It costs CAPTURE:compile-cost:
+Run `reload!`, then compile. `compile` takes triage as it is and returns a tuned copy, leaving `desk` as it was. It costs about a tenth of a cent:
 
 ```irb
 helpdesk(dev)> reload!
@@ -146,39 +162,51 @@ Reloading...
 => nil
 helpdesk(dev)> optimizer = DSPyRb::BootstrapFewShot[metric: Metrics::Triage];
 helpdesk(dev)> tuned = optimizer.compile(desk, trainset:);
-CAPTURE:compile-log
+ 38%|███▊      | 5/13 [00:26<00:41,  5.20s/it]
+Bootstrapped 4 full traces after 5 examples for up to 1 rounds, amounting to 5 attempts.
 helpdesk(dev)> tuned.demos["triage.predict"].size
 => 13
 helpdesk(dev)> tuned.demos["triage.predict"].first.reasoning
-=> CAPTURE:first-demo-reasoning
+=> "The customer is asking for an estimate of when their order will arrive, which is a shipping inquiry. No time-sensitive issue is mentioned."
 ```
 
-`tuned` sends triage all 13 tickets with each call: four with the reasoning triage wrote, and nine as labelled.
-
 <Note>
-CAPTURE-CHECK:cache-check Compile again and you get the same `tuned`, without paying: DSPy answers the repeated calls from its cache. For a new compile, run it on `fresh`: `DSPyRb.context(lm: fresh) { optimizer.compile(desk, trainset:) }`.
+Compile again and you get the same `tuned`, without paying: DSPy answers the repeated calls from its cache. For a new compile, run it on `fresh`: `DSPyRb.context(lm: fresh) { optimizer.compile(desk, trainset:) }`.
 </Note>
 
 ## 6. Score the tuned desk
 
-Score `tuned` as step 2 scored `desk`: the 60 ten times, and the 24 five times. The fifteen runs cost about CAPTURE:tuned-cost, and take about CAPTURE:tuned-minutes minutes:
+Score `tuned` as step 2 scored `desk`: the 60 ten times, and the 24 five times. The fifteen runs cost about $0.12, and take about five minutes:
 
 ```irb
 helpdesk(dev)> tuned_runs = 10.times.map do
 helpdesk(dev)*   DSPyRb.context(lm: fresh) { evaluate.call(tuned) }
 helpdesk(dev)*   end;
-CAPTURE:tuned-60-log
+2026/12/07 19:50:44 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
+2026/12/07 19:51:03 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 19:51:26 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 19:51:55 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 19:52:15 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 19:52:36 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
+2026/12/07 19:52:56 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 19:53:13 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
+2026/12/07 19:53:33 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 19:53:52 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
 helpdesk(dev)> tuned_test_runs = 5.times.map do
 helpdesk(dev)*   DSPyRb.context(lm: fresh) { test_evaluate.call(tuned) }
 helpdesk(dev)*   end;
-CAPTURE:tuned-24-log
+2026/12/07 19:54:02 INFO dspy.evaluate.evaluate: Average Metric: 22 / 24 (91.7%)
+2026/12/07 19:54:49 INFO dspy.evaluate.evaluate: Average Metric: 22 / 24 (91.7%)
+2026/12/07 19:54:58 INFO dspy.evaluate.evaluate: Average Metric: 20 / 24 (83.3%)
+2026/12/07 19:55:09 INFO dspy.evaluate.evaluate: Average Metric: 22 / 24 (91.7%)
+2026/12/07 19:55:18 INFO dspy.evaluate.evaluate: Average Metric: 22 / 24 (91.7%)
 helpdesk(dev)> tuned_runs.map(&:score)
-=> CAPTURE:tuned-60-scores
+=> [91.67, 93.33, 93.33, 93.33, 93.33, 91.67, 90.0, 91.67, 90.0, 91.67]
 helpdesk(dev)> tuned_test_runs.map(&:score)
-=> CAPTURE:tuned-24-scores
+=> [91.67, 91.67, 83.33, 91.67, 91.67]
 ```
 
-On the 24, the tuned desk scores CAPTURE:tuned-24-range, against CAPTURE:as-is-24-range as it is.
+On the 24, the tuned desk scores 83% to 92%, against 67% to 79% as it is.
 
 ## 7. The check the words passed
 
@@ -188,23 +216,21 @@ Judge `tuned` as chapter 13 judged the words: chapter 12's rule on the 24, then 
 helpdesk(dev)> test_misses = test_runs.map { |run| missed.call(run) };
 helpdesk(dev)> tuned_test_misses = tuned_test_runs.map { |run| missed.call(run) };
 helpdesk(dev)> test_misses.first(5).sum(&:size)
-=> CAPTURE:as-is-24-misses-five
+=> 33
 helpdesk(dev)> tuned_test_misses.sum(&:size)
-=> CAPTURE:tuned-24-misses-five
+=> 12
 helpdesk(dev)> test_misses.first(5).sum(&:size) - tuned_test_misses.sum(&:size) >= 18
-=> CAPTURE:rule-at-five
+=> true
 ```
 
-If it prints `false`, score the tuned desk five more times on the test set, then compare all ten:
+If yours prints `false`, score the tuned desk five more times on the test set, then compare all ten:
 
 ```irb
 helpdesk(dev)> 5.times do
 helpdesk(dev)*   tuned_test_runs << DSPyRb.context(lm: fresh) { test_evaluate.call(tuned) }
 helpdesk(dev)*   end;
-CAPTURE-IF-TEN:tuned-24-log-more
 helpdesk(dev)> tuned_test_misses = tuned_test_runs.map { |run| missed.call(run) };
 helpdesk(dev)> test_misses.sum(&:size) - tuned_test_misses.sum(&:size) >= 20
-CAPTURE-IF-TEN:rule-at-ten
 ```
 
 Then the 60, in total and one ticket at a time:
@@ -212,54 +238,44 @@ Then the 60, in total and one ticket at a time:
 ```irb
 helpdesk(dev)> tuned_misses = tuned_runs.map { |run| missed.call(run) };
 helpdesk(dev)> misses.sum(&:size)
-=> CAPTURE:as-is-60-misses
+=> 58
 helpdesk(dev)> tuned_misses.sum(&:size)
-=> CAPTURE:tuned-60-misses
+=> 48
 helpdesk(dev)> tuned_misses.sum(&:size) - misses.sum(&:size) >= 20
-=> CAPTURE:net-check
+=> false
 helpdesk(dev)> newly_missed = devset.map(&:subject).select do |subject|
 helpdesk(dev)*   tuned_misses.count { |run_misses| run_misses.include?(subject) } >= 8 &&
 helpdesk(dev)*     misses.count { |run_misses| run_misses.include?(subject) } <= 2
 helpdesk(dev)*   end
-=> CAPTURE:newly-missed
+=> []
 ```
 
-**[If this compile passes]** This compile passes: the rule holds, and neither check on the 60 finds clear harm.
-
-**[If this compile fails]** This compile fails CAPTURE:compile-a-failed-on.
+This compile passes: the rule holds, and neither check on the 60 finds clear harm.
 
 ## 8. One compile isn't enough
 
-A compile is one draw: the reasoning in its four demos comes from the model, and its runs vary like any others. So we ran steps 2 to 7 up to five times, each with its own runs of triage as it is, and stopped once the answer was clear. Examples count as better if the first three compiles pass, or four of five.
+A compile is one draw: the reasoning in its four demos comes from the model, and its runs vary like any others. So we ran steps 2 to 7 three times, each with its own runs of triage as it is. Better needs the first three to pass, or four of five.
 
-**[If better]** Examples alone made triage better, by the same check: CAPTURE:k of CAPTURE:n compiles passed. Today the tuned desk missed CAPTURE:tuned-24-mean of the 24 a run, against CAPTURE:as-is-24-mean as it is. The words missed 1.2 against about 6, on chapter 13's day, so examples fell CAPTURE:short-of-words short of them.
+Examples alone didn't make triage better, by the same check: 1 of 3 compiles passed. Ours passed; the other two failed the ticket-by-ticket check on "Parcel running late", which the tuned desks missed in 29 of 30 runs, against 5 of 30 as is. Every compile passed the rule: examples cut triage's misses from 6.1 to 2.4 a run on the 24, and from 5.8 to 4.7 on the 60, where the words, on chapter 13's day, cut them to 1.2 and 1.4.
 
-**[If not better]** Examples alone didn't make triage better, by the same check: CAPTURE:k of CAPTURE:n compiles passed. Today the tuned desk missed CAPTURE:tuned-24-mean of the 24 a run, against CAPTURE:as-is-24-mean as it is, and the words missed 1.2 against about 6 on chapter 13's day. Tickets examples made worse: CAPTURE:worse-tickets. "Not better" can still hide a gain of a third of triage's misses or less, or a real gain undone by tickets made worse.
+Both got the same knowledge: the 24 were written for the kinds the words name, and the training set holds tickets of each. Both first tries also failed the same check, the words' on "Paid too much"; the words passed after four corrections, and examples got none here.
 
-**[If not steady]** CAPTURE:k of CAPTURE:n compiles passed, so you can't count on examples here. CAPTURE:not-steady-line
-
-**[If compile A's verdict differs from the plan's]** CAPTURE:first-compile-line
-
-It's a fair contest: the 24 were written for the kinds the words name, and the training set holds tickets of each, so both approaches got the same knowledge.
-
-**[If better]** Yours may not pass: about CAPTURE:x in 10 runs like yours do. The passes above are ours; a ticket near the ticket-by-ticket check's line, such as CAPTURE:near-line-ticket, fails some readers' runs.
-
-**[If not better, or not steady]** Yours may pass: about CAPTURE:x in 10 runs like yours do.
+Yours may pass: about 2 in 10 runs like yours do.
 
 ## 9. What examples cost
 
-The 13 demos go with every triage call, and they're billed. Compare a ticket's cost on each desk's first run on the 24, as chapter 12 compared runs:
+The 13 demos go with every triage call, and they're billed. Compare a ticket's cost on each desk's first run on the 24:
 
 ```irb
 helpdesk(dev)> tuned_cost = LedgerEntry.total_cost_nanos(tuned_test_runs.first.spend.calls);
 helpdesk(dev)> helper.dollars(tuned_cost / testset.size)
-=> CAPTURE:tuned-ticket-cost
+=> "$0.000302"
 helpdesk(dev)> cost = LedgerEntry.total_cost_nanos(test_runs.first.spend.calls);
 helpdesk(dev)> helper.dollars(cost / testset.size)
-=> CAPTURE:as-is-ticket-cost
+=> "$0.000133"
 ```
 
-With examples, a ticket costs about CAPTURE:cost-ratio as much as triage as it is, and about CAPTURE:cost-ratio-words as much as with the words, $0.000148 in chapter 13's runs.
+With examples, a ticket costs about 2.3 times as much as triage as it is, and about twice as much as with the words, $0.000148 in chapter 13's runs.
 
 ## 10. Put the words back
 
@@ -267,11 +283,7 @@ With examples, a ticket costs about CAPTURE:cost-ratio as much as triage as it i
 
 <TriageTicket />
 
-**[If better]** The app keeps the words: they passed the same check with fewer misses on their own day, cost CAPTURE-CHECK:words-cost-share as much a ticket, and a teammate can read and edit them. A tuned program would also need saving, loading when the app starts, and compiling again whenever the signature changes.
-
-**[If not better, or not steady]** The app keeps the words, which passed the check examples didn't.
-
-Saving a tuned program, so an app can use one, comes in a later chapter.
+The app keeps the words, which passed the check examples didn't. Saving a tuned program, so an app can use one, comes in a later chapter.
 
 ## 11. Check your work
 
@@ -291,7 +303,7 @@ If the compile prints "TypeError: too many positional arguments" ten times and s
 
 If a run stops with "Execution cancelled due to errors or interruption", a call failed, and `max_errors: 1` stopped the run. Read the error above it. If your key's rate limit refused the call, take `num_threads: 16` out of both `Evaluate`s, and run the step again.
 
-If your check in step 7 differs from ours, that's the chance step 8 describes. Running the steps again until one passes would turn chance into a verdict, so don't. Put the words back, so your app matches the tutorial's.
+If your check in step 7 fails, often on "Parcel running late", that's the chance step 8 describes. Running the steps again until one passes would turn chance into a verdict, so don't. Put the words back, so your app matches the tutorial's.
 </Warning>
 
 ## Comparing with the tag

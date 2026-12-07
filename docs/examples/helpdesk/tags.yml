@@ -108,7 +108,7 @@ chapter-13:
   - app/signatures/triage_ticket.rb
   - test/evaluation/testsets/triage_test.rb
 chapter-14:
-  commit: fcf8f782dd8be97d4857f82127fc43c20f613e48
+  commit: 93d6f3b26e454f49a6193d1c0c79f857d1353e49
   paths:
   - db/trainsets/triage.yml
   - app/evaluation/trainsets/triage.rb
