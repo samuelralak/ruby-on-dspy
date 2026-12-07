@@ -25,6 +25,7 @@ A [predictor](/reference/predict) sends an LM the prompt DSPy writes from a sign
 - For OpenAI's `o`-series models, and `gpt-5` models other than `-chat` ones, leave out `temperature:` and `max_tokens:`, or give 1.0 and at least 16,000. DSPy [raises `DSPyRb::LMConfigurationError`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L251-L258) for other values.
 - On Anthropic's API, a Claude model that [DSPy's model list](/reference/spend#prices) says refuses sampling options, such as Opus 4.8, Opus 5.5 or Sonnet 5.5, gets no `temperature` below 1.0, `top_p` or `top_k`. The gem leaves them out, and the call's [`adaptations`](/reference/spend#each-call) show it.
 - For Claude on Bedrock, Vertex AI or Azure, pass `drop_params: true`, so LiteLLM leaves out what the model refuses. Its changes don't show in `adaptations`.
+- `typesafe:jev-latest` names TypeSafe's [Jev](/reference/jev), which answers only decisions and takes no sampling settings.
 - `timeout:` bounds each try, and `num_retries:`, [3 by default](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py#L165), how many retries follow. The gem never cuts a call short.
 - Keys are in [Configuration](/reference/configuration#keys).
 

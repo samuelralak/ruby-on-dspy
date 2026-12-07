@@ -95,6 +95,7 @@
           "reference/module",
           "reference/streaming",
           "reference/lm",
+          "reference/jev",
           "reference/context",
           "reference/example",
           "reference/react",
