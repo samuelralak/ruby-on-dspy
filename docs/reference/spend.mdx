@@ -45,6 +45,12 @@ A `DSPyRb::Call` holds:
 
 Each adaptation has a `field`, an `action` such as `"dropped"`, a `reason`, and the `asked` and `applied` values.
 
+For a reasoning model:
+
+- `settings` show the effort asked, `"none"` as DSPy's `"off"`, or `nil` when no effort was set and the provider's default applied.
+- On Anthropic's API, `"none"` for a model [DSPy's model list](#prices) says always thinks, such as Opus 5.5 or Sonnet 5.5, shows in `adaptations` as `dropped`. The request goes out unchanged, so the model may still think, at the provider's default.
+- Opus 5, Sonnet 5 and Haiku 5.5 may still think on `"none"`, with no `adaptations` entry.
+
 ## A program's spend
 
 A program's spend covers every call made inside it, each named by its predictor:
