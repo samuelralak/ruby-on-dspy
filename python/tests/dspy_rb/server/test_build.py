@@ -22,6 +22,7 @@ from dspy_rb.wire.shapes import (
     Returned,
     RubyFailure,
     RubyProgram,
+    Values,
 )
 from tests.support.asking import REQUEST, asked
 from tests.support.peer import Peer
@@ -64,6 +65,19 @@ def test_a_key_only_one_kind_takes_is_refused_on_any_other(ruby: Ruby) -> None:
     for stray, reason in strays:
         with pytest.raises(RefusedError, match=f"^{reason}: those are another kind's$"):
             build.predictor(stray, ruby)
+
+
+def test_decisions_are_set_on_each_kinds_leaf_as_a_copy_and_a_null_drops_one(ruby: Ruby) -> None:
+    decided: Values = {"answer": {"threshold": 0.8}}
+    plain = build.predictor(dataclasses.replace(described("predict"), decisions=decided), ruby).leaf
+    thinking = build.predictor(dataclasses.replace(described("chain_of_thought"), decisions=decided), ruby).leaf
+
+    assert [plain.fields, thinking.fields] == [decided, decided]
+    assert plain.fields["answer"] is not decided["answer"]
+
+    build.apply(plain, None, None, {"answer": None, "other": {"instructions": "Is it?"}})
+
+    assert plain.fields == {"other": {"instructions": "Is it?"}}
 
 
 def test_the_lm_table_builds_each_description_once_and_drops_the_least_recent(monkeypatch: pytest.MonkeyPatch) -> None:

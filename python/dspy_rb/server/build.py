@@ -1,5 +1,6 @@
 """Descriptions into DSPy's own objects: a fresh predictor, DummyLM or program stand-in per call, and built LMs."""
 
+import copy
 import functools
 import hashlib
 import json
@@ -36,10 +37,10 @@ class Built:
 
 
 def predictor(description: Predictor, ruby: Ruby) -> Built:
-    """DSPy's own predictor for `description`, its instructions applied last and its demos set, on the leaf."""
+    """DSPy's own predictor for `description`, its instructions applied last and its demos and decisions set."""
     built = _kind(description, _signature(description.fields), ruby)
 
-    apply(built.leaf, description.instructions, description.demos)
+    apply(built.leaf, description.instructions, description.demos, description.decisions)
 
     if description.compiled:
         built.module._compiled = True  # noqa: SLF001 - DSPy's own mark, which its optimizers set and read.
@@ -47,8 +48,13 @@ def predictor(description: Predictor, ruby: Ruby) -> Built:
     return built
 
 
-def apply(leaf: dspy.Predict, instructions: str | None, demos: list[Example] | None) -> None:
-    """Set the instructions and demos given on the Predict that makes a predictor's calls, where optimizers set them."""
+def apply(
+    leaf: dspy.Predict,
+    instructions: str | None,
+    demos: list[Example] | None,
+    decisions: Values | None,
+) -> None:
+    """Set the instructions, demos and decisions given on the Predict making the calls, where optimizers set them."""
     if instructions is not None:
         # Applied last: a signature rebuild after them would reshape the raw text (dspy/signatures/signature.py:225).
         leaf.signature = leaf.signature.with_instructions(instructions)
@@ -56,6 +62,12 @@ def apply(leaf: dspy.Predict, instructions: str | None, demos: list[Example] | N
     # Every call reads its demos from the leaf (dspy/predict/predict.py:156).
     if demos is not None:
         leaf.demos = [conversion.example(each) for each in demos]
+
+    # And its decisions, each output's whole (dspy/predict/predict.py:265); a null drops one.
+    if decisions is not None:
+        merged = {**leaf.fields, **copy.deepcopy(decisions)}
+
+        leaf.fields = {name: entry for name, entry in merged.items() if entry is not None}
 
 
 def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:

@@ -132,6 +132,13 @@ module Support
       end
     end
 
+    # A ticket's two outputs DSPy can decide, the first described.
+    class Triage < DSPyRb::Signature
+      input :ticket
+      output :urgent, DSPyRb::Types::Boolean, desc: "Must a person act today?"
+      output :category, DSPyRb::Types::Literal["billing", "bug"]
+    end
+
     # A photo, answered about.
     class Looking < DSPyRb::Signature
       input :photo, DSPyRb::Types::Image

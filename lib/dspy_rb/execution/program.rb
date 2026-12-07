@@ -16,7 +16,7 @@ module DSPyRb
         Wire::RubyProgram.new(ruby: name, compiled: program.compiled?, **held)
       end
 
-      # A copy holding each predictor's instructions and demos by name, marked compiled as DSPy marked the result.
+      # A copy holding each predictor's instructions, demos and fields by name, marked compiled as DSPy marked it.
       def applied(state)
         copy = parts.marked(state.compiled)
 
@@ -85,8 +85,9 @@ module DSPyRb
 
       def module_copy(marked, predictors)
         texts = predictors.filter_map { [_1.name, _1.instructions] if _1.instructions }.to_h
+        fields = predictors.filter_map { [_1.name, _1.decisions] if _1.decisions }.to_h
 
-        marked.with_instructions(texts).with_demos(predictors.to_h { [_1.name, examples(_1)] })
+        marked.with_instructions(texts).with_demos(predictors.to_h { [_1.name, examples(_1)] }).with_fields(fields)
       end
 
       # Each predictor read back, by identity, to the copy holding its state.
@@ -103,7 +104,8 @@ module DSPyRb
       end
 
       def predictor_copy(marked, state)
-        copy = marked.with_demos(examples(state))
+        demoed = marked.with_demos(examples(state))
+        copy = state.decisions ? demoed.with_fields(**state.decisions) : demoed
 
         state.instructions ? copy.with_instructions(state.instructions) : copy
       end

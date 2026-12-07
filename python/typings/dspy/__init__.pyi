@@ -95,7 +95,10 @@ class Predict(Module):
     signature: type[Signature]
     # A demo loaded from a file is a dict (predict/predict.py:113-116).
     demos: list[Example | dict[str, object]]
+    # Each decision output's settings (predict/predict.py:64), checked as each call starts.
+    fields: dict[str, object]
     def __init__(self, signature: str | type[Signature]) -> None: ...
+    def set_criteria(self, field: str, criteria: object) -> None: ...
 
 class ChainOfThought(Module):
     predict: Predict

@@ -59,7 +59,7 @@ RSpec.describe DSPyRb::Module, "its instructions" do
       .to raise_error(DSPyRb::Error, "Support::Programs::Nested has no predictor named nope")
 
     expect { nested_program.with_instructions(5) }
-      .to raise_error(DSPyRb::Error, /takes its predictors' texts and demos by name, as a Hash, not an Integer\z/)
+      .to raise_error(DSPyRb::Error, /predictors' texts, demos and fields by name, as a Hash, not an Integer\z/)
   end
 end
 
@@ -116,6 +116,44 @@ RSpec.describe DSPyRb::Module, "its demos" do
   it "refuses demos for a predictor it does not hold" do
     expect { nested_program.with_demos("nope" => [demo]) }
       .to raise_error(DSPyRb::Error, "Support::Programs::Nested has no predictor named nope")
+  end
+end
+
+RSpec.describe DSPyRb::Module, "its fields" do
+  include Support::Programs
+
+  it "gives each predictor's by its name, and copies itself with them by name, leaving the program as it was" do
+    program = nested_program
+    copy = program.with_fields("inner.answer.predict" => { answer: { instructions: "Is it?" } })
+
+    expect(copy.fields).to eq("first" => {}, "inner.answer.predict" => { answer: { "instructions" => "Is it?" } })
+    expect(program.fields.values).to eq([{}, {}])
+  end
+
+  it "refuses fields for a predictor it does not hold, or not given as a Hash" do
+    expect { nested_program.with_fields("nope" => {}) }
+      .to raise_error(DSPyRb::Error, "Support::Programs::Nested has no predictor named nope")
+
+    expect { nested_program.with_fields("first" => [1]) }
+      .to raise_error(DSPyRb::Error, "Support::Programs::Nested#with_fields takes values as a Hash, not an Array")
+  end
+end
+
+RSpec.describe DSPyRb::Module, "loading its fields", :one_python do
+  include Support::Programs
+
+  it "loads each predictor's in place, as it loads the rest" do
+    triage = DSPyRb::Predict[Support::Programs::Triage]
+    desk = program { define_method(:initialize) { super().tap { @answer = triage } } }
+
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "desk.json")
+
+      desk.with_fields("answer" => { urgent: { threshold: 0.8 } }).save(path)
+      desk.load(path)
+    end
+
+    expect(desk.fields).to eq("answer" => { urgent: { "threshold" => 0.8 } })
   end
 end
 
@@ -294,6 +332,8 @@ RSpec.describe DSPyRb::Module, "its public methods" do
           with_instructions
           demos
           with_demos
+          fields
+          with_fields
           compiled?
           save
           load

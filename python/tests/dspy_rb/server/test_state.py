@@ -1,5 +1,6 @@
 """A program's state read back, compiled or loaded: demos as Examples, text only when changed, the mark, refusals."""
 
+import dataclasses
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -20,6 +21,7 @@ from dspy_rb.wire.shapes import (
     RubyProgram,
     SaveState,
     StateLoaded,
+    Values,
 )
 from tests.support.programs import QA, part
 
@@ -48,6 +50,38 @@ def test_each_predictor_reads_back_by_name_its_demos_as_examples_and_its_text_on
         ],
         compiled=False,
     )
+
+
+def test_decisions_read_back_only_when_changed_one_dropped_as_null_and_a_load_holding_them_fits(
+    ruby: Ruby,
+    tmp_path: Path,
+) -> None:
+    fields = [
+        Field(name="ticket", role="input"),
+        Field(name="urgent", role="output", type="bool", desc="Down?"),
+        Field(name="paid", role="output", type="bool", desc="Paid?"),
+    ]
+    paid: Values = {"threshold": 0.6}
+    described = Predictor(kind="predict", fields=fields, decisions={"urgent": {"threshold": 0.5}, "paid": paid})
+    built = build.predictor(described, ruby)
+    given: list[dict[str, object]] = [
+        {"urgent": {"threshold": 0.5}, "paid": paid},
+        {"urgent": {"instructions": "Is it?"}, "paid": paid},
+        {},
+    ]
+    read: list[Values | None] = []
+
+    for each in given:
+        built.leaf.fields = each
+        read.append(state.read(built.module, described, ruby, "compiled").predictors[0].decisions)
+
+    built.leaf.fields = {"urgent": {"threshold": 0.8}}
+    built.module.save(str(tmp_path / "triage.json"))
+    unheld = dataclasses.replace(described, decisions=None)
+    loaded = state.loaded(LoadState(id=1, program=unheld, path=str(tmp_path / "triage.json")), ruby)
+
+    assert read == [None, {"urgent": {"instructions": "Is it?"}}, {"urgent": None, "paid": None}]
+    assert loaded.state.predictors[0].decisions == {"urgent": {"threshold": 0.8}}
 
 
 def test_a_lone_predictor_reads_back_by_dspys_name_marked_as_dspy_marked_it(ruby: Ruby) -> None:

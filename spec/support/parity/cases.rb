@@ -4,6 +4,7 @@ require_relative "cases/replies"
 require_relative "cases/fields"
 require_relative "cases/instructions"
 require_relative "cases/kinds"
+require_relative "cases/decisions"
 require_relative "cases/adapters"
 require_relative "cases/lms"
 require_relative "cases/programs"
@@ -27,6 +28,7 @@ module Parity
     *Cases::FIELDS,
     *Cases::INSTRUCTIONS,
     *Cases::KINDS,
+    *Cases::DECISIONS,
     *Cases::ADAPTERS,
     *Cases::LMS,
     *Cases::PROGRAMS,

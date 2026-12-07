@@ -65,6 +65,14 @@ RSpec.describe DSPyRb::Predict, "given text holding DSPy's custom-type markers" 
     expect { DSPyRb::ReAct["question -> answer", tools: [tool.new]] }
       .to raise_error(DSPyRb::Error, /\Aa DSPyRb::ReAct holds DSPy's custom-type markers/)
   end
+
+  it "refuses it in an output's criteria or instructions, which DSPy sends the model too" do
+    expect { described_class[Support::Programs::Triage].with_criteria(:urgent, { "true" => marked }) }
+      .to raise_error(DSPyRb::Error, /\Aa DSPyRb::Predict holds DSPy's custom-type markers/)
+
+    expect { DSPyRb::ChainOfThought[Support::Programs::Triage].with_fields(category: { instructions: marked }) }
+      .to raise_error(DSPyRb::Error, /\Aa DSPyRb::ChainOfThought holds DSPy's custom-type markers/)
+  end
 end
 
 RSpec.describe DSPyRb::Predict, "copied or made by new wrongly" do
@@ -211,7 +219,10 @@ RSpec.describe DSPyRb::Predict, "its public methods" do
         call
         with_instructions
         with_demos
+        with_fields
+        with_criteria
         demos
+        fields
         given_instruction
         instruction
         component_name
@@ -332,6 +343,130 @@ RSpec.describe DSPyRb::Predict, "given demos, on a host" do
         nil
       ]
     )
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given decision settings" do
+  let(:triage) { described_class[Support::Programs::Triage] }
+
+  it "holds them in a copy, each output's whole, criteria set beside the rest, and leaves itself as it was" do
+    criteria = { "true" => "The site is down.", "false" => nil }
+    tuned = triage.with_fields(urgent: { threshold: 0.9 }, category: { instructions: "Which team?" })
+                  .with_fields(urgent: { threshold: 0.8 })
+                  .with_criteria(:urgent, criteria)
+
+    expect(tuned.fields).to eq(
+      urgent: { "threshold" => 0.8, "criteria" => criteria },
+      category: { "instructions" => "Which team?" }
+    )
+    expect(triage.fields).to eq({})
+  end
+
+  it "drops an output's settings given nil, its description then as it was made" do
+    tuned = triage.with_fields(urgent: { threshold: 0.8 }, category: { weights: { bug: 2.0 } })
+
+    expect(tuned.with_fields(urgent: nil).fields.keys).to eq([:category])
+    expect(tuned.with_fields(urgent: nil, "category" => nil).predictor).to eq(triage.predictor)
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given decision settings it cannot hold" do
+  let(:tuned) { described_class[Support::Programs::Triage].with_fields(urgent: { threshold: 0.8 }) }
+
+  it "raises FrozenError for a change in place, as DSPy's own code writes it" do
+    expect { tuned.fields[:urgent] = { threshold: 0.9 } }.to raise_error(FrozenError)
+    expect { tuned.fields[:urgent]["threshold"] = 0.9 }.to raise_error(FrozenError)
+  end
+
+  it "refuses only what JSON cannot carry, naming the call, and leaves DSPy's own checks to DSPy" do
+    expect { tuned.with_fields(urgent: { threshold: Float::NAN }) }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict#with_fields's urgent.threshold is NaN, which JSON cannot carry")
+
+    expect(tuned.with_fields(urgent: { threshold: 1.5 }).fields).to eq(urgent: { "threshold" => 1.5 })
+
+    expect { tuned.with_criteria(5, {}) }
+      .to raise_error(DSPyRb::Error, /#with_criteria takes a name as a String or a Symbol, not an Integer\z/)
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given decision settings, on a host" do
+  include Support::PlayedHosts
+
+  around { |example| on_completing_host(example) }
+
+  it "sends them with its description, and none once each is dropped" do
+    tuned = described_class["question -> answer"].with_fields(answer: { instructions: "Is it?" })
+
+    tuned.call(question: "?")
+    tuned.with_fields(answer: nil).call(question: "?")
+
+    expect(Support.calls_asked(completing).map { _1[:predictor][:decisions] })
+      .to eq([{ answer: { instructions: "Is it?" } }, nil])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "deciding", :one_python do
+  let(:triage) { described_class[Support::Programs::Triage] }
+
+  let(:category) { { instructions: "Which team owns it?" } }
+
+  def decided(predictor, **answer)
+    evidence = { urgent: { noul: 0.72 }, category: { probabilities: { billing: 0.3, bug: 0.7 }, confidence: 0.6 } }
+
+    DSPyRb.context(lm: DSPyRb::DummyLM[{ "The site is down." => { **answer, **evidence } }]) do
+      predictor.call(ticket: "The site is down.").to_h
+    end
+  end
+
+  it "reads each output from the model's evidence by its settings, as DSPy decodes it" do
+    weighed = { **category, weights: { billing: 3.0 } }
+
+    expect(decided(triage.with_fields(urgent: { threshold: 0.8 }, category:))).to eq(urgent: false, category: "bug")
+    expect(decided(triage.with_fields(urgent: { threshold: 0.7 }, category: weighed)))
+      .to eq(urgent: true, category: "billing")
+  end
+
+  it "decides beside a ChainOfThought's reasoning" do
+    thinking = DSPyRb::ChainOfThought[Support::Programs::Triage].with_fields(urgent: { threshold: 0.5 }, category:)
+
+    expect(decided(thinking, plan: "Nobody can pay."))
+      .to eq(reasoning: "Nobody can pay.", urgent: true, category: "bug")
+  end
+
+  it "raises DSPy's own error for settings DSPy refuses" do
+    expect { decided(triage.with_fields(urgent: { threshold: 1.5 })) }
+      .to raise_error(DSPyRb::DSPyError, "ValueError: Threshold for 'urgent' must be in [0, 1].")
+
+    expect { decided(triage.with_fields(category: { weights: { billing: 1.0 } })) }
+      .to raise_error(DSPyRb::DSPyError, /\AValueError: Decision output 'category' requires an OutputField/)
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "keeping its decision settings", :one_python do
+  let(:triage) { described_class[Support::Programs::Triage] }
+
+  it "saves them as DSPy does and loads them whole, a file holding none dropping those held" do
+    tuned = triage.with_fields(urgent: { threshold: 0.8 }).with_criteria(:urgent, { "true" => "The site is down." })
+
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "triage.json")
+
+      tuned.save(path)
+
+      expect(JSON.parse(File.read(path))["fields"]).to eq("urgent" => tuned.fields[:urgent])
+      expect(triage.load(path).fields).to eq(tuned.fields)
+
+      triage.save(path)
+
+      expect(tuned.load(path).fields).to eq({})
+    end
+  end
+
+  it "keeps them through a compile that leaves them alone" do
+    trainset = [DSPyRb::Example[ticket: "The site is down.", urgent: true, category: "bug"].with_inputs(:ticket)]
+    tuned = triage.with_fields(urgent: { threshold: 0.8 })
+
+    expect(DSPyRb::LabeledFewShot[k: 1].compile(tuned, trainset:).fields).to eq(tuned.fields)
   end
 end
 

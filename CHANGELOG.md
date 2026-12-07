@@ -3,6 +3,11 @@
 ## Unreleased
 
 - `load` now reads back a saved demo's image, audio or file in any field, such as one the signature lacks (LabeledFewShot keeps whole trainset rows) or a text field. 0.4.0 refused it as holding DSPy's markers.
+- A `Types::Boolean` or `Types::Literal` output can be one of DSPy's decisions. Give it settings with `with_fields`, such as `triage = triage.with_fields(urgent: { threshold: 0.8 })`, and the model answers with how likely each answer is, which DSPy decides by. Opting in changes what the model is asked, so measure the program again. DSPy marks this experimental, so it may change.
+- `with_fields` gives a copy, as `with_instructions` does. Each output's settings replace its old ones, `nil` drops them, and `fields` reads them. `with_criteria(:urgent, { "true" => "...", "false" => "..." })` sets one output's criteria and keeps the rest.
+- A Module takes them by predictor name, as it takes instructions: `desk.with_fields("triage" => { urgent: { threshold: 0.8 } })`.
+- An output with no `desc:` needs `instructions:` in its settings, such as `category: { instructions: "Which team owns it?" }`, or the call raises `DSPyRb::DSPyError`.
+- `save` writes them, and `load` reads a file holding them, where 0.4.0 raised `DSPyRb::StateError`.
 
 ## 0.4.0 (2026-12-07)
 

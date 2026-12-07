@@ -19,6 +19,7 @@ from dspy_rb.wire.shapes import (
     SaveState,
     StateLoaded,
     StateSaved,
+    Values,
 )
 
 type Source = Literal["compiled", "loaded"]
@@ -59,14 +60,14 @@ def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, 
     # What Ruby holds once it applies the state, built again as each of its calls builds it.
     for each in state.predictors:
         if each.name in leaves:
-            build.apply(leaves[each.name], each.instructions, each.demos)
+            build.apply(leaves[each.name], each.instructions, each.demos, each.decisions)
 
     _check(rebuilt, result, source)
 
     return state
 
 
-# Its raw text only when it differs from what Ruby holds already; a loaded demo, a dict, its media read back.
+# Its raw text and decisions only where they differ from what Ruby holds; a loaded demo, a dict, its media read back.
 def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source: Source) -> PredictorState:
     instructions = facts.instruction(leaf)
     unchanged = held is not None and facts.instruction(held) == instructions
@@ -76,7 +77,16 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source:
         name=name,
         instructions=None if unchanged else instructions,
         demos=[conversion.wire_example(each) for each in demos],
+        decisions=_decisions(leaf.fields, {} if held is None else held.fields),
     )
+
+
+# Each output's decisions that changed, and one dropped as null, as Ruby's with_fields takes them; None when none did.
+def _decisions(gave: dict[str, object], holds: dict[str, object]) -> Values | None:
+    changed = {name: conversion.value(each, f"fields.{name}") for name, each in gave.items() if holds.get(name) != each}
+    dropped: Values = {name: None for name in holds if name not in gave}
+
+    return {**changed, **dropped} or None
 
 
 # Each medium read back in any field, as a save wrote it and DSPy would send it; `_check` proves it.

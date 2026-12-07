@@ -177,6 +177,12 @@ class _Answer(dspy.Signature):
     answer: str = dspy.OutputField()
 
 
+class _Triage(dspy.Signature):
+    ticket: str = dspy.InputField()
+    urgent: bool = dspy.OutputField(desc="Must a person act today?")
+    category: Literal["billing", "bug"] = dspy.OutputField()
+
+
 class _QA(dspy.Signature):
     question: str = dspy.InputField()
     context: list[str] = dspy.InputField()
@@ -1207,6 +1213,24 @@ def _with_demos[P: dspy.Predict | dspy.ChainOfThought](program: P, demos: list[d
     return program
 
 
+# Set on the leaf as DSPy's tutorial sets them: urgent past 0.8 by its criteria, category asked in words.
+def _triage(
+    program: dspy.Predict | dspy.ChainOfThought,
+    *,
+    threshold: bool = True,
+    criteria: bool = True,
+) -> dspy.Module:
+    leaf = program if isinstance(program, dspy.Predict) else program.predict
+
+    leaf.fields["urgent"] = {"threshold": 0.8} if threshold else {}
+    leaf.fields["category"] = {"instructions": "Which team owns it?"}
+
+    if criteria:
+        leaf.set_criteria("urgent", {"true": "Nobody can use the site.", "false": "Someone can still work."})
+
+    return program
+
+
 def _described_as_none(texts: Texts) -> dspy.Module:
     signature = _Described.with_updated_fields("category", desc=None)
 
@@ -1233,6 +1257,10 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
         texts,
     ),
     "chain_of_thought_written.default": lambda texts: _gepa(dspy.ChainOfThought("question -> answer"), texts),
+    "decisions": lambda _: _triage(dspy.Predict(_Triage)),
+    "decisions.threshold": lambda _: _triage(dspy.Predict(_Triage), threshold=False),
+    "decisions.criteria": lambda _: _triage(dspy.Predict(_Triage), criteria=False),
+    "decisions.chain_of_thought": lambda _: _triage(dspy.ChainOfThought(_Triage)),
     "history": lambda _: _ThreadedPredict(_Conversation),
     "history.chain_of_thought": lambda _: _ThreadedChainOfThought(_Conversation),
     "media": lambda _: _Viewing(),

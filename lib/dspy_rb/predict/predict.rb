@@ -53,6 +53,26 @@ module DSPyRb
       rebuilt(predictor.new(demos: Values::Types::Examples[examples].map(&:wire)))
     end
 
+    # A copy holding DSPy's decision settings given for each output, an output's whole; nil removes one.
+    def with_fields(**entries)
+      given = { **fields, **Wire::Json.values(entries, "#{self.class}#with_fields") }.compact
+      kept = predictor.attributes.except(:decisions)
+
+      rebuilt(Wire::Predictor.new(given.empty? ? kept : { **kept, decisions: given }))
+    end
+
+    # DSPy's set_criteria, on a copy: one output's criteria, its other settings kept.
+    def with_criteria(name, criteria)
+      output = Wire::Json.keyed({ name => criteria }, "#{self.class}#with_criteria").keys.first
+
+      with_fields(output => { **fields.fetch(output, {}), "criteria" => criteria })
+    end
+
+    # The decision settings given for each output, frozen; {} when none.
+    def fields
+      Values::Types.frozen(predictor.decisions || {})
+    end
+
     # Whether DSPy marks it compiled, as an optimizer marks the program it gives.
     def compiled?
       predictor.compiled == true

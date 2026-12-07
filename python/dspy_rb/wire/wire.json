@@ -3767,6 +3767,12 @@
           }
         }
       },
+      "decisions": {
+        "required": false,
+        "value": {
+          "type": "values"
+        }
+      },
       "tools": {
         "required": false,
         "value": {
@@ -3829,6 +3835,12 @@
             "type": "shape",
             "name": "Example"
           }
+        }
+      },
+      "decisions": {
+        "required": false,
+        "value": {
+          "type": "values"
         }
       }
     },

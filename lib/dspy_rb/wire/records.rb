@@ -21,11 +21,14 @@ module DSPyRb
       attribute? :prediction, Types::Values
     end
 
-    # A predictor's state by its name: its raw instructions when they changed, and its demos.
+    # A predictor's state by its name: its raw instructions and decision settings when they changed, and its demos.
     class PredictorState < Shape
       attribute :name, Types::Name
       attribute? :instructions, Types::Text
       attribute :demos, Types::Strict::Array.of(Example)
+
+      # Each output's settings that changed, one DSPy dropped as nil, as Predict#with_fields takes them.
+      attribute? :decisions, Types::Values
     end
 
     # What a compile or a load gave: each predictor DSPy's optimizers see, and whether DSPy marked it compiled.

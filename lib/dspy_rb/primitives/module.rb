@@ -36,6 +36,16 @@ module DSPyRb
       replaced(demos, &:with_demos)
     end
 
+    def fields
+      named_predictors.to_h { |name, predictor| [name, predictor.fields] }
+    end
+
+    def with_fields(fields)
+      place = "#{self.class}#with_fields"
+
+      replaced(fields) { |predictor, entries| predictor.with_fields(**Wire::Json.keyed(entries, place)) }
+    end
+
     # Whether DSPy marks it compiled, as an optimizer marks the program it gives.
     def compiled?
       instance_variable_get(Parts::MARK) == true
@@ -73,12 +83,13 @@ module DSPyRb
       Parts.new(self).substitute(replacements.compare_by_identity)
     end
 
-    # Texts or demos given otherwise than by each predictor's name are refused by their class alone.
+    # Texts, demos or fields given otherwise than by each predictor's name are refused by their class alone.
     def refuse_unnamed(by_name)
       return if by_name.is_a?(::Hash)
 
-      raise Error,
-            "#{self.class} takes its predictors' texts and demos by name, as a Hash, not #{Error.class_of(by_name)}"
+      refusal = "#{self.class} takes its predictors' texts, demos and fields by name, as a Hash"
+
+      raise Error, "#{refusal}, not #{Error.class_of(by_name)}"
     end
 
     def run(collector, inputs)

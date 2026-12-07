@@ -36,6 +36,9 @@ module DSPyRb
       attribute? :instructions, Types::Text
       attribute? :demos, Types::Strict::Array.of(Example)
 
+      # DSPy's per-output decision settings, its Predict's own `fields`, which DSPy checks as each call starts.
+      attribute? :decisions, Types::Values
+
       # A ReAct's tools, its turn budget, and the signature's own instructions, which ReAct writes into its text.
       attribute? :tools, Types::Strict::Array.of(Tool)
       attribute? :max_iters, Types::Count

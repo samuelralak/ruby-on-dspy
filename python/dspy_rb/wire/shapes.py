@@ -804,6 +804,7 @@ class Predictor:
     reasoning: Literal["written"] | None = None
     instructions: str | None = None
     demos: list[Example] | None = None
+    decisions: Values | None = None
     tools: list[Tool] | None = None
     max_iters: int | None = None
     task: str | None = None
@@ -818,6 +819,7 @@ class PredictorState:
     name: str
     instructions: str | None = None
     demos: list[Example]
+    decisions: Values | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

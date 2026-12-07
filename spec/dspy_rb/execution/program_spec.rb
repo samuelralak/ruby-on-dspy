@@ -73,3 +73,17 @@ RSpec.describe DSPyRb::Execution::Program, "given a state read back" do
     expect([sent.given_instruction, sent.compiled?]).to eq(["New.", false])
   end
 end
+
+RSpec.describe DSPyRb::Execution::Program, "given decision settings read back" do
+  include Support::Programs
+
+  it "applies each predictor's only when sent, nil dropping one, as with_fields takes them" do
+    held = { answer: { "threshold" => 0.5 } }
+    program = nested_program.with_fields("first" => held, "inner.answer.predict" => held)
+    sent = { name: "first", demos: [], decisions: { answer: nil, other: held[:answer] } }
+    predictors = [sent, { name: "inner.answer.predict", demos: [] }]
+    copy = described_class.new(parts_of(program)).applied(DSPyRb::Wire::ProgramState.new(predictors:, compiled: false))
+
+    expect(copy.fields).to eq("first" => { other: held[:answer] }, "inner.answer.predict" => held)
+  end
+end
