@@ -9,7 +9,7 @@ RSpec.describe DSPyRb::ChainOfThought do
     described_class["question -> answer"].call(question: "?")
     described_class["question -> answer", reasoning: :written].call(question: "?")
 
-    expect(Support.calls_asked(host).map { _1[:predictor].slice(:kind, :reasoning) }).to eq(
+    expect(Support.calls_asked(host).map { _1[:program].slice(:kind, :reasoning) }).to eq(
       [{ kind: "chain_of_thought" }, { kind: "chain_of_thought", reasoning: "written" }]
     )
   end

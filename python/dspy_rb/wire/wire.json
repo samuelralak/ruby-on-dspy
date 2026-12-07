@@ -747,11 +747,20 @@
         },
         "default": "call"
       },
-      "predictor": {
+      "program": {
         "required": true,
         "value": {
-          "type": "shape",
-          "name": "Predictor"
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "Predictor"
+            },
+            {
+              "type": "shape",
+              "name": "RubyProgram"
+            }
+          ]
         }
       },
       "component": {
@@ -4667,6 +4676,24 @@
           }
         }
       },
+      "predict_path": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "predict_name": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
       "allow_reuse": {
         "required": false,
         "value": {
@@ -4676,7 +4703,7 @@
     },
     "StreamResponse": {
       "predict_name": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "string",
           "constraints": {

@@ -179,13 +179,193 @@ RSpec.describe DSPyRb, ".streamify, refusing", :one_python do
     expect { stream.call(question: "?") }.to raise_error(DSPyRb::Error, /takes a block/)
   end
 
-  it "refuses no listeners or others, and a program that isn't a predictor" do
+  it "refuses no listeners or others, a predict: the program doesn't hold, and a program of no kind DSPy has" do
     [[["a"], /\[0\]/], [[], /the value given/]].each do |listeners, refusal|
       expect { DSPyRb.streamify(DSPyRb::Predict["q -> a"], stream_listeners: listeners) }
         .to raise_error(DSPyRb::Error, refusal)
     end
 
-    expect { DSPyRb.streamify(Support::Programs::Answering.new, stream_listeners: [DSPyRb::StreamListener["a"]]) }
-      .to raise_error(DSPyRb::Error, "streamify takes a Predict, ChainOfThought or ReAct, not a Support::Programs::Answering")
+    lone = DSPyRb::Predict["q -> answer"]
+    stray = DSPyRb::StreamListener["answer", predict: lone]
+
+    [Support::Programs::Querying.new, lone].each do |program|
+      expect { DSPyRb.streamify(program, stream_listeners: [stray]) }
+        .to raise_error(DSPyRb::Error, "DSPyRb::StreamListener's predict: is not the Module's")
+    end
+
+    expect { DSPyRb.streamify("q -> a", stream_listeners: [DSPyRb::StreamListener["a"]]) }
+      .to raise_error(DSPyRb::Error, "streamify takes a Predict, ChainOfThought, ReAct or Module, not a String")
+  end
+end
+
+RSpec.describe DSPyRb, ".streamify, a Module", :one_python do
+  include Support::Streaming
+
+  it "streams each predictor's field in turn on the caller's thread, and returns the Prediction with its whole spend" do
+    script(*queries)
+    seen = []
+    prediction = querying.call(question: "Where?") { seen << [_1.predict_name, _1.chunk, Thread.current] }
+    texts = seen.chunk_while { |one, two| one.first == two.first }.map { |run| [run[0][0], run.map { _1[1] }.join] }
+
+    spent = [prediction, Support::Programs::Querying.new.call(question: "Where?")].map do |each|
+      each.spend.calls.map { [_1.component, _1.usage, _1.cost] }
+    end
+
+    expect(texts).to eq([["query", Support::Streaming::QUERY], ["answer.predict", Support::Streaming::ANSWER]])
+    expect([seen.map(&:last).uniq, prediction.answer, spent.uniq.map { _1.map(&:first) }])
+      .to eq([[Thread.current], Support::Streaming::ANSWER, [%w[query answer.predict]]])
+  end
+
+  it "streams a ReAct it holds, its thoughts and DSPy's status at each of its Ruby tools" do
+    script(*turns)
+    seen = []
+    program = Support::Programs::Acting.new(Support::Programs::Weather.new) { nil }
+
+    result = DSPyRb.streamify(program, stream_listeners: [DSPyRb::StreamListener[:next_thought, allow_reuse: true]])
+                   .call(question: "Weather?") { seen << (_1.is_a?(DSPyRb::StatusMessage) ? _1.message : _1.predict_name) }
+
+    status = ["Calling tool lookup...", "Tool calling finished! Querying the LLM with tool calling results..."]
+
+    expect([seen.uniq, result.answer]).to eq([["agent.react", *status, "Calling tool submit..."], "Sunny"])
+  end
+end
+
+RSpec.describe DSPyRb, ".streamify, a Module run as its call runs it", :one_python do
+  include Support::Streaming
+
+  it "gives forward the caller's own, as Module#call does, never a copy through JSON" do
+    script(*queries)
+
+    program = Class.new(DSPyRb::Module) do
+      define_method(:initialize) { super().tap { @query = DSPyRb::Predict["question -> query"] } }
+
+      define_method(:forward) { |mode:, options:| @query.call(question: "#{mode.inspect} #{options.fetch(:depth)}") }
+    end
+
+    stream = DSPyRb.streamify(program.new, stream_listeners: [DSPyRb::StreamListener["query"]])
+
+    expect(stream.call(mode: :fast, options: { depth: 2 }) { nil }.query).to eq(Support::Streaming::QUERY)
+    expect(recorded.last["body"]).to include(":fast 2")
+  end
+
+  it "runs with no LM configured, where forward gives its predictors theirs" do
+    script(*queries)
+    lm = Support.openai
+
+    program = Class.new(Support::Programs::Querying) do
+      define_method(:forward) { |**inputs| DSPyRb.context(lm:) { super(**inputs) } }
+    end
+
+    stream = DSPyRb.streamify(program.new, stream_listeners: [DSPyRb::StreamListener["query"]])
+
+    expect(Support.without_lm { stream.call(question: "?") { nil } }.answer).to eq(Support::Streaming::ANSWER)
+  end
+end
+
+RSpec.describe DSPyRb, ".streamify, a Module's errors", :one_python do
+  include Support::Streaming
+
+  # The values a stream of `program` gives the block, its one listener on `field` made with `options`.
+  def streamed(program, field = "answer", **options)
+    stream = DSPyRb.streamify(program, stream_listeners: [DSPyRb::StreamListener[field, **options]])
+
+    [].tap { |seen| stream.call(question: "?") { seen << _1 } }
+  end
+
+  it "takes a field two predictors share from predict:, named by predict_name:, else raises DSPy's own error" do
+    script({ match: "A short plan", fields: { answer: "Inner." } }, { fields: { answer: Support::Streaming::ANSWER } })
+    program = Support::Programs::Nested.new
+    inner = program.named_predictors.to_h.fetch("inner.answer.predict")
+    named = [{ predict: inner, predict_name: "inner" }, { predict: inner }].map { streamed(program, **_1) }
+
+    expect(named.map { |seen| [seen.map(&:predict_name).uniq, seen.map(&:chunk).join] })
+      .to eq([[["inner"], "Inner."], [[nil], "Inner."]])
+
+    expect { streamed(program, predict_name: "inner") }
+      .to raise_error(DSPyRb::DSPyError, /ValueError: Signature field answer is not unique/)
+
+    expect { streamed(program, "missing") }.to raise_error(DSPyRb::DSPyError, /TypeError: cannot unpack/)
+  end
+
+  it "refuses a marked input as its predictor takes it, nothing sent, raised as Module#call raises it" do
+    script(*queries)
+    marked = "<<CUSTOM-TYPE-START-IDENTIFIER>>"
+    refusal = DSPyRb::Values::Markers.marked("DSPyRb::Predict#call's input")
+
+    expect { querying.call(question: marked) { nil } }.to raise_error(DSPyRb::Error, refusal)
+    expect(recorded.size).to eq(0)
+  end
+end
+
+RSpec.describe DSPyRb, ".streamify, a Module whose forward raises", :one_python do
+  include Support::Streaming
+
+  it "raises a predictor's error with the whole spend, and any other raise as Module#call raises it" do
+    script({ match: "fields `query`", fields: { query: "q" } }, { match: "fields `answer`", status: 500 })
+
+    expect { querying.call(question: "?") { nil } }
+      .to raise_error(DSPyRb::LMServerError) { expect(_1.spend.calls.map(&:outcome)).to eq(%w[completed failed]) }
+
+    unkeyed = DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "UNSET_IN_THE_SPECS"]
+
+    program = Class.new(Support::Programs::Querying) do
+      define_method(:forward) { |**inputs| DSPyRb.context(lm: unkeyed) { super(**inputs) } }
+    end
+
+    stream = DSPyRb.streamify(program.new, stream_listeners: [DSPyRb::StreamListener["query"]])
+
+    raised = [-> { program.new.call(question: "?") }, -> { stream.call(question: "?") { nil } }].map do |run|
+      run.call
+    rescue DSPyRb::Refused => e
+      [e.message, e.cause]
+    end
+
+    expect(raised).to eq([["UNSET_IN_THE_SPECS, which api_key_env names, is not set", nil]] * 2)
+  end
+end
+
+RSpec.describe DSPyRb, ".streamify, a Module stopped or cached", :one_python do
+  include Support::Streaming
+
+  it "returns at once on a raise in the block: the running call ends, reaching on_call, and the next never starts" do
+    script(*queries(pause: 0.05))
+    calls = Queue.new
+
+    expect { DSPyRb.context(on_call: calls.method(:push)) { querying.call(question: "?") { raise "closed" } } }
+      .to raise_error(RuntimeError, "closed")
+
+    early = calls.size
+    late = calls.pop(timeout: Support::WAIT)
+
+    expect([early, late.component, late.outcome, late.usage.nil?, calls.pop(timeout: 0.5), recorded.size])
+      .to eq([0, "query", "completed", false, nil, 1])
+  end
+
+  it "gives the block nothing on a cache hit, each call of the program a hit" do
+    script(*queries)
+    pieces = Array.new(2) { [] }
+
+    hits = DSPyRb.context(lm: Support.openai(cache: true)) do
+      pieces.map { |seen| querying.call(question: "Cached query?") { seen << _1 }.spend.calls.map(&:cache_hit) }
+    end
+
+    expect([pieces.map(&:empty?), hits, recorded.size]).to eq([[false, true], [[false, false], [true, true]], 2])
+  end
+end
+
+RSpec.describe DSPyRb, ".streamify, a Module from more threads than the pool" do
+  include Support::Streaming
+
+  it "streams each call's pieces to its own thread" do
+    Support.fresh_python(lm: Support.openai, threads: 2) do
+      script(*queries(pause: 0.01))
+      stream = querying
+
+      own = Array.new(6) do |at|
+        quietly { [].tap { |seen| seen << stream.call(question: "#{at}?") { seen << Thread.current }.answer } }
+      end
+
+      expect(own.map { _1.value.uniq == [_1, Support::Streaming::ANSWER] }).to eq([true] * 6)
+    end
   end
 end

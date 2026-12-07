@@ -155,7 +155,7 @@ class CallRequest:
 
     id: int
     kind: Literal["call"] = "call"
-    predictor: Predictor
+    program: Predictor | RubyProgram
     component: str | None = None
     lm: LM | DummyLM | None = None
     adapter: Adapter | None = None
@@ -1047,6 +1047,8 @@ class StreamListener:
     """The wire's StreamListener, as its struct in DSPyRb::Wire defines it."""
 
     signature_field_name: str
+    predict_path: str | None = None
+    predict_name: str | None = None
     allow_reuse: bool | None = None
 
 
@@ -1054,7 +1056,7 @@ class StreamListener:
 class StreamResponse:
     """The wire's StreamResponse, as its struct in DSPyRb::Wire defines it."""
 
-    predict_name: str
+    predict_name: str | None = None
     signature_field_name: str
     chunk: str
     is_last_chunk: bool

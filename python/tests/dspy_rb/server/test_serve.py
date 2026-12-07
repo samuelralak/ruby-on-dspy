@@ -51,7 +51,7 @@ def call(request_id: int, **changes: JsonValue) -> dict[str, JsonValue]:
     return {
         "id": request_id,
         "kind": "call",
-        "predictor": predictor(),
+        "program": predictor(),
         "component": "answer",
         "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
@@ -414,7 +414,7 @@ def test_an_output_json_cannot_carry_fails_the_call_naming_it(peer: Peer, lms: L
     lms(standin=lm(Engine(answers={"answer": "nan"})))
     running(Server(peer.channel))
 
-    reply = peer.ask(call(15, predictor=predictor(answer_type="float")))
+    reply = peer.ask(call(15, program=predictor(answer_type="float")))
 
     assert isinstance(reply, Failed)
     assert reply.error.ancestry[0] == "ValueError"

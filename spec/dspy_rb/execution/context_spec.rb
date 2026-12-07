@@ -6,7 +6,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback" do
   around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
+    fields = { program: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
@@ -31,7 +31,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback that calls a pred
   around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
+    fields = { program: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
@@ -55,7 +55,7 @@ RSpec.describe DSPyRb::Execution::Context, "answering a callback" do
   around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
+    fields = { program: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
@@ -77,7 +77,7 @@ RSpec.describe DSPyRb::Execution::Context, "serving a callback that describes" d
   around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
+    fields = { program: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end
@@ -99,7 +99,7 @@ RSpec.describe DSPyRb::Execution::Context, "forked while serving a callback" do
   around { |example| played(host, example) }
 
   def asked(serve)
-    fields = { predictor: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
+    fields = { program: Support::ChannelPeer::PREDICTOR, lm: Support::Host::TASK.description, inputs: { q: "?" } }
 
     described_class.ask(DSPyRb::Wire::CallRequest, serve:, **fields)
   end

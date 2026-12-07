@@ -23,7 +23,7 @@ RSpec.describe DSPyRb::Wire::Manifest, "its shapes" do
     expect(shapes["CallRequest"].transform_values { _1["required"] }).to eq(
       "id" => true,
       "kind" => true,
-      "predictor" => true,
+      "program" => true,
       "component" => false,
       "lm" => false,
       "adapter" => false,

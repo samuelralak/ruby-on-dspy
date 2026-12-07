@@ -150,7 +150,7 @@ RSpec.describe DSPyRb::Predict, "on a host" do
 
     fields = [{ name: "question", role: "input" }, { name: "answer", role: "output" }]
 
-    expect(Support.calls_asked(completing).map { _1[:predictor] }).to eq(
+    expect(Support.calls_asked(completing).map { _1[:program] }).to eq(
       [{ kind: "predict", fields: }, { kind: "predict", fields:, instructions: "  Raw.\n" }]
     )
   end
@@ -334,7 +334,7 @@ RSpec.describe DSPyRb::Predict, "given demos, on a host" do
     described_class["question -> answer", demos: [demo, DSPyRb::Example[answer: "Rome"]]].call(question: "?")
     described_class["question -> answer"].call(question: "?")
 
-    expect(Support.calls_asked(completing).map { _1[:predictor][:demos] }).to eq(
+    expect(Support.calls_asked(completing).map { _1[:program][:demos] }).to eq(
       [
         [
           { record: { question: "Capital of Peru?", answer: "Lima", dspy_split: "train" }, input_keys: ["question"] },
@@ -400,7 +400,7 @@ RSpec.describe DSPyRb::Predict, "given decision settings, on a host" do
     tuned.call(question: "?")
     tuned.with_fields(answer: nil).call(question: "?")
 
-    expect(Support.calls_asked(completing).map { _1[:predictor][:decisions] })
+    expect(Support.calls_asked(completing).map { _1[:program][:decisions] })
       .to eq([{ answer: { instructions: "Is it?" } }, nil])
   end
 end

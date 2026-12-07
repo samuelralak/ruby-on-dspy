@@ -4,7 +4,7 @@ RSpec.describe DSPyRb::Wire, ".write" do
   it "writes a request as one JSON line, leaving out the keys it does not have" do
     request = DSPyRb::Wire::CallRequest.new(
       id: 1,
-      predictor: Support::ChannelPeer::PREDICTOR,
+      program: Support::ChannelPeer::PREDICTOR,
       lm: DSPyRb::Wire::LM.new(model: "openai/task", options: {}),
       inputs: { q: "?" }
     )
@@ -12,7 +12,7 @@ RSpec.describe DSPyRb::Wire, ".write" do
     expect(JSON.parse(described_class.write(request))).to eq(
       "id" => 1,
       "kind" => "call",
-      "predictor" => {
+      "program" => {
         "kind" => "predict",
         "fields" => [
           { "name" => "q", "role" => "input" },

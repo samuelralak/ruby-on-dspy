@@ -106,7 +106,7 @@ def test_a_server_beats_while_a_call_waits_on_its_model_then_replies(peer: Peer,
     call: dict[str, JsonValue] = {
         "id": 3,
         "kind": "call",
-        "predictor": predictor(),
+        "program": predictor(),
         "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "inputs": {"question": "Capital of France?"},

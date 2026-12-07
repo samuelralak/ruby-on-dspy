@@ -69,6 +69,7 @@ from dspy_rb.wire.shapes import (
     Reply,
     Request,
     Returned,
+    RubyProgram,
     SaveState,
     ToolDescribed,
     Unfit,
@@ -297,7 +298,12 @@ class Server:
     def _complete(self, request: CallRequest, exchange: Exchange, recorder: facts.Recorder) -> Completed:
         # A part of the program copy whose callback asked runs as itself, its demos, text and trace the copy's own.
         routed = standins.part(exchange.program, request.component)
-        module = routed or build.predictor(request.predictor, self.ruby).module
+
+        # A Ruby program, streamed whole, runs as its stand-in, which holds its parts.
+        if isinstance(request.program, RubyProgram):
+            module = build.program(request.program, self.ruby)
+        else:
+            module = routed or build.predictor(request.program, self.ruby).module
 
         exchange.inputs = cast("dict[str, object]", conversion.retyped(request.inputs, request.typed))
 

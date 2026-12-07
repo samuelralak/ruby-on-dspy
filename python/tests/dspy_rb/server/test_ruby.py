@@ -51,7 +51,7 @@ def call(request_id: int, question: str = "Who wrote Hamlet?", **changes: JsonVa
     return {
         "id": request_id,
         "kind": "call",
-        "predictor": predictor(instructions=ASKS),
+        "program": predictor(instructions=ASKS),
         "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "inputs": {"question": question},
@@ -61,7 +61,7 @@ def call(request_id: int, question: str = "Who wrote Hamlet?", **changes: JsonVa
 
 def nested(request_id: int, callback: int, **changes: JsonValue) -> dict[str, JsonValue]:
     """Make a plain predictor call that a Ruby callback makes while it is served."""
-    return call(request_id, "the inner question", predictor=predictor(), within=callback, **changes)
+    return call(request_id, "the inner question", program=predictor(), within=callback, **changes)
 
 
 def test_a_callback_carries_pythons_own_id_and_the_request_it_serves_and_takes_rubys_value(
@@ -444,9 +444,9 @@ def test_a_cancel_read_before_its_call_starts_stops_it_before_any_model_call(
 
     lms(standin=lm(engine))
     running(Server(peer.channel, threads=1))
-    peer.send_json(call(1, predictor=plain))
+    peer.send_json(call(1, program=plain))
     wait_until(lambda: engine.requests)
-    peer.send(json.dumps(call(2, predictor=plain)) + "\n" + json.dumps({"kind": "cancel", "of": 2}))
+    peer.send(json.dumps(call(2, program=plain)) + "\n" + json.dumps({"kind": "cancel", "of": 2}))
 
     # Lines are taken in order, so once hello is answered the cancel has been taken.
     assert isinstance(peer.ask(HELLO), Welcome)
@@ -640,7 +640,7 @@ def test_a_request_nested_in_a_callback_asked_with_no_program_has_none_though_it
 
     assert isinstance(callback, ToolCall)
 
-    ruby.nest(callback.id, CallRequest(id=8, predictor=Predictor(kind="predict", fields=QA), inputs={}))
+    ruby.nest(callback.id, CallRequest(id=8, program=Predictor(kind="predict", fields=QA), inputs={}))
     ruby.deliver(callback.id, Returned(id=callback.id, value=None))
     asking.join(WAIT)
 
@@ -668,7 +668,7 @@ def test_a_callback_asked_in_a_nested_request_keeps_its_calls_inputs_with_its_as
 
     assert isinstance(callback, ToolCall)
 
-    ruby.nest(callback.id, CallRequest(id=8, predictor=Predictor(kind="predict", fields=QA), inputs={}))
+    ruby.nest(callback.id, CallRequest(id=8, program=Predictor(kind="predict", fields=QA), inputs={}))
     ruby.deliver(callback.id, Returned(id=callback.id, value=None))
     asking.join(WAIT)
 

@@ -12,7 +12,7 @@ module Support
     }.freeze
 
     CALL = {
-      predictor: PREDICTOR,
+      program: PREDICTOR,
       lm: { model: "openai/task", options: {} },
       inputs: { q: "?" }
     }.freeze

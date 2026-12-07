@@ -33,18 +33,16 @@ module DSPyRb
     # DSPy's StreamListener of an output: DSPyRb::StreamListener["answer", allow_reuse: true].
     class StreamListener < Shape
       attribute :signature_field_name, Types::Name
+      attribute? :predict_path, Types::Name
+      attribute? :predict_name, Types::Name
       attribute? :allow_reuse, Types::Strict::Bool
-
-      def self.[](signature_field_name, allow_reuse: false)
-        Departure.taken(self, { signature_field_name: signature_field_name.to_s, allow_reuse: }, "DSPyRb::StreamListener")
-      end
     end
 
-    # One predictor call.
+    # One call of a predictor, or of a Ruby program streamed whole.
     class CallRequest < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("call")
-      attribute :predictor, Predictor
+      attribute :program, Predictor | RubyProgram
       attribute? :component, Types::Name
 
       # Left out in a callback with none set in it: the call runs under DSPy's settings there, as a Python program's.

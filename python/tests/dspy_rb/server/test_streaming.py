@@ -19,7 +19,7 @@ def streamed(request_id: int) -> dict[str, JsonValue]:
     return {
         "id": request_id,
         "kind": "call",
-        "predictor": predictor(),
+        "program": predictor(),
         "lm": {"model": "standin", "options": {}},
         "adapter": {"kind": "chat", "options": {}},
         "inputs": {"question": f"Where is refund {request_id}?"},

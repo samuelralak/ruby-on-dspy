@@ -134,7 +134,7 @@ module Support
   end
 
   def react?(request)
-    request.dig(:predictor, :kind) == "react"
+    request.dig(:program, :kind) == "react"
   end
 
   def answer(request)
@@ -145,7 +145,7 @@ module Support
     when "describe" then { id:, kind: "described", instruction: "Described by the host." }
     when "measure" then { id:, kind: "measured", score: { prediction: { score: 0.5 } }, calls: [model_call(request)] }
     when "generate" then { id:, kind: "generated", outputs: ["ok", { text: "ok" }], calls: [model_call(request)] }
-    else { id:, kind: "completed", outputs: outputs_for(request[:predictor]), calls: [model_call(request)] }
+    else { id:, kind: "completed", outputs: outputs_for(request[:program]), calls: [model_call(request)] }
     end
   end
 
@@ -164,7 +164,7 @@ module Support
 
   # The text a call's predictor holds; none for a direct call, which no predictor makes.
   def instruction_of(request)
-    request.dig(:predictor, :instructions) || "Described by the host." unless request[:kind] == "generate"
+    request.dig(:program, :instructions) || "Described by the host." unless request[:kind] == "generate"
   end
 
   def calls_asked(host, kind = "call")

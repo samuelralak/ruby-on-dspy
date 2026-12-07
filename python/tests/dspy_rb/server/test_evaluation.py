@@ -79,7 +79,7 @@ def test_a_request_made_within_the_metric_is_served_on_its_waiting_worker_and_re
     nested: dict[str, JsonValue] = {
         "id": 5,
         "kind": "call",
-        "predictor": predictor(),
+        "program": predictor(),
         "lm": {"model": "standin", "options": {}},
         "inputs": {"question": "Is Paris right?"},
         "within": callback.id,

@@ -336,7 +336,7 @@ def test_spawned_python_exits_at_once_at_the_end_of_input_with_a_call_in_flight(
         {
             "id": 2,
             "kind": "call",
-            "predictor": {
+            "program": {
                 "kind": "predict",
                 "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}],
             },
@@ -373,7 +373,7 @@ def test_spawned_python_exits_at_once_with_one_line_when_a_call_raises_a_base_ex
         {
             "id": 1,
             "kind": "call",
-            "predictor": {
+            "program": {
                 "kind": "predict",
                 "fields": [{"name": "q", "role": "input"}, {"name": "a", "role": "output"}],
             },

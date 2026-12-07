@@ -18,13 +18,12 @@ module DSPyRb
       end
 
       # Only a predictor's call needs an LM; with none, an evaluate or a metric runs as in DSPy until it calls a model.
-      def call(predictor, inputs, serve: nil, listeners: nil, &stream)
-        Inputs.refuse(inputs, "#{program.class.name}#call", predictor)
-        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
+      def call(described, inputs, serve: nil, listeners: nil, &stream)
+        refuse(described, inputs) if described.is_a?(Wire::Predictor)
 
         typed = Values::Types.typed(inputs)
         sent = Values::Types.carried(inputs)
-        fields = { predictor:, inputs: sent, typed:, listeners:, stream: }
+        fields = { program: described, inputs: sent, typed:, listeners:, stream: }
 
         ask(Wire::CallRequest, Wire::Completed, serve:, **fields) do |reply, spend|
           traced(reply, inputs, sent)
@@ -92,6 +91,12 @@ module DSPyRb
       end
 
       private
+
+      # A predictor's inputs, and its call with no LM; a Module's predictors are refused as its forward calls them.
+      def refuse(predictor, inputs)
+        Inputs.refuse(inputs, "#{program.class.name}#call", predictor)
+        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
+      end
 
       # A binary String is bytes, as File.binread gives them; any other String is text.
       def sourced(source, place)

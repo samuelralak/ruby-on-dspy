@@ -149,7 +149,6 @@ module DSPyRb
   Adapter = Wire::Adapter
   PendingCall = Wire::PendingCall
   Call = Wire::Call
-  StreamListener = Wire::StreamListener
   StreamResponse = Wire::StreamResponse
   StatusMessage = Wire::StatusMessage
   Prediction = Values::Prediction

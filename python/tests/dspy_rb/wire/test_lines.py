@@ -47,7 +47,7 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
         {
             "id": 3,
             "kind": "call",
-            "predictor": {
+            "program": {
                 "kind": "predict",
                 "fields": [
                     {"name": "q", "role": "input"},
@@ -74,7 +74,7 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
         (b"[1, 2]", None, "the line: no kind the wire has"),
         (b'{"id": 2, "kind": "describe", "predictor": {"kind": "predict", "fields": "x"}}', 2, "fields: not an array"),
         (b'{"id": 3, "kind": "hello", "protocol": true}', 3, "protocol: not integer"),
-        (b'{"id": 4, "kind": "call", "predictor": {"kind": "guess", "fields": []}}', 4, "predictor.kind: not one of"),
+        (b'{"id": 4, "kind": "call", "program": {"kind": "guess", "fields": []}}', 4, "program.kind: not one of"),
         (b'{"id": 0, "kind": "hello"}', None, "id: less than 1"),
         (b'{"id": true, "kind": "hello"}', None, "id: not integer"),
         (b'{"id": 5, "kind": "hello", "protocol": "\xff"}', None, "not JSON"),
@@ -86,12 +86,12 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
             "predictor.fields[0].name: shorter than 1",
         ),
         (
-            json.dumps({"id": 9, "kind": "call", "predictor": BARE, "lm": {"model": "", "options": {}}, "inputs": {}}),
+            json.dumps({"id": 9, "kind": "call", "program": BARE, "lm": {"model": "", "options": {}}, "inputs": {}}),
             9,
             "lm.model: shorter than 1",
         ),
         (
-            json.dumps({"id": 10, "kind": "call", "predictor": BARE, "lm": KEYED, "inputs": {}}),
+            json.dumps({"id": 10, "kind": "call", "program": BARE, "lm": KEYED, "inputs": {}}),
             10,
             "lm.options: holds api_key",
         ),
@@ -132,7 +132,7 @@ def test_a_call_with_an_lm_of_neither_form_is_refused() -> None:
         {
             "id": 5,
             "kind": "call",
-            "predictor": {"kind": "predict", "fields": []},
+            "program": {"kind": "predict", "fields": []},
             "lm": {"model": "m"},
             "inputs": {},
         },

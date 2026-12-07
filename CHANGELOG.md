@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- `DSPyRb.streamify` streams a Predict, ChainOfThought or ReAct, as DSPy's `streamify` does: `stream = DSPyRb.streamify(predict, stream_listeners: [DSPyRb::StreamListener["answer"]])`. `stream.call(question: "...") { |value| ... }` gives the block each `DSPyRb::StreamResponse` (its `chunk`) and `DSPyRb::StatusMessage` on your thread, then returns the Prediction. One lambda streams on every call, from any thread.
+- `DSPyRb.streamify` streams a Predict, ChainOfThought, ReAct or your own Module, as DSPy's `streamify` does: `stream = DSPyRb.streamify(predict, stream_listeners: [DSPyRb::StreamListener["answer"]])`. `stream.call(question: "...") { |value| ... }` gives the block each `DSPyRb::StreamResponse` (its `chunk`) and `DSPyRb::StatusMessage` on your thread, then returns the Prediction. One lambda streams on every call, from any thread.
+- In a Module, each predictor a listener names streams. Where two give the same field, pick one with `predict:` and label its pieces with `predict_name:`, as in DSPy: `DSPyRb::StreamListener["answer", predict: program.draft, predict_name: "draft"]`.
 - `break` or raise in the block to stop. The model call already running finishes, so it is billed, cached and given to `on_call`; nothing new starts.
 - A cached answer streams nothing, so show the Prediction `call` returns. Streaming inside a tool or other code DSPy calls is refused.
 - A call made in an `on_call` listener, or in a stream's block, no longer hangs when all `config.threads` are in use.

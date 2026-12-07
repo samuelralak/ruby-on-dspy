@@ -86,7 +86,8 @@ module DSPyRb
 
     # DSPy's StreamResponse: a piece of a field's text as the model writes it.
     class StreamResponse < Shape
-      attribute :predict_name, Types::Name
+      # Absent where a listener's predict was given with no predict_name, as DSPy gives None.
+      attribute? :predict_name, Types::Name
       attribute :signature_field_name, Types::Name
       attribute :chunk, Types::Text
       attribute :is_last_chunk, Types::Strict::Bool

@@ -2,7 +2,7 @@
 
 module DSPyRb
   module Execution
-    # A Ruby program as Python holds it for a compile, a save or a load: its parts described, and a state applied.
+    # A Ruby program as Python holds it for a compile, a save, a load or a stream: its parts described, a state applied.
     class Program
       extend Dry::Initializer
 
@@ -21,6 +21,25 @@ module DSPyRb
         copy = parts.marked(state.compiled)
 
         parts.module?(copy) ? module_copy(copy, state.predictors) : predictor_copy(copy, state.predictors.first)
+      end
+
+      # DSPy's streamify of a Module, run whole in Python, its forward called back as an evaluate calls it.
+      def streamed(inputs, listeners, &)
+        raised = nil
+
+        serve = lambda do |_call|
+          program.call(**inputs)
+        rescue StandardError => e
+          raise raised = e
+        end
+
+        # Python's stand-in takes none: forward gets them as Module#call gives them, never a copy through JSON.
+        Step.new.call(description, {}, serve:, listeners:, &)
+      rescue DSPyError => e
+        # Python raises a predictor's own error in forward's place, with the whole spend; any other is forward's own.
+        raise e if raised.nil? || raised.is_a?(DSPyError)
+
+        raise raised, cause: raised.cause
       end
 
       # DSPy's save of its state to the JSON file at `path`; a pickle is never written.
