@@ -26,6 +26,20 @@ description: "DSPy's Python names, their names in Ruby on DSPy, and the ones not
 - a devset, a Python list of examples, is a Ruby array of `DSPyRb::Example`s
 - a DSPy metric, a Python function of an example and the program's prediction, is anything with `call` that takes them, such as a plain Ruby module with `self.call(example, prediction)`
 - `dspy.Evaluate(devset=..., metric=...)(program)` is `DSPyRb::Evaluate[devset: ..., metric: ...].call(program)`, and its result's `score` and `results` keep their names
+- `dspy.streamify(program, stream_listeners=[...], async_streaming=False)` is `DSPyRb.streamify(program, stream_listeners: [...])`, and a loop over what it yields is `call(...) { |value| ... }`, which returns the prediction
+- `dspy.streaming.StreamListener(signature_field_name="answer")` is `DSPyRb::StreamListener["answer"]`, taking `predict:`, `predict_name:` and `allow_reuse:`
+
+## Decisions, ReAnchor and Jev
+
+<Warning>
+Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, and so in a later Ruby on DSPy. The gem pins its DSPy, so nothing changes until you upgrade the gem, and its notes then say what changed and what to do.
+</Warning>
+
+- `Noul[(True, "..."), (False, "...")]`, `Score["...", ...]` and `Choice[("billing", "..."), ...]`, from `dspy.experimental`, are `DSPyRb::Types::Noul[true => "...", false => "..."]`, `DSPyRb::Types::Score["...", ...]` and `DSPyRb::Types::Choice["billing" => "...", ...]`
+- a Noul output's `result.urgent` is `result[:urgent]`, and `result.urgent.value` is `result.urgent?`
+- `predict.fields["urgent"] = {"threshold": 0.8}` is `predict.with_fields(urgent: { threshold: 0.8 })`, which gives a copy, and `set_criteria` is `with_criteria`
+- `ReAnchor(metric)` is `DSPyRb::ReAnchor[metric:]`, and its `report` keeps its name
+- `dspy.LM("typesafe:jev-latest")` is `DSPyRb::LM["typesafe:jev-latest"]`
 
 ## Not in Ruby on DSPy yet
 
@@ -40,10 +54,10 @@ These parts of DSPy aren't in Ruby on DSPy yet:
 - **Field types:** Pydantic models, `Code`, `ToolCalls` and `BoundingBox`, and a field's default value and constraints, such as `ge`.
 - **Signature methods** such as `append`, `prepend`, `insert`, `delete` and `with_updated_fields`.
 - **Tools:** `ColBERTv2`, `Embeddings`, `PythonInterpreter`, `LocalInterpreter` and `InterpreterPool`, and `Tool.from_mcp_tool` and `Tool.from_langchain`.
-- **Async and streaming:** `acall`, `asyncify`, `streamify`, `StreamListener`, `StatusMessage` and `StatusMessageProvider`.
+- **Async and streaming:** `acall`, `asyncify` and `StatusMessageProvider`, and `streamify`'s options other than `stream_listeners`.
 - **Settings:** `dspy.configure`'s settings other than `lm` and `adapter`, such as `track_usage` and `callbacks`.
 - **Utilities:** `inspect_history`, `enable_litellm_logging` and `disable_litellm_logging`.
-- **Experimental:** `Citations`, `Document`, the decision types `Noul`, `Score` and `Choice`, and `ReAnchor`.
+- **Experimental:** `Citations`, `Document`, a decision type inside `Annotated` or as a tool's argument, and `get_criteria`.
 
 For some, Ruby on DSPy has another way:
 
@@ -51,3 +65,4 @@ For some, Ruby on DSPy has another way:
 - For `callbacks`, [`DSPyRb.context`](/reference/context#options) takes listeners and gates.
 - For `Parallel` and `batch`, call your program from [Ruby threads](/reference/process#threads).
 - For a predictor's own model or options, run it in a `DSPyRb.context` with [a copy of the LM](/reference/lm#copies-and-options).
+- For `Annotated[bool, Noul[...]]` or `Annotated[Literal[...], Choice[...]]`, give a `Types::Boolean` or `Types::Literal` output [`with_criteria`](/reference/decisions#settings).
