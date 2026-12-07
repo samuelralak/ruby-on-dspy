@@ -4,8 +4,8 @@ require_relative "../support/conformance/conformance"
 require_relative "../support/conformance/ledger"
 
 RSpec.shared_context "with five calls under a ledger" do
-  # gpt-4o-mini's price for the stand-in's 40 tokens in and 8 out, by the run's table.
-  let(:price) { ((40 * 0.15) + (8 * 0.60)) / 1_000_000.0 }
+  # luna's price for the stand-in's 40 tokens in and 8 out, by the run's table.
+  let(:price) { ((40 * 0.10) + (8 * 0.50)) / 1_000_000.0 }
 
   # Five calls on `model` under the ledger: why it stopped, the requests the provider saw, and what it counted.
   def spend(ledger, model)
@@ -27,14 +27,14 @@ RSpec.describe Conformance::Ledger, "under its cap", :python do
   include_context "with five calls under a ledger"
 
   it "stops the run once the next call could pass the cap" do
-    reason, made, spent = spend(described_class.new(cap: 2.5 * price), "openai/gpt-4o-mini")
+    reason, made, spent = spend(described_class.new(cap: 2.5 * price), "openai/gpt-6-luna")
 
     expect([made, spent]).to eq([2, 2 * price])
     expect(reason).to start_with("the calls in flight could pass the $0.00 cap")
   end
 
   it "reserves a dearest call for each that may be in flight at once, so threads cannot pass the cap" do
-    reason, made, spent = spend(described_class.new(cap: 4.5 * price, at_once: 3), "openai/gpt-4o-mini")
+    reason, made, spent = spend(described_class.new(cap: 4.5 * price, at_once: 3), "openai/gpt-6-luna")
 
     expect([reason.nil?, made, spent]).to eq([false, 2, 2 * price])
   end
@@ -44,9 +44,9 @@ RSpec.describe Conformance::Ledger, "pricing the stand-in's calls", :python do
   include_context "with five calls under a ledger"
 
   it "stops at a call whose model the run's table lacks, counting it as no spend" do
-    reason, made, spent = spend(described_class.new(prices: {}), "openai/gpt-4o-mini")
+    reason, made, spent = spend(described_class.new(prices: {}), "openai/gpt-6-luna")
 
-    expect([reason, made, spent]).to eq(["a call to openai/gpt-4o-mini has no known price", 1, 0.0])
+    expect([reason, made, spent]).to eq(["a call to openai/gpt-6-luna has no known price", 1, 0.0])
   end
 
   it "stops at a call DSPy gives no cost, though the table prices its model, counting it as no spend" do
@@ -88,6 +88,18 @@ RSpec.describe Conformance::Ledger, "once stopped" do
   end
 end
 
+RSpec.describe Conformance::Ledger, "as the run's gate" do
+  it "lets every call go until stopped, then refuses each, so none goes out after a stop" do
+    ledger = described_class.new(prices: {})
+    let_go = ledger.gate(nil)
+
+    catch(described_class::STOP) { ledger.call(DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/unpriced"))) }
+
+    expect(let_go).to be_nil
+    expect { ledger.gate(nil) }.to raise_error(described_class::Over, "a call to openai/unpriced has no known price")
+  end
+end
+
 RSpec.describe Conformance::Ledger, "capping a block" do
   let(:ledger) { described_class.new(prices: { "openai/priced" => [0.15, 0.60] }) }
 
@@ -120,7 +132,7 @@ RSpec.describe Conformance::Ledger, "capping an evaluate of a Module", :python d
 
   it "stops it by Over, every call reported off its thread, with no request past the cap" do
     ledger = described_class.new(cap: 6.5 * price, at_once: 2)
-    lm = DSPyRb::LM["openai/gpt-4o-mini", api_base: "#{Support.provider}/v1", cache: false, num_retries: 0]
+    lm = DSPyRb::LM["openai/gpt-6-luna", api_base: "#{Support.provider}/v1", cache: false, num_retries: 0]
     devset = Array.new(10) { DSPyRb::Example[question: "q#{_1}", answer: "Paris"].with_inputs(:question) }
     evaluate = DSPyRb::Evaluate[devset:, metric: ->(_example, _prediction) { true }, num_threads: 2]
 

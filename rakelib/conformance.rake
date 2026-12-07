@@ -15,7 +15,7 @@ task "conformance:fetch" do
   Conformance::Fixtures.fetch(Conformance::CASES.flat_map(&:data).uniq)
 end
 
-desc "Run each conformance case that calls a model, and the per-shape smoke, on every provider: paid, under a $1 cap"
+desc "Run each case that calls a model on every provider, the compile cases and the smoke: paid, under the ledger's cap"
 
 task "conformance:live" do
   conformance

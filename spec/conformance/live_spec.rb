@@ -67,6 +67,12 @@ RSpec.shared_context "with a live run on the stand-in" do
   def ran(scripts = {})
     scripted(scripts)
 
+    # Each compile case on the parity suite's own script, or the one `scripts` gives it.
+    allow(Conformance::Compiles).to receive(:failure).and_wrap_original do |failure, kase|
+      Support.script(*scripts.fetch(kase.reference, kase.script))
+      failure.call(kase)
+    end
+
     Conformance::Harness.logged { Conformance::Live.new(env: keys, out:, **options).run }
   end
 
@@ -87,28 +93,68 @@ end
 RSpec.describe Conformance::Live, "on the stand-in", :python do
   include_context "with a live run on the stand-in"
 
-  it "runs the smoke on every shape and adapter, and each case that calls a model on every provider, rows cut to 5" do
+  it "runs the smoke, the compile cases and each case on every provider, rows cut to 5, every call at 4,000 tokens" do
     rows = []
+    most = []
 
     allow(DSPyRb::Evaluate).to receive(:new).and_wrap_original do |made, devset, *rest|
       rows << devset.size
       made.call(devset, *rest)
     end
 
+    # Each call's ceiling as it was sent, those of the LM copies DSPy makes among them.
+    allow_any_instance_of(Conformance::Ledger).to receive(:call).and_wrap_original do |counted, call|
+      most << call.settings.max_tokens
+      counted.call(call)
+    end
+
     smoke = described_class::SHAPES.keys.product(%w[chat json xml]).map do |shape, kind|
       "ok smoke: #{shape}, #{kind} adapter"
     end
 
+    compiles = Conformance::Compiles::CASES.map { "ok #{_1.reference} on openai/gpt-6-luna" }
     cases = each_provider { |model| Conformance::CASES.select(&:live).map { "ok #{_1.example} on #{model}" } }
 
     expect(ran).to be(true)
-    expect(lines).to eq(smoke + cases)
+    expect(lines).to eq(smoke + compiles + cases)
     expect(rows).to eq([2, 5] * 3)
+    expect(most.uniq).to eq([4_000])
+  end
+end
+
+RSpec.describe Conformance::Live, "its stop" do
+  it "keeps the 16 calls a stop lets go, at the dearest price, and the gap's worst $0.155 within the approved $0.43" do
+    most = described_class::MOST.fetch(:max_tokens)
+    prices = Conformance::Ledger::PRICES.values
+
+    # A call's ceiling: 4,000 tokens in, above the 1,863 of parity's longest prompt, and MOST out.
+    dearest = prices.map { |input, output| ((4_000 * input) + (most * output)) / 1_000_000.0 }.max
+
+    expect(Conformance::Ledger::CAP + (16 * dearest) + 0.155).to be <= 0.43
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, a compile case failing", :python do
+  include_context "with a live run on the stand-in"
+
+  it "reports its failure, DSPy's own here, and runs the next" do
+    stub_const("Conformance::CASES", [])
+
+    optuna = "optimizers.bootstrap_few_shot_with_optuna"
+
+    expect(ran(optuna => [])).to be(false)
+
+    compiled = lines.grep(/ optimizers\./)
+
+    expect(compiled.size).to eq(Conformance::Compiles::CASES.size)
+    expect(compiled.grep(/\AFAILED /)).to contain_exactly(start_with("FAILED #{optuna} on openai/gpt-6-luna: DSPyRb::"))
   end
 end
 
 RSpec.describe Conformance::Live, "on the stand-in, failing", :python do
   include_context "with a live run on the stand-in"
+
+  before { stub_const("Conformance::Compiles::CASES", []) }
 
   it "fails a case at an error of the gem's, though its class is one its case expects, and at an evaluate's rows" do
     failure = DSPyRb::Wire::Failure.new(ancestry: %w[TypeError Exception], message: "no format", retryable: false)
@@ -144,15 +190,16 @@ RSpec.describe Conformance::Live, "on the stand-in, stopped off its thread", :py
   include_context "with a live run on the stand-in"
   include Support::Programs
 
-  # gpt-4o-mini's price for the stand-in's 40 tokens in and 8 out, by the run's table.
-  let(:price) { ((40 * 0.15) + (8 * 0.60)) / 1_000_000.0 }
+  # luna's price for the stand-in's 40 tokens in and 8 out, by the run's table.
+  let(:price) { ((40 * 0.10) + (8 * 0.50)) / 1_000_000.0 }
 
   let(:ledger) { Conformance::Ledger.new(cap: 4.5 * price, at_once: 2) }
 
   let(:options) { { ledger: } }
 
   it "ends at the Over a case's evaluate of a Module raises, with no request past those in flight" do
-    stub_const("Conformance::Live::SHAPES", {})
+    stub_const("Conformance::Live::ADAPTERS", [])
+    stub_const("Conformance::Compiles::CASES", [])
     stub_const("Conformance::CASES", Conformance::CASES.select { _1.example == "diving-deeper/react#0" })
 
     answering = program do

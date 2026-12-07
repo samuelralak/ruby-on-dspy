@@ -1,23 +1,28 @@
 # frozen_string_literal: true
 
+require_relative "compiles"
+
 module Conformance
-  # rake conformance:live: each model-calling case and smoke call on each provider, under the cap; never a score.
+  # rake conformance:live: each model-calling case, compile case and smoke call, under the cap; never a score.
   class Live
     extend Dry::Initializer
 
     # One cheap model for each provider, and the variable its key comes from.
     PROVIDERS = {
-      "openai/gpt-4o-mini" => "OPENAI_API_KEY",
+      "openai/gpt-6-luna" => "OPENAI_API_KEY",
       "anthropic/claude-haiku-5-5" => "ANTHROPIC_API_KEY",
       "gemini/gemini-3.1-flash-lite" => "GEMINI_API_KEY"
     }.freeze
 
-    # Every request shape, by its name: the providers' own, and OpenAI's Chat Completions besides.
+    # The most tokens a call writes, so a call's price has a ceiling, and the ledger's margin with it.
+    MOST = { max_tokens: 4_000 }.freeze
+
+    # Every request shape, by its name; luna reasons not at all, so it takes any temperature an optimizer sends.
     SHAPES = {
-      "OpenAI Responses" => ["openai/gpt-4o-mini", {}],
-      "OpenAI Chat Completions" => ["openai/gpt-4o-mini", { model_type: "chat" }],
-      "Anthropic Messages" => ["anthropic/claude-haiku-5-5", {}],
-      "Gemini generateContent" => ["gemini/gemini-3.1-flash-lite", {}]
+      "OpenAI Responses" => ["openai/gpt-6-luna", { reasoning_effort: "none", **MOST }],
+      "OpenAI Chat Completions" => ["openai/gpt-6-luna", { model_type: "chat", reasoning_effort: "none", **MOST }],
+      "Anthropic Messages" => ["anthropic/claude-haiku-5-5", MOST],
+      "Gemini generateContent" => ["gemini/gemini-3.1-flash-lite", MOST]
     }.freeze
     ADAPTERS = [DSPyRb::Adapter.chat, DSPyRb::Adapter.json, DSPyRb::Adapter.xml].freeze
 
@@ -66,8 +71,8 @@ module Conformance
     # Where the keys come from, and nowhere else.
     option :env, default: proc { ENV }, reader: :private
 
-    # An evaluate's rows, cut to ROWS, are the most calls in flight at once, each making one call at a time.
-    option :ledger, default: proc { Ledger.new(at_once: ROWS) }
+    # DSPy's 8 threads are the most calls in flight at once; a docs evaluate, cut to ROWS, has fewer.
+    option :ledger, default: proc { Ledger.new(at_once: 8) }
     option :out, default: proc { $stdout }, reader: :private
     option :failures, default: proc { [] }, reader: :private
 
@@ -110,15 +115,25 @@ module Conformance
       Support.configure(env: keys.merge(Fixtures::HUGGING_FACE, "DSPY_CACHEDIR" => caches), threads: 8, logging: false)
       Fiber[SPENDING] = true
 
-      ledger.capped { DSPyRb.context(on_call: ledger, &) }
+      ledger.capped { DSPyRb.context(before_call: ledger.method(:gate), on_call: ledger, &) }
     ensure
       Fiber[SPENDING] = nil
     end
 
     def everything
       smoke
+      compiles
 
       PROVIDERS.each_key { cases(_1) }
+    end
+
+    # Each compile case on OpenAI Responses alone.
+    def compiles
+      model, options = SHAPES.fetch("OpenAI Responses")
+
+      DSPyRb.config.lm = DSPyRb::LM[model, cache: false, **options]
+
+      Compiles::CASES.each { report("#{_1.reference} on #{model}", Compiles.failure(_1)) }
     end
 
     # One question on each shape under each adapter, its answer parsed.
@@ -139,7 +154,7 @@ module Conformance
     end
 
     def cases(model)
-      DSPyRb.config.lm = DSPyRb::LM[model, cache: false]
+      DSPyRb.config.lm = DSPyRb::LM[model, cache: false, **SHAPES.values.assoc(model).last]
 
       CASES.select(&:live).each do |kase|
         _, raised = Translation.run(kase)

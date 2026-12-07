@@ -5,14 +5,15 @@ module Conformance
   class Ledger
     extend Dry::Initializer
 
-    # Dollars per million tokens, input then output, read from each provider's page on 2026-11-27.
+    # Dollars per million tokens, input then output: luna's from DSPy's own list, the others' pages on 2026-11-27.
     PRICES = {
-      "openai/gpt-4o-mini" => [0.15, 0.60],
+      "openai/gpt-6-luna" => [0.10, 0.50],
       "anthropic/claude-haiku-5-5" => [0.10, 0.50],
       "gemini/gemini-3.1-flash-lite" => [0.25, 1.50]
     }.freeze
 
-    CAP = 1.0
+    # With 16 calls a stop lets go at $0.007 each, $0.272 at most; with the gap's $0.155, within the approved $0.43.
+    CAP = 0.16
 
     # Thrown past every rescue to the live run's catch, with the reason it stopped.
     STOP = :conformance_ledger_stop
@@ -23,7 +24,7 @@ module Conformance
     option :cap, default: proc { CAP }, reader: :private
     option :prices, default: proc { PRICES }, reader: :private
 
-    # The most calls in flight at once, each reserved at the dearest price so far, so those sent cannot pass the cap.
+    # The most calls in flight at once, each reserved at the dearest price so far; CAP's margin covers a dearer one.
     option :at_once, default: proc { 1 }, reader: :private
 
     # The thread of the run's catch: a call reported on another thread raises Over there.
@@ -42,6 +43,11 @@ module Conformance
       throw STOP, reason if Thread.current == owner
 
       raise Over, reason
+    end
+
+    # DSPyRb.context's before_call: no call goes out once the ledger has stopped.
+    def gate(_pending)
+      raise Over, stopped if stopped
     end
 
     # Its block under the stop: the reason carried out, else the ledger's own if it stopped (Over rescued); else nil.
