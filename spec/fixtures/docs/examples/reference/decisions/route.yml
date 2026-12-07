@@ -1,0 +1,10 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/decisions/assess_ticket.rb
+answers:
+  openai/gpt-6-luna:
+    - urgent: {noul: 0.15}
+      severity: {probabilities: {"0": 0.5, "1": 0.45, "2": 0.05}, confidence: 0.7}
+      team: {probabilities: {billing: 0.95, technical: 0.05}, confidence: 0.9}
+prints: |
+  Send to the billing queue

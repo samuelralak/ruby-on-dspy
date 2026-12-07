@@ -1,0 +1,139 @@
+---
+title: "Decisions"
+description: "Outputs DSPy decides from how likely the model finds each answer, by settings you can tune"
+---
+
+import AssessTicket from "/snippets/examples/reference/decisions/assess_ticket.mdx";
+import Assess from "/snippets/examples/reference/decisions/assess.mdx";
+import AssessOutput from "/snippets/examples/reference/decisions/assess.output.mdx";
+import Route from "/snippets/examples/reference/decisions/route.mdx";
+import RouteOutput from "/snippets/examples/reference/decisions/route.output.mdx";
+import Settings from "/snippets/examples/reference/decisions/settings.mdx";
+import SettingsOutput from "/snippets/examples/reference/decisions/settings.output.mdx";
+import OptIn from "/snippets/examples/reference/decisions/opt_in.mdx";
+import OptInOutput from "/snippets/examples/reference/decisions/opt_in.output.mdx";
+
+<Warning>
+Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, and so in a later Ruby on DSPy. The gem pins its DSPy, so nothing changes until you upgrade the gem, and its notes then say what changed and what to do.
+</Warning>
+
+A decision is an output DSPy picks from how likely the model finds each answer, rather than taking the answer the model writes. You tune where it picks, such as how likely `urgent` must be to count as yes.
+
+DSPy has three [decision types](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md):
+
+- `Types::Noul`, a yes or no;
+- `Types::Score`, a level on an ordered rubric, such as minor to critical;
+- `Types::Choice`, one of a set of values.
+
+A [signature](/reference/signatures) gives an output one of them as its type, with a description of each answer:
+
+<AssessTicket />
+
+A [predictor](/reference/predict) runs it as it runs any signature, and each output comes back as DSPy's decision:
+
+<Assess />
+
+<AssessOutput />
+
+[ReAnchor](/reference/re-anchor) fits each decision's setting to your metric, and [Jev](/reference/jev) is a model that answers only decisions.
+
+## Declaring one
+
+- `Types::Noul[true => "...", false => "..."]` describes each answer. `Types::Noul` alone describes none.
+- `Types::Score["Minor", "Major", "Critical"]` takes [2 to 10 levels](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md?plain=1#L91-L95), lowest first, numbered from 0.
+- `Types::Choice["billing" => "...", "technical" => "..."]` takes each value with its description. A value is a String, an Integer, `true`, `false` or `nil`.
+- A description is text, a Hash or an Array, which DSPy sends as JSON, such as `{ "what" => "Checkout is down", "examples" => ["Can't pay"] }`.
+- Each decision needs a `desc:`, or `instructions:` in its [settings](#settings).
+
+A constant, such as `Urgent`, names a declaration to use again.
+
+## What comes back
+
+DSPy works out each result from the model's [evidence](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md?plain=1#L67-L83):
+
+- A Noul is a `DSPyRb::Noul`: `probability`, how likely the model finds yes; `value`, `true` or `false`; and `confidence`, [how far](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md?plain=1#L202-L207) `probability` is from the threshold, not a calibrated probability.
+- A Score is a `DSPyRb::Score`: `probabilities`, each level's chance, keyed by its number; `value` and `to_f`, the [average level](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md?plain=1#L193-L195) they give; `level`, the level `value` falls in; and `confidence`, the model's own.
+- A Choice is a `DSPyRb::Choice`: `probabilities`, each value's chance, keyed by the value as text; `value`, the one picked; and `confidence`, the model's own.
+
+## Reading a yes or no
+
+`result.urgent?` gives a Noul's answer, `true` or `false`, and `result[:urgent]` the `DSPyRb::Noul`.
+
+`result.urgent` alone raises `DSPyRb::BareDecision`. Ruby reads every object but `nil` and `false` as yes, so a Noul that says no would pass an `if`.
+
+- `to_h` holds a Noul's answer, `true` or `false`, and a Score or Choice whole.
+- A metric that reads `prediction.urgent` stops the evaluate or compile it runs in, where DSPy would score it 0.
+
+## Matching
+
+`case ... in` matches a prediction's outputs as `to_h` gives them, a Noul as `true` or `false`:
+
+<Route />
+
+<RouteOutput />
+
+- A Score or Choice matches by its readers, as `team: { value: "billing" }` does.
+- A declaration matches its own results with `===`, so `case result[:urgent] when Urgent` works. It's a value, not a class, so `is_a?(Urgent)` raises `TypeError`.
+
+## Settings
+
+DSPy decides each type by [a setting](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md?plain=1#L167-L181):
+
+- a Noul's `threshold`, 0.5 by default: yes once `probability` reaches it;
+- a Score's `cuts`, the boundaries between levels, `[0.5, 1.5]` for three levels by default;
+- a Choice's `weights`, a multiplier on each value's chance, 1.0 by default.
+
+`with_fields` gives a copy with settings for each output, as `with_instructions` gives one with instructions:
+
+<Settings />
+
+<SettingsOutput />
+
+The threshold changes the answer, not the evidence: `probability` is the model's, and `value` and `confidence` follow from the threshold.
+
+- `fields` reads the settings given, `{}` when none.
+- Each output's settings replace its old ones, and `nil` drops them.
+- `instructions:` replaces the output's `desc:` in what DSPy asks, and `criteria:` its descriptions of each answer.
+- `with_criteria(:urgent, { "true" => "...", "false" => "..." })` sets one output's criteria and keeps its other settings.
+- A new threshold, cut or weight doesn't change what the model is asked, so a repeat call comes from DSPy's [cache](/reference/lm#the-cache).
+
+## A Boolean or Literal output
+
+A `Types::Boolean` or `Types::Literal` output becomes a decision once it has settings, and still answers `true`, `false` or one of its values:
+
+<OptIn />
+
+<OptInOutput />
+
+- Opting in changes what the model is asked, so measure the program again.
+- It needs a `desc:` or `instructions:`, as a declared decision does. [`TriageTicket`](/reference/signatures)'s `category` has no `desc:`, so it gets `instructions:` here.
+
+## In a program
+
+A [Module](/reference/module) takes settings by [predictor name](/reference/module#predictors-by-name), as it takes instructions: `desk.with_fields("triage.predict" => { urgent: { threshold: 0.8 } })`. Its `fields` gives each predictor's.
+
+- An input typed as a decision type takes `result[:urgent]` as DSPy's own decision.
+- A tool's argument can't be a decision type, since your tool would get a plain Hash: declare a `Types::Dict`.
+
+## Save and load
+
+[`save`](/reference/save-and-load) writes each predictor's settings into DSPy's file, and `load` reads them back. A saved demo holds its decisions as Hashes, as DSPy's loaded demos do.
+
+## Errors
+
+- `result.urgent` on a Noul raises `DSPyRb::BareDecision`: `urgent is a yes-or-no decision, and Ruby reads every object but nil and false as yes: ask result.urgent? for true or false, or read result[:urgent] for its value, probability and confidence`.
+- A decision with neither `desc:` nor `instructions:` raises `DSPyRb::DSPyError` at the call: `ValueError: Decision output 'category' requires an OutputField(desc=...) or explicit instructions.`
+- A setting or declaration DSPy refuses, such as a threshold above 1 or a Score of one level, raises `DSPyRb::DSPyError` at the call: `ValueError: Threshold for 'urgent' must be in [0, 1].`
+- A setting JSON can't carry raises `DSPyRb::Error` at once.
+- A tool argument typed as a decision, or a yes-or-no output named so that its name with `?` is Ruby's own, such as `frozen`, raises `DSPyRb::Error` where it's declared.
+- A [streamed](/reference/streaming) call of a predictor holding a decision raises `DSPyRb::DSPyError`: `NotImplementedError: Streaming decision evidence is not supported.`
+
+## Good to know
+
+<Note>
+- A Choice [always picks](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md?plain=1#L148-L151) one of its values, even when none fits. A Noul beside it can say whether one does.
+</Note>
+
+## In DSPy
+
+`Types::Noul`, `Types::Score` and `Types::Choice` are DSPy's `dspy.experimental.Noul`, `Score` and `Choice`, with `Noul[true => "..."]` for `Noul[(True, "...")]`. `with_fields` sets DSPy's `predict.fields` on a copy, and `with_criteria` is DSPy's `set_criteria`. DSPy's [decision types page](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/DecisionTypes.md) and its [Jev tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/jev_decisions/index.md) explain them.

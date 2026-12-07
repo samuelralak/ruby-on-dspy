@@ -91,6 +91,7 @@
           "reference/configuration",
           "reference/signatures",
           "reference/predict",
+          "reference/decisions",
           "reference/module",
           "reference/streaming",
           "reference/lm",
