@@ -117,15 +117,20 @@ RSpec.describe DSPyRb::Prediction, "holding a yes-or-no decision" do
     dump = { "confidence" => 0.4, "value" => false, "probability" => 0.3 }
 
     expect([result.to_h, result.to_hash]).to all(eq(urgent: false, reviewed: true, category: "bug").and(be_frozen))
+    expect([(result in { urgent: false, category: "bug" }), (result in { urgent: true })]).to eq([true, false])
     expect(YAML.safe_load(YAML.dump(result))["urgent"]).to eq(dump)
     expect(DSPyRb::Values::Types.returned(result, "a forward").transform_values { _1.to_a.first })
       .to eq(prediction: [:urgent, dump], typed: DSPyRb::Wire::Typed[path: ["urgent"], type: "Noul"])
   end
+end
 
-  it "refuses a yes-or-no output whose name with ? Ruby already answers, naming that reader; others keep the name" do
+RSpec.describe DSPyRb::Prediction, "naming a yes-or-no output" do
+  it "refuses one whose name with ? Ruby already answers, naming that reader; other outputs keep the name" do
     hidden = "an output named frozen would be hidden by DSPyRb::Prediction#frozen?: name it otherwise"
+    no = DSPyRb::Noul.new(confidence: 0.4, value: false)
 
     expect { described_class[frozen: no] }.to raise_error(DSPyRb::Error, hidden)
+    expect { described_class[frozen: false] }.to raise_error(DSPyRb::Error, hidden)
     expect(described_class[frozen: "x"].frozen).to eq("x")
   end
 end

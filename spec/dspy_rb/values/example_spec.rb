@@ -99,6 +99,14 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
   end
 end
 
+RSpec.describe DSPyRb::Example, "in a pattern" do
+  it "matches its fields as to_h gives them, not its record" do
+    example = described_class[question: "What is 2+2?", answer: "4"].with_inputs(:question)
+
+    expect([(example in { question: String, answer: "4" }), (example in { record: Hash })]).to eq([true, false])
+  end
+end
+
 RSpec.describe DSPyRb::Example, "given DSPy's own types" do
   it "holds an image, audio or file, in its fields or a history, which crosses the wire and comes back the same" do
     photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")

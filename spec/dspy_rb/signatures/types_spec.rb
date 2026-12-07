@@ -28,6 +28,21 @@ RSpec.describe DSPyRb::Types, "as annotations" do
   end
 end
 
+RSpec.describe DSPyRb::Types, "reading a type" do
+  it "leaves no hash on it that Marshal would carry to another process" do
+    types = [
+      described_class::Literal["bug"],
+      described_class::List[String],
+      described_class::Dict[String, Float],
+      described_class::Optional[Integer]
+    ]
+
+    types.each { described_class.annotation(_1, "TriageTicket.output") }
+
+    expect(types.map { Marshal.load(Marshal.dump(_1)).instance_variables }).to all(eq([:@attributes]))
+  end
+end
+
 RSpec.describe DSPyRb::Types, "writing a declared type" do
   def written(type)
     described_class.written(type, "Triage.output").values_at(:type, :custom_types)

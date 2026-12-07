@@ -6,6 +6,9 @@ module DSPyRb
     class Spend < Dry::Struct
       schema schema.strict
 
+      # Its hash worked out on each call, since Dry::Struct keeps one that Marshal and YAML carry to another process.
+      include Dry::Equalizer(:__attributes__, inspect: false)
+
       # Its type checks its default with it, so it comes first.
       def self.frozen(calls)
         Ractor.make_shareable(calls.map(&Wire::Call))

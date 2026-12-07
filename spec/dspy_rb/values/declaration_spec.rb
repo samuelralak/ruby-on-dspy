@@ -46,11 +46,12 @@ RSpec.describe DSPyRb::Values::Declaration, "matching results" do
     expect(results.grep(unsure).map(&:value)).to eq([true, nil])
   end
 
-  it "comes back equal and matching from Marshal and YAML" do
+  it "comes back equal and matching from Marshal and YAML, with no hash another process would miss" do
     kept = [Marshal.load(Marshal.dump(urgent)), YAML.unsafe_load(YAML.dump(urgent))]
 
     expect(kept).to eq([urgent, urgent])
     expect(kept.map { [results[:no]].grep(_1) }).to eq([[results[:no]]] * 2)
+    expect(kept.map(&:instance_variables)).to all(eq([:@attributes]))
   end
 end
 

@@ -26,12 +26,14 @@
 - `DSPyRb::Types::Noul`, `Score` and `Choice` declare DSPy's decision types, such as `Urgent = DSPyRb::Types::Noul[true => "Blocked", false => "Has a workaround"]`, `DSPyRb::Types::Score["Minor", "Major", "Critical"]` and `DSPyRb::Types::Choice["billing" => "Payment", "technical" => "Bug"]`, then `output :urgent, Urgent, desc: "..."`. `DSPyRb::Types::Noul` alone works too. A description is text, a Hash or an Array, as in DSPy. A Choice's values are Strings, Integers, `true`, `false` or `nil`. DSPy marks these experimental, so they may change.
 - `result.urgent?` gives a Noul's answer, `true` or `false`, and `to_h` holds that answer. `result[:urgent]` is DSPy's decision, a `DSPyRb::Noul` with `value`, `probability` and `confidence`. `result.urgent` alone raises `DSPyRb::BareDecision`, since Ruby would read its "no" as yes, and in a metric it stops the evaluate or compile, where DSPy would score it 0.
 - `result[:severity]` is a `DSPyRb::Score` (`value`, `to_f`, `level`, `probabilities` keyed by level) and `result[:category]` a `DSPyRb::Choice` (`value`, `probabilities` keyed by label).
+- `case result in { urgent: false, category: { value: "billing" } }` matches a Prediction's outputs as `to_h` gives them: a Noul as `true` or `false`, a Score or Choice whole. An Example matches its fields, as in `example in { answer: String }`. 0.4.0 matched a Prediction's `values` and `spend` and an Example's `record` instead, so read `result.spend` rather than match it.
 - A declaration matches its own results in `case ... when Urgent` and `in Urgent`. It is a value, not a class, so `is_a?(Urgent)` raises `TypeError`.
 - `with_fields`, `with_criteria`, `save`, `load`, `DSPyRb::ReAnchor` and Jev work on them as on DSPy's own. A file's demos hold them as Hashes, as DSPy's loaded demos do.
 - Pass `result[:urgent]` to the next predictor, and DSPy gets its own decision, of the declared type.
 - A tool argument can't be a Noul, Score or Choice, which your tool would get as a plain Hash; declare a Dict.
 - A `Types::Literal` value holding `->` works, where 0.4.0 raised DSPy's "Invalid signature format".
 - A yes-or-no output (`Types::Boolean` or a Noul) named so that its name with `?` is Ruby's own, such as `frozen`, is refused as it is declared.
+- A Prediction, Example, Spend, Image, Audio or File loaded with Marshal in another process, such as from `Rails.cache`, now finds an equal one as a Hash key or in `uniq`, where 0.4.0 missed it. Values 0.4.0 cached match too.
 
 ## 0.4.0 (2026-12-07)
 

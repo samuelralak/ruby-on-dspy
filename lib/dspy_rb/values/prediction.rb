@@ -6,6 +6,9 @@ module DSPyRb
     class Prediction < Dry::Struct
       schema schema.strict
 
+      # Its hash worked out on each call, since Dry::Struct keeps one that Marshal and YAML carry to another process.
+      include Dry::Equalizer(:__attributes__, inspect: false)
+
       attribute(:values, Wire::Types::Strict::Hash.constructor { |values| outputs(values) })
       attribute :spend, Spend
 
@@ -43,6 +46,11 @@ module DSPyRb
 
       # Dry::Struct's own to_hash reads the struct's attributes through [].
       alias to_hash to_h
+
+      # Its outputs as to_h gives them, where Dry::Struct's own gives its values and spend.
+      def deconstruct_keys(_keys)
+        to_h
+      end
 
       # YAML writes its outputs plain, as JSON carries them, so YAML.safe_load reads them back.
       def encode_with(coder)

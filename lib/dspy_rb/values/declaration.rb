@@ -6,6 +6,9 @@ module DSPyRb
     class Declaration < Dry::Struct
       schema schema.strict
 
+      # Its hash worked out on each call, since Dry::Struct keeps one that Marshal and YAML carry to another process.
+      include Dry::Equalizer(:__attributes__, inspect: false)
+
       attribute :kind, Wire::Types::Strict::String.enum("Noul", "Score", "Choice")
       attribute :options, Wire::Types::Strict::Array
 
