@@ -100,3 +100,11 @@ chapter-12:
   paths:
   - db/devsets/triage.yml
   - config/initializers/dspy_rb.rb
+chapter-13:
+  commit: 52f2818707124d51c643dcca011e59b40cec2a57
+  paths:
+  - db/testsets/triage.yml
+  - app/evaluation/testsets/triage.rb
+  - app/signatures/triage_ticket.rb
+  - test/evaluation/testsets/triage_test.rb
+  - test/evaluation/devsets/triage_test.rb

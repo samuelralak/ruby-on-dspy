@@ -80,7 +80,8 @@
           "helpdesk/ledger",
           "helpdesk/labels",
           "helpdesk/evaluation",
-          "helpdesk/trusted-score"
+          "helpdesk/trusted-score",
+          "helpdesk/conventions"
         ]
       },
       {

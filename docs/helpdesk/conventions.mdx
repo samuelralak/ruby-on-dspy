@@ -1,0 +1,333 @@
+---
+title: "Telling triage the team's conventions"
+description: "Write the team's conventions into triage's signature, and check the change on tickets it was never written from"
+---
+
+import Testset from "/snippets/examples/helpdesk/chapter-13/db/testsets/triage.yml.mdx";
+import TestsetLoader from "/snippets/examples/helpdesk/chapter-13/app/evaluation/testsets/triage.rb.mdx";
+import TriageTicket from "/snippets/examples/helpdesk/chapter-13/app/signatures/triage_ticket.rb.mdx";
+import TestsetTest from "/snippets/examples/helpdesk/chapter-13/test/evaluation/testsets/triage_test.rb.mdx";
+import DevsetTest from "/snippets/examples/helpdesk/chapter-13/test/evaluation/devsets/triage_test.rb.mdx";
+
+After reading this guide, you will know:
+
+- how to tell the model your team's conventions, the rules it can't guess, by describing each output in the signature;
+- how to check a change on a test set, labelled tickets held out from the ones you wrote the change from;
+- how to check that a change made no ticket clearly worse, in total and one ticket at a time.
+
+Chapter 12 turned private reasoning back on, and triage now misses about 6 of the 60 tickets a run. Many of those misses break the team's conventions. "Skip a month" asks to pause a subscription: the model files it under `account`, but the team files subscriptions under `billing`.
+
+The model can't follow a convention nobody told it. In this chapter, you write the team's conventions into triage's signature, and check the change on tickets it was never written from. By the end, triage knows what each category covers and when a ticket needs a reply today, and misses about half as many of the 60.
+
+## 1. A test set
+
+You'll write the conventions from the tickets triage misses. A change can fit the tickets it was written from and still fail on others like them, so check it on tickets kept apart: a [test set](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md), labelled tickets held out, so no change is ever written from them.
+
+The team read triage's misses on the 60 and found four kinds. It has written six new tickets of each:
+
+- subscriptions, which are `billing` and can wait;
+- special requests, which are `other` and can wait;
+- money taken that shouldn't have been, which is `billing` and urgent;
+- refunds and returns that can wait: the money is `billing`, sending an item back is `returns`.
+
+They were written after seeing what triage misses, so they show whether a change fixes those kinds on new tickets, not whether triage got better in general.
+
+Create `db/testsets/triage.yml`:
+
+<Accordion title="The 24 test tickets">
+  <Testset />
+</Accordion>
+
+Load it the way chapter 10 loads the devset. Create `app/evaluation/testsets/triage.rb`:
+
+<TestsetLoader />
+
+Check it in the console:
+
+```irb
+$ bin/rails console
+helpdesk(dev)> testset = Testsets::Triage.examples;
+helpdesk(dev)> testset.size
+=> 24
+```
+
+## 2. Score triage as it is
+
+Before changing triage, score it on both sets: the 24 five times, where chapter 12's rule starts, and the 60 ten times, so you can count how often each ticket is missed. `Evaluate`'s `devset:` takes any labelled tickets, so the test set goes there too.
+
+[`num_threads: 16`](/reference/evaluate#options) scores 16 tickets at once, as chapter 12 suggested. The fifteen runs cost about $0.09, and take about four minutes:
+
+```irb
+helpdesk(dev)> devset = Devsets::Triage.examples;
+helpdesk(dev)> evaluate = DSPyRb::Evaluate[devset:, metric: Metrics::Triage, max_errors: 1, num_threads: 16];
+helpdesk(dev)> test_evaluate = DSPyRb::Evaluate[devset: testset, metric: Metrics::Triage, max_errors: 1, num_threads: 16];
+helpdesk(dev)> desk = TicketDesk.new;
+helpdesk(dev)> fresh = DSPyRb.lm.copy(cache: false);
+helpdesk(dev)> runs = 10.times.map do
+helpdesk(dev)*   DSPyRb.context(lm: fresh) { evaluate.call(desk) }
+helpdesk(dev)*   end;
+2026/12/07 07:10:16 INFO dspy.evaluate.evaluate: Average Metric: 53 / 60 (88.3%)
+2026/12/07 07:10:37 INFO dspy.evaluate.evaluate: Average Metric: 53 / 60 (88.3%)
+2026/12/07 07:10:56 INFO dspy.evaluate.evaluate: Average Metric: 52 / 60 (86.7%)
+2026/12/07 07:11:16 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 07:11:35 INFO dspy.evaluate.evaluate: Average Metric: 53 / 60 (88.3%)
+2026/12/07 07:11:55 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 07:12:16 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 07:12:35 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 07:12:54 INFO dspy.evaluate.evaluate: Average Metric: 57 / 60 (95.0%)
+2026/12/07 07:13:17 INFO dspy.evaluate.evaluate: Average Metric: 55 / 60 (91.7%)
+helpdesk(dev)> test_runs = 5.times.map do
+helpdesk(dev)*   DSPyRb.context(lm: fresh) { test_evaluate.call(desk) }
+helpdesk(dev)*   end;
+2026/12/07 07:13:27 INFO dspy.evaluate.evaluate: Average Metric: 19 / 24 (79.2%)
+2026/12/07 07:13:36 INFO dspy.evaluate.evaluate: Average Metric: 19 / 24 (79.2%)
+2026/12/07 07:13:46 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
+2026/12/07 07:14:04 INFO dspy.evaluate.evaluate: Average Metric: 18 / 24 (75.0%)
+2026/12/07 07:14:18 INFO dspy.evaluate.evaluate: Average Metric: 17 / 24 (70.8%)
+helpdesk(dev)> runs.map(&:score)
+=> [88.33, 88.33, 86.67, 90.0, 88.33, 90.0, 93.33, 90.0, 95.0, 91.67]
+helpdesk(dev)> test_runs.map(&:score)
+=> [79.17, 79.17, 75.0, 75.0, 70.83]
+```
+
+`desk`, `fresh` and the runs are as in chapter 12, and `test_evaluate` scores the test set. On the 60, triage scores 87% to 95%, as in chapter 12. On the 24, it scores 71% to 79%: these are the kinds it gets wrong.
+
+## 3. The misses on the test set
+
+Which test tickets does triage miss every time? List each run's misses with chapter 12's `missed`, and keep the steady misses, the ones in all five:
+
+```irb
+helpdesk(dev)> missed = lambda do |result|
+helpdesk(dev)*   result.results.filter_map { |example, _prediction, score| example.subject unless score }
+helpdesk(dev)*   end;
+helpdesk(dev)> test_misses = test_runs.map { |run| missed.call(run) };
+helpdesk(dev)> test_misses.map(&:size)
+=> [5, 5, 6, 6, 7]
+helpdesk(dev)> steady = test_misses.inject(:&)
+=> ["Start it again", "One box for both", "Tax on a local order", "Part of my refund", "Anything taken off?"]
+helpdesk(dev)> steady_results = test_runs.first.results.select { |example, _prediction, _score| steady.include?(example.subject) };
+helpdesk(dev)> steady_results.each do |example, prediction, _score|
+helpdesk(dev)*   puts "#{example.subject}: labelled #{example.category}, urgent #{example.urgent}"
+helpdesk(dev)*   puts "  triaged #{prediction.category}, urgent #{prediction.urgent}"
+helpdesk(dev)*   end;
+Start it again: labelled billing, urgent false
+  triaged account, urgent false
+One box for both: labelled billing, urgent false
+  triaged shipping, urgent false
+Tax on a local order: labelled billing, urgent true
+  triaged billing, urgent false
+Part of my refund: labelled billing, urgent false
+  triaged returns, urgent false
+Anything taken off?: labelled billing, urgent false
+  triaged returns, urgent false
+```
+
+Each breaks a convention the team keeps:
+
+- a subscription is `billing`, whatever the question about it;
+- a refund is `billing`, even when the item went back;
+- tax taken by mistake needs a reply today.
+
+## 4. Tell triage the conventions
+
+Chapter 2's `desc:` is where a signature tells the model what an output means. `urgent`'s says only "Needs a reply today", and `category` has none. Write the conventions there. Replace `app/signatures/triage_ticket.rb` with:
+
+<TriageTicket />
+
+- `category`'s `desc:` says what each category covers, as the team uses them.
+- `urgent`'s `desc:` says what a reply today prevents, and the team's rule on money: a wrong or extra charge we took is urgent, and a refund still to come can wait.
+
+Run `reload!`, so the console reads the edit, and make a desk with it. `desk` was made before the edit, so it stays triage as it was, to compare with.
+
+Score the new desk as in step 2. The fifteen runs cost about $0.11, and take about five minutes:
+
+```irb
+helpdesk(dev)> reload!
+Reloading...
+=> nil
+helpdesk(dev)> described = TicketDesk.new;
+helpdesk(dev)> described_runs = 10.times.map do
+helpdesk(dev)*   DSPyRb.context(lm: fresh) { evaluate.call(described) }
+helpdesk(dev)*   end;
+2026/12/07 12:32:35 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
+2026/12/07 12:32:57 INFO dspy.evaluate.evaluate: Average Metric: 54 / 60 (90.0%)
+2026/12/07 12:33:18 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
+2026/12/07 12:33:38 INFO dspy.evaluate.evaluate: Average Metric: 57 / 60 (95.0%)
+2026/12/07 12:34:01 INFO dspy.evaluate.evaluate: Average Metric: 57 / 60 (95.0%)
+2026/12/07 12:34:21 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 12:34:43 INFO dspy.evaluate.evaluate: Average Metric: 56 / 60 (93.3%)
+2026/12/07 12:35:04 INFO dspy.evaluate.evaluate: Average Metric: 58 / 60 (96.7%)
+2026/12/07 12:35:25 INFO dspy.evaluate.evaluate: Average Metric: 57 / 60 (95.0%)
+2026/12/07 12:35:46 INFO dspy.evaluate.evaluate: Average Metric: 59 / 60 (98.3%)
+helpdesk(dev)> described_test_runs = 5.times.map do
+helpdesk(dev)*   DSPyRb.context(lm: fresh) { test_evaluate.call(described) }
+helpdesk(dev)*   end;
+2026/12/07 12:35:56 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 12:36:07 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 12:37:04 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 12:37:15 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+2026/12/07 12:37:25 INFO dspy.evaluate.evaluate: Average Metric: 23 / 24 (95.8%)
+helpdesk(dev)> described_runs.map(&:score)
+=> [96.67, 90.0, 96.67, 95.0, 95.0, 93.33, 93.33, 96.67, 95.0, 98.33]
+helpdesk(dev)> described_test_runs.map(&:score)
+=> [95.83, 95.83, 95.83, 95.83, 95.83]
+```
+
+On the 24, triage now scores 96% in every run, against 71% to 79%.
+
+## 5. Is it better?
+
+The test set scores rose. Is that more than chance? Judge it by chapter 12's rule, on the test set:
+
+1. Score each desk five times. The change is better if it misses at least 18 fewer tickets over the five.
+2. If not, score each five more times. The change is better if it misses at least 20 fewer over the ten, 2 a run.
+
+```irb
+helpdesk(dev)> described_test_misses = described_test_runs.map { |run| missed.call(run) };
+helpdesk(dev)> test_misses.sum(&:size)
+=> 29
+helpdesk(dev)> described_test_misses.sum(&:size)
+=> 5
+helpdesk(dev)> test_misses.sum(&:size) - described_test_misses.sum(&:size) >= 18
+=> true
+```
+
+The description missed 24 fewer test tickets, so it's better, and you can stop here.
+
+If yours prints `false`, score each desk five more times on the test set, then check all ten:
+
+```irb
+helpdesk(dev)> 5.times do
+helpdesk(dev)*   test_runs << DSPyRb.context(lm: fresh) { test_evaluate.call(desk) }
+helpdesk(dev)*   described_test_runs << DSPyRb.context(lm: fresh) { test_evaluate.call(described) }
+helpdesk(dev)*   end;
+helpdesk(dev)> test_misses = test_runs.map { |run| missed.call(run) };
+helpdesk(dev)> described_test_misses = described_test_runs.map { |run| missed.call(run) };
+helpdesk(dev)> test_misses.sum(&:size) - described_test_misses.sum(&:size) >= 20
+```
+
+## 6. Did it break anything?
+
+The test set holds only the four kinds. The description could also change answers on the 60's other tickets, so check them two ways:
+
+1. In total, the change is worse if it misses at least 20 more of the 60 over the ten runs: chapter 12's rule, turned round.
+2. One ticket at a time, the change is worse if it misses a ticket in 8 or more of its 10 runs that triage as it was missed in 2 or fewer.
+
+A total can hide one ticket made worse when others got better. The second check finds it.
+
+```irb
+helpdesk(dev)> misses = runs.map { |run| missed.call(run) };
+helpdesk(dev)> described_misses = described_runs.map { |run| missed.call(run) };
+helpdesk(dev)> misses.sum(&:size)
+=> 59
+helpdesk(dev)> described_misses.sum(&:size)
+=> 30
+helpdesk(dev)> described_misses.sum(&:size) - misses.sum(&:size) >= 20
+=> false
+helpdesk(dev)> newly_missed = devset.map(&:subject).select do |subject|
+helpdesk(dev)*   described_misses.count { |run_misses| run_misses.include?(subject) } >= 8 &&
+helpdesk(dev)*     misses.count { |run_misses| run_misses.include?(subject) } <= 2
+helpdesk(dev)*   end
+=> []
+```
+
+`newly_missed` keeps each ticket `described` missed in 8 or more runs and `desk` in 2 or fewer: there are none. Neither check finds clear harm, so the description stays, and triage misses about 3 of the 60 a run, against about 6.
+
+It isn't free, though. Eleven tickets are now right in every run, but four are missed more often than before, such as "Marked delivered", missed in 9 of 10 runs against 4.
+
+That's fewer misses on the 60 too, but the description was written from their misses, so the test set is the fairer check.
+
+<Note>
+The rule on money first read "Money taken that shouldn't have been, such as a wrong or extra charge, is urgent even if it was taken once and has stopped." With it, triage called "Paid too much", an overpayment the customer asked to keep as credit, urgent in all ten runs; triage as it was got it right in all ten. In total the change still missed fewer, so only the ticket-by-ticket check caught it: that's why the check is there. The rule now says "a wrong or extra charge we took", and triage misses "Paid too much" in 4 of 10 runs: fewer, but not none.
+</Note>
+
+## 7. Show triage an example
+
+A description tells triage a convention in words. Another way is to show it one: demos, the worked examples DSPy shows the model before the inputs.
+
+Try it on triage as it was. `desk` missed "Charged twice", a charge taken by mistake, in 6 of its 10 runs on the 60:
+
+```irb
+helpdesk(dev)> misses.count { |run_misses| run_misses.include?("Charged twice") }
+=> 6
+```
+
+[`with_demos`](/reference/module#predictors-by-name) gives a copy of a program with demos for the predictors you name, and `named_predictors` lists the names. Triage's is `triage.predict`, the predictor inside chapter 4's `ChainOfThought`:
+
+```irb
+helpdesk(dev)> desk.named_predictors.map(&:first)
+=> ["triage.predict", "details"]
+```
+
+Show it three labelled tickets, one of them a delivery charge taken by mistake, and triage "Charged twice" three times. The three calls cost under a tenth of a cent:
+
+```irb
+helpdesk(dev)> examples = [
+helpdesk(dev)*   DSPyRb::Example[subject: "Wrong birthday", body: "The birthday on my account is wrong. It should be 14 March.", category: "account", urgent: false],
+helpdesk(dev)*   DSPyRb::Example[subject: "Signature on delivery?", body: "Does someone have to sign for my parcel when it comes?", category: "shipping", urgent: false],
+helpdesk(dev)*   DSPyRb::Example[subject: "Delivery charged by mistake", body: "Checkout said delivery was free, but order 6457 charged me 900 shillings for it.", category: "billing", urgent: true]
+helpdesk(dev)*   ];
+helpdesk(dev)> shown = desk.with_demos("triage.predict" => examples);
+helpdesk(dev)> charged_twice = devset.find { |example| example.subject == "Charged twice" };
+helpdesk(dev)> DSPyRb.context(lm: fresh) do
+helpdesk(dev)*   3.times.map { shown.call(subject: charged_twice.subject, body: charged_twice.body).urgent }
+helpdesk(dev)*   end
+=> [true, true, true]
+```
+
+Urgent all three times. Three calls show the idea, not a gain: that takes runs and a rule, as in steps 2 to 6.
+
+## 8. Test the test set
+
+Two slips would spoil the test set: a ticket that's also in the devset, which a change may have been written from, or a mistyped category. Create `test/evaluation/testsets/triage_test.rb`:
+
+<TestsetTest />
+
+In `test/evaluation/devsets/triage_test.rb`, check the test set's categories too, so the file reads:
+
+<DevsetTest />
+
+## 9. Check your work
+
+```bash
+bin/rubocop
+bin/rails test
+```
+
+Both should pass, with no offenses and 20 tests.
+
+## If something goes wrong
+
+<Warning>
+If `described` misses the same test tickets as `desk`, the console didn't read your edit. Save `app/signatures/triage_ticket.rb`, run `reload!`, and make `described` again.
+
+If a run stops with "Execution cancelled due to errors or interruption", a call failed, and `max_errors: 1` stopped the run. Read the error above it. If your key's rate limit refused the call, take `num_threads: 16` out of both `Evaluate`s, and run the step again.
+
+If step 5's check over ten runs prints `false`, your runs didn't show a gain of 2 tickets a run. Running the steps again until one prints `true` would turn chance into a verdict, so don't. Keep the description, so your app matches the tutorial's.
+
+If `newly_missed` names a ticket, such as "Marked delivered", the description made it worse in your runs. About 1 reader in 5 sees one, since the description misses "Marked delivered" more often than triage as it was. Keep the description, so your app matches the tutorial's. In your own app, a ticket here is a reason to look at the description again.
+</Warning>
+
+## Comparing with the tag
+
+The [`chapter-13` tag](https://github.com/samuelralak/dspy-tutorial/tree/chapter-13) holds the app at the end of this chapter. To compare yours with it:
+
+```bash
+git fetch tutorial --tags --force
+git add --all
+git diff --cached chapter-13 --stat
+```
+
+Expect the same files to differ as in chapter 1.
+
+## Reading DSPy's docs
+
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs, agents and evaluation, and [Coming from DSPy](/resources/coming-from-dspy) gives their names in Ruby.
+
+## Next
+
+Chapter 14 will show triage examples instead of words, and let DSPy choose them. Until then:
+
+<Card title="Hooks around model calls" icon="webhook" href="/production/hooks">
+  Check each model call before it's sent, and see it once it ends.
+</Card>

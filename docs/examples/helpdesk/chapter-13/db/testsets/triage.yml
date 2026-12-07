@@ -1,0 +1,110 @@
+---
+- subject: Pay once a year
+  body: Can I pay for my snack subscription once a year instead of every month?
+  category: billing
+  urgent: false
+- subject: Start it again
+  body: I stopped my olive oil subscription in March. Can I start it again?
+  category: billing
+  urgent: false
+- subject: Student price
+  body: Is there a student price for the plant subscription I already have?
+  category: billing
+  urgent: false
+- subject: One box for both
+  body: I have a tea subscription and a biscuit one. Can they come in one box with
+    one payment?
+  category: billing
+  urgent: false
+- subject: New card for my subscription
+  body: How do I move my dog-food subscription's payments to my new card?
+  category: billing
+  urgent: false
+- subject: Last month of the plan
+  body: My recipe-kit subscription is a six-month plan. Which month is the last one
+    I pay for?
+  category: billing
+  urgent: false
+- subject: Large print
+  body: My father has poor eyesight. Are the sewing machine's instructions available
+    in large print?
+  category: other
+  urgent: false
+- subject: A recipe card
+  body: I'd love a recipe card with the spice set, if you have one.
+  category: other
+  urgent: false
+- subject: A wool sample
+  body: Can I get a small sample of the wool before I order a whole jumper?
+  category: other
+  urgent: false
+- subject: Help setting it up
+  body: Could someone walk me through setting up my espresso machine on a video call?
+  category: other
+  urgent: false
+- subject: Hemming
+  body: Do you offer hemming? The curtains I like are too long for my window.
+  category: other
+  urgent: false
+- subject: Jars for a wedding
+  body: We need 40 of your glass jars for a wedding in June. Could you set them aside
+    for us?
+  category: other
+  urgent: false
+- subject: The wrong card
+  body: I chose my debit card at checkout, but the money came off my partner's credit
+    card saved on the account.
+  category: billing
+  urgent: true
+- subject: Charged instead of refunded
+  body: You were meant to refund 2,300 shillings for the vase I returned, but my card
+    was charged 2,300 instead.
+  category: billing
+  urgent: true
+- subject: A club I never joined
+  body: My card shows a 650-shilling club charge from you, but I never joined any
+    club.
+  category: billing
+  urgent: true
+- subject: Price rise on my payment plan
+  body: I'm paying for the dining table in instalments, and since you raised its price,
+    tomorrow's instalment will be 600 shillings higher.
+  category: billing
+  urgent: true
+- subject: Tax on a local order
+  body: You took import tax from my card for an order sent from your own warehouse
+    in town.
+  category: billing
+  urgent: true
+- subject: Top-up I switched off
+  body: I switched off automatic top-ups on my gift balance, but 1,000 shillings was
+    taken again today.
+  category: billing
+  urgent: true
+- subject: Part of my refund
+  body: You refunded 1,500 shillings for the jacket I sent back, but I paid 2,000.
+    Is the rest coming?
+  category: billing
+  urgent: false
+- subject: Anything taken off?
+  body: Will you take anything off my refund for the trainers I sent back because
+    I wore them once?
+  category: billing
+  urgent: false
+- subject: Refund in two parts
+  body: My refund for the sofa I sent back came as two smaller payments. Is that right?
+  category: billing
+  urgent: false
+- subject: Washed once
+  body: Can I still send back the blanket for a refund if I've washed it once?
+  category: returns
+  urgent: false
+- subject: The free gift too?
+  body: I'm returning order 3305 for a refund. Do I send back the free gift that came
+    with it as well?
+  category: returns
+  urgent: false
+- subject: No receipt
+  body: Can I still return the mirror for a refund without the receipt?
+  category: returns
+  urgent: false
