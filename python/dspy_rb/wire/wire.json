@@ -826,6 +826,31 @@
           "type": "boolean"
         }
       },
+      "call_lm": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "call_config": {
+        "required": false,
+        "value": {
+          "type": "values",
+          "constraints": {
+            "excludes": "api_key"
+          }
+        }
+      },
       "listeners": {
         "required": false,
         "value": {
@@ -3870,6 +3895,31 @@
           "type": "values"
         }
       },
+      "lm": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
+        }
+      },
+      "config": {
+        "required": false,
+        "value": {
+          "type": "values",
+          "constraints": {
+            "excludes": "api_key"
+          }
+        }
+      },
       "tools": {
         "required": false,
         "value": {
@@ -3938,6 +3988,22 @@
         "required": false,
         "value": {
           "type": "values"
+        }
+      },
+      "lm": {
+        "required": false,
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "shape",
+              "name": "LM"
+            },
+            {
+              "type": "shape",
+              "name": "DummyLM"
+            }
+          ]
         }
       }
     },

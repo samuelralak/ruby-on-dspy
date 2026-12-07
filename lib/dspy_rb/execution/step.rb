@@ -8,6 +8,9 @@ module DSPyRb
 
       # The predictor making the request, or the one it evaluates, by which a program holding it names it.
       param :program, Wire::Types.Interface(:component_name).optional, default: proc {}, reader: :private
+
+      # DSPy's lm= for a call alone, which it goes to ahead of its predictor's own (dspy/predict/predict.py:159).
+      option :lm, default: proc {}, reader: :private
       option :context, default: proc { Context.current }, reader: :private
 
       # Whether `model` is a DummyLM of a list, which asks Ruby for each next answer; one by text asks nothing.
@@ -18,12 +21,13 @@ module DSPyRb
       end
 
       # Only a predictor's call needs an LM; with none, an evaluate or a metric runs as in DSPy until it calls a model.
-      def call(described, inputs, serve: nil, listeners: nil, &stream)
+      def call(described, inputs, serve: nil, listeners: nil, config: nil, &stream)
         refuse(described, inputs) if described.is_a?(Wire::Predictor)
 
+        config &&= Wire::Departure.taken(Wire::LM::Config, config, "#{program.class.name}#call's config")
         typed = Values::Types.typed(inputs)
         sent = Values::Types.carried(inputs)
-        fields = { program: described, inputs: sent, typed:, listeners:, stream: }
+        fields = { program: described, inputs: sent, typed:, listeners:, stream:, call_config: config }
 
         ask(Wire::CallRequest, Wire::Completed, serve:, **fields) do |reply, spend|
           traced(reply, inputs, sent)
@@ -80,7 +84,7 @@ module DSPyRb
         collector = context.collector
 
         collector&.stop_if_stopped
-        exchange = Context.ask(shape, serve: served(model, serve), **request(shape, model, fields))
+        exchange = Context.ask(shape, serve: served(scripted(model), serve), **request(shape, model, fields))
         spend = exchange.spend
 
         collector&.add(spend)
@@ -95,7 +99,17 @@ module DSPyRb
       # A predictor's inputs, and its call with no LM; a Module's predictors are refused as its forward calls them.
       def refuse(predictor, inputs)
         Inputs.refuse(inputs, "#{program.class.name}#call", predictor)
-        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless own_lm || context.callback
+        raise Error, "no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context" unless called || context.callback
+      end
+
+      # The LM a predictor's call goes to: the call's own, the predictor's, else the one in force (predict.py:159).
+      def called
+        lm || program.lm || own_lm
+      end
+
+      # The DummyLM of a list whose script answers the request: the call's own, its predictor's, else the one in force.
+      def scripted(model)
+        [lm, program&.lm, model].find { Step.scripted?(_1) }
       end
 
       # A binary String is bytes, as File.binread gives them; any other String is text.
@@ -113,6 +127,7 @@ module DSPyRb
         settings = {
           component: program && context.collector&.name(program),
           lm: model&.description,
+          call_lm: lm&.description,
           adapter: context.adapter || configured(:adapter)
         }
 

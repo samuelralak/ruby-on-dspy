@@ -300,8 +300,8 @@ class Remaining:
     answers: list[Values]
     ruby: Ruby
 
-    # The request that named the DummyLM, whose Ruby side answers, though a nested request inheriting it calls.
-    request: int
+    # Whose Ruby side answers: the request that named the DummyLM, though a nested one calls, else the one calling.
+    request: int | None
 
     def __iter__(self) -> Self:
         """Give itself, as an iterator does."""
@@ -311,8 +311,8 @@ class Remaining:
     def __next__(self) -> dict[str, object]:
         """Ask Ruby for the index of the next answer not yet used, and give that answer; none left ends the list."""
 
-        def asked(callback: int, _: int) -> NextCall:
-            return NextCall(id=callback, request=self.request)
+        def asked(callback: int, calling: int) -> NextCall:
+            return NextCall(id=callback, request=calling if self.request is None else self.request)
 
         index = returned(self.ruby.ask(asked))
 

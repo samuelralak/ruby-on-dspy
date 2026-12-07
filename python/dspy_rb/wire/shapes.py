@@ -163,6 +163,8 @@ class CallRequest:
     typed: list[Typed] | None = None
     within: int | None = None
     gated: bool | None = None
+    call_lm: LM | DummyLM | None = None
+    call_config: Values | None = None
     listeners: list[StreamListener] | None = None
 
 
@@ -827,6 +829,8 @@ class Predictor:
     instructions: str | None = None
     demos: list[Example] | None = None
     decisions: Values | None = None
+    lm: LM | DummyLM | None = None
+    config: Values | None = None
     tools: list[Tool] | None = None
     max_iters: int | None = None
     task: str | None = None
@@ -842,6 +846,7 @@ class PredictorState:
     instructions: str | None = None
     demos: list[Example]
     decisions: Values | None = None
+    lm: LM | DummyLM | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

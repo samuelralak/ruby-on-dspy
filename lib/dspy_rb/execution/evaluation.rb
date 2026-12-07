@@ -19,7 +19,7 @@ module DSPyRb
         scored = predictor || Wire::RubyProgram.new(ruby: name(program))
         fields = { program: scored, devset: sent_devset(predictor), metric: scorer.description, options:, overrides: }
 
-        Step.new(predictor && program).ask(Wire::Evaluate, Wire::Evaluated, serve:, **fields) do |reply, spend|
+        step(program, predictor).ask(Wire::Evaluate, Wire::Evaluated, serve:, **fields) do |reply, spend|
           Values::EvaluationResult.new(score: reply.score, results: results(reply.results), spend:)
         end
       end
@@ -34,6 +34,16 @@ module DSPyRb
       end
 
       private
+
+      # A predictor's, whose own list of answers DSPy's judge would take from, asking the LM in force on its request.
+      def step(program, predictor)
+        return Step.new unless predictor
+        return Step.new(program) if [program.lm, Step.new.own_lm].select { Step.scripted?(_1) }.uniq.size < 2
+
+        raise Error,
+              "an evaluate can't tell its predictor's DummyLM's list of answers from the one in force's: use the " \
+              "same one in both places, or give the other its answers by text"
+      end
 
       # Refused by its class alone, never quoting what was given.
       def taken(value, value_class)

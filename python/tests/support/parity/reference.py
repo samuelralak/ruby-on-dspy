@@ -1347,6 +1347,7 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "adapter": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "providers": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
     "lm_options": lambda texts: _gepa(dspy.Predict("question -> answer"), texts),
+    "predictor_config": lambda texts: _gepa(dspy.Predict("question -> answer", temperature=0.3, max_tokens=400), texts),
     "values": lambda texts: _gepa(dspy.Predict(_Values), texts),
     "demos.predict": lambda texts: _gepa(_with_demos(dspy.Predict(_QA), DEMOS), texts),
     "demos.chain_of_thought": lambda texts: _gepa(_with_demos(dspy.ChainOfThought(_QA), DEMOS), texts),

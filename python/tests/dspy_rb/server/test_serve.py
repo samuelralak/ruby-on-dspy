@@ -521,7 +521,7 @@ def test_a_direct_call_whose_facts_cannot_be_read_counts_its_call_unrecorded(
     assert (reply.outputs, peer.calls(23), reply.unrecorded) == (["Paris."], [], 1)
 
 
-@pytest.mark.parametrize("kind", ["call", "generate"])
+@pytest.mark.parametrize("kind", ["call", "generate", "own"])
 def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
     peer: Peer,
     running: Start,
@@ -546,6 +546,12 @@ def test_dspys_history_keeps_no_more_calls_than_the_server_has_threads(
         asked: dict[str, JsonValue] = (
             call(request_id, lm=client) if kind == "call" else {**generate(request_id), "lm": client}
         )
+
+        # Else the predictor's own, the LM it holds, with none in force.
+        if kind == "own":
+            asked = call(request_id, program={**predictor(), "lm": client})
+
+            del asked["lm"]
 
         assert isinstance(peer.ask(asked), Completed | Generated)
 

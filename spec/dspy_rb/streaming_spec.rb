@@ -35,6 +35,20 @@ RSpec.describe DSPyRb, ".streamify", :one_python do
   end
 end
 
+RSpec.describe DSPyRb, ".streamify of a predictor with an LM of its own", :one_python do
+  it "streams from its own LM, ahead of the one in force" do
+    script({ fields: { answer: Support::Streaming::ANSWER } })
+
+    seen = []
+    listeners = [DSPyRb::StreamListener["answer"]]
+    stream = DSPyRb.streamify(DSPyRb::Predict["question -> answer", lm: openai], stream_listeners: listeners)
+    result = DSPyRb.context(lm: DSPyRb::DummyLM[[{ answer: "In force." }]]) { stream.call(question: "?") { seen << _1 } }
+
+    expect([seen.map(&:chunk).join, result.spend.calls.map(&:model)])
+      .to eq([Support::Streaming::ANSWER, ["openai/gpt-4.1-mini"]])
+  end
+end
+
 RSpec.describe DSPyRb, ".streamify, stopped by its block", :one_python do
   include Support::Streaming
 

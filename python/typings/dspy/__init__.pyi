@@ -35,6 +35,8 @@ class BaseLM:
     history: list[dict[str, object]]
     callbacks: list[BaseCallback]
     def copy(self, **kwargs: object) -> Self: ...
+    # Its key left out (clients/base_lm.py:231-260), as a saved predictor holds it.
+    def dump_state(self) -> dict[str, Any]: ...
     # A prompt string's outputs, as a direct call makes them, its options passed whole for DSPy to check, its own cache
     # and rollout_id among them; a Request is DSPy's own adapters' to give.
     def __call__(
@@ -103,7 +105,10 @@ class Predict(Module):
     demos: list[Example | dict[str, object]]
     # Each decision output's settings (predict/predict.py:64), checked as each call starts.
     fields: dict[str, object]
-    def __init__(self, signature: str | type[Signature]) -> None: ...
+    # Its own LM and call options, ahead of the LM in force (predict/predict.py:62-66, 156-159).
+    lm: BaseLM | None
+    config: dict[str, object]
+    def __init__(self, signature: str | type[Signature], **config: object) -> None: ...
     def set_criteria(self, field: str, criteria: object) -> None: ...
 
 class ChainOfThought(Module):

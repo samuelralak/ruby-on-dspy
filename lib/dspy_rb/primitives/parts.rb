@@ -55,11 +55,18 @@ module DSPyRb
       program
     end
 
-    # A copy marked as an optimizer marks the program it gives: a Module by MARK, a predictor in its description.
-    def marked(compiled)
-      return program.dup.tap { _1.instance_variable_set(MARK, compiled) } if program.is_a?(Module)
+    # A copy marked as an optimizer marks the program it gives: a Module by MARK, holding `replacements`.
+    def marked(compiled, replacements = {})
+      return substitute(replacements).tap { _1.instance_variable_set(MARK, compiled) } if program.is_a?(Module)
 
       rebuilt(program.predictor.new(compiled:))
+    end
+
+    # The LM DSPy's state names: a predictor's own where unchanged, keeping its key's variable and a DummyLM's answers.
+    def held_lm(predictor, described)
+      return predictor.lm if predictor.lm&.description == described
+
+      described && (described.is_a?(Wire::LM) ? LM : DummyLM).new(described)
     end
 
     # By its class, so a predictor of the user's with a forward of its own is still a predictor.
@@ -82,11 +89,11 @@ module DSPyRb
 
     private
 
-    # A predictor of the program's own kind from its description, keeping its signature, and a ReAct its tools.
+    # A predictor of the program's own kind from its description, keeping its signature and LM, and a ReAct its tools.
     def rebuilt(described)
       kept = { tools: (program.tools if program.is_a?(ReAct)), signature: program.instance_variable_get(:@signature) }
 
-      program.class.new(described, **kept.compact)
+      program.class.new(described, **kept.compact, lm: program.lm)
     end
 
     # A compiled module DSPy keeps frozen, though a Predict is a parameter, never frozen (base_module.py:36-58).

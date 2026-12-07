@@ -238,6 +238,8 @@ RSpec.describe DSPyRb::Predict, "its public methods" do
       %i[
         predictor
         call
+        lm
+        with_lm
         with_instructions
         with_demos
         with_fields
@@ -508,9 +510,9 @@ RSpec.describe DSPyRb::Predict, "given an input DSPy reserves", :one_python do
   it "refuses it at the call, named by a Symbol or a String, on either kind, sending nothing" do
     script({ fields: { reasoning: "It is.", answer: "Paris" } })
 
-    [described_class, DSPyRb::ChainOfThought].product([:lm, "lm"]) do |kind, name|
+    [described_class, DSPyRb::ChainOfThought].product([:demos, "demos", "lm"]) do |kind, name|
       expect { kind["question -> answer"].call(question: "?", name => {}) }
-        .to raise_error(DSPyRb::Error, "#{kind.name}#call takes no input named lm: DSPy reserves that name")
+        .to raise_error(DSPyRb::Error, "#{kind.name}#call takes no input named #{name}: DSPy reserves that name")
     end
 
     judge = described_class["question, prediction -> verdict"]
@@ -684,5 +686,116 @@ RSpec.describe DSPyRb::Predict, "given a decision another one gave" do
     end
 
     expect(logs).to match([exclude("Type mismatch"), include("Type mismatch for field 'urgent'")])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "with an LM and options of its own", :one_python do
+  let(:own) { DSPyRb::DummyLM[[{ answer: "Own." }]] }
+
+  it "calls its own LM ahead of the one in force, keeps it in its copies, and with_lm(nil) drops it" do
+    script({ fields: { answer: "In force." } })
+
+    predictor = described_class["question -> answer", lm: own].with_instructions("Answer.")
+
+    expect([predictor.lm, predictor.call(question: "?").answer, recorded]).to eq([own, "Own.", []])
+    expect(predictor.with_lm(nil).lm).to be_nil
+    expect([DSPyRb::ChainOfThought["q -> a", lm: own], DSPyRb::ReAct["q -> a", tools: [], lm: own]].map(&:lm))
+      .to all(equal(own))
+  end
+
+  it "goes to a call's own LM and options ahead of its own, merged over them, under the gates and listeners" do
+    script({ fields: { answer: "Paris" } })
+
+    seen = []
+    predictor = described_class["question -> answer", lm: own, config: { temperature: 0.2, max_tokens: 50 }]
+    hooks = { before_call: ->(call) { seen << call.model }, on_call: ->(call) { seen << call.settings.to_h } }
+    result = DSPyRb.context(**hooks) { predictor.call(question: "?", lm: openai, config: { temperature: 0.9 }) }
+
+    expect(seen).to eq(["openai/gpt-4.1-mini", { temperature: 0.9, max_tokens: 50 }])
+    expect(result.spend.calls.map(&:model)).to eq(["openai/gpt-4.1-mini"])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "holding a DummyLM's list of answers, with another in force", :one_python do
+  it "answers from its own list, the one in force's left as it was" do
+    own = DSPyRb::DummyLM[[{ answer: "Own." }]]
+    in_force = DSPyRb::DummyLM[[{ answer: "In force." }]]
+    answer = DSPyRb.context(lm: in_force) { described_class["question -> answer", lm: own].call(question: "?").answer }
+
+    expect([answer, own.next_index, in_force.next_index]).to eq(["Own.", nil, 0])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "given options of an LM's it cannot take", :one_python do
+  it "refuses a key or host in its options, at the call too, lm: of no LM, and options on a ReAct, as DSPy's" do
+    script({ fields: { answer: "Paris" } })
+
+    host = "api_base: is refused in config, which keeps its LM's model, host and key"
+
+    expect { described_class["q -> a", config: { api_base: "x" }] }.to raise_error(DSPyRb::Error, /\A#{host}/)
+    expect { described_class["q -> a", config: { api_key: "x" }] }.to raise_error(DSPyRb::Error, /\Aapi_key: is/)
+
+    expect { described_class["q -> a", lm: "openai/m"] }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict cannot take lm as given")
+
+    expect { DSPyRb::ReAct["q -> a", tools: [], config: {}] }.to raise_error(ArgumentError, /config/)
+
+    expect { described_class["question -> answer"].call(question: "?", config: { base_url: "http://elsewhere" }) }
+      .to raise_error(DSPyRb::Error, /\Abase_url: is refused in config/)
+
+    expect { described_class["question -> answer"].call(question: "?", lm: "openai/m") }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict#call cannot take lm as given")
+
+    expect(recorded).to eq([])
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "saving and loading its LM", :one_python do
+  let(:lm) { DSPyRb::LM["openai/gpt-4.1-mini", temperature: 0.5, api_key_env: "OPENAI_API_KEY"] }
+
+  it "saves it as DSPy does, and loads one Python saved, its host dropped as DSPy's default drops it" do
+    dumped = Support.python_json(<<~PYTHON)
+      import json, dspy
+      predict = dspy.Predict("question -> answer")
+      predict.lm = dspy.LM("openai/gpt-4.1-mini", temperature=0.5, api_base="http://elsewhere")
+      print(json.dumps(predict.dump_state()))
+    PYTHON
+
+    hosted = DSPyRb::LM["openai/gpt-4.1-mini", temperature: 0.5, api_base: "http://elsewhere"]
+    loaded = described_class["question -> answer"].load_state(dumped).lm.description
+    options = dumped["lm"].except("_dspy_lm_class", "model", "api_base").transform_keys(&:to_sym)
+
+    expect(described_class["question -> answer", lm: hosted].dump_state).to eq(dumped)
+    expect([loaded.model, loaded.options]).to eq(["openai/gpt-4.1-mini", options])
+  end
+
+  it "keeps its own through its own load, its key never saved, and gives none from an optimizer that resets it" do
+    predictor = described_class["question -> answer", lm:]
+    trainset = [DSPyRb::Example[question: "?", answer: "4"].with_inputs(:question)]
+    state = predictor.dump_state
+
+    expect([predictor.load_state(state).lm, state.to_s.include?("spec-openai-key")]).to eq([lm, false])
+    expect(DSPyRb::LabeledFewShot[k: 1].compile(predictor, trainset:).lm).to be_nil
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "with an LM whose key's variable is unset", :one_python do
+  it "reads the variable only for a call, so its text, save and load need none" do
+    unset = DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "RUBY_ON_DSPY_SPEC_UNSET_KEY"]
+    predictor = described_class["question -> answer", lm: unset]
+    loaded = predictor.load_state(predictor.dump_state)
+
+    expect([predictor.instruction, loaded.lm])
+      .to eq(["Given the fields `question`, produce the fields `answer`.", unset])
+    expect { predictor.call(question: "?") }.to raise_error(DSPyRb::Refused, /\ARUBY_ON_DSPY_SPEC_UNSET_KEY, which/)
+  end
+end
+
+RSpec.describe DSPyRb::Predict, "saving and loading an LM of its own on a host", :one_python do
+  it "loads it back as itself, host and key's variable, though DSPy's load drops a saved host" do
+    lm = DSPyRb::LM["openai/gpt-4.1-mini", api_base: "https://proxy.example/v1", api_key_env: "OPENAI_API_KEY"]
+    predictor = described_class["question -> answer", lm:]
+
+    expect(predictor.load_state(predictor.dump_state).lm).to equal(lm)
   end
 end

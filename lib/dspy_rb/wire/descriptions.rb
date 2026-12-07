@@ -40,29 +40,6 @@ module DSPyRb
       attribute :args, Types::Strict::Array.of(ToolArg)
     end
 
-    # A predictor as DSPy builds it.
-    class Predictor < Shape
-      attribute :kind, Types::Strict::String.enum("predict", "chain_of_thought", "react")
-      attribute :fields, Types::Strict::Array.of(Field)
-      attribute? :reasoning, Types::Strict::String.enum("written")
-      attribute? :instructions, Types::Text
-      attribute? :demos, Types::Strict::Array.of(Example)
-
-      # DSPy's per-output decision settings, its Predict's own `fields`, which DSPy checks as each call starts.
-      attribute? :decisions, Types::Values
-
-      # A ReAct's tools, its turn budget, and the signature's own instructions, which ReAct writes into its text.
-      attribute? :tools, Types::Strict::Array.of(Tool)
-      attribute? :max_iters, Types::Count
-      attribute? :task, Types::Text
-
-      # Marked by an optimizer, as DSPy marks the program it gives: a compiled module's predictors stay as they are.
-      attribute? :compiled, Types::Strict::Bool
-
-      # A compile's teacher, whose tools' callbacks say so, for Ruby to call the teacher's tools.
-      attribute? :teacher, Types::Strict::Bool
-    end
-
     # One of DSPy's own metrics by its name and DSPy's options for it: DSPyRb::Metric's description.
     class Metric < Shape
       attribute :name,
@@ -124,29 +101,6 @@ module DSPyRb
       attribute :parameters, Types::Strict::Array.of(Parameter)
     end
 
-    # A predictor of a Ruby program at the path of instance variables it is held at, else the earlier path holding it.
-    class Part < Shape
-      attribute :path, Types::Name
-      attribute? :predictor, Predictor
-      attribute? :same, Types::Name
-    end
-
-    # A Ruby program DSPy calls back, by its class's name; for a compile, its parts and the compiled marks it holds.
-    class RubyProgram < Shape
-      attribute :ruby, Types::Name
-      attribute? :parts, Types::Strict::Array.of(Part)
-
-      # Its own mark, as a predictor's is, apart from the paths of its compiled modules, which any variable may name.
-      attribute? :compiled, Types::Strict::Bool
-      attribute? :compiled_modules, Types::Strict::Array.of(Types::Name)
-
-      # A compile's teacher, whose program callbacks say so, for Ruby to call the teacher's forward.
-      attribute? :teacher, Types::Strict::Bool
-
-      # Its Ruby source, which MIPROv2's program-aware proposer reads as it reads a Python program's.
-      attribute? :source, Types::Strict::String
-    end
-
     # A model, DSPy's open option set, and the variable naming its key: DSPyRb::LM's description.
     class LM < Shape
       # No key travels in a request: Python reads it from its own environment.
@@ -179,7 +133,10 @@ module DSPyRb
                              .constrained(excludes: :api_key)
 
       # One copy's options, refused as an LM's are, and any that would change where its calls go or their key.
-      Copy = Types::Values.constructor { |options| Options[kept(options)] }.constrained(excludes: :api_key)
+      Copy = Types::Values.constructor { |options| Options[kept(options, "a copy")] }.constrained(excludes: :api_key)
+
+      # A predictor's options for its calls, DSPy's config, refused as a copy's are, since DSPy sends them with each.
+      Config = Types::Values.constructor { |options| Options[kept(options, "config")] }.constrained(excludes: :api_key)
 
       attribute :model, Types::Name
       attribute :options, Options
@@ -189,14 +146,14 @@ module DSPyRb
       attribute? :copies, Types::Strict::Array.of(Copy)
 
       # `options` as given; one of KEPT is refused by its name, never its value.
-      def self.kept(options)
+      def self.kept(options, place)
         moved = KEPT.find { options.key?(_1) }
 
         return options unless moved
 
         remedy = "for another model, host or provider, make a new DSPyRb::LM"
 
-        raise Error, "#{moved}: is refused in a copy, which keeps its LM's model, host and key: #{remedy}"
+        raise Error, "#{moved}: is refused in #{place}, which keeps its LM's model, host and key: #{remedy}"
       end
 
       private_class_method :kept
@@ -232,6 +189,75 @@ module DSPyRb
       attribute? :reasoning, Types::Strict::Bool
       attribute? :adapter, Adapter
       attribute? :copies, Types::Strict::Array.of(LM::Copy)
+    end
+
+    # A predictor as DSPy builds it.
+    class Predictor < Shape
+      attribute :kind, Types::Strict::String.enum("predict", "chain_of_thought", "react")
+      attribute :fields, Types::Strict::Array.of(Field)
+      attribute? :reasoning, Types::Strict::String.enum("written")
+      attribute? :instructions, Types::Text
+      attribute? :demos, Types::Strict::Array.of(Example)
+
+      # DSPy's per-output decision settings, its Predict's own `fields`, which DSPy checks as each call starts.
+      attribute? :decisions, Types::Values
+
+      # Its own LM and options, which its calls go by ahead of the LM in force (dspy/predict/predict.py:156-159).
+      attribute? :lm, LM | DummyLM
+      attribute? :config, LM::Config
+
+      # A ReAct's tools, its turn budget, and the signature's own instructions, which ReAct writes into its text.
+      attribute? :tools, Types::Strict::Array.of(Tool)
+      attribute? :max_iters, Types::Count
+      attribute? :task, Types::Text
+
+      # Marked by an optimizer, as DSPy marks the program it gives: a compiled module's predictors stay as they are.
+      attribute? :compiled, Types::Strict::Bool
+
+      # A compile's teacher, whose tools' callbacks say so, for Ruby to call the teacher's tools.
+      attribute? :teacher, Types::Strict::Bool
+    end
+
+    # A predictor of a Ruby program at the path of instance variables it is held at, else the earlier path holding it.
+    class Part < Shape
+      attribute :path, Types::Name
+      attribute? :predictor, Predictor
+      attribute? :same, Types::Name
+    end
+
+    # A Ruby program DSPy calls back, by its class's name; for a compile, its parts and the compiled marks it holds.
+    class RubyProgram < Shape
+      attribute :ruby, Types::Name
+      attribute? :parts, Types::Strict::Array.of(Part)
+
+      # Its own mark, as a predictor's is, apart from the paths of its compiled modules, which any variable may name.
+      attribute? :compiled, Types::Strict::Bool
+      attribute? :compiled_modules, Types::Strict::Array.of(Types::Name)
+
+      # A compile's teacher, whose program callbacks say so, for Ruby to call the teacher's forward.
+      attribute? :teacher, Types::Strict::Bool
+
+      # Its Ruby source, which MIPROv2's program-aware proposer reads as it reads a Python program's.
+      attribute? :source, Types::Strict::String
+    end
+
+    # A predictor's state by its name: its raw instructions and decision settings when they changed, and its demos.
+    class PredictorState < Shape
+      attribute :name, Types::Name
+      attribute? :instructions, Types::Text
+      attribute :demos, Types::Strict::Array.of(Example)
+
+      # Each output's settings that changed, one DSPy dropped as nil, as Predict#with_fields takes them.
+      attribute? :decisions, Types::Values
+
+      # The LM it holds, as Ruby described it where DSPy's state of it is unchanged; left out for none.
+      attribute? :lm, LM | DummyLM
+    end
+
+    # What a compile or a load gave: each predictor DSPy's optimizers see, and whether DSPy marked it compiled.
+    class ProgramState < Shape
+      attribute :predictors, Types::Strict::Array.of(PredictorState)
+      attribute :compiled, Types::Strict::Bool
     end
   end
 end

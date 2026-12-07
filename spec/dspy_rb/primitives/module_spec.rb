@@ -334,6 +334,8 @@ RSpec.describe DSPyRb::Module, "its public methods" do
           with_demos
           fields
           with_fields
+          lm
+          with_lm
           compiled?
           save
           load
@@ -385,5 +387,37 @@ RSpec.describe DSPyRb::Module, "keeping the spend of a call that failed" do
     seen = seen_by_on_call { calls = rescued.call(question: "fail").spend.calls }
 
     expect([seen.size, calls.size]).to eq([1, 1])
+  end
+end
+
+RSpec.describe DSPyRb::Module, "with an LM for its predictors", :one_python do
+  include Support::Programs
+
+  let(:own) { DSPyRb::DummyLM[[{ answer: "Lyon" }, { answer: "Nice" }, { answer: "Paris" }]] }
+
+  it "sets every predictor's on a copy, reads the one they hold, and raises where they hold several" do
+    copy = nested_program.with_lm(own)
+    thought = DSPyRb::ChainOfThought["question -> answer", lm: own]
+    several = "Support::Programs::Holding holds no predictor, or its predictors hold several LMs"
+
+    expect([copy.named_predictors.map { _2.lm }.uniq, copy.lm, nested_program.lm]).to eq([[own], own, nil])
+
+    expect { Support::Programs::Holding.new(Support::Programs::Inner.new, thought, thought).lm }
+      .to raise_error(DSPyRb::Error, several)
+  end
+
+  it "has each predictor answer from its own DummyLM's list under an evaluate, ahead of the one in force" do
+    script({ fields: { answer: "In force." } })
+
+    example = DSPyRb::Example[question: "?", answer: "Paris"].with_inputs(:question)
+    metric = ->(gold, predicted, _ = nil) { gold.answer == predicted.answer }
+    evaluate = DSPyRb::Evaluate[devset: [example], metric:]
+    alone = DSPyRb::Predict["question -> answer", lm: DSPyRb::DummyLM[[{ answer: "Paris" }]]]
+
+    predicts = Array.new(3) { DSPyRb::Predict["question -> answer"] }
+    program = Support::Programs::Holding.new(*predicts).with_lm(own)
+
+    expect([program, alone].map { evaluate.call(_1).score }).to eq([100.0, 100.0])
+    expect(recorded).to eq([])
   end
 end

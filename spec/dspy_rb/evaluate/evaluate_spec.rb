@@ -324,6 +324,22 @@ RSpec.describe DSPyRb::Evaluate, "run by DSPy with no LM configured", :one_pytho
   end
 end
 
+RSpec.describe DSPyRb::Evaluate, "of a predictor whose own DummyLM's answers come as a list", :one_python do
+  it "refuses a list in force too, which DSPy's judge would take its predictor's answers from, sending nothing" do
+    script({ fields: { response: "Paris" } })
+
+    example = DSPyRb::Example[question: "Capital of France?", response: "Paris"].with_inputs(:question)
+    evaluate = described_class[devset: [example], metric: DSPyRb::Metric.semantic_f1]
+    predictor = DSPyRb::Predict["question -> response", lm: DSPyRb::DummyLM[[{ response: "Paris" }]]]
+    judge = DSPyRb::DummyLM[[{ plan: "Both name it.", recall: 1.0, precision: 0.5 }]]
+
+    expect { DSPyRb.context(lm: judge) { evaluate.call(predictor) } }
+      .to raise_error(DSPyRb::Error, /\Aan evaluate can't tell its predictor's DummyLM's list of answers from/)
+
+    expect([predictor.lm.next_index, judge.next_index, recorded]).to eq([0, 0, []])
+  end
+end
+
 RSpec.describe DSPyRb::Evaluate, "given examples with an input DSPy reserves", :one_python do
   let(:exact) { ->(example, prediction) { example[:answer] == prediction.answer } }
 

@@ -48,6 +48,18 @@ module DSPyRb
       replaced(fields) { |predictor, entries| predictor.with_fields(**Wire::Json.keyed(entries, place)) }
     end
 
+    # DSPy's set_lm on a copy: every predictor's own LM (dspy/primitives/module.py:179-196).
+    def with_lm(lm)
+      replaced(named_predictors.to_h { |name, _| [name, lm] }) { |predictor, given| predictor.with_lm(given) }
+    end
+
+    # DSPy's get_lm: the one LM its predictors hold, nil for none; raised when they hold several, or it holds none.
+    def lm
+      lms = named_predictors.map { |_, predictor| predictor.lm }.uniq
+
+      lms.size == 1 ? lms.first : raise(Error, "#{self.class} holds no predictor, or its predictors hold several LMs")
+    end
+
     # Whether DSPy marks it compiled, as an optimizer marks the program it gives.
     def compiled?
       instance_variable_get(Parts::MARK) == true

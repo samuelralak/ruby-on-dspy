@@ -14,6 +14,15 @@ module Parity
         controls: [Control.new(name: "the temperature dropped", options: { model_type: "chat", max_tokens: 400 })]
       ),
       Case.new(
+        name: "a predictor's own options",
+        reference: "predictor_config",
+        program: -> { DSPyRb::Predict["question -> answer", config: { temperature: 0.3, max_tokens: 400 }] },
+        runs: HAMLET,
+        script: ANSWERED,
+        options: { model_type: "chat" },
+        controls: [Control.new(name: "its options dropped", reference: "lm_options")]
+      ),
+      Case.new(
         name: "an Anthropic model",
         reference: "providers",
         program: -> { DSPyRb::Predict["question -> answer"] },

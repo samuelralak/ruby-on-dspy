@@ -7,7 +7,7 @@ module DSPyRb
     option :tools, proc { |given, react| taken_tools(given, react.class) }, default: proc { needs_tools }
 
     # The signature's instructions go into ReAct's own text as its task; no max_iters leaves DSPy's 20.
-    def self.[](signature, tools:, max_iters: nil)
+    def self.[](signature, tools:, max_iters: nil, lm: nil)
       signature = taken_signature(signature)
       described = {
         kind: "react",
@@ -17,7 +17,7 @@ module DSPyRb
         task: signature.instructions
       }
 
-      new(Wire::Departure.taken(Wire::Predictor, described.compact, name), tools:, signature:)
+      new(Wire::Departure.taken(Wire::Predictor, described.compact, name), tools:, signature:).with_lm(lm)
     end
 
     # Refused by place and class alone.
@@ -68,8 +68,8 @@ module DSPyRb
 
     private
 
-    def rebuilt(predictor)
-      self.class.new(predictor, tools:, signature:)
+    def rebuilt(predictor, lm: self.lm)
+      self.class.new(predictor, tools:, signature:, lm:)
     end
 
     # As `new` is refused without tools, advising its builder.

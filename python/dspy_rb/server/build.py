@@ -37,11 +37,15 @@ class Built:
     leaf: dspy.Predict
 
 
-def predictor(description: Predictor, ruby: Ruby) -> Built:
+def predictor(description: Predictor, ruby: Ruby, *, keyed: bool = True) -> Built:
     """DSPy's own predictor for `description`, its instructions applied last and its demos and decisions set."""
     built = _kind(description, _signature(description.fields), ruby)
 
     apply(built.leaf, description.instructions, description.demos, description.decisions)
+
+    # Where DSPy's set_lm and Predict(signature, **config) put them (dspy/predict/predict.py:62-66, 156-159).
+    built.leaf.lm = None if description.lm is None else _own_lm(description.lm, ruby, keyed=keyed)
+    built.leaf.config = taken(description.config or {})
 
     if description.compiled:
         built.module._compiled = True  # noqa: SLF001 - DSPy's own mark, which its optimizers set and read.
@@ -71,16 +75,17 @@ def apply(
         leaf.fields = {name: entry for name, entry in merged.items() if entry is not None}
 
 
-def program(description: Predictor | RubyProgram, ruby: Ruby) -> dspy.Module:
+def program(description: Predictor | RubyProgram, ruby: Ruby, *, keyed: bool = True) -> dspy.Module:
     """DSPy's own predictor for a description, or the stand-in that calls a Ruby program back, holding its parts."""
     match description:
         case Predictor():
-            built = predictor(description, ruby).module
+            built = predictor(description, ruby, keyed=keyed).module
         case RubyProgram():
             built = _holding(
                 standins.program(description.ruby, ruby, teacher=description.teacher, source=description.source),
                 description,
                 ruby,
+                keyed=keyed,
             )
 
     # Each leaf named as DSPy names it, which a step of DSPy's trace then carries to a Ruby metric.
@@ -95,7 +100,7 @@ def adapter(description: Adapter) -> dspy.Adapter:
     return ADAPTERS[description.kind](**description.options)
 
 
-def dummy_lm(description: DummyLM, ruby: Ruby, request: int) -> dummies.DummyLM:
+def dummy_lm(description: DummyLM, ruby: Ruby, request: int | None) -> dummies.DummyLM:
     """DSPy's own DummyLM for `description`, named by `request`: a list's answers each asked of Ruby in turn."""
     flags = {"follow_examples": description.follow_examples, "reasoning": description.reasoning}
     given = {name: flag for name, flag in flags.items() if flag is not None}
@@ -170,6 +175,10 @@ class LMTable:
             return kept
 
 
+# Shared by every request, so a predictor's own LM keeps its connection as the LM in force does.
+LMS: Final = LMTable()
+
+
 # Each copy Ruby made, by DSPy's own copy (base_lm.py:317-370), tagged as built; DSPy's copies keep the tag.
 def _copied[Model: dspy.BaseLM](built: Model, description: LM | DummyLM) -> Model:
     for options in description.copies or []:
@@ -180,14 +189,30 @@ def _copied[Model: dspy.BaseLM](built: Model, description: LM | DummyLM) -> Mode
     return built
 
 
+# A predictor's own LM: an LM kept, as the one in force is; a DummyLM answering whichever request calls it.
+def _own_lm(description: LM | DummyLM, ruby: Ruby, *, keyed: bool) -> dspy.BaseLM:
+    if isinstance(description, DummyLM):
+        return dummy_lm(description, ruby, None)
+
+    if keyed:
+        return LMS.get(description)
+
+    # Never called, so its key is never read; tagged as Ruby described it, so a read-back gives that LM again.
+    built = lm(replace(description, api_key_env=None))
+
+    setattr(built, standins.BUILT, (description, dict(built.kwargs)))
+
+    return built
+
+
 # Each part at its path, under a module for each of Ruby's, so DSPy names them as Ruby does (base_module.py:24-68).
-def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby) -> dspy.Module:
+def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby, *, keyed: bool) -> dspy.Module:
     modules = {"": made}
 
     for part in description.parts or []:
         within, _, name = part.path.rpartition(".")
 
-        _hold(_module(modules, within), name, _part(made, part, ruby), part.path)
+        _hold(_module(modules, within), name, _part(made, part, ruby, keyed=keyed), part.path)
 
     if description.compiled:
         made._compiled = True  # noqa: SLF001 - DSPy's own mark, which an optimizer sets on what it gives.
@@ -213,11 +238,11 @@ def _module(modules: dict[str, dspy.Module], path: str) -> dspy.Module:
 
 
 # The predictor described, else the one object at an earlier path, as DSPy holds one at two (base_module.py:37-39).
-def _part(made: dspy.Module, part: Part, ruby: Ruby) -> object:
+def _part(made: dspy.Module, part: Part, ruby: Ruby, *, keyed: bool) -> object:
     if part.same is not None:
         return functools.reduce(getattr, part.same.split("."), made)
 
-    return predictor(cast("Predictor", part.predictor), ruby).module
+    return predictor(cast("Predictor", part.predictor), ruby, keyed=keyed).module
 
 
 # Ruby keeps a variable apart from a method of its name; in Python, it would hide what the module holds.
@@ -276,7 +301,7 @@ def _refuse_strays(description: Predictor) -> None:
 def _answers(
     answers: list[Values] | dict[str, Values],
     ruby: Ruby,
-    request: int,
+    request: int | None,
 ) -> list[dict[str, object]] | dict[str, dict[str, object]]:
     if isinstance(answers, list):
         # DSPy declares a list but reads answers with next (utils/dummies.py:80-82), so an iterator may stand in.

@@ -220,3 +220,17 @@ RSpec.describe DSPyRb::Optimizer, "given nil for an option" do
     expect(DSPyRb::Execution::Optimization).to have_received(:new).with(none, none, any_args)
   end
 end
+
+RSpec.describe DSPyRb::Optimizer, "compiling a predictor holding a DummyLM's list", :one_python, :quiet do
+  it "has its teacher answer from that list, as DSPy's teacher keeps its LM" do
+    script({ fields: { answer: "In force." } })
+
+    own = DSPyRb::DummyLM[[{ answer: "4" }]]
+    trainset = [DSPyRb::Example[question: "2+2?", answer: "4"].with_inputs(:question)]
+    metric = ->(gold, predicted, _ = nil) { gold.answer == predicted.answer }
+    student = DSPyRb::Predict["question -> answer", lm: own]
+    compiled = DSPyRb::BootstrapFewShot[metric:, max_labeled_demos: 0].compile(student, trainset:)
+
+    expect([compiled.demos.map(&:answer), own.next_index, recorded]).to eq([["4"], nil, []])
+  end
+end

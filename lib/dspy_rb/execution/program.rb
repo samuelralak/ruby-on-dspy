@@ -7,7 +7,7 @@ module DSPyRb
       extend Dry::Initializer
 
       # The parts of a predictor of any kind, or of a Module, as DSPy sees them.
-      param :parts, Wire::Types.Interface(:program, :walk, :marked, :module?, :rebind), reader: :private
+      param :parts, Wire::Types.Interface(:program, :walk, :marked, :module?, :rebind, :held_lm), reader: :private
 
       # What Python builds: a predictor's own description, else the program's parts by path and its compiled modules.
       def description
@@ -16,11 +16,11 @@ module DSPyRb
         Wire::RubyProgram.new(ruby: name, compiled: program.compiled?, **held)
       end
 
-      # A copy holding each predictor's instructions, demos and fields by name, marked compiled as DSPy marked it.
+      # A copy holding each predictor's instructions, demos, fields and LM by name, marked compiled as DSPy marked it.
       def applied(state)
-        copy = parts.marked(state.compiled)
+        return parts.marked(state.compiled, replacements(state.predictors)) if parts.module?(program)
 
-        parts.module?(copy) ? module_copy(copy, state.predictors) : predictor_copy(copy, state.predictors.first)
+        predictor_copy(parts.marked(state.compiled), state.predictors.first)
       end
 
       # DSPy's streamify of a Module, run whole in Python, its forward called back as an evaluate calls it.
@@ -102,13 +102,6 @@ module DSPyRb
         program.class.name&.split("::")&.last || program.class.inspect
       end
 
-      def module_copy(marked, predictors)
-        texts = predictors.filter_map { [_1.name, _1.instructions] if _1.instructions }.to_h
-        fields = predictors.filter_map { [_1.name, _1.decisions] if _1.decisions }.to_h
-
-        marked.with_instructions(texts).with_demos(predictors.to_h { [_1.name, examples(_1)] }).with_fields(fields)
-      end
-
       # Each predictor read back, by identity, to the copy holding its state.
       def replacements(predictors)
         named = program.named_predictors.to_h
@@ -123,7 +116,7 @@ module DSPyRb
       end
 
       def predictor_copy(marked, state)
-        demoed = marked.with_demos(examples(state))
+        demoed = marked.with_demos(examples(state)).with_lm(parts.held_lm(marked, state.lm))
         copy = state.decisions ? demoed.with_fields(**state.decisions) : demoed
 
         state.instructions ? copy.with_instructions(state.instructions) : copy

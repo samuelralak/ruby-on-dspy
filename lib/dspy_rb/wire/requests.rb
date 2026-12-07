@@ -53,6 +53,10 @@ module DSPyRb
       attribute? :within, Types::Id
       attribute? :gated, Types::Strict::Bool
 
+      # DSPy's lm= and config= for this call alone, ahead of the predictor's own (dspy/predict/predict.py:156-159).
+      attribute? :call_lm, LM | DummyLM
+      attribute? :call_config, LM::Config
+
       # Present for a streamed call: Python runs it under DSPy's streamify, each value a Streamed line before the reply.
       attribute? :listeners, Types::Strict::Array.of(StreamListener)
     end

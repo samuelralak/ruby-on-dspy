@@ -12,17 +12,21 @@ module DSPyRb
     # The named Signature class it was built from, whose source MIPROv2 reads; an anonymous one can't be Marshal'd.
     option :signature, proc { _1 if _1&.name }, default: proc {}, reader: :private
 
-    def self.[](signature, instructions: nil, demos: nil)
-      built(signature, kind: "predict", instructions:, demos:)
+    # DSPy's lm, its own LM, ahead of the one in force; a DummyLM keeps its answers here.
+    option :lm, default: proc {}
+
+    # Its own LM and the options its calls send, as DSPy's set_lm and Predict(signature, **config) set them.
+    def self.[](signature, instructions: nil, demos: nil, lm: nil, config: nil)
+      built(signature, { kind: "predict" }, instructions:, demos:, config:).with_lm(lm)
     end
 
     # Python's description of a predictor of its form (`kind`, and a ChainOfThought's `reasoning`) for `signature`.
-    def self.built(signature, instructions:, demos:, **form)
+    def self.built(signature, form, instructions: nil, demos: nil, config: nil)
       signature = Signature.for(signature, name)
       instructions ||= signature.instructions
       demos &&= Values::Types::Examples[demos].map(&:wire)
 
-      described = { fields: signature.fields, instructions:, demos:, **form }
+      described = { fields: signature.fields, instructions:, demos:, config:, **form }
 
       new(Wire::Departure.taken(Wire::Predictor, described.compact, name), signature:)
     end
@@ -40,8 +44,10 @@ module DSPyRb
 
     private_class_method :built, :described
 
-    def call(**inputs)
-      Execution::Step.new(self).call(predictor, inputs)
+    def call(lm: nil, config: nil, **inputs)
+      raise Error, "#{self.class}#call cannot take lm as given" unless lm.nil? || LMS.valid?(lm)
+
+      Execution::Step.new(self, lm:).call(predictor, inputs, config:)
     end
 
     def with_instructions(text)
@@ -72,6 +78,13 @@ module DSPyRb
     # The decision settings given for each output, frozen; {} when none.
     def fields
       Values::Types.frozen(predictor.decisions || {})
+    end
+
+    # DSPy's set_lm on a copy: the LM its calls go to ahead of the one in force; nil removes it.
+    def with_lm(lm)
+      raise Error, "#{self.class} cannot take lm as given" unless lm.nil? || LMS.valid?(lm)
+
+      rebuilt(Wire::Predictor.new({ **predictor.attributes, lm: lm&.description }.compact), lm:)
     end
 
     # Whether DSPy marks it compiled, as an optimizer marks the program it gives.
@@ -115,8 +128,8 @@ module DSPyRb
 
     private
 
-    def rebuilt(predictor)
-      self.class.new(predictor, signature:)
+    def rebuilt(predictor, lm: self.lm)
+      self.class.new(predictor, signature:, lm:)
     end
   end
 end

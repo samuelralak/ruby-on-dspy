@@ -91,7 +91,6 @@ class Server:
     channel: Channel
     _: KW_ONLY
     threads: int = DEFAULT_THREADS
-    _lms: build.LMTable = field(init=False, default_factory=build.LMTable)
     _traffic: Traffic = field(init=False, default_factory=Traffic)
     _fatal: BaseException | None = field(init=False, default=None)
 
@@ -255,7 +254,8 @@ class Server:
     def _described(self, request: Describe | DescribeTool | DescribeLM) -> Reply:
         match request:
             case Describe():
-                built = build.predictor(request.predictor, self.ruby)
+                # Its own LM left out: the text never reads it, and building it would read its key.
+                built = build.predictor(dataclasses.replace(request.predictor, lm=None), self.ruby)
 
                 return Described(id=request.id, instruction=facts.instruction(built.leaf))
             case DescribeTool():
@@ -312,9 +312,15 @@ class Server:
 
             exchange.inputs = conversion.declared(inputs, module.named_predictors()[0][1].signature.fields)
 
+        # DSPy's lm= and config= for this call alone, ahead of the predictor's own (dspy/predict/predict.py:156-159).
+        given: dict[str, object] = {} if request.call_lm is None else {"lm": self._lm(request, request.call_lm)}
+
+        if request.call_config is not None:
+            given["config"] = build.taken(request.call_config)
+
         with dspy.context(**self._context(request, exchange, recorder)):
             if request.listeners is None:
-                prediction = module(**exchange.inputs)
+                prediction = module(**exchange.inputs, **given)
             else:
                 prediction = streaming.streamed(module, request.listeners, exchange, self.channel)
 
@@ -382,10 +388,9 @@ class Server:
             context["trace"] = []
 
         # A kept LM's history holds every call running at once, as DSPy trims it unlocked (base_lm.py:28-30).
-        if isinstance(request.lm, LM):
-            workers = evaluation.threads(request) if isinstance(request, Evaluate) else 0
+        workers = evaluation.threads(request) if isinstance(request, Evaluate) else 0
 
-            context["max_history_size"] = max(self.threads, workers)
+        context["max_history_size"] = max(self.threads, workers)
 
         # Left out when absent, as None would override a configured one; a DummyLM reads it (adapters/utils.py:24-29).
         if request.adapter is not None:
@@ -399,7 +404,7 @@ class Server:
             case LM() if isinstance(request, Compile):
                 return build.lm(description)
             case LM():
-                return self._lms.get(description)
+                return build.LMS.get(description)
             case DummyLM():
                 # It opens no connection, the reason the table keeps an LM, so each request builds its own.
                 return build.dummy_lm(description, self.ruby, request.id)

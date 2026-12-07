@@ -10,7 +10,10 @@ import pytest
 
 from dspy_rb.server import build, conversion, state
 from dspy_rb.server.ruby import Ruby
+from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
+    LM,
+    DummyLM,
     Example,
     Field,
     LoadState,
@@ -113,10 +116,6 @@ def test_a_demo_the_wire_reshapes_is_no_difference(ruby: Ruby) -> None:
     }
 
 
-def _lm(leaf: dspy.Predict) -> None:
-    setattr(leaf, "lm", dspy.LM("openai/gpt-4.1-mini"))  # noqa: B010 - DSPy's Predict declares no lm in its stub.
-
-
 def _traces(leaf: dspy.Predict) -> None:
     setattr(leaf, "traces", [{"question": "?"}])  # noqa: B010 - nor its traces.
 
@@ -136,7 +135,6 @@ def _description(leaf: dspy.Predict) -> None:
 @pytest.mark.parametrize(
     ("change", "where"),
     [
-        (_lm, "query's lm"),
         (_traces, "query's traces"),
         (_train, "query's train"),
         (_prefix, "query's signature.fields[1].prefix"),
@@ -269,14 +267,47 @@ def test_a_compile_reads_no_media_back_from_a_demos_text(ruby: Ruby) -> None:
 def lm_file(tmp_path: Path) -> Path:
     path, program = tmp_path / "program.json", _TwoStep()
 
-    _lm(program.query)
+    program.query.lm = dspy.LM("openai/gpt-4.1-mini", api_base="http://elsewhere")
     program.save(str(path))
 
     return path
 
 
-def test_a_loaded_file_a_ruby_program_cannot_hold_is_refused_as_loaded(ruby: Ruby, lm_file: Path) -> None:
-    with pytest.raises(state.UnfitError, match=r"^a Ruby program cannot hold the loaded query's lm$"):
+def test_a_loaded_file_a_ruby_program_cannot_hold_is_refused_as_loaded(ruby: Ruby, tmp_path: Path) -> None:
+    path, program = tmp_path / "program.json", _TwoStep()
+
+    _traces(program.query)
+    program.save(str(path))
+
+    with pytest.raises(state.UnfitError, match=r"^a Ruby program cannot hold the loaded query's traces$"):
+        state.loaded(LoadState(id=1, program=PROGRAM, path=str(path)), ruby)
+
+
+def test_an_lm_reads_back_as_ruby_described_it_where_unchanged_else_as_dspys_state_its_host_dropped(
+    ruby: Ruby,
+    lm_file: Path,
+) -> None:
+    dummy = DummyLM(answers=[{"answer": "4"}])
+    held = Predictor(kind="predict", fields=QA, lm=dummy)
+    loaded = state.loaded(LoadState(id=1, program=PROGRAM, path=str(lm_file)), ruby).state.predictors[0].lm
+    dumped = dspy.LM("openai/gpt-4.1-mini").dump_state()
+    options = {key: value for key, value in dumped.items() if key not in {"model", "_dspy_lm_class"}}
+
+    # A DummyLM, which DSPy can't dump, compared by the description it was built from.
+    assert state.read(build.program(held, ruby), held, ruby, "compiled").predictors[0].lm == dummy
+    assert loaded == LM(model="openai/gpt-4.1-mini", options=options)
+
+
+@pytest.mark.parametrize(
+    ("held", "value"),
+    [("api_key", '"sk-test"'), ("extra_headers", '{"Authorization": "Bearer sk-test"}')],
+)
+def test_a_loaded_lm_holding_a_key_or_headers_is_refused(ruby: Ruby, lm_file: Path, held: str, value: str) -> None:
+    model = '"model": "openai/gpt-4.1-mini"'
+
+    lm_file.write_text(lm_file.read_text().replace(model, f'"{held}": {value}, {model}'))
+
+    with pytest.raises(RefusedError, match=rf"^a loaded LM holds {held}, which is refused"):
         state.loaded(LoadState(id=1, program=PROGRAM, path=str(lm_file)), ruby)
 
 

@@ -31,7 +31,7 @@ module DSPyRb
       examples = Values::Types::Examples[trainset]
 
       refuse_inputs(student, examples, compiling, place)
-      called = { **called_back(compiling[:teacher], place), source: source(student, taken) }
+      called = { **called_back(student, compiling[:teacher], place), source: source(student, taken) }
 
       Execution::Optimization.new(options, taken, **called).compile(parts, examples) { kept(_1) }
     end
@@ -44,14 +44,14 @@ module DSPyRb
     # The report DSPy keeps on the optimizer, kept only by one whose DSPy keeps one.
     def kept(_report); end
 
-    # What DSPy calls back: the metric given, the teacher, and the DummyLMs the options name.
-    def called_back(teacher, place)
-      { metric: given[:metric], teacher:, models: scripts(place) }
+    # What DSPy calls back: the metric given, the teacher, and the DummyLMs the options and predictors name.
+    def called_back(student, teacher, place)
+      { metric: given[:metric], teacher:, models: scripts(place, [student, teacher].grep(Predict).map(&:lm)) }
     end
 
-    # The DummyLMs the options name; two lists of answers, the one in force's included, can't be told apart.
-    def scripts(place)
-      models = Given.to_enum(:crossing, given).to_a
+    # The DummyLMs the options and predictors name; two lists of answers, the one in force's too, can't be told apart.
+    def scripts(place, held)
+      models = [*Given.to_enum(:crossing, given), *held]
       listed = [Execution::Step.new.own_lm, *models].select { Execution::Step.scripted?(_1) }
 
       return models.grep(DummyLM) if listed.uniq.size < 2

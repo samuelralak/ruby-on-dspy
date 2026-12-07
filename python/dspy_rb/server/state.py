@@ -5,11 +5,17 @@ from typing import Final, Literal, cast
 
 import dspy
 from dspy.adapters.types.base_type import parts_from_text
+from dspy.clients.base_lm import LM_CLASS_STATE_KEY
 from dspy.lm15 import AudioPart, DocumentPart, ImagePart
+from dspy.predict.predict import UNSAFE_LM_STATE_KEYS
+from dspy.utils import dummies
 
-from dspy_rb.server import build, conversion, facts
+from dspy_rb.server import build, conversion, facts, standins
 from dspy_rb.server.ruby import Ruby
+from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
+    LM,
+    DummyLM,
     JsonValue,
     LoadState,
     Predictor,
@@ -34,14 +40,14 @@ class UnfitError(Exception):
 
 def saved(request: SaveState, ruby: Ruby) -> StateSaved:
     """Write the program's state to its JSON file, as DSPy's own save does."""
-    build.program(request.program, ruby).save(request.path)
+    build.program(request.program, ruby, keyed=False).save(request.path)
 
     return StateSaved(id=request.id)
 
 
 def loaded(request: LoadState, ruby: Ruby) -> StateLoaded:
     """Load the program's state from its JSON file, as DSPy's own load does, and read it back as a compile's is."""
-    program = build.program(request.program, ruby)
+    program = build.program(request.program, ruby, keyed=False)
 
     program.load(request.path)
 
@@ -50,7 +56,7 @@ def loaded(request: LoadState, ruby: Ruby) -> StateLoaded:
 
 def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, source: Source) -> ProgramState:
     """Read each predictor DSPy's optimizers see in a compiled or loaded `result`, refusing state Ruby cannot hold."""
-    rebuilt = build.program(description, ruby)
+    rebuilt = build.program(description, ruby, keyed=False)
     leaves = dict(rebuilt.named_predictors())
     state = ProgramState(
         predictors=[_predictor(name, leaf, leaves.get(name), source) for name, leaf in result.named_predictors()],
@@ -61,6 +67,10 @@ def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, 
     for each in state.predictors:
         if each.name in leaves:
             build.apply(leaves[each.name], each.instructions, each.demos, each.decisions)
+
+    # Each LM set aside once read back, as DSPy can't dump a DummyLM (dspy/utils/dummies.py:16).
+    for _, leaf in [*rebuilt.named_predictors(), *result.named_predictors()]:
+        leaf.lm = None
 
     _check(rebuilt, result, source)
 
@@ -78,7 +88,38 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source:
         instructions=None if unchanged else instructions,
         demos=[conversion.wire_example(each) for each in demos],
         decisions=_decisions(leaf.fields, {} if held is None else held.fields),
+        lm=_lm(leaf.lm, None if held is None else held.lm),
     )
+
+
+# The LM it holds, as Ruby described the one it gave where DSPy's state of it is unchanged; else from that state.
+def _lm(holds: dspy.BaseLM | None, gave: dspy.BaseLM | None) -> LM | DummyLM | None:
+    if holds is None:
+        return None
+
+    # Ruby's keys come from its environment alone, so a loaded LM's key, or headers that can carry one, are refused.
+    held = [name for name in ("api_key", "extra_headers") if name in holds.kwargs]
+
+    if held and not hasattr(holds, standins.BUILT):
+        reason = f"a loaded LM holds {held[0]}, which is refused: set the key in DSPyRb.config.env"
+
+        raise RefusedError(reason)
+
+    if gave is not None and _lm_state(holds) == _lm_state(gave):
+        return cast("tuple[LM | DummyLM, object]", getattr(gave, standins.BUILT))[0]
+
+    state = cast("dict[str, JsonValue]", conversion.value(holds.dump_state(), "lm"))
+    model = cast("str", state.pop("model"))
+
+    return LM(model=model, options={name: each for name, each in state.items() if name != LM_CLASS_STATE_KEY})
+
+
+# An LM's dump less the hosts a load drops, so its own loads back whole; a DummyLM's description (utils/dummies.py:16).
+def _lm_state(lm: dspy.BaseLM | None) -> object:
+    if isinstance(lm, dummies.DummyLM):
+        return getattr(lm, standins.BUILT)[0]
+
+    return None if lm is None else {k: v for k, v in lm.dump_state().items() if k not in UNSAFE_LM_STATE_KEYS}
 
 
 # Each output's decisions that changed, and one dropped as null, as Ruby's with_fields takes them; None when none did.

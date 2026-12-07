@@ -46,6 +46,12 @@ def hugging_face(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
         yield
 
 
+@pytest.fixture(autouse=True)
+def kept_lms(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give each test a table of built LMs of its own, as a kept LM outlives the test that built it."""
+    monkeypatch.setattr(build, "LMS", build.LMTable())
+
+
 @pytest.fixture
 def peer() -> Iterator[Peer]:
     """Give a stand-in Ruby peer, its request end closed at the end."""
