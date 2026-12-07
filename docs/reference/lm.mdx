@@ -6,6 +6,7 @@ description: "Name the language model DSPy calls, its options, and its copies"
 import Call from "/snippets/examples/reference/lm/call.mdx";
 import Copy from "/snippets/examples/reference/lm/copy.mdx";
 import CopyOutput from "/snippets/examples/reference/lm/copy.output.mdx";
+import Cache from "/snippets/examples/reference/lm/cache.mdx";
 
 `DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`, with DSPy's options for it. [DSPy's language model guide](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) names the models.
 
@@ -52,10 +53,20 @@ Make an LM with `[]`, never `new`.
 ## The cache
 
 - DSPy answers a repeated call from its cache, unbilled. `cache: false`, on an LM or one call, turns it off.
-- DSPy keeps answers [on disk](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L15-L16) and [in memory, up to a million of them](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L61-L82). Each new answer adds about 5 KB on Linux, so a long-running app's DSPy keeps growing; [Installation](/installation#start-dspy-with-your-app) says what to do.
-- The disk cache is in `~/.dspy_cache`, up to [30 GB](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L16). In [`config.env`](/reference/configuration#settings), `DSPY_CACHEDIR` moves it, and `DSPY_CACHE_LIMIT` sets its cap in bytes.
+- DSPy keeps answers [on disk](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L15-L16) and [in memory, up to a million of them](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L61-L82). Each new answer adds about 5 KB on Linux, so a long-running app's DSPy keeps growing.
+- The disk cache is in `~/.dspy_cache`, up to [30 GB](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L16).
 - A new `rollout_id:`, part of the cache key, sends the call to the model.
 - DSPy [reads the cache before a call and writes it after](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L255-L271), so two identical calls at once are both billed.
+
+`config.cache` sets up the cache as DSPy starts, with [`dspy.configure_cache`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/__init__.py#L19-L57)'s keywords as a Hash, all but `restrict_pickle` and `safe_types`. To keep a long-running app's DSPy the same size, keep fewer answers in memory:
+
+<Cache />
+
+- Memory then holds the [1,000 answers used last](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/cache.py#L74), and an older repeat [comes from disk](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/cache.py#L135-L148).
+- `disk_cache_dir:` moves the disk cache, and `disk_size_limit_bytes:` caps it in bytes. They win over `DSPY_CACHEDIR` and `DSPY_CACHE_LIMIT` in [`config.env`](/reference/configuration#settings), which do the same.
+- `enable_disk_cache: false` or `enable_memory_cache: false` turns that part off.
+- A folder DSPy can't write leaves the cache in memory alone, with DSPy's warning.
+- Keep the folder on each host's own disk: its workers can share it, other hosts can't.
 
 ## Errors
 

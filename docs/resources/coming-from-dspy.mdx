@@ -7,6 +7,7 @@ description: "DSPy's Python names, their names in Ruby on DSPy, and the ones not
 
 - `dspy.LM(...)` is `DSPyRb::LM[...]`
 - `dspy.configure(lm=...)` is `DSPyRb.configure do |config| config.lm = ... end`
+- `dspy.configure_cache(memory_max_entries=...)` is `config.cache = { memory_max_entries: ... }`, with every keyword but `restrict_pickle` and `safe_types`
 - `dspy.context(lm=...)` is `DSPyRb.context(lm: ...) do ... end`
 - `dspy.settings.lm` is `DSPyRb.lm`
 - `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
@@ -41,13 +42,12 @@ These parts of DSPy aren't in Ruby on DSPy yet:
 - **Tools:** `ColBERTv2`, `Embeddings`, `PythonInterpreter`, `LocalInterpreter` and `InterpreterPool`, and `Tool.from_mcp_tool` and `Tool.from_langchain`.
 - **Async and streaming:** `acall`, `asyncify`, `streamify`, `StreamListener`, `StatusMessage` and `StatusMessageProvider`.
 - **Settings:** `dspy.configure`'s settings other than `lm` and `adapter`, such as `track_usage` and `callbacks`.
-- **Utilities:** `configure_cache`, `inspect_history`, `enable_litellm_logging` and `disable_litellm_logging`.
+- **Utilities:** `inspect_history`, `enable_litellm_logging` and `disable_litellm_logging`.
 - **Experimental:** `Citations`, `Document`, the decision types `Noul`, `Score` and `Choice`, and `ReAnchor`.
 
 For some, Ruby on DSPy has another way:
 
 - For `track_usage` and `inspect_history`, a prediction's [`spend`](/reference/spend) gives each call's messages, tokens and cost.
 - For `callbacks`, [`DSPyRb.context`](/reference/context#options) takes listeners and gates.
-- For `configure_cache`, `DSPY_CACHEDIR` and `DSPY_CACHE_LIMIT` in `config.env` set the [cache](/reference/lm#the-cache)'s folder and size.
 - For `Parallel` and `batch`, call your program from [Ruby threads](/reference/process#threads).
 - For a predictor's own model or options, run it in a `DSPyRb.context` with [a copy of the LM](/reference/lm#copies-and-options).

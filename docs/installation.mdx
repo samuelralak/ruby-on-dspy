@@ -101,7 +101,9 @@ To start DSPy before the first request, call `DSPyRb.start` in `config/puma.rb`.
 Before Puma 7, these hooks were `on_booted` and `on_worker_boot`.
 
 <Warning>
-DSPy's memory grows as your app runs. It keeps each new answer in memory, about 5 KB on Linux, until it holds a million, which is several GB. In an app where most calls are new, such as one call for each new ticket, each worker's DSPy keeps growing. To keep it small, either set `cache: false` on the model, which also ends free repeats, or restart your workers regularly.
+DSPy's memory grows as your app runs. It keeps each new answer in memory, about 5 KB on Linux, until it holds a million, which is several GB. In an app where most calls are new, such as one call for each new ticket, each worker's DSPy keeps growing.
+
+To keep it the same size, set `config.cache = { memory_max_entries: 1_000 }` in `DSPyRb.configure`. Older repeats still come from DSPy's cache on disk, which grows to 30 GB unless `disk_size_limit_bytes:` says less. [The cache](/reference/lm#the-cache) lists its other options.
 </Warning>
 
 ## Ship DSPy in a Docker image

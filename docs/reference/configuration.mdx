@@ -39,6 +39,7 @@ The adapter writes DSPy's prompts and reads the replies. `DSPyRb::Adapter.json` 
 | `threads` | How many calls DSPy runs at once | `8` |
 | `grace` | Seconds running calls get to finish as DSPy stops | `30` |
 | `logging` | `false` silences DSPy's log lines, but not an optimizer's progress | `true` |
+| `cache` | DSPy's [cache](/reference/lm#the-cache), as a Hash of `dspy.configure_cache`'s keywords | DSPy's defaults |
 | `before_call` | A [gate](/reference/gates) where no `DSPyRb.context` sets one | None |
 
 - The default adapter is `DSPyRb::Adapter.xml(use_native_function_calling: true)`, which gives a [ReAct](/reference/react)'s tools to a model that supports tool calls natively. `DSPyRb::Adapter.xml` alone sends them as text.
@@ -48,7 +49,7 @@ The adapter writes DSPy's prompts and reads the replies. `DSPyRb::Adapter.json` 
 ## When a change takes effect
 
 - `lm`, `adapter` and `before_call` are read at each call.
-- `env`, `threads` and `logging` are read as DSPy starts, so change them before it, or after `DSPyRb.shutdown`.
+- `env`, `threads`, `logging` and `cache` are read as DSPy starts, so change them before it, or after `DSPyRb.shutdown`.
 
 ## Keys
 
@@ -68,7 +69,7 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 
 ## Errors
 
-- A value a setting can't take raises `DSPyRb::Error`: `DSPyRb.config.threads cannot take the value given`.
+- A value a setting can't take, such as `0` threads or `""` for a folder, raises `DSPyRb::Error`: `DSPyRb.config.threads cannot take the value given`.
 - A call with no `lm` raises `DSPyRb::Error` before DSPy starts: `no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context`.
 - A provider with no key raises `DSPyRb::LMNotConfiguredError`, saying where to set it. An unset `api_key_env:` variable raises `DSPyRb::Refused`.
 - DSPy not installed for this gem version raises `DSPyRb::SetupError`: run `bundle exec ruby-on-dspy setup`.
@@ -78,9 +79,9 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 
 <Note>
 - Settings are shared by every thread. For one request or job, use `DSPyRb.context`.
-- `RUBY_ON_DSPY_ENVIRONMENT` sets the folder DSPy is [installed in](/installation#ship-dspy-in-a-docker-image).
+- `RUBY_ON_DSPY_ENVIRONMENT` sets the folder DSPy is [installed in](/installation#ship-dspy-in-a-docker-image). Set but empty, it counts as unset.
 </Note>
 
 ## In DSPy
 
-`DSPyRb.configure` is DSPy's [`dspy.configure`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md), `logging: false` is DSPy's [`dspy.disable_logging()`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/disable_logging.md), and the adapters are DSPy's [chat, JSON and XML adapters](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/adapters.md).
+`DSPyRb.configure` is DSPy's [`dspy.configure`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md), `logging: false` is DSPy's [`dspy.disable_logging()`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/disable_logging.md), `cache` is DSPy's [`dspy.configure_cache`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure_cache.md), and the adapters are DSPy's [chat, JSON and XML adapters](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/adapters.md).
