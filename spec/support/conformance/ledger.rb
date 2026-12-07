@@ -18,6 +18,9 @@ module Conformance
     # Thrown past every rescue to the live run's catch, with the reason it stopped.
     STOP = :conformance_ledger_stop
 
+    # An auth refusal that says so is out of credit, as Gemini's "outstanding balance" is; a wrong key never is.
+    CREDIT = /billing|credit|balance|quota/i
+
     # Raised off the run's thread, where no catch waits; as a listener's raise, it ends the call's outermost request.
     class Over < StandardError; end
 
@@ -34,9 +37,15 @@ module Conformance
     option :dearest, default: proc { 0.0 }, reader: :private
     option :stopped, default: proc {}
 
+    # Each model whose provider refused for credit, by that refusal's class and the start of its message.
+    option :owed, default: proc { {} }
+
     # DSPyRb.context's on_call: on the run's thread a stop is thrown, ending the request; on another, Over is raised.
     def call(call)
-      reason = lock.synchronize { add(call) }
+      reason = lock.synchronize do
+        owe(call)
+        add(call)
+      end
 
       return unless reason
 
@@ -59,6 +68,14 @@ module Conformance
       end
     rescue Over => e
       e.message
+    end
+
+    # The run's last lines: why it stopped, if it did, each provider owed and the refusal that owed it, and the spend.
+    def summary
+      stop = "stopped: #{stopped}" if stopped
+      owing = owed.map { |model, reason| "owed: #{model} (#{reason})" }
+
+      [stop, *owing, format("spent about $%.4f, by the dated prices", spent)].compact
     end
 
     private
@@ -87,6 +104,14 @@ module Conformance
     # Refused before any work, so nothing billed; lm15 raises other provider errors from replies it was sent.
     def refused?(call)
       call.error.ancestry.intersect?(%w[LMAuthError LMBillingError])
+    end
+
+    # Its provider owed from its first refusal for credit: a billing one, or an auth one that says so.
+    def owe(call)
+      kind = call.error&.ancestry || []
+      credit = kind.include?("LMBillingError") || (kind.include?("LMAuthError") && call.error.message.match?(CREDIT))
+
+      owed[call.model] ||= "#{kind.first}: #{call.error.message[/.{0,100}/]}" if credit
     end
 
     def over

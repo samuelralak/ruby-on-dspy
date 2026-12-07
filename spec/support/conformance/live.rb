@@ -76,7 +76,7 @@ module Conformance
     option :out, default: proc { $stdout }, reader: :private
     option :failures, default: proc { [] }, reader: :private
 
-    # True when each case and smoke call with a key completed under the cap; refused with no key or a file missing.
+    # True when every line passed under the cap or is owed, OpenAI not owed; refused without OpenAI's key or a file.
     def run
       keys = PROVIDERS.values.to_h { [_1, env[_1].to_s] }
 
@@ -103,9 +103,10 @@ module Conformance
     def spend(keys, caches)
       stopped = spending(keys, caches) { everything }
 
-      out.puts("stopped: #{stopped}") if stopped
-      out.puts(format("spent about $%.4f, by the dated prices", ledger.spent))
-      stopped.nil? && failures.empty?
+      out.puts(*ledger.summary)
+
+      # OpenAI owed leaves the compile cases unrun.
+      stopped.nil? && failures.empty? && !ledger.owed.key?(SHAPES.fetch("OpenAI Responses").first)
     ensure
       DSPyRb::Runtime::Registry.shutdown
     end
@@ -134,21 +135,21 @@ module Conformance
       PROVIDERS.reject { |_, key| env[key].to_s.empty? }.keys
     end
 
-    # Each compile case on OpenAI Responses alone, when its key is set.
+    # Each compile case on OpenAI Responses alone, whose key the run needs.
     def compiles
       model, options = SHAPES.fetch("OpenAI Responses")
 
-      return unless live.include?(model)
-
       DSPyRb.config.lm = DSPyRb::LM[model, cache: false, **options]
 
-      Compiles::CASES.each { report("#{_1.reference} on #{model}", Compiles.failure(_1)) }
+      Compiles::CASES.each { |kase| report("#{kase.reference} on #{model}", model) { Compiles.failure(kase) } }
     end
 
     # One question on each shape under each adapter, its answer parsed.
     def smoke
       SHAPES.select { live.include?(_2.first) }.to_a.product(ADAPTERS).each do |(shape, (model, options)), adapter|
-        report("smoke: #{shape}, #{adapter.kind} adapter", asked(DSPyRb::LM[model, cache: false, **options], adapter))
+        lm = DSPyRb::LM[model, cache: false, **options]
+
+        report("smoke: #{shape}, #{adapter.kind} adapter", model) { asked(lm, adapter) }
       end
     end
 
@@ -166,9 +167,7 @@ module Conformance
       DSPyRb.config.lm = DSPyRb::LM[model, cache: false, **SHAPES.values.assoc(model).last]
 
       CASES.select(&:live).each do |kase|
-        _, raised = Translation.run(kase)
-
-        report("#{kase.example} on #{model}", failure(kase, raised))
+        report("#{kase.example} on #{model}", model) { failure(kase, Translation.run(kase).last) }
       end
     end
 
@@ -188,7 +187,12 @@ module Conformance
       error.is_a?(DSPyRb::Error) || kase.raises[block] != Translation.raised(block, error)["class"]
     end
 
-    def report(what, failure)
+    # Its block's failure, or none; owed, its block not run, once the model's provider has refused for credit.
+    def report(what, model)
+      failure = yield unless ledger.owed.key?(model)
+
+      return out.puts("owed #{what}") if ledger.owed.key?(model)
+
       failures << what if failure
       out.puts("#{failure ? "FAILED" : "ok"} #{what}#{": #{failure}" if failure}")
     end

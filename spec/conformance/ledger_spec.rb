@@ -189,3 +189,20 @@ RSpec.describe Conformance::Ledger, "at a failed call" do
     expect(reasons).to eq(named)
   end
 end
+
+RSpec.describe Conformance::Ledger, "at a refusal for credit" do
+  let(:ledger) { described_class.new }
+
+  # An auth refusal on openai/priced, saying `message`.
+  def refused(message)
+    error = { ancestry: %w[LMAuthError LMProviderError Exception], message:, retryable: false }
+
+    DSPyRb::Call.new(Support.model_call({}).merge(model: "openai/priced", outcome: "failed", error:))
+  end
+
+  it "owes the provider at an auth refusal that says it is out of credit, but never at a wrong key's" do
+    [refused("Incorrect API key provided."), refused("No credits remaining.")].each { ledger.call(_1) }
+
+    expect([ledger.owed, ledger.stopped]).to eq([{ "openai/priced" => "LMAuthError: No credits remaining." }, nil])
+  end
+end

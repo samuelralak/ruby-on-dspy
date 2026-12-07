@@ -191,12 +191,52 @@ RSpec.describe Conformance::Live, "on the stand-in, a provider refusing", :pytho
 
   before { stub_const("Conformance::Compiles::CASES", []) }
 
-  it "fails the case with its error, which billed nothing, and runs every other" do
+  it "fails the case with its error, a wrong key's and never owed, which billed nothing, and runs every other" do
     refused = each_provider { start_with("FAILED index#3 on #{_1}: DSPyRb::LMAuthError: LMAuthError: [#{_1}] scripted") }
 
     expect(ran("index#3" => [{ status: 401 }])).to be(false)
-    expect([out.string.include?("stopped:"), lines.size]).to eq([false, 12 + (3 * Conformance::CASES.count(&:live))])
+    expect([out.string[/stopped:|owed/], lines.size]).to eq([nil, 12 + (3 * Conformance::CASES.count(&:live))])
     expect(lines.grep(/\AFAILED /)).to match(refused)
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, a provider out of credit", :python do
+  include_context "with a live run on the stand-in"
+
+  before { stub_const("Conformance::Compiles::CASES", []) }
+
+  it "owes it from its refusal on, in one owed: line, sends it nothing more, and runs and passes the others" do
+    haiku = "anthropic/claude-haiku-5-5"
+    first = Conformance::CASES.find(&:live)
+    called = []
+
+    allow_any_instance_of(Conformance::Ledger).to receive(:call).and_wrap_original do |counted, call|
+      called << call.model
+      counted.call(call)
+    end
+
+    expect(ran(first.example => [{ match: "claude-haiku-5-5", status: 402 }, *first.script])).to be(true)
+    expect(out.string.lines.grep(/\Aowed: /)).to eq(["owed: #{haiku} (LMBillingError: [#{haiku}] scripted failure)\n"])
+
+    # Its three smoke calls and the one refused; each of its cases owed, the refused one among them.
+    owed = out.string.scan(/^owed \S+ on #{haiku}$/)
+
+    expect([called.count(haiku), owed.size]).to eq([4, Conformance::CASES.count(&:live)])
+  end
+end
+
+RSpec.describe Conformance::Live, "on the stand-in, OpenAI out of credit", :python do
+  include_context "with a live run on the stand-in"
+
+  let(:options) { { ledger: Conformance::Ledger.new(owed: { "openai/gpt-6-luna" => "LMBillingError: spec" }) } }
+
+  it "owes the compile cases, which need it, and does not pass, though no line failed" do
+    stub_const("Conformance::CASES", [])
+
+    owed = Conformance::Compiles::CASES.map { "owed #{_1.reference} on openai/gpt-6-luna" }
+
+    expect(ran).to be(false)
+    expect([lines.grep(/\AFAILED /), out.string.lines(chomp: true) & owed]).to eq([[], owed])
   end
 end
 
