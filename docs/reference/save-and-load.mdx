@@ -55,7 +55,8 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 
 <Note>
 - `save` and `load` start DSPy if needed.
-- A saved program can't hold an image, audio or a file yet.
+- A saved program keeps the [images, audio and files](/reference/media#in-examples-and-demos) in its demos, in a ReAct's history too.
+- `load` sends a saved file's image URLs and file ids [as DSPy does](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L47-L49), so load only files you trust.
 </Note>
 
 ## In DSPy

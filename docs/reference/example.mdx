@@ -85,7 +85,7 @@ To change an example, make a copy:
 - `key?` sees every field, `dspy_...` ones too.
 - `to_h` gives every field as a Hash.
 - Two examples are equal when their fields are, whatever their inputs.
-- Its fields hold text, numbers, `true`, `false`, `nil`, Arrays and Hashes of them, a `DSPyRb::History` or a `DSPyRb::Prediction`, and they're frozen.
+- Its fields hold text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media#in-examples-and-demos), Arrays and Hashes of them, a `DSPyRb::History` or a `DSPyRb::Prediction`, and they're frozen.
 
 ## Errors
 
@@ -99,7 +99,6 @@ To change an example, make a copy:
 
 <Note>
 - An example can hold [inputs alone](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/data.md), with no label.
-- An example can't hold an image, audio or a file yet.
 </Note>
 
 ## In DSPy

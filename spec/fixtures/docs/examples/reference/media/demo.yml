@@ -1,0 +1,15 @@
+# The answers are never printed: describe_damage.rb's own call takes the first, and the page shows only the demo sent.
+loads:
+  - reference/configuration/configure.rb
+  - reference/media/describe_damage.rb
+answers:
+  openai/gpt-6-luna:
+    - damage: The mug is cracked.
+    - damage: The rim is chipped.
+prints: |
+  user: <photo>
+  <image image/jpeg: https://example.com/photos/4417.jpg>
+  </photo>
+  assistant: <damage>
+  The mug's handle is cracked.
+  </damage>

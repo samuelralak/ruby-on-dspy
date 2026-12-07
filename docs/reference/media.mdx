@@ -8,6 +8,8 @@ import Values from "/snippets/examples/reference/media/values.mdx";
 import ValuesOutput from "/snippets/examples/reference/media/values.output.mdx";
 import Blob from "/snippets/examples/reference/media/blob.mdx";
 import BlobOutput from "/snippets/examples/reference/media/blob.output.mdx";
+import Demo from "/snippets/examples/reference/media/demo.mdx";
+import DemoOutput from "/snippets/examples/reference/media/demo.output.mdx";
 import Unsupported from "/snippets/examples/reference/media/unsupported.mdx";
 import UnsupportedOutput from "/snippets/examples/reference/media/unsupported.output.mdx";
 
@@ -60,15 +62,20 @@ An image holding its data, here a one-pixel PNG data URI, gives an image library
 
 <BlobOutput />
 
-## Not yet supported
+## In examples and demos
 
-These values work as a predictor's inputs, in a [history](/reference/history)'s turns, and in what a [tool](/reference/react#what-a-tool-gives-back) returns. They don't work yet in:
+An [example](/reference/example) holds them like any other field, so a [demo](/reference/example#demos) can show the model a photo with its answer:
 
-- outputs;
-- a tool's arguments;
-- [examples](/reference/example), demos, optimizers and [saved programs](/reference/save-and-load).
+<Demo />
 
-An output typed as one is refused where it's declared:
+<DemoOutput />
+
+- Every [optimizer](/reference/few-shot) compiles on examples holding them.
+- [`save` and `load`](/reference/save-and-load) keep them, in a ReAct's history too. `load` sends a saved file's image URLs and file ids [as DSPy does](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L47-L49), so load only files you trust.
+
+## Outputs and tool arguments
+
+An output or a tool's argument can't be one, since DSPy would read it from the model's text. An output typed as one is refused where it's declared:
 
 <Unsupported />
 
@@ -80,7 +87,6 @@ An output typed as one is refused where it's declared:
 - A missing path or a failed download raises `DSPyRb::DSPyError` as the value is made, with DSPy's message.
 - `to_blob` or `media_type` of an image held by its URL raises `DSPyRb::Error`, since it holds no bytes.
 - `Audio.from_array` given samples it can't pack exactly, such as `1.5` for `dtype: "int16"`, raises `DSPyRb::Error` before DSPy is asked.
-- An example or a demo holding one raises `DSPyRb::Error`, naming the field: `photo is an image, audio or file, which examples and demos don't take yet`. So does a compile whose demos would hold one.
 
 ## Good to know
 
@@ -88,6 +94,7 @@ An output typed as one is refused where it's declared:
 - `from_url` follows redirects to any host, as DSPy's does, so check a URL a user gave you before passing it.
 - A String given to an image input, such as a path, goes to the model as text, with DSPy's "Type mismatch" warning, a long value shortened.
 - A call's [recorded messages](/reference/spend#each-call) show each by its type and data length, or by its URL.
+- `YAML.dump` writes one as its fields, in a [history](/reference/history) or a [prediction](/reference/predict#the-prediction) too, so `YAML.safe_load` reads it back as a Hash.
 </Note>
 
 ## In DSPy
