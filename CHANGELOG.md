@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-08)
 
 - `DSPyRb.streamify` streams a Predict, ChainOfThought, ReAct or your own Module, as DSPy's `streamify` does: `stream = DSPyRb.streamify(predict, stream_listeners: [DSPyRb::StreamListener["answer"]])`. `stream.call(question: "...") { |value| ... }` gives the block each `DSPyRb::StreamResponse` (its `chunk`) and `DSPyRb::StatusMessage` on your thread, then returns the Prediction. One lambda streams on every call, from any thread.
 - In a Module, each predictor a listener names streams. Where two give the same field, pick one with `predict:` and label its pieces with `predict_name:`, as in DSPy: `DSPyRb::StreamListener["answer", predict: program.draft, predict_name: "draft"]`.
