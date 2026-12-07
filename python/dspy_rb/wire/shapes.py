@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
 PROTOCOL: Final = 4
-PACKAGE: Final = "0.3.0"
+PACKAGE: Final = "0.4.0"
 REQUESTS_FD: Final = 3
 REPLIES_FD: Final = 4
 ALIVE_INTERVAL: Final = 1
