@@ -42,7 +42,7 @@ A Jev call's [`messages`](/reference/spend#each-call) show the JSON DSPy sent as
 
 ## Errors
 
-- No key raises `DSPyRb::LMNotConfiguredError`.
+- No key raises `DSPyRb::LMNotConfiguredError`: `LMNotConfiguredError: [typesafe:jev-latest] no API key (set TYPESAFE_API_KEY in your environment or in DSPyRb.config.env)`.
 - A text output, or a `ChainOfThought`, raises `DSPyRb::DSPyError` before anything is sent: `ValueError: Unsupported System One output 'summary'; use a decision type or native equivalent.`
 - `n:` raises `DSPyRb::DSPyError`, naming the `temperature` DSPy adds for an `n:` above 1: `ValueError: Unsupported TypeSafe generation settings: ['temperature'].`
 - A decision with neither `desc:` nor `instructions:` raises `DSPyRb::DSPyError`, as on [any model](/reference/decisions#errors).

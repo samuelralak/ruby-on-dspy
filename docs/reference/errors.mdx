@@ -54,7 +54,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
 - `LMError`: a model call failed, and `rescue DSPyRb::LMError` catches them all. Under it:
   - `LMProviderError`: the provider answered with an error. Under it are `LMRateLimitError`, `LMTimeoutError`, `LMServerError`, `LMAuthError`, `LMBillingError`, and `LMInvalidRequestError`, over `ContextWindowExceededError` and `LMUnsupportedModelError`.
   - `LMTransportError`: the request failed before the provider answered.
-  - `LMConfigurationError`: the model isn't set up right. `LMNotConfiguredError`, under it, means no key reached DSPy, and names the variable to set for OpenAI, Anthropic and Gemini.
+  - `LMConfigurationError`: the model isn't set up right. `LMNotConfiguredError`, under it, means no key reached DSPy, and names the variable to set for OpenAI, Anthropic, Gemini and TypeSafe, such as `TYPESAFE_API_KEY` for `typesafe:jev-latest`.
   - `LMUnsupportedFeatureError`: the model or provider can't do what the call asks.
   - `LMUnexpectedError`: an unclassified provider failure, over `LMStreamAssemblyError`.
   - `LMLockTimeoutError` and `LMCollectionLimitError`: limits DSPy hit on your machine.
