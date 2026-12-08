@@ -29,7 +29,7 @@ After reading this guide, you will know:
 - how an agent searches it to suggest a reply;
 - how to read and test what the agent did.
 
-Each ticket now arrives triaged, with its details and cost, but a support agent still writes every answer, most from the same few help center articles. In this chapter, the model drafts that answer when a support agent asks, for them to check and send.
+Each ticket now arrives triaged, with its details and cost. But a support agent still writes every answer, most of them from the same few help center articles. In this chapter, the model drafts an answer when a support agent asks, for them to check and send.
 
 ## 1. A reply from the ticket alone
 
@@ -45,7 +45,7 @@ helpdesk(dev)> DSPyRb::Predict["subject, body -> reply"].call(subject:, body:).r
 => "I’m sorry about that. I can help look into the duplicate charge for order 4417. Please share the dates and amounts of both charges, and whether either one is still pending. For your security, don’t send full payment card details."
 ```
 
-The model doesn't know the shop's policies, so it can't say when the refund comes. It asks for the charges' details and offers to "look into" the charge. The shop's policy needs neither: it refunds the extra charge within 5 business days. The reply needs the help center's articles.
+The model doesn't know the shop's policies, so it can't say when the refund comes. Instead, it asks for the charges' details and offers to "look into" the charge. The shop needs neither: its policy is to refund the extra charge within 5 business days. To say so, the reply needs the help center's articles.
 
 ## 2. Articles for the help center
 
@@ -66,7 +66,7 @@ Then load them:
 bin/rails db:seed
 ```
 
-The app could search first and hand the model what it finds. Replace `app/models/article.rb` with:
+One way to use them: the app searches the articles first, and hands the model what it finds. Replace `app/models/article.rb` with:
 
 <Article />
 
@@ -82,19 +82,23 @@ helpdesk(dev)> Article.mentioning("charged").pluck(:title)
 => ["Refunds for double charges"]
 ```
 
-"order" finds most of the help center, and "charged" finds the one article that answers. The right word depends on the ticket, and a search that finds nothing needs another try.
+"order" finds most of the help center, and "charged" finds the one article that answers the ticket. The right word depends on the ticket. And when a search finds nothing, it needs another try with another word.
 
-Sending every article instead pays for all of them on every suggestion. So let the model choose what to search.
+Sending the model every article instead would mean paying for all of them on every suggestion. So let the model choose what to search for.
 
 ## 3. A tool for the search
 
-A [tool](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) is a function the model can ask DSPy to run. In Ruby on DSPy, it's a `DSPyRb::Tool` subclass: `desc` tells the model what it does, each `arg` declares a typed argument, and `call` does the work.
+The model searches with a [tool](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md): a function the model can ask DSPy to run. In Ruby on DSPy, a tool is a `DSPyRb::Tool` subclass:
+
+- `desc` tells the model what the tool does;
+- each `arg` declares a typed argument;
+- `call` does the work.
 
 Create `app/tools/search_articles.rb`:
 
 <SearchArticles />
 
-The model knows it as `search_articles`, from the class's name. Each article comes back with its id, so the model can cite it.
+The model knows the tool as `search_articles`, from the class's name. Each article comes back with its id, so the model can cite it.
 
 `app/tools` is a new folder, so restart any running server or console. Then try the tool:
 
@@ -108,9 +112,9 @@ A predictor makes one call. It can't search, read the results, then answer.
 
 ## 4. DSPy's ReAct agent
 
-Deciding what to search, searching again, and knowing when to answer is the open-ended tool use DSPy gives to an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md): a module in which the model asks for tools, turn by turn, until it can answer.
+Deciding what to search, searching again, and knowing when to answer is a job DSPy gives to an [agent](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/overview.md). An agent is a module in which the model asks for tools, turn by turn, until it can answer.
 
-"Agent" means DSPy's agent; "support agent" means the person.
+In this tutorial, "agent" means DSPy's agent, and "support agent" means the person.
 
 DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-started/react-and-tools.md) is an agent, and one of DSPy's built-in modules, like `Predict` and `ChainOfThought`. It works in turns:
 
@@ -120,15 +124,15 @@ DSPy's [ReAct](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/getting-
 
 `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]` makes one in Ruby.
 
-The agent's outputs are the reply and the articles it rests on. Create `app/signatures/suggest_reply.rb`:
+The agent's outputs are the reply and the articles it's based on. Create `app/signatures/suggest_reply.rb`:
 
 <SuggestReply />
 
-`article_ids` keeps the articles apart from the text the customer reads, so the app can show them.
+`article_ids` lists the articles separately from the reply the customer reads, so the app can show them.
 
 ## 5. Try the agent in the console
 
-Ask the agent about step 1's ticket, with five turns at most: room for a few searches and a reply, and a cap on what one suggestion can cost.
+Ask the agent about step 1's ticket, with five turns at most. That leaves room for a few searches and a reply, and caps what one suggestion can cost.
 
 ```irb
 $ bin/rails console
@@ -150,18 +154,18 @@ helpdesk(dev)> result.history.messages.first.dig("tool_calls", "tool_calls")
 => [{"id" => "call_0e864896e96e4ebca447ec5991fff5ba", "name" => "search_articles", "args" => {"word" => "charged"}}]
 ```
 
-Unlike step 1's, this reply says what the refunds article says, and cites it. The model chose "charged" itself, the word step 2 showed matters. It often tries "duplicate charge" first, finds nothing, and searches again, so its history has three messages.
+Unlike step 1's reply, this one says what the refunds article says, and cites it. The model chose "charged" itself, the word that step 2 showed finds the right article. The model often tries "duplicate charge" first, finds nothing, and searches again. Then its history has three messages.
 
 - `termination_reason` is `"submit"` when the model submitted, and `"forced_submit"` when DSPy had to ask for it.
 - `history.messages` holds a message for each turn: the model's thought, the tool calls it asked for, and their results.
 
-A turn's `"tool_calls"` is DSPy's `ToolCalls`, which keeps its list under `"tool_calls"` too, so the key appears twice.
+The `dig` names `"tool_calls"` twice. A turn's `"tool_calls"` holds DSPy's `ToolCalls`, which keeps its list under a `"tool_calls"` key of its own.
 
-The app never reads the [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md); it's for you, when a reply looks wrong.
+The app never reads the [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/diving-deeper/react.md). It's for you to read when a reply looks wrong.
 
 ## 6. A program that holds the agent
 
-The app and its tests need the same agent, so its signature, tool and turn cap live in one place: a program, like chapter 5's desk. Create `app/programs/reply_writer.rb`:
+The app and its tests need the same agent. So keep its signature, tool and turn limit in one place: a program, like chapter 5's `TicketDesk`. Create `app/programs/reply_writer.rb`:
 
 <ReplyWriter />
 
@@ -184,7 +188,7 @@ DSPy's cache answered both calls, as in chapter 6, so the program gave step 5's 
 
 ## 7. Keep each suggestion with its ticket
 
-A suggestion belongs to a ticket, with the articles it cites. Generate a model for them:
+Each suggestion belongs to a ticket, and keeps the articles it cites. Generate a model for suggestions:
 
 ```bash
 bin/rails generate model SuggestedReply ticket:references reply:text article_ids:json
@@ -209,7 +213,7 @@ Create `app/controllers/suggested_replies_controller.rb`:
 
 <SuggestedRepliesController />
 
-The button and the suggestions go on the ticket's page, not in `_ticket`, which the list of tickets shows too. Replace `app/views/tickets/show.html.erb` with:
+The button and the suggestions go on the ticket's page, not in the `_ticket` partial, which the list of tickets also shows. Replace `app/views/tickets/show.html.erb` with:
 
 <TicketShow />
 
@@ -233,7 +237,7 @@ Click "Suggest a reply" again. The same reply appears a second time, at once: DS
 
 ## 10. Scripted turns for the tests
 
-In the tests, the agent runs on `DummyLM`, which takes one scripted answer for each turn: the model's `next_thought`, and the `tool_calls` it asks for, with the doubled key from step 5. Create `test/fixtures/files/reply_answers.yml`:
+In the tests, the agent runs on `DummyLM`, which needs one scripted answer for each turn. Each answer holds the model's `next_thought` and the `tool_calls` it asks for, with step 5's doubled `"tool_calls"` key. Create `test/fixtures/files/reply_answers.yml`:
 
 <ReplyAnswers />
 
@@ -245,7 +249,7 @@ Each article has a fixed id, so the scripted answers can cite it. Replace `test/
 
 <TicketFixtures />
 
-The generated `test/fixtures/suggested_replies.yml` names the scaffold's tickets, which are gone. Replace it with:
+The generated `test/fixtures/suggested_replies.yml` names the scaffold's fixture tickets, which you just replaced. Replace it with:
 
 <SuggestedReplyFixtures />
 
