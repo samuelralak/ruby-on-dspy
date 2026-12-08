@@ -15,6 +15,18 @@ REPLIES_FD: Final = 4
 ALIVE_INTERVAL: Final = 1
 KEY_LIKE: Final = "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}"
 CUT_AT: Final = "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie"
+KEY_NAME: Final = (
+    "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie|(?:access|privat"
+    "e)[-_ ]?key|credentials?|(?:oci|subscription)[-_ ]?key|(?:\\A|[-_ ])auth\\Z|(?:\\A|(?<!\\A[eb]os)(?<!cos"
+    "t_per)[-_ ])token\\Z"
+)
+QUERY_NAME: Final = (
+    "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie|(?:access|privat"
+    "e)[-_ ]?key|credentials?|(?:oci|subscription)[-_ ]?key|(?:\\A|[-_ ])auth\\Z|(?:\\A|(?<!\\A[eb]os)(?<!cos"
+    "t_per)[-_ ])token\\Z|passwd|token\\Z|\\A(?:key|sig)\\Z"
+)
+QUERIED: Final = "extra_query"
+USERINFO: Final = "(?<=://)[^\\s/:@]*:[^\\s/@]+(?=@)"
 
 type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
 type Values = dict[str, JsonValue]

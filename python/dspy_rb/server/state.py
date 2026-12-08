@@ -1,6 +1,8 @@
 """A program's state: DSPy's own save and load, and what a compile or a load gave, checked that Ruby holds it all."""
 
 import contextlib
+import re
+from collections.abc import Mapping
 from typing import Final, Literal, cast
 
 import dspy
@@ -14,7 +16,11 @@ from dspy_rb.server import build, conversion, facts, standins
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import (
+    KEY_NAME,
     LM,
+    QUERIED,
+    QUERY_NAME,
+    USERINFO,
     DummyLM,
     JsonValue,
     LoadState,
@@ -33,14 +39,33 @@ type Source = Literal["compiled", "loaded"]
 # DSPy's media by the part each one's format() makes (adapters/types/{image,audio,file}.py), which a save writes.
 MEDIA: Final = {ImagePart: dspy.Image, AudioPart: dspy.Audio, DocumentPart: dspy.File}
 
+# A name that may hold a key and a URL's password, by Ruby's rules (lib/dspy_rb/secrets.rb), which its inspect hides.
+KEYED: Final = re.compile(KEY_NAME)
+QUERY_KEYED: Final = re.compile(QUERY_NAME)
+PASSWORD: Final = re.compile(USERINFO)
+
 
 class UnfitError(Exception):
     """State a compile or a load gave that a Ruby program cannot hold; a compile still ran."""
 
 
 def saved(request: SaveState, ruby: Ruby) -> StateSaved:
-    """Write the program's state to its JSON file, as DSPy's own save does."""
-    build.program(request.program, ruby, keyed=False).save(request.path)
+    """Write the program's state to its JSON file, as DSPy's own save does, refusing a step's LM that holds a key."""
+    program = build.program(request.program, ruby, keyed=False)
+
+    # DSPy's dump writes every option but api_key (clients/base_lm.py:242).
+    for name, leaf in program.named_predictors():
+        held = None if leaf.lm is None else _keyed(leaf.lm.kwargs)
+
+        if held is not None:
+            reason = (
+                f"{_step(name)}'s LM holds {held}, which save would write to the file: "
+                "save with_lm(nil), and a load keeps your code's LM"
+            )
+
+            raise RefusedError(reason)
+
+    program.save(request.path)
 
     return StateSaved(id=request.id)
 
@@ -88,20 +113,23 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source:
         instructions=None if unchanged else instructions,
         demos=[conversion.wire_example(each) for each in demos],
         decisions=_decisions(leaf.fields, {} if held is None else held.fields),
-        lm=_lm(leaf.lm, None if held is None else held.lm),
+        lm=_lm(name, leaf.lm, None if held is None else held.lm),
     )
 
 
 # The LM it holds, as Ruby described the one it gave where DSPy's state of it is unchanged; else from that state.
-def _lm(holds: dspy.BaseLM | None, gave: dspy.BaseLM | None) -> LM | DummyLM | None:
+def _lm(name: str, holds: dspy.BaseLM | None, gave: dspy.BaseLM | None) -> LM | DummyLM | None:
     if holds is None:
         return None
 
-    # Ruby's keys come from its environment alone, so a loaded LM's key, or headers that can carry one, are refused.
-    held = [name for name in ("api_key", "extra_headers") if name in holds.kwargs]
+    # Ruby's keys come from its environment alone, so a loaded LM holding one, as save refuses, is refused.
+    held = _keyed(holds.kwargs)
 
-    if held and not hasattr(holds, standins.BUILT):
-        reason = f"a loaded LM holds {held[0]}, which is refused: set the key in DSPyRb.config.env"
+    if held is not None and not hasattr(holds, standins.BUILT):
+        reason = (
+            f"the LM loaded for {_step(name)} holds {held}, which is refused: "
+            'set its "lm" to null in the file to keep your code\'s LM'
+        )
 
         raise RefusedError(reason)
 
@@ -112,6 +140,32 @@ def _lm(holds: dspy.BaseLM | None, gave: dspy.BaseLM | None) -> LM | DummyLM | N
     model = cast("str", state.pop("model"))
 
     return LM(model=model, options={name: each for name, each in state.items() if name != LM_CLASS_STATE_KEY})
+
+
+# The first option holding a key: named as one, in a header or query so named, or as a URL's password; never deeper.
+def _keyed(options: Mapping[str, object]) -> str | None:
+    return next((name for name, each in options.items() if _holds_key(name, each)), None)
+
+
+def _holds_key(name: str, value: object) -> bool:
+    if KEYED.search(name):
+        return True
+
+    # LiteLLM sends either map as the request's headers, headers first (litellm/main.py:5793).
+    match value:
+        case dict() if name in ("headers", "extra_headers"):
+            return any(KEYED.search(header) for header in cast("dict[str, object]", value))
+        case dict() if name == QUERIED:
+            return any(QUERY_KEYED.search(parameter) for parameter in cast("dict[str, object]", value))
+        case str():
+            return PASSWORD.search(value) is not None
+        case _:
+            return False
+
+
+# A predictor by DSPy's name for it, which is self for a lone Predict.
+def _step(name: str) -> str:
+    return "the predictor" if name == "self" else name
 
 
 # An LM's dump less the hosts a load drops, so its own loads back whole; a DummyLM's description (utils/dummies.py:16).

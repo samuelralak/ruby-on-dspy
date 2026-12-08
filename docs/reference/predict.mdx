@@ -56,7 +56,7 @@ A predictor calls [the model your calls use](/reference/lm#the-model-your-calls-
 - `call` takes `lm:` and `config:` for that call alone, as `reply.call(ticket:, lm: other, config: { temperature: 0.9 })`. Its `config:` goes over the predictor's.
 - `lm` reads a predictor's own model, `nil` when it has none. `with_lm(lm)` gives a copy holding `lm`, and `with_lm(nil)` a copy without one.
 - [Gates](/reference/gates), [listeners](/reference/context#options), [`spend`](/reference/spend), [streaming](/reference/streaming), `Evaluate` and [optimizers](/reference/few-shot#compiling) see the model each call went to.
-- [`save`](/reference/save-and-load#a-model-of-its-own) keeps a predictor's model and its options. A model with `extra_headers` saves a file the gem then refuses to load.
+- [`save`](/reference/save-and-load#a-model-of-its-own) keeps a predictor's model and its options, and refuses one holding a [credential](/reference/save-and-load#credentials).
 
 ## ChainOfThought
 

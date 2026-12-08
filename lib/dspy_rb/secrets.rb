@@ -9,8 +9,17 @@ module DSPyRb
     # Words besides CUT_AT's that name a key: a credential, an access or private key.
     HELD = /(?i)(?:access|private)[-_ ]?key|credentials?/
 
-    # A name that may hold a key: CUT_AT's words, HELD's, or a token.
-    NAME = Regexp.union(CUT_AT, HELD, /(?:\A|[-_ ])token\z/i)
+    # A name that may hold a key: CUT_AT's, HELD's or a vendor's words, or a token but a template's or a price's.
+    NAME = Regexp.new(
+      "(?i)#{CUT_AT.source.delete_prefix("(?i)")}|#{HELD.source.delete_prefix("(?i)")}" \
+      '|(?:oci|subscription)[-_ ]?key|(?:\A|[-_ ])auth\Z|(?:\A|(?<!\A[eb]os)(?<!cost_per)[-_ ])token\Z'
+    )
+
+    # A query parameter's name holding a key: NAME's words and LiteLLM's query words (secret_redaction.py:42, 54, 86).
+    QUERY = Regexp.new("#{NAME.source}|passwd|token\\Z|\\A(?:key|sig)\\Z")
+
+    # The option LiteLLM sends as the request's query (litellm/llms/openai/openai.py:407), its names read by QUERY.
+    QUERIED = "extra_query"
 
     # Text that looks like a key, whatever holds it: a prefixed key, or a long token. Python's scrub reads it too.
     KEY_LIKE = /(?i)\b(?:sk|key|aiza)[-_][A-Za-z0-9_\-*.]{4,}|[A-Za-z0-9_-]{24,}/
@@ -35,11 +44,17 @@ module DSPyRb
     # A URL's password, as in `postgres://app:...@db`.
     USERINFO = %r{(?<=://)[^\s/:@]*:\K[^\s/@]+(?=@)}
 
-    def self.hidden(value)
+    # Each name by the rule of where it sits: a query parameter's own inside the option LiteLLM sends as the query.
+    def self.hidden(value, names = NAME)
       case value
-      when ::Hash then value.to_h { |name, item| [name, NAME.match?(name.to_s) ? HIDDEN : hidden(item)] }
+      when ::Hash
+        value.to_h do |name, item|
+          inner = name.to_s == QUERIED ? QUERY : NAME
+
+          [name, names.match?(name.to_s) ? HIDDEN : hidden(item, inner)]
+        end
       when ::Array then value.map { hidden(_1) }
-      when ::String then value.gsub(KEY_LIKE, HIDDEN)
+      when ::String then value.gsub(KEY_LIKE, HIDDEN).gsub(USERINFO, HIDDEN)
       else value
       end
     end

@@ -57,10 +57,20 @@ RSpec.describe DSPyRb::Secrets, "and what looks like a key" do
   end
 
   it "hides a name holding a key's word, wider than the words Python's scrub cuts a message at" do
-    names = %w[Authorization X-Goog-Api-Key access_key credentials session_token tokens max_tokens]
+    words = %w[Authorization X-Goog-Api-Key access_key credentials session_token]
+    vendors = %w[oci_key Ocp-Apim-Subscription-Key Helicone-Auth]
+    shown = %w[tokens max_tokens eos_token bos_token input_cost_per_token anthropic-beta]
 
-    expect(names.map { described_class::NAME.match?(_1) }).to eq(([true] * 5) + ([false] * 2))
-    expect(DSPyRb::Wire::Manifest::CONSTANTS["cut_at"]).to eq(described_class::CUT_AT.source)
+    expect([*words, *vendors, *shown].grep(described_class::NAME)).to eq([*words, *vendors])
+    expect(DSPyRb::Wire::Manifest::CONSTANTS.values_at("cut_at", "key_name"))
+      .to eq([described_class::CUT_AT.source, described_class::NAME.source])
+  end
+
+  it "hides a URL's password in a value, by the rule Python's save reads too" do
+    lm = DSPyRb::LM["openai/m", api_base: "https://user:placeholder-secret@gateway.invalid/v1"]
+
+    expect(lm.inspect).to include("https://user:[hidden]@gateway.invalid/v1")
+    expect(DSPyRb::Wire::Manifest::CONSTANTS["userinfo"]).to eq(described_class::USERINFO.source.sub("\\K", ""))
   end
 
   it "shows a struct's every key, an absent one as nil" do
@@ -68,6 +78,19 @@ RSpec.describe DSPyRb::Secrets, "and what looks like a key" do
 
     expect(failure.inspect).to eq('#<DSPyRb::Wire::Failure ancestry=["KeyError"] message="m" retryable=false>')
     expect(DSPyRb::Wire::Refused.new(reason: "r").inspect).to include("id=nil")
+  end
+end
+
+RSpec.describe DSPyRb::Secrets, "in a query" do
+  it "hides its parameters by a query's own names, a bare key and LiteLLM's among them, and no key elsewhere" do
+    query = { "api-version" => "2024-10-21", "key" => "placeholder", "sig" => "placeholder" }
+    shown = { "api-version" => "2024-10-21", "key" => "[hidden]", "sig" => "[hidden]" }
+
+    expect(described_class.hidden(extra_query: query, prompt_cache: { key: "affinity" }))
+      .to eq(extra_query: shown, prompt_cache: { key: "affinity" })
+    expect(%w[accessToken authToken passwd]).to all(match(described_class::QUERY))
+    expect(DSPyRb::Wire::Manifest::CONSTANTS.values_at("query_name", "queried"))
+      .to eq([described_class::QUERY.source, described_class::QUERIED])
   end
 end
 

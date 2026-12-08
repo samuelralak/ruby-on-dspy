@@ -17,7 +17,13 @@ module DSPyRb
         "replies_fd" => REPLIES_FD,
         "alive_interval" => ALIVE_INTERVAL,
         "key_like" => Secrets::KEY_LIKE.source,
-        "cut_at" => Secrets::CUT_AT.source
+        "cut_at" => Secrets::CUT_AT.source,
+        "key_name" => Secrets::NAME.source,
+        "query_name" => Secrets::QUERY.source,
+        "queried" => Secrets::QUERIED,
+
+        # Python's re has no \K, which only narrows what Ruby replaces, so it finds the same passwords without it.
+        "userinfo" => Secrets::USERINFO.source.sub("\\K", "")
       }.freeze
 
       # The unions Python's code names, beside the two its reader reads by.

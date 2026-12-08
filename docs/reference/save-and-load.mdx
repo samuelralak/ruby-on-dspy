@@ -64,11 +64,28 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 - Loading gives a predictor back its own model as it is, with its host and its key's variable.
 - Any other model in a file, such as one Python saved, loads without its host, `api_base` or `base_url`, with DSPy's [warning](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L24-L43), and reads its key from its provider's variable, such as `OPENAI_API_KEY`.
 - A file with no model leaves each predictor its own, where DSPy would drop it.
-- A file whose model holds a key or `extra_headers` is refused: keys come only from your app's environment or [`config.env`](/reference/configuration#keys).
+- A model holding a [credential](#credentials) is refused, at save and at load.
 - A predictor holding a [`DummyLM`](/reference/dummy-lm) can't be saved.
 
+## Credentials
+
+Keys come only from your app's environment or [`config.env`](/reference/configuration#keys), never from a file. So `save` and `dump_state` refuse a predictor whose own model holds a credential, and `load` and `load_state` refuse state holding one, where DSPy [writes it](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py#L242) and loads it back. The [error](#errors) names the predictor and the option, never its value.
+
+An option holds a credential when:
+
+- its name holds `api_key`, `access_key`, `private_key`, `oci_key`, `subscription_key`, `secret`, `password`, `credential`, `cookie`, `bearer` or `authorization`, or its last word is `auth` or `token`, such as `aws_secret_access_key` or `session_token`, though `eos_token`, `bos_token`, `input_cost_per_token` and `output_cost_per_token` save;
+- it's `headers` or `extra_headers` holding a header named so, such as `Authorization`, `x-api-key`, `Ocp-Apim-Subscription-Key` or `Helicone-Auth`, though a header such as `anthropic-beta` saves;
+- it's `extra_query` holding a parameter such as `key`, `sig` or `accessToken`;
+- it's text holding a URL's password, as in `https://user:password@gateway.example.com/v1`.
+
+The check doesn't see every credential: one nested deeper, such as in `extra_body` or `model_list`; the headers `X-Auth-Key` and `x-functions-key`; a key in `api_base`'s own query, such as `?key=` or Azure's `?code=`; or a name such as `master_key` in `extra_query`. So keep every key out of an LM's options.
+
+To save a program whose model needs a credential, save `with_lm(nil)`: the file holds no model, and loading it into your program leaves each predictor the model your code gives it.
+
 <Warning>
-`save` and `dump_state` write a model's `extra_headers` into the file, and loading that file then raises `DSPyRb::Refused`. A predictor whose own model has `extra_headers` can't be loaded back, and any credential in them is written to the file.
+Ruby on DSPy 0.6.0 saved a predictor's own model with its options as given, credentials included. Check every file and `dump_state` Hash saved with 0.6.0, wherever you keep them, such as a repo, a database column or a shared folder, and rotate any key you find. A password in `api_base` or `base_url`, and anything in `model_list`, loads with no refusal, since DSPy drops them first, so read the files themselves.
+
+Loading one that holds a credential the check sees raises `DSPyRb::Refused`. To load it, set that predictor's `"lm"` to `null` in the file, or to `nil` in a `dump_state` Hash, which keeps the model your code gives it. To save it again, save `with_lm(nil)`, as above. Deleting the `"lm"` key itself raises `DSPyRb::DSPyError`: `KeyError: 'lm'`.
 </Warning>
 
 ## What the file leaves out
@@ -83,9 +100,10 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 - A path that doesn't end in `.json` raises `DSPyRb::Error` before DSPy starts: `DSPyRb::Predict#save writes DSPy's JSON state: the path must end in .json`.
 - `save_program: true`, or a path that's neither a String nor a Pathname, raises `DSPyRb::Error`.
 - `save` into a missing folder raises `DSPyRb::Error`, and writes nothing: `DSPyRb::Predict#save finds no folder for the path: create it first`.
+- `save` or `dump_state` of a predictor whose model holds a [credential](#credentials) raises `DSPyRb::Refused`, and writes nothing: `the predictor's LM holds aws_secret_access_key, which save would write to the file: save with_lm(nil), and a load keeps your code's LM`. In a Module, it names the predictor, such as `triage.predict`.
 - `load` of a missing file, or of one with other predictor names, raises `DSPyRb::DSPyError`, leaving the program as it was.
 - `load` of a file whose demo holds DSPy's custom-type markers in its text raises `DSPyRb::Error`: `an example holds DSPy's custom-type markers, which DSPy reserves for its own types: remove the markers from the text`.
-- `load` or `load_state` of state whose model holds a key or `extra_headers` raises `DSPyRb::Refused`: `a loaded LM holds api_key, which is refused: set the key in DSPyRb.config.env`.
+- `load` or `load_state` of state whose model holds a [credential](#credentials) raises `DSPyRb::Refused`, leaving the program as it was: `the LM loaded for the predictor holds aws_secret_access_key, which is refused: set its "lm" to null in the file to keep your code's LM`.
 - `load_state` given anything but a Hash raises `DSPyRb::Error`: `DSPyRb::Predict#load_state takes values as a Hash, not an Array`.
 - `save` or `dump_state` of a predictor holding a `DummyLM` raises `DSPyRb::DSPyError`, DSPy's `TypeError` that a `DummyEngine` can't be saved.
 - A predictor restored with `Marshal` from altered data, whose field or tool argument has a name or type the gem doesn't write, raises `DSPyRb::Refused` at its call, before DSPy reads it: `the field answer has a name or type ruby-on-dspy doesn't write`.

@@ -201,6 +201,14 @@ RSpec.describe DSPyRb::Module, "saving DSPy's state", :one_python do
       expect(saved["first"].values_at("demos", "lm")).to eq([[{ "question" => "What is 2+2?", "answer" => "4" }], nil])
     end
   end
+
+  it "refuses a predictor's LM holding a credential, naming the predictor and the option" do
+    gateway = DSPyRb::LM["openai/gpt-4.1-mini", extra_headers: { "x-api-key" => "placeholder-secret" }]
+
+    refusal = /\Aanswer\.predict's LM holds extra_headers, which save would write to the file: /
+
+    expect { Support::Programs::Routed.new(nil, gateway).dump_state }.to raise_error(DSPyRb::Refused, refusal)
+  end
 end
 
 RSpec.describe DSPyRb::Module, "loading DSPy's state", :one_python do

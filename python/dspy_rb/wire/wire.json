@@ -6,6 +6,10 @@
   "alive_interval": 1,
   "key_like": "(?i)\\b(?:sk|key|aiza)[-_][A-Za-z0-9_\\-*.]{4,}|[A-Za-z0-9_-]{24,}",
   "cut_at": "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie",
+  "key_name": "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie|(?:access|private)[-_ ]?key|credentials?|(?:oci|subscription)[-_ ]?key|(?:\\A|[-_ ])auth\\Z|(?:\\A|(?<!\\A[eb]os)(?<!cost_per)[-_ ])token\\Z",
+  "query_name": "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie|(?:access|private)[-_ ]?key|credentials?|(?:oci|subscription)[-_ ]?key|(?:\\A|[-_ ])auth\\Z|(?:\\A|(?<!\\A[eb]os)(?<!cost_per)[-_ ])token\\Z|passwd|token\\Z|\\A(?:key|sig)\\Z",
+  "queried": "extra_query",
+  "userinfo": "(?<=://)[^\\s/:@]*:[^\\s/@]+(?=@)",
   "from_ruby": {
     "type": "tagged",
     "tag": "kind",

@@ -16,6 +16,7 @@ from dspy_rb.wire.shapes import (
     DummyLM,
     Example,
     Field,
+    JsonValue,
     LoadState,
     Part,
     Predictor,
@@ -300,15 +301,85 @@ def test_an_lm_reads_back_as_ruby_described_it_where_unchanged_else_as_dspys_sta
 
 @pytest.mark.parametrize(
     ("held", "value"),
-    [("api_key", '"sk-test"'), ("extra_headers", '{"Authorization": "Bearer sk-test"}')],
+    [
+        ("api_key", '"placeholder-secret"'),
+        ("aws_secret_access_key", '"placeholder-secret"'),
+        ("extra_headers", '{"Authorization": "Bearer placeholder-secret"}'),
+        ("extra_headers", '{"x-api-key": "placeholder-secret"}'),
+        ("extra_headers", '{"Helicone-Auth": "Bearer placeholder-secret"}'),
+    ],
 )
-def test_a_loaded_lm_holding_a_key_or_headers_is_refused(ruby: Ruby, lm_file: Path, held: str, value: str) -> None:
+def test_a_loaded_lm_holding_a_key_is_refused_naming_its_step_and_option(
+    ruby: Ruby,
+    lm_file: Path,
+    held: str,
+    value: str,
+) -> None:
     model = '"model": "openai/gpt-4.1-mini"'
 
     lm_file.write_text(lm_file.read_text().replace(model, f'"{held}": {value}, {model}'))
 
-    with pytest.raises(RefusedError, match=rf"^a loaded LM holds {held}, which is refused"):
+    with pytest.raises(RefusedError, match=rf"^the LM loaded for query holds {held}, which is refused: ") as refused:
         state.loaded(LoadState(id=1, program=PROGRAM, path=str(lm_file)), ruby)
+
+    assert "placeholder" not in str(refused.value)
+
+
+@pytest.mark.parametrize(
+    ("held", "value"),
+    [
+        ("aws_secret_access_key", "placeholder-secret"),
+        ("extra_headers", {"Authorization": "Bearer placeholder-secret"}),
+        ("headers", {"Authorization": "Bearer placeholder-secret"}),
+        ("extra_query", {"api-version": "2024-10-21", "key": "placeholder-secret"}),
+        ("api_base", "https://user:placeholder-secret@gateway.invalid/v1"),
+    ],
+)
+def test_a_save_refuses_a_steps_lm_holding_a_key_naming_the_step_and_option_and_writes_nothing(
+    ruby: Ruby,
+    tmp_path: Path,
+    held: str,
+    value: JsonValue,
+) -> None:
+    path = tmp_path / "saved.json"
+    keyed = Part(path="query", predictor=Predictor(kind="predict", fields=QA, lm=LM(model="m", options={held: value})))
+    request = SaveState(id=1, program=RubyProgram(ruby="TwoStep", parts=[keyed, ANSWER]), path=str(path))
+
+    with pytest.raises(
+        RefusedError,
+        match=rf"^query's LM holds {held}, which save would write to the file: ",
+    ) as refused:
+        state.saved(request, ruby)
+
+    assert ["placeholder" in str(refused.value), path.exists()] == [False, False]
+
+
+def test_a_steps_lm_holding_no_key_saves_and_loads_its_template_tokens_schema_and_plain_header(
+    ruby: Ruby,
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "saved.json"
+    schema: JsonValue = {"type": "json_schema", "json_schema": {"schema": {"properties": {"password": {}}}}}
+    options: Values = {
+        "eos_token": "</s>",
+        "bos_token": "<s>",
+        "response_format": schema,
+        "extra_headers": {"anthropic-beta": "files-api-2025-04-14"},
+        "extra_query": {"api-version": "2024-10-21"},
+    }
+    held = Part(path="query", predictor=Predictor(kind="predict", fields=QA, lm=LM(model="m", options=options)))
+
+    state.saved(SaveState(id=1, program=RubyProgram(ruby="TwoStep", parts=[held, ANSWER]), path=str(path)), ruby)
+    loaded = state.loaded(LoadState(id=2, program=PROGRAM, path=str(path)), ruby).state.predictors[0].lm
+
+    assert isinstance(loaded, LM)
+    assert {name: loaded.options.get(name) for name in options} == options
+
+
+def test_a_compiles_own_lm_holding_a_key_reads_back_as_ruby_described_it(ruby: Ruby) -> None:
+    keyed = Predictor(kind="predict", fields=QA, lm=LM(model="m", options={"aws_secret_access_key": "placeholder"}))
+
+    assert state.read(build.program(keyed, ruby), keyed, ruby, "compiled").predictors[0].lm == keyed.lm
 
 
 def test_a_load_reads_no_pickle_as_dspys_default_refuses_one(ruby: Ruby, tmp_path: Path) -> None:

@@ -801,6 +801,34 @@ RSpec.describe DSPyRb::Predict, "saving and loading its LM", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::Predict, "saving and loading an LM holding a credential", :one_python do
+  it "refuses to save it, naming the option but never its value, and saves with_lm(nil), which a load gives it back" do
+    held = DSPyRb::LM["openai/gpt-4.1-mini", aws_secret_access_key: "placeholder-secret"]
+    predictor = described_class["question -> answer", lm: held]
+    refusal = "the predictor's LM holds aws_secret_access_key, which save would write to the file: " \
+              "save with_lm(nil), and a load keeps your code's LM"
+
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "predictor.json")
+
+      expect { predictor.save(path) }.to raise_error(DSPyRb::Refused, refusal)
+      expect([File.exist?(path), predictor.load_state(predictor.with_lm(nil).dump_state).lm]).to eq([false, held])
+    end
+  end
+
+  it "refuses to load state holding one, as 0.6.0 saved it, and keeps its own LM where that state's lm is null" do
+    lm = DSPyRb::LM["openai/gpt-4.1-mini", temperature: 0.5, api_key_env: "OPENAI_API_KEY"]
+    state = described_class["question -> answer", lm:].dump_state
+    held = state.merge("lm" => state["lm"].merge("aws_secret_access_key" => "placeholder-secret"))
+    predictor = described_class["question -> answer", lm:]
+    refusal = "the LM loaded for the predictor holds aws_secret_access_key, which is refused: " \
+              "set its \"lm\" to null in the file to keep your code's LM"
+
+    expect { predictor.load_state(held) }.to raise_error(DSPyRb::Refused, refusal)
+    expect(predictor.load_state(held.merge("lm" => nil)).lm).to eq(lm)
+  end
+end
+
 RSpec.describe DSPyRb::Predict, "with an LM whose key's variable is unset", :one_python do
   it "reads the variable only for a call, so its text, save and load need none" do
     unset = DSPyRb::LM["openai/gpt-4.1-mini", api_key_env: "RUBY_ON_DSPY_SPEC_UNSET_KEY"]

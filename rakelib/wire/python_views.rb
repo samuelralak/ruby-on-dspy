@@ -41,13 +41,21 @@ module DSPyRb
 
       class << self
         def render(data)
-          constants = Manifest::CONSTANTS.keys.map { "#{_1.upcase}: Final = #{JSON.generate(data[_1])}" }.join("\n")
+          constants = Manifest::CONSTANTS.keys.map { constant(_1.upcase, data[_1]) }.join("\n")
           views = data["shapes"].map { |shape, keys| view(shape, keys) }
 
           "#{[format(HEADER, constants:).chomp, *views, tables(data)].join("\n\n\n")}\n"
         end
 
         private
+
+        # On one line when it fits, else a string's parts within parentheses, a line each, as ruff leaves them.
+        def constant(name, value)
+          line = "#{name}: Final = #{JSON.generate(value)}"
+          parts = value.to_s.scan(/.{1,100}/m).map { "    #{JSON.generate(_1)}\n" }
+
+          line.size <= LINE ? line : "#{name}: Final = (\n#{parts.join})"
+        end
 
         def view(shape, keys)
           fields = keys.map { |key, rule| attribute(key, rule) }

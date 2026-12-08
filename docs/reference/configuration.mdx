@@ -58,7 +58,7 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 - A key in your app's environment, such as `OPENAI_API_KEY`, reaches DSPy.
 - `env` passes one from elsewhere, as the tutorial's [initializer](/helpdesk/new-rails-app#4-the-model-and-your-key) does from Rails credentials.
 - `api_key_env:` names an LM's own variable: `DSPyRb::LM["openai/gpt-6-luna", reasoning_effort: "none", api_key_env: "TEAM_OPENAI_KEY"]`.
-- `api_key:` raises `DSPyRb::Error`. Keep every credential, such as an `Authorization` header, out of an LM's options: they travel in every request.
+- `api_key:` raises `DSPyRb::Error`. Keep every credential, such as an `Authorization` header, out of an LM's options: they travel in every request, and [`save`](/reference/save-and-load#credentials) refuses a predictor's model holding one.
 
 ## Start and stop
 
