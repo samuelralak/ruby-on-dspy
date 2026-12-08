@@ -1,0 +1,11 @@
+# Stand-ins until captured.
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-6-luna:
+    - subject_line: "[stand-in] Refund for a double charge on order 4521"
+    - subject_line: "[stand-in] Charged twice for order 4521"
+    - subject_line: "[stand-in] Duplicate charge on order 4521"
+prints: |
+  ["[stand-in] Refund for a double charge on order 4521", "[stand-in] Charged twice for order 4521", "[stand-in] Duplicate charge on order 4521"]
+  [stand-in] Refund for a double charge on order 4521

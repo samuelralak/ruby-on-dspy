@@ -15,6 +15,8 @@ import Instructions from "/snippets/examples/reference/predict/instructions.mdx"
 import InstructionsOutput from "/snippets/examples/reference/predict/instructions.output.mdx";
 import OwnLm from "/snippets/examples/reference/predict/own_lm.mdx";
 import OwnLmOutput from "/snippets/examples/reference/predict/own_lm.output.mdx";
+import Completions from "/snippets/examples/reference/predict/completions.mdx";
+import CompletionsOutput from "/snippets/examples/reference/predict/completions.output.mdx";
 
 A predictor runs a [signature](/reference/signatures): its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output.
 
@@ -81,6 +83,7 @@ A predictor calls the model in force, the one [Configuration](/reference/configu
 - `[]` reads an output by Symbol or String.
 - An output that's `true` or `false` also answers its name with `?`, as `urgent?` does.
 - [`spend`](/reference/spend) lists its model calls, with tokens and cost.
+- `completions` holds each answer the model gave, as [below](#several-answers).
 - Its outputs are frozen.
 - `YAML.dump` writes its outputs, not its spend, so `YAML.safe_load` reads them back as a Hash.
 
@@ -89,6 +92,19 @@ A predictor calls the model in force, the one [Configuration](/reference/configu
 <Matching />
 
 <MatchingOutput />
+
+## Several answers
+
+Asked for several answers with `n:`, a predictor keeps them all. `completions` holds each as a prediction, in DSPy's order, and the prediction's own outputs are the first's:
+
+<Completions />
+
+<CompletionsOutput />
+
+- Each answer is [a model call of its own](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L493-L495), billed and listed in `spend`.
+- For several answers, DSPy raises a temperature of 0.15 or less, or none, [to 0.7](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L178-L184), so they differ.
+- A call for one answer holds one in `completions`. A prediction you make with `DSPyRb::Prediction[...]`, as a [program](/reference/module)'s `forward` may, holds none: `completions` is `nil`.
+- Since `completions` is a prediction's own reader, an output can't be [named](/reference/signatures#names) `completions`.
 
 ## Instructions and demos
 
@@ -125,4 +141,4 @@ A predictor calls the model in force, the one [Configuration](/reference/configu
 
 `Predict` and `ChainOfThought` are DSPy's [`dspy.Predict`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Predict.md) and [`dspy.ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ChainOfThought.md), and a prediction is [`dspy.Prediction`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Prediction.md).
 
-`config:` is the `**config` of DSPy's `Predict(signature, **config)`, and `lm:` its `lm`, which DSPy's `set_lm` sets; `with_lm` is `set_lm` on a copy. A call's `lm:` and `config:` are DSPy's [`lm=` and `config=`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L157-L160).
+`config:` is the `**config` of DSPy's `Predict(signature, **config)`, and `lm:` its `lm`, which DSPy's `set_lm` sets; `with_lm` is `set_lm` on a copy. A call's `lm:` and `config:` are DSPy's [`lm=` and `config=`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L157-L160), and `completions` is DSPy's `Completions`, each answer a prediction.
