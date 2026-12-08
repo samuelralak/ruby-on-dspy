@@ -12,11 +12,10 @@ import ValidateContextAndAnswerOutput from "/snippets/examples/dspy/metrics/vali
 
 After reading this guide, you will know:
 
-- how to score triage against the team's labels, and find where it goes wrong;
-- what a metric is: a rule, in code, that scores the program's answer against the example's label;
-- how to write a metric for triage, and why the rule is yours to choose;
-- how DSPy's `Evaluate` scores every example at once, and how far to trust one score;
-- how to test a metric on plain values, with no model.
+- how to score triage against the team's labels;
+- what a metric is, and how to write one;
+- how far to trust one score;
+- how to test a metric without a model.
 
 In chapter 10 you compared one example's label with triage's answer by eye: triage said "Charged twice" can wait, and its label says it needs a reply today. This chapter puts that comparison in code, so it runs on every example. By the end, triage has a score (how often it matches the labels), and you know what to fix first.
 

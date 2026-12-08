@@ -16,10 +16,10 @@ import TicketTest from "/snippets/examples/helpdesk/chapter-9/test/models/ticket
 
 After reading this guide, you will know:
 
-- why a suggestion's cost can't go in chapter 6's columns;
-- how a ledger, entries written once and never changed, keeps what each piece of model work cost;
-- how to store DSPy's cost estimate exactly, in whole nano-dollars with its currency;
-- how to test the ledger on priced, cached and unpriced calls.
+- why a suggestion's cost needs its own record;
+- how to keep a ledger of what model work cost;
+- how to store a cost exactly;
+- how to test the ledger.
 
 Each fresh reply from chapter 8 is billed in full, and the app saves its cost nowhere. In this chapter, each piece of a ticket's model work is written to a ledger, and the ticket's page shows it.
 
