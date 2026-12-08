@@ -34,9 +34,12 @@ module DSPyRb
         new(values:, spend:, completions: several || [of(values)])
       end
 
-      # Its outputs by name, none hidden by its readers, what it owns frozen and any other object kept as given.
+      # Its outputs by name, none hidden by its readers, a Noul's with ? too, what it owns frozen and others as given.
       def self.outputs(values)
-        Types.frozen(Types.shown(Wire::Json.keyed(values), Prediction, "an output"))
+        keyed = Wire::Json.keyed(values)
+        asked = keyed.filter_map { |name, value| name if value.is_a?(Noul) }
+
+        Types.frozen(Types.shown(keyed, Prediction, "an output", asked:))
       end
 
       private_class_method :outputs

@@ -73,7 +73,7 @@ DSPy's other field types, such as Pydantic models and `dspy.Code`, aren't in Rub
 - A field's name is letters, digits and underscores, not starting with a digit, not a Python keyword such as `from`, and declared once.
 - Inputs can't be named `config`, `demos`, `lm`, `signature` or `new_signature`, which DSPy takes as call options. A ReAct [refuses more](/reference/react#errors).
 - An output can't be named for a prediction's method, such as `spend`, [`completions`](/reference/predict#several-answers) or `to_h`.
-- A yes-or-no output, a `Types::Boolean` or a Noul, can't take a name whose form with `?` is a prediction's method, such as `frozen` (`frozen?`), since a prediction answers each yes-or-no output by its name with `?`, as [`urgent?`](/reference/predict#the-prediction).
+- A Noul output can't take a name whose form with `?` is a prediction's method, such as `frozen` (`frozen?`), since a prediction answers a Noul by its name with `?`, as [`urgent?`](/reference/decisions#reading-a-yes-or-no). A `Types::Boolean` output can: read it by name, as `result.frozen`, since `result.frozen?` is Ruby's own.
 - An input named `prediction` can't be a Hash with `type: "content"` and a `content` key, which DSPy [sends as OpenAI's predicted outputs](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L186-L195).
 
 ## Errors

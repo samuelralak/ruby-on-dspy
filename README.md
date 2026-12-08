@@ -53,7 +53,7 @@ true
 
 `DSPyRb::LM[...]` names the language model DSPy calls, as `provider/model`. `config.lm` makes it the model every call uses.
 
-A signature declares a task by its inputs and outputs. Each output has a type, which tells DSPy what to ask the model for and how to read its reply. The types are `String`, `Integer`, `Float`, `DSPyRb::Types::Boolean`, and `Types::List`, `Types::Dict`, `Types::Optional` and `Types::Literal` of them.
+A signature declares a task by its inputs and outputs. Each output has a type, which tells DSPy what to ask the model for and how to read its reply. The types are `String`, `Integer`, `Float`, `DSPyRb::Types::Boolean`, and `Types::List`, `Types::Dict`, `Types::Optional` and `Types::Literal` of them. `Types::Noul`, `Types::Score` and `Types::Choice` are DSPy's decision types, which pick the answer from how likely the model finds each one. DSPy marks them experimental, so they may change.
 
 `DSPyRb::Predict[signature]` makes a predictor, which runs the signature: its `call` takes the inputs as keywords and asks the model. `call` returns a prediction, with a reader for each output. There's no prompt in the code. DSPy writes it from the signature.
 

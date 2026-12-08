@@ -32,6 +32,17 @@ RSpec.describe DSPyRb::Values::Types do
   end
 end
 
+RSpec.describe DSPyRb::Values::Types, "asking a reader with ?" do
+  it "refuses a field asked by its name with ? when its owner answers that name, whatever the owner" do
+    hidden = "a field named frozen would be hidden by DSPyRb::Example#frozen?: name it otherwise"
+
+    expect { described_class.shown({ frozen: nil }, DSPyRb::Example, "a field", asked: [:frozen]) }
+      .to raise_error(DSPyRb::Error, hidden)
+
+    expect(described_class.shown({ frozen: nil }, DSPyRb::Example, "a field")).to eq(frozen: nil)
+  end
+end
+
 RSpec.describe DSPyRb::Values::Types, "holding DSPy's own types" do
   it "keeps them through its copies, and gives YAML them as plain text and a plain Hash" do
     reasoning = DSPyRb::Values::Reasoning.new("Because.")

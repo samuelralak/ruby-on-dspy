@@ -48,12 +48,10 @@ module DSPyRb
           raise Error, "a metric takes call: #{Error.class_of(given)} does not"
         end
 
-        # Each field refused, by name alone, when a reader of `owner` would hide it; the caller gives the remedy.
-        def shown(fields, owner, noun, remedy: "name it otherwise")
-          fields.each do |name, value|
-            # A Prediction answers a yes-or-no output by its name with ? too; true stands for one declared so.
-            asked = "#{name}?" if owner == Prediction && ([true, false].include?(value) || value.is_a?(Noul))
-            hidden = [name, asked].compact.find { owner.public_method_defined?(_1) }
+        # Each field refused, by name alone, when a reader of `owner` would hide it, or one `asked` by its name with ?.
+        def shown(fields, owner, noun, remedy: "name it otherwise", asked: [])
+          fields.each_key do |name|
+            hidden = [name, ("#{name}?" if asked.include?(name))].compact.find { owner.public_method_defined?(_1) }
 
             next unless hidden
 

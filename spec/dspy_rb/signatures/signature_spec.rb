@@ -167,11 +167,20 @@ RSpec.describe DSPyRb::Signature, "naming outputs" do
     expect { Class.new(described_class) { input :values } }.not_to raise_error
   end
 
-  it "refuses a yes-or-no output whose name with ? Ruby answers, and keeps that name for any other output" do
-    expect { Class.new(described_class) { output :frozen, DSPyRb::Types::Boolean } }
-      .to raise_error(DSPyRb::Error, /\Aan output named frozen would be hidden by DSPyRb::Prediction#frozen\?/)
+  it "refuses a Noul output whose name with ? Ruby answers, declared alone, Optional or with its answers" do
+    hidden = /\Aan output named frozen would be hidden by DSPyRb::Prediction#frozen\?/
+    noul = DSPyRb::Types::Noul
+    declared = [noul, DSPyRb::Types::Optional[noul], noul[true => "Yes", false => "No"]]
 
-    expect { Class.new(described_class) { output :frozen, String } }.not_to raise_error
+    declared.each do |type|
+      expect { Class.new(described_class) { output :frozen, type } }.to raise_error(DSPyRb::Error, hidden)
+    end
+  end
+
+  it "keeps that name for any other output, a Boolean's among them, as before 0.5.0" do
+    [DSPyRb::Types::Boolean, String].each do |type|
+      expect { Class.new(described_class) { output :frozen, type } }.not_to raise_error
+    end
   end
 end
 

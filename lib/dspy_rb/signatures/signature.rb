@@ -91,9 +91,11 @@ module DSPyRb
 
       # Refused as it is declared, by the rule every Prediction keeps, and of a type DSPy would read from text.
       def refuse_output(name, type, place)
-        asked = { name => (true if Types.yes_or_no?(type)) }
+        held = type.is_a?(Types::Optional) ? type.of : type
+        noul = held.equal?(Types::Noul) || (held.is_a?(Values::Declaration) && held.kind == "Noul")
+        remedy = "name it otherwise in #{place}"
 
-        Values::Types.shown(asked, Prediction, "an output", remedy: "name it otherwise in #{place}")
+        Values::Types.shown({ name => nil }, Prediction, "an output", remedy:, asked: noul ? [name] : [])
         Types.refuse_media(type, place)
       end
     end

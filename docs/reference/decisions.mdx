@@ -125,7 +125,7 @@ A [Module](/reference/module) takes settings by [predictor name](/reference/modu
 - A decision with neither `desc:` nor `instructions:` raises `DSPyRb::DSPyError` at the call: `ValueError: Decision output 'category' requires an OutputField(desc=...) or explicit instructions.`
 - A setting or declaration DSPy refuses, such as a threshold above 1 or a Score of one level, raises `DSPyRb::DSPyError` at the call: `ValueError: Threshold for 'urgent' must be in [0, 1].`
 - A setting JSON can't carry raises `DSPyRb::Error` at once.
-- A tool argument typed as a decision, or a yes-or-no output named so that its name with `?` is Ruby's own, such as `frozen`, raises `DSPyRb::Error` where it's declared.
+- A tool argument typed as a decision raises `DSPyRb::Error` where it's declared, and so does a Noul output named so that its name with `?` is Ruby's own: `an output named frozen would be hidden by DSPyRb::Prediction#frozen?: name it otherwise in AssessTicket.output`.
 - A [streamed](/reference/streaming) call of a predictor holding a decision raises `DSPyRb::DSPyError`: `NotImplementedError: Streaming decision evidence is not supported.`
 
 ## Good to know

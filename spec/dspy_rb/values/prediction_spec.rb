@@ -158,12 +158,14 @@ RSpec.describe DSPyRb::Prediction, "in a pattern" do
 end
 
 RSpec.describe DSPyRb::Prediction, "naming a yes-or-no output" do
-  it "refuses one whose name with ? Ruby already answers, naming that reader; other outputs keep the name" do
+  it "refuses a Noul whose name with ? Ruby already answers, naming that reader" do
     hidden = "an output named frozen would be hidden by DSPyRb::Prediction#frozen?: name it otherwise"
     no = DSPyRb::Noul.new(confidence: 0.4, value: false)
 
     expect { described_class[frozen: no] }.to raise_error(DSPyRb::Error, hidden)
-    expect { described_class[frozen: false] }.to raise_error(DSPyRb::Error, hidden)
-    expect(described_class[frozen: "x"].frozen).to eq("x")
+  end
+
+  it "keeps that name for any other output, a Boolean read by its name alone, as before 0.5.0" do
+    expect([described_class[frozen: false].frozen, described_class[frozen: "x"].frozen]).to eq([false, "x"])
   end
 end

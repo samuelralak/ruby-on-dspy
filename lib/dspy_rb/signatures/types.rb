@@ -69,13 +69,6 @@ module DSPyRb
         raise Error, "#{place} takes no #{kept}, which a Ruby tool would get as a plain Hash: declare a Dict" if kept
       end
 
-      # Whether a Prediction answers an output of this type by its name with ?, as a yes or no.
-      def yes_or_no?(type)
-        type = type.of if type.is_a?(Optional)
-
-        type.equal?(Boolean) || type.equal?(Noul) || (type.is_a?(Values::Declaration) && type.kind == "Noul")
-      end
-
       private
 
       def composite(type, place)

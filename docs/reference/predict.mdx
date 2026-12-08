@@ -81,7 +81,7 @@ A predictor calls [the model your calls use](/reference/lm#the-model-your-calls-
 <PredictionOutput />
 
 - `[]` reads an output by Symbol or String.
-- An output that's `true` or `false` also answers its name with `?`, as `urgent?` does.
+- An output that's `true` or `false` also answers its name with `?`, as `urgent?` does, unless that's a prediction's own method, such as [`frozen?`](/reference/signatures#names).
 - [`spend`](/reference/spend) lists its model calls, with tokens and cost.
 - `completions` holds each answer the model gave, as [below](#several-answers).
 - Its outputs are frozen.
