@@ -196,16 +196,16 @@ html.dark :is(#sidebar-content, #mobile-nav) .sidebar-title {
   color: #FFFFFF;
 }
 
-:is(#sidebar-content, #mobile-nav) .sidebar-group {
+:is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) {
   margin-left: 1rem;
   border-left: 2px solid rgb(var(--slate-200));
 }
 
-html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group {
+html.dark :is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) {
   border-left-color: rgb(var(--slate-800));
 }
 
-:is(#sidebar-content, #mobile-nav) .sidebar-group > li > a {
+:is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li > a {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
   border-radius: 0;
@@ -213,30 +213,63 @@ html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group {
   color: rgb(var(--slate-500));
 }
 
-:is(#sidebar-content, #mobile-nav) .sidebar-group > li > a:hover {
+:is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li > a:hover {
   background-color: transparent;
   color: rgb(var(--slate-600));
 }
 
-html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li > a {
+html.dark :is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li > a {
   color: rgb(var(--slate-400));
 }
 
-html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li > a:hover {
+html.dark :is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li > a:hover {
   color: rgb(var(--slate-300));
 }
 
+/* A group of sub-sections, as API reference: each a quieter title over its links on a rule of their own, always open. */
+:is(#sidebar-content, #mobile-nav) .sidebar-group:has(> li > ul) {
+  border-left: 0;
+}
+
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li:has(> ul) + li:has(> ul) {
+  margin-top: 1.25rem;
+}
+
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li > button {
+  margin-bottom: 0.25rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-radius: 0;
+  background-color: transparent;
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: rgb(var(--slate-700));
+  pointer-events: none;
+}
+
+html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li > button {
+  color: rgb(var(--slate-300));
+}
+
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li > button svg {
+  display: none;
+}
+
+:is(#sidebar-content, #mobile-nav) .sidebar-group > li > ul > li > a {
+  padding-left: 1rem !important;
+}
+
 /* The current page in ruby, with a dot on the rule; other links show a slate dot on hover. */
-:is(#sidebar-content, #mobile-nav) .sidebar-group > li[data-active] > a {
+:is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li[data-active] > a {
   font-weight: 600;
   color: rgb(var(--primary));
 }
 
-html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li[data-active] > a {
+html.dark :is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li[data-active] > a {
   color: rgb(var(--primary-light));
 }
 
-:is(#sidebar-content, #mobile-nav) .sidebar-group > li > a::before {
+:is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li > a::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -249,15 +282,15 @@ html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li[data-active] > 
   transform: translateY(-50%);
 }
 
-html.dark :is(#sidebar-content, #mobile-nav) .sidebar-group > li > a::before {
+html.dark :is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li > a::before {
   background-color: rgb(var(--slate-700));
 }
 
-:is(#sidebar-content, #mobile-nav) .sidebar-group > li > a:hover::before {
+:is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li > a:hover::before {
   display: block;
 }
 
-:is(#sidebar-content, #mobile-nav) .sidebar-group > li[data-active] > a::before {
+:is(#sidebar-content, #mobile-nav) :is(.sidebar-group, .sidebar-group > li > ul) > li[data-active] > a::before {
   display: block;
   background-color: currentColor;
 }

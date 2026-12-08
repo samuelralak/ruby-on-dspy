@@ -88,37 +88,80 @@
       {
         "group": "API reference",
         "pages": [
-          "reference/configuration",
-          "reference/signatures",
-          "reference/predict",
-          "reference/decisions",
-          "reference/module",
-          "reference/streaming",
-          "reference/lm",
-          "reference/jev",
-          "reference/context",
-          "reference/example",
-          "reference/react",
-          "reference/evaluate",
-          "reference/datasets",
+          {
+            "group": "Programs",
+            "expanded": true,
+            "pages": [
+              "reference/signatures",
+              "reference/predict",
+              "reference/module",
+              "reference/react",
+              "reference/streaming"
+            ]
+          },
+          {
+            "group": "Field types",
+            "expanded": true,
+            "pages": [
+              "reference/history",
+              "reference/media"
+            ]
+          },
+          {
+            "group": "Decisions",
+            "expanded": true,
+            "pages": [
+              "reference/decisions",
+              "reference/re-anchor",
+              "reference/jev"
+            ]
+          },
+          {
+            "group": "Models",
+            "expanded": true,
+            "pages": [
+              "reference/configuration",
+              "reference/lm",
+              "reference/context",
+              "reference/dummy-lm",
+              "reference/process"
+            ]
+          },
+          {
+            "group": "Data and scoring",
+            "expanded": true,
+            "pages": [
+              "reference/example",
+              "reference/datasets",
+              "reference/evaluate"
+            ]
+          },
           {
             "group": "Optimizers",
+            "expanded": true,
             "pages": [
               "reference/few-shot",
               "reference/mipro-v2",
               "reference/gepa",
-              "reference/simba",
-              "reference/re-anchor"
+              "reference/simba"
             ]
           },
-          "reference/save-and-load",
-          "reference/spend",
-          "reference/gates",
-          "reference/errors",
-          "reference/dummy-lm",
-          "reference/process",
-          "reference/history",
-          "reference/media"
+          {
+            "group": "Cost and safety",
+            "expanded": true,
+            "pages": [
+              "reference/spend",
+              "reference/gates"
+            ]
+          },
+          {
+            "group": "Saving and errors",
+            "expanded": true,
+            "pages": [
+              "reference/save-and-load",
+              "reference/errors"
+            ]
+          }
         ]
       },
       {
