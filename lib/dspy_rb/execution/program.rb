@@ -89,12 +89,20 @@ module DSPyRb
         held
       end
 
-      # Its description at the first path it is held at, which a later one names.
+      # Its description at the first path it is held at, which a later one names, and the first path its model is at.
       def part(path, predictor, first)
         earlier = first[predictor]
 
         first[predictor] ||= path
-        earlier ? Wire::Part.new(path:, same: earlier) : Wire::Part.new(path:, predictor: predictor.predictor)
+
+        return Wire::Part.new(path:, same: earlier) if earlier
+
+        model = predictor.lm
+        lm_from = model && first[model]
+
+        first[model] ||= path if model
+
+        Wire::Part.new({ path:, predictor: predictor.predictor, lm_from: }.compact)
       end
 
       # Python's name for the program's class.

@@ -53,6 +53,7 @@ These work differently in Ruby on DSPy:
 
 - A compiled program, and one loaded from a file whose `"lm"` is `null`, keep each predictor's [own model](/reference/predict#a-model-of-its-own), where DSPy's [fresh copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L68-L72) and its [load](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L120-L125) drop it. A file naming a predictor's own model gives it back with its host, where DSPy's load [drops](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L24-L43) `api_base` and `base_url`.
 - `save` and `dump_state` refuse a predictor's model holding a [credential](/reference/save-and-load#credentials), and `load` and `load_state` refuse state holding one, where DSPy [writes it](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/base_lm.py#L242) and loads it back.
+- Outside a program, as in a lone call or with the model in force, separate models with equal settings share one DSPy LM, where DSPy keeps two. Inside a program, each model is its own, as in DSPy.
 
 ## Not in Ruby on DSPy yet
 

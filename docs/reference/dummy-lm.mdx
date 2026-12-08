@@ -28,7 +28,7 @@ Give it with [`DSPyRb.context`](/reference/context)'s `lm:` or as `config.lm`, h
 
 <ListOutput />
 
-[Triage](/helpdesk/triage#7-tests-without-a-real-model) tests the tutorial's app this way, with answers in a fixture file. A predictor with a [model of its own](/reference/predict#a-model-of-its-own) gets its `DummyLM` with `with_lm` instead.
+[Triage](/helpdesk/triage#7-tests-without-a-real-model) tests the tutorial's app this way, with answers in a fixture file. A predictor with a [model of its own](/reference/predict#a-model-of-its-own) gets its `DummyLM` with `with_lm` instead, and a program's [`with_lm`](/reference/module#predictors-by-name) gives every predictor the same one, as [SIMBA](/reference/simba#one-model-for-every-predictor) needs.
 
 To compile a predictor or program holding its own `DummyLM`, give `DSPyRb.context` that `DummyLM` too: [some optimizers](/reference/few-shot#compiling) run a predictor on the model your calls use.
 

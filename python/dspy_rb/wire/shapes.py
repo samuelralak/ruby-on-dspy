@@ -792,6 +792,7 @@ class Part:
     path: str
     predictor: Predictor | None = None
     same: str | None = None
+    lm_from: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

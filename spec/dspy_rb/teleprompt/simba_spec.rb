@@ -37,3 +37,33 @@ RSpec.describe DSPyRb::SIMBA, "calling models, by DSPy", :one_python, :quiet do
       .to contain_exactly(include("temperature" => 0.1))
   end
 end
+
+RSpec.describe DSPyRb::SIMBA, "over steps holding models", :one_python, :quiet do
+  let(:trainset) { [DSPyRb::Example[question: "What is 2+2?", answer: "4"].with_inputs(:question)] }
+
+  let(:scripted) { -> { DSPyRb::DummyLM[{ "What is 2+2?" => { query: "sum", reasoning: "Add.", answer: "4" } }] } }
+
+  let(:simba) { described_class[metric: ->(*) { 1.0 }, bsize: 1, num_candidates: 2, max_steps: 1, max_demos: 0] }
+
+  it "compiles a Module whose steps share one model, which DSPy's get_lm takes as the one model" do
+    shared = scripted.call
+
+    compiled = DSPyRb.context(lm: shared) { simba.compile(Support::Programs::Routed.new(shared, shared), trainset:) }
+
+    expect(compiled.named_predictors.map { _2.lm }).to all(equal(shared))
+  end
+
+  it "raises DSPy's Multiple LMs for two DummyLMs of equal scripts, as DSPy's get_lm and Module#lm count objects" do
+    program = Support::Programs::Routed.new(scripted.call, scripted.call)
+
+    expect { DSPyRb.context(lm: scripted.call) { simba.compile(program, trainset:) } }
+      .to raise_error(DSPyRb::DSPyError, /Multiple LMs/)
+  end
+
+  it "raises DSPy's Multiple LMs for two LMs of equal settings, as for DummyLMs" do
+    program = Support::Programs::Routed.new(Support.openai, Support.openai)
+
+    expect { DSPyRb.context(lm: scripted.call) { simba.compile(program, trainset:) } }
+      .to raise_error(DSPyRb::DSPyError, /Multiple LMs/)
+  end
+end

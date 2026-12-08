@@ -34,6 +34,13 @@ On a [stand-in model](/reference/dummy-lm), every run of a question answers the 
 - `compile`'s `seed:`, 0 by default, or `nil` for an unseeded run.
 - DSPy's other options, such as `num_threads:` and `temperature_for_sampling:`.
 
+## One model for every predictor
+
+SIMBA takes a program's model to be the one its predictors all hold, else the model your calls use, [as DSPy does](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/simba_utils.py#L14-L15), and its runs [put one model on every predictor](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/simba.py#L198-L199). So the predictors must hold one model, or none:
+
+- Two `DSPyRb::LM`s or `DummyLM`s with the same settings are still two models, as in DSPy.
+- A program's [`with_lm`](/reference/module#predictors-by-name) gives every predictor the same one.
+
 ## Source sent to the prompt model
 
 For a `DSPyRb::Module`, SIMBA sends the prompt model its Ruby source with each rule it asks for, hidden as [`MIPROv2`](/reference/mipro-v2#source-sent-to-the-prompt-model)'s is. No option turns it off: keep keys out of your source.
@@ -41,6 +48,7 @@ For a `DSPyRb::Module`, SIMBA sends the prompt model its Ruby source with each r
 ## Errors
 
 - A trainset smaller than `bsize:` raises `DSPyRb::DSPyError`: `AssertionError: Trainset too small: 3 < 32`.
+- Predictors holding different models, or a model on some and none on others, raise `DSPyRb::DSPyError`: `ValueError: Multiple LMs are being used in the module. There's no unique LM to return.`
 - The errors every optimizer shares are in [LabeledFewShot and Bootstrap](/reference/few-shot#errors).
 
 ## Good to know

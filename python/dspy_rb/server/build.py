@@ -213,6 +213,9 @@ def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby, *, keyed: 
         within, _, name = part.path.rpartition(".")
         held = _part(parts, part, ruby, keyed=keyed)
 
+        if part.predictor is not None:
+            _model(held, parts, part.lm_from)
+
         _hold(_module(modules, within), name, held, part.path)
         parts[part.path] = held
 
@@ -250,6 +253,21 @@ def _part(parts: dict[str, object], part: Part, ruby: Ruby, *, keyed: bool) -> o
         raise RefusedError(reason)
 
     return parts[part.same]
+
+
+# The model object Ruby gave an earlier part too, else one of its own, as DSPy's get_lm counts objects (module.py:213).
+def _model(held: object, parts: dict[str, object], lm_from: str | None) -> None:
+    leaf = _leaf(held)
+
+    if lm_from is not None:
+        leaf.lm = _leaf(parts[lm_from]).lm
+    elif leaf.lm is not None and any(_leaf(each).lm is leaf.lm for each in parts.values()):
+        # Another Ruby model of equal settings, which the table gave as the same: DSPy's copy shares its connection.
+        leaf.lm = leaf.lm.copy()
+
+
+def _leaf(module: object) -> dspy.Predict:
+    return cast("dspy.Module", module).named_predictors()[0][1]
 
 
 # Ruby keeps a variable apart from a method of its name; in Python, it would hide what the module holds.

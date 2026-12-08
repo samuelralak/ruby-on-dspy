@@ -3656,6 +3656,15 @@
             "min_size": 1
           }
         }
+      },
+      "lm_from": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
       }
     },
     "PendingCall": {

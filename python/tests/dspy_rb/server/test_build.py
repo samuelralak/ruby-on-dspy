@@ -105,6 +105,26 @@ def test_the_lm_table_keys_an_lm_by_every_option_not_its_model_alone() -> None:
     assert [lms.get(cool).kwargs["temperature"], lms.get(warm).kwargs["temperature"]] == [0.1, 0.9]
 
 
+def test_parts_given_one_model_object_hold_one_and_those_given_equal_ones_hold_their_own(ruby: Ruby) -> None:
+    real = LM(model="openai/m", options={"cache": False})
+    given: list[tuple[str, LM | DummyLM, str | None]] = [
+        ("a", LISTED, None),
+        ("b", LISTED, "a"),
+        ("c", LISTED, None),
+        ("d", real, None),
+        ("e", real, "d"),
+        ("f", real, None),
+    ]
+    parts = [
+        Part(path=path, predictor=Predictor(kind="predict", fields=FIELDS, lm=lm), lm_from=at) for path, lm, at in given
+    ]
+    a, b, c, d, e, f = (
+        leaf.lm for _, leaf in build.program(RubyProgram(ruby="Six", parts=parts), ruby).named_predictors()
+    )
+
+    assert [a is b, a is c, d is e, d is f] == [True, False, True, False]
+
+
 def test_copies_are_made_by_dspys_own_copy_in_the_order_ruby_made_them() -> None:
     built = build.lm(LM(model="openai/m", options={}, copies=[{"top_p": 0.9, "rollout_id": 1}, {"top_p": None}]))
 

@@ -223,6 +223,9 @@ module DSPyRb
       attribute :path, Types::Name
       attribute? :predictor, Predictor
       attribute? :same, Types::Name
+
+      # The earlier path whose predictor holds the same model object, which DSPy's get_lm counts once by identity.
+      attribute? :lm_from, Types::Name
     end
 
     # A Ruby program DSPy calls back, by its class's name; for a compile, its parts and the compiled marks it holds.
