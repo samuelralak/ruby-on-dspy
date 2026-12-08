@@ -12,6 +12,7 @@
 - `DSPyRb.inspect_history(result)` prints the model calls behind a result, or an error's `spend`, laid out as DSPy's `inspect_history` prints them to a file; `DSPyRb.inspect_history(result, 3)` prints the last three. It prints no time, which calls don't record, shows tool calls and a list of images as `spend` records them, and hides key-like text, as a call's `inspect` does.
 - A missing key now names its variable for a model written `provider:model` too, such as `TYPESAFE_API_KEY` for `DSPyRb::LM["typesafe:jev-latest"]`, and for a dated model such as `anthropic/claude-sonnet-4-5-20250929`.
 - `inspect` and `pp` show a value by the name you use, such as `#<DSPyRb::Prediction ...>`, `#<DSPyRb::Noul ...>` or `#<DSPyRb::Call ...>`, not `DSPyRb::Values::...` or `DSPyRb::Wire::...`. A declared decision shows as you wrote it, such as `DSPyRb::Types::Noul[true => "Blocked", false => "Usable"]`.
+- A predictor described by hand with a field or tool argument whose name or type the gem doesn't write is refused with `DSPyRb::Refused` before DSPy reads it.
 
 ## 0.5.0 (2026-12-08)
 

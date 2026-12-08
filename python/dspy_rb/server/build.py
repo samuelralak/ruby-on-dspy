@@ -324,4 +324,6 @@ def _signature(fields: list[Field]) -> type[dspy.Signature]:
 
 
 def _declared(declared: Field) -> str:
+    conversion.refuse_unwritten(declared)
+
     return declared.name if declared.type is None else f"{declared.name}: {declared.type}"

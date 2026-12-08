@@ -378,6 +378,8 @@ def _signature(receiver: str, args: list[ToolArg], positional: int, hints: dict[
 
 
 def _annotation(arg: ToolArg) -> object:
+    conversion.refuse_unwritten(arg)
+
     # Parsed by DSPy's own signature parser, as a signature's field types are, its declared types bound by name.
     signature = dspy.make_signature(f"value: {arg.type} -> output", custom_types=conversion.declared_types([arg]))
 

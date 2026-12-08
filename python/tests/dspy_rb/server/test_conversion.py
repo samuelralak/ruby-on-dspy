@@ -12,7 +12,8 @@ from dspy.lm15 import CacheConfig
 from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
-from dspy_rb.wire.shapes import CallInput, Ended, Example, MetricScore, Typed
+from dspy_rb.wire.lines import RefusedError
+from dspy_rb.wire.shapes import CallInput, CustomType, Ended, Example, Field, MetricScore, ToolArg, Typed
 
 
 class _Point(pydantic.BaseModel):
@@ -226,3 +227,39 @@ def test_a_decision_its_input_fields_class_refuses_goes_as_given_as_dspy_by_hand
     }
 
     assert conversion.declared(given, fields) == given
+
+
+def test_a_type_in_the_gems_words_passes_with_the_declared_types_it_names() -> None:
+    urgent = "Decision_" + "a" * 64
+    declared = {urgent: CustomType(kind="Noul", options=[])}
+    dspy_types = ["dspy.History", "dspy.Image", "dspy.Audio", "dspy.File", "dspy.experimental.Noul"]
+
+    for each in ["str", "int", "float", "bool", *dspy_types, f"Optional[dict[str, list[{urgent}]]]"]:
+        conversion.refuse_unwritten(Field(name="answer", role="output", type=each, custom_types=declared))
+        conversion.refuse_unwritten(ToolArg(name="key", type=each, required=True, custom_types=declared))
+
+
+@pytest.mark.parametrize(
+    ("declared", "named"),
+    [
+        (Field(name="answer", role="output", type="list[not_a_gem_type]"), "the field answer"),
+        (Field(name="answer", role="output", type="dict[str, strint]"), "the field answer"),
+        (Field(name="answer", role="output", type="Decision_" + "a" * 64), "the field answer"),
+        (Field(name="answer: not_a_gem_type", role="output"), "a field"),
+        (ToolArg(name="key", type="Optional[not_a_gem_type]", required=True), "the argument key"),
+        (ToolArg(name="1key", type="str", required=True), "an argument"),
+        (Field(name="\uff41nswer", role="output", type="str"), "a field"),
+        (
+            Field(
+                name="answer",
+                role="output",
+                type="not_a_gem_type.attr",
+                custom_types={"not_a_gem_type.attr": CustomType(kind="Literal", options=["a"])},
+            ),
+            "the field answer",
+        ),
+    ],
+)
+def test_a_name_or_type_the_gem_doesnt_write_is_refused_naming_it_alone(declared: Field | ToolArg, named: str) -> None:
+    with pytest.raises(RefusedError, match=f"^{named} has a name or type ruby-on-dspy doesn't write$"):
+        conversion.refuse_unwritten(declared)

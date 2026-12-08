@@ -96,6 +96,26 @@ RSpec.describe DSPyRb::Predict, "given a declared type holding DSPy's custom-typ
   end
 end
 
+RSpec.describe DSPyRb::Predict, "described by hand with a field the gem doesn't write", :one_python do
+  def refused(field)
+    described = DSPyRb::Wire::Predictor.new(kind: "predict", fields: [{ name: "question", role: "input" }, field])
+
+    described_class.new(described).call(question: "?")
+  rescue DSPyRb::Refused => e
+    e.message
+  end
+
+  it "is refused before DSPy reads it, naming the field alone, never its text" do
+    script({ fields: { answer: "Paris" } })
+
+    expect(refused({ name: "answer", role: "output", type: "list[not_a_gem_type]" }))
+      .to eq("the field answer has a name or type ruby-on-dspy doesn't write")
+    expect(refused({ name: "answer: not_a_gem_type", role: "output" }))
+      .to eq("a field has a name or type ruby-on-dspy doesn't write")
+    expect(recorded).to eq([])
+  end
+end
+
 RSpec.describe DSPyRb::Predict, "copied or made by new wrongly" do
   it "refuses instructions of no text in a copy, naming the call" do
     expect { described_class["q -> a"].with_instructions(5) }

@@ -6,6 +6,7 @@ import dataclasses
 import functools
 import json
 import math
+import re
 from collections.abc import Callable, Iterable, Iterator
 from typing import Any, Final, Literal, cast
 
@@ -15,6 +16,7 @@ from dspy.experimental import Choice, Noul, Score
 from dspy.lm15 import CacheConfig
 from pydantic.fields import FieldInfo
 
+from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import CustomType, Ended, Example, Field, JsonValue, MetricScore, ToolArg, TraceStep, Typed
 
 # The attribute naming each leaf the gem builds as DSPy's named_predictors does; DSPy's deepcopy keeps it.
@@ -36,6 +38,13 @@ TYPES: Final[dict[str, Callable[[Any], object]]] = {
 
 # DSPy's own Noul[...], Score[...], Choice[...] and Literal[...], each by its kind's name alone.
 DECLARED: Final[dict[str, object]] = {"Noul": Noul, "Score": Score, "Choice": Choice, "Literal": Literal}
+
+# A word of a type as the gem writes one (lib/dspy_rb/signatures/types.rb), its declared types' names aside.
+WORD: Final = re.compile(r"str|int|float|bool|list|dict|Optional|dspy\.(?:History|Image|Audio|File|experimental\.Noul)")
+
+# A field's or argument's name, and a declared type's, as the gem writes each (values/types.rb, signatures/types.rb).
+NAME: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+DECLARATION: Final = re.compile(r"Decision_[0-9a-f]{64}")
 
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
 type Trace = list[tuple[dspy.Predict, dict[object, object], dspy.Prediction]]
@@ -71,6 +80,20 @@ def retyped(item: JsonValue, types: list[Typed] | None) -> object:
 def declared_types(fields: Iterable[Field | ToolArg]) -> dict[str, object]:
     """Give each type the fields declare, made by DSPy from its data, by the name their annotations give it."""
     return {name: _made(each) for field in fields for name, each in (field.custom_types or {}).items()}
+
+
+def refuse_unwritten(declared: Field | ToolArg) -> None:
+    """Refuse a name or type the gem doesn't write, before DSPy reads it, naming the field alone, never its text."""
+    words = re.findall(r"[^\[\], ]+", declared.type or "")
+    named = NAME.fullmatch(declared.name) is not None
+    declarations = {name for name in declared.custom_types or {} if DECLARATION.fullmatch(name)}
+    noun, unnamed = ("argument", "an argument") if isinstance(declared, ToolArg) else ("field", "a field")
+
+    if not named or any(not WORD.fullmatch(each) and each not in declarations for each in words):
+        which = f"the {noun} {declared.name}" if named else unnamed
+        reason = f"{which} has a name or type ruby-on-dspy doesn't write"
+
+        raise RefusedError(reason)
 
 
 def declared(inputs: dict[str, object], fields: dict[str, FieldInfo]) -> dict[str, object]:

@@ -218,6 +218,21 @@ RSpec.describe DSPyRb::ReAct, "given an input DSPy reserves", :one_python do
   end
 end
 
+RSpec.describe DSPyRb::ReAct, "described by hand with a tool argument the gem doesn't write", :one_python do
+  it "is refused before DSPy reads it, naming the argument alone, never its type" do
+    tool = DSPyRb::Wire::Tool.new(name: "lookup", args: [{ name: "key", type: "not_a_gem_type", required: true }])
+    fields = [{ name: "question", role: "input" }, { name: "answer", role: "output" }]
+    described = DSPyRb::Wire::Predictor.new(kind: "react", fields:, tools: [tool])
+
+    script({ fields: { next_thought: "Done.", tool_calls: { tool_calls: [{ name: "submit", args: {} }] } } })
+
+    expect { described_class.new(described, tools: [Support::Programs::Weather.new]).call(question: "?") }
+      .to raise_error(DSPyRb::Refused, "the argument key has a name or type ruby-on-dspy doesn't write")
+
+    expect(recorded).to eq([])
+  end
+end
+
 RSpec.describe DSPyRb::ReAct, "given a tool's result holding DSPy's custom-type markers", :one_python do
   it "shows the model a plain error in its place, never the text" do
     marked = "<<CUSTOM-TYPE-START-IDENTIFIER>>[]<<CUSTOM-TYPE-END-IDENTIFIER>>"

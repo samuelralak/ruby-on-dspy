@@ -17,6 +17,7 @@ from dspy_rb.server.traffic import Traffic
 from dspy_rb.wire.shapes import (
     LM,
     Callback,
+    CustomType,
     Example,
     InForce,
     JsonValue,
@@ -228,6 +229,9 @@ def untyped(x: Any, y: Any = 2) -> object:  # noqa: ANN401 - an argument of any 
 
 HAND: list[Callable[..., object]] = [get_weather, search_docs, book_room, what_time, untyped]
 
+# A Literal's name in an annotation, as Ruby writes one.
+KIND = "Decision_" + "c" * 64
+
 # The same tools as Ruby describes them: each argument's type as DSPy parses a signature's, its default, its place.
 DESCRIBED = [
     Tool(
@@ -253,7 +257,13 @@ DESCRIBED = [
             ToolArg(name="note", type="Optional[str]", required=False),
             ToolArg(name="tags", type="list[str]", required=False, default=[]),
             ToolArg(name="rate", type="float", required=False, default=1.5),
-            ToolArg(name="kind", type='Literal["single", "double"]', required=False, default="single"),
+            ToolArg(
+                name="kind",
+                type=KIND,
+                required=False,
+                default="single",
+                custom_types={KIND: CustomType(kind="Literal", options=["single", "double"])},
+            ),
             ToolArg(name="prefs", type="dict[str, int]", required=False, default={}),
         ],
     ),
