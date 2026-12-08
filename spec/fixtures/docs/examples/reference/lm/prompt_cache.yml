@@ -1,14 +1,21 @@
-# Priced, so each call reports the cache's reads and writes, each answer's own. Stand-ins until captured.
+# Priced, so each call reports the cache's reads and writes, each answer's own.
 priced: true
 usage:
-  - [20, 60, 0, 1200]
-  - [25, 70, 1200, 0]
+  - [97, 113, 0, 1555]
+  - [102, 192, 1555, 0]
 loads:
   - reference/lm/refund_policy.rb
 answers:
   anthropic/claude-haiku-5-5:
-    - reply: "[stand-in] Sorry about the double charge. We'll refund it within 5 business days."
-    - reply: "[stand-in] Sorry your mug broke. Please send a photo of it and its box."
+    - reply: "I'm sorry about the double charge on order 4521. This is our mistake, and you don't need to return anything. The extra charge will be refunded within 5 business days of your message. If both charges still show after 5 business days, please reply with the last four digits of the card used so our billing team can trace the payment. Thank you for your patience."
+    - reply: |-
+        I'm sorry your mug arrived broken! You can have a full refund or a free replacement, whichever you prefer.
+
+        To get this started, please send a photo of the damage and a photo of the box it came in. Photos need to be taken within 14 days of delivery. You can keep the mug or throw it away; there's no need to send it back.
+
+        Once we receive your photos, a refund reaches your card within 5 business days, or a replacement ships within 2 business days at no cost. If the replacement is out of stock, we'll offer you a refund instead.
+
+        Let us know which you'd like.
 prints: |
-  read 0, wrote 1200
-  read 1200, wrote 0
+  read 0, wrote 1555
+  read 1555, wrote 0

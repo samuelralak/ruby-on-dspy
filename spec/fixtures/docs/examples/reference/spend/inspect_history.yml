@@ -1,10 +1,10 @@
-# Priced, so the prompt is the one DSPy writes for the page's model; the answer, as the model wrote it, is a stand-in until captured.
+# Priced, so the prompt is the one DSPy writes for the page's model, and the answer is the model's reply as written.
 priced: true
 loads:
   - reference/configuration/configure.rb
 answers:
   openai/gpt-6-luna:
-    - "<summary>\n[stand-in] The customer was charged twice for order 4521 and asks for one charge to be refunded.\n</summary>"
+    - "<summary>\nCustomer reports being charged twice for order 4521 and requests a refund for one charge.\n</summary>"
 prints: |2+
 
 
@@ -41,7 +41,7 @@ prints: |2+
   Response:
 
   <summary>
-  [stand-in] The customer was charged twice for order 4521 and asks for one charge to be refunded.
+  Customer reports being charged twice for order 4521 and requests a refund for one charge.
   </summary>
 
 

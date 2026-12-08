@@ -1,12 +1,12 @@
-# Priced, so each call's record names the page's model. The answers aren't printed. Stand-ins until captured.
+# Priced, so each call's record names the page's model. The answers aren't printed.
 priced: true
 loads:
   - reference/configuration/configure.rb
 answers:
   openai/gpt-6-luna:
-    - summary: "[stand-in] The customer was charged twice for order 4521 and wants one charge refunded."
+    - summary: "Customer reports being charged twice for order 4521 and requests a refund for one charge."
   openai/gpt-6-sol:
-    - reply: "[stand-in] Sorry about the double charge on order 4521. We'll refund the extra charge."
+    - reply: "I’m sorry you were charged twice for order 4521. I can’t issue a refund from here, but please contact billing support with the order number and details of both charges so they can verify the duplicate and refund it."
 prints: |
   openai/gpt-6-luna
   openai/gpt-6-sol
