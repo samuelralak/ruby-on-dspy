@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 (2026-12-08)
+
+- **Files saved with 0.6.0 may hold keys.** 0.6.0 wrote a predictor's own LM's credentials, such as `extra_headers` or `aws_secret_access_key`, into saved files. Check those files and rotate any key you find.
+- `save` and `dump_state` refuse a predictor whose LM holds a credential: save `with_lm(nil)` instead. `load` refuses such a file: set that predictor's `"lm"` to `null` in it.
+- BootstrapFewShot and the optimizers built on it run each predictor on the teacher's LM or the one in force, as DSPy does. With neither, BootstrapFewShot gives labeled demos alone, and raises DSPy's `No LM is loaded` once 10 runs fail: set `config.lm` or `teacher_settings: { lm: }`.
+- SIMBA needs one LM object across predictors: separate LMs raise DSPy's `Multiple LMs`, even with equal settings. A shared `DummyLM` now works.
+- Patterns on `spend:`, `values:`, `record:` and `input_keys:` match again.
+- A `Types::Boolean` output can be named `frozen` again: read it as `result.frozen`. `Types.yes_or_no?` is removed.
+
 ## 0.6.0 (2026-12-08)
 
 - A predictor can have its own LM and options, as in DSPy: `DSPyRb::Predict["question -> answer", lm: fast, config: { temperature: 0.2 }]`, a ChainOfThought too, and a ReAct takes `lm:` alone. Its calls go to its own LM ahead of `DSPyRb.context`'s and `config.lm`, and gates, `on_call`, `spend`, streaming, evaluates and compiles see that LM. `with_lm(lm)` gives a copy holding one (`with_lm(nil)` drops it) and `lm` reads it. A Module's `with_lm` gives a copy whose every predictor holds it, as DSPy's `set_lm` does, and its `lm` reads the one they hold, raising when they hold several.
