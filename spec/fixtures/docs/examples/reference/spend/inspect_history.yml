@@ -1,0 +1,50 @@
+# Priced, so the prompt is the one DSPy writes for the page's model; the answer, as the model wrote it, is a stand-in until captured.
+priced: true
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-6-luna:
+    - "<summary>\n[stand-in] The customer was charged twice for order 4521 and asks for one charge to be refunded.\n</summary>"
+prints: |2+
+
+
+
+
+  System message:
+
+  Your input fields are:
+  1. `ticket` (str):
+  Your output fields are:
+  1. `summary` (str):
+  Output format (replace placeholders):
+  <summary>
+  {summary}
+  </summary>
+  In adhering to this structure, your objective is: 
+          Given the fields `ticket`, produce the fields `summary`.
+
+
+  User message:
+
+  <ticket>
+  Hi, I was charged twice for order 4521. Please refund one of the charges.
+  </ticket>
+
+  Output format (replace placeholders):
+  <summary>
+  {summary}
+  </summary>
+
+  Use this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping.
+
+
+  Response:
+
+  <summary>
+  [stand-in] The customer was charged twice for order 4521 and asks for one charge to be refunded.
+  </summary>
+
+
+
+
+

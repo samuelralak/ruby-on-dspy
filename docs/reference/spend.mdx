@@ -7,6 +7,8 @@ import Spend from "/snippets/examples/reference/spend/spend.mdx";
 import SpendOutput from "/snippets/examples/reference/spend/spend.output.mdx";
 import Program from "/snippets/examples/reference/spend/program.mdx";
 import ProgramOutput from "/snippets/examples/reference/spend/program.output.mdx";
+import InspectHistory from "/snippets/examples/reference/spend/inspect_history.mdx";
+import InspectHistoryOutput from "/snippets/examples/reference/spend/inspect_history.output.mdx";
 import Prices from "/snippets/examples/reference/spend/prices.mdx";
 import Build from "/snippets/examples/reference/spend/build.mdx";
 import BuildOutput from "/snippets/examples/reference/spend/build.output.mdx";
@@ -63,6 +65,19 @@ A program's spend covers every call made inside it, each named by its predictor:
 - A compile's calls reach your listeners, but the program it returns has no spend.
 - A direct [`LM#call`](/reference/lm#calling-it-directly) counts in a program's spend, with neither `component` nor `instruction`. A predictor called alone has no `component`.
 
+## Printing the calls
+
+`DSPyRb.inspect_history` prints the calls behind a result as DSPy's [`inspect_history`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/inspect_history.py#L27-L99) prints them to a file, so you can read what the model was sent and what it answered:
+
+<InspectHistory />
+
+<InspectHistoryOutput />
+
+- It takes a prediction, or a spend, such as an [error's](/reference/errors#what-an-error-carries), and prints its last completed call. `DSPyRb.inspect_history(result, 3)` prints the last three.
+- DSPy's prints the last calls made anywhere in the process; the gem's, the last behind the result.
+- It prints no time, which a call doesn't record, and shows tool calls and media as `messages` records them.
+- It hides key-like text, as a call's `inspect` does.
+
 ## Cost
 
 - A `nil` cost means DSPy has no price, never that the call was free, and `cost_details` says why.
@@ -91,6 +106,7 @@ DSPy prices calls from a list of models. The gem has it use the copy DSPy ships,
 ## Errors
 
 - `DSPyRb::Spend.new` given a call without `id`, `model`, `messages`, `settings`, `cache_hit`, `duration_ms` or `outcome` raises `Dry::Struct::Error`.
+- `DSPyRb.inspect_history` given anything but a prediction or a spend raises `DSPyRb::Error`: `DSPyRb.inspect_history reads a Prediction or a Spend, not an Array`.
 
 ## Good to know
 
@@ -102,4 +118,4 @@ DSPy prices calls from a list of models. The gem has it use the copy DSPy ships,
 
 ## In DSPy
 
-`spend` is Ruby on DSPy's own. Its figures are those DSPy keeps for each call in its [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L549-L570), priced by DSPy's [cost estimate](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/costs.py). The closest in DSPy are [`track_usage=True`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md) with a prediction's [`get_lm_usage()`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Prediction.md), and [`dspy.inspect_history`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/inspect_history.md).
+`spend` is Ruby on DSPy's own. Its figures are those DSPy keeps for each call in its [history](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L549-L570), priced by DSPy's [cost estimate](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/costs.py). The closest in DSPy is [`track_usage=True`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/configure.md) with a prediction's [`get_lm_usage()`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Prediction.md). `DSPyRb.inspect_history` is DSPy's [`dspy.inspect_history`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/utils/inspect_history.md) for one result's calls.
