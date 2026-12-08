@@ -18,15 +18,17 @@ At the end of chapter 7, asking again for a reply to the same ticket brought bac
 
 ## 1. Past the cache
 
-The first fix to reach for is Installation's [`cache: false`](/installation#make-a-first-call). On the app's model, it turns off the cache for every call, triage's too.
+The first fix to reach for is Installation's [`cache: false`](/installation#make-a-first-call). But on the app's model, it would turn off the cache for every call, triage's too.
 
-DSPy's [way to get a different answer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md) and keep the cache on is a rollout ID, its [`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py). A rollout ID is part of each call's [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md) key: a new one reaches the model, and the same one again is answered from the cache. DSPy's own `BestOfN` and `Refine`, which run a module several times and keep the best answer, use it this way.
+DSPy's [way to get a different answer](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/language_models.md), and keep the cache on, is a rollout ID ([`rollout_id`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/lm.py)). DSPy's [cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md) saves each answer under a key built from the call, and the rollout ID is part of that key. So a call with a new rollout ID reaches the model, and a call with the same rollout ID again is answered from the cache.
 
-Temperature sets how much a model's replies vary. A rollout ID changes the reply only when temperature is above 0, and the app's model leaves temperature to the provider, so set `temperature: 1.0` with it.
+DSPy's own `BestOfN` and `Refine` use rollout IDs this way: they run a module several times and keep the best answer.
+
+Temperature sets how much a model's replies vary. A rollout ID changes the reply only when temperature is above 0. The app's model leaves temperature to the provider, so set `temperature: 1.0` with the rollout ID.
 
 ## 2. A copy of the model for one block
 
-Every call uses the app's one model, so a suggestion needs a copy of it with a rollout ID and a temperature, used only for its own calls.
+Every call uses the app's one model. So a suggestion needs a copy of that model, with a rollout ID and a temperature, used only for the suggestion's own calls.
 
 `DSPyRb.lm` is the model your calls use: the app's model, or in a test, the test's `DummyLM`. Its `kwargs` are its options, and `nil` means the provider's default:
 
@@ -59,7 +61,7 @@ None of this calls the model. In DSPy, these are [`dspy.settings.lm`](https://gi
 
 ## 3. Try a rollout ID
 
-In the same console, run chapter 7's program on its ticket, twice with the same rollout ID, then with a new one:
+In the same console, run chapter 7's `ReplyWriter` on the "Charged twice" ticket: twice with the same rollout ID, then once with a new one:
 
 ```irb
 helpdesk(dev)> subject = "Charged twice"
@@ -91,7 +93,7 @@ Replace `app/models/ticket.rb` with:
 <Ticket />
 
 - Each suggestion asks with a random rollout ID, one of about two billion, so each click gets a fresh reply.
-- `model_for_next_suggestion` copies `DSPyRb.lm`, not `config.lm`, so in a test it copies the test's `DummyLM`, as step 2 said, and the copy keeps its scripted answers.
+- `model_for_next_suggestion` copies `DSPyRb.lm`, not `config.lm`. So in a test it copies the test's `DummyLM`, and the copy keeps its scripted answers.
 
 ## 5. The button asks for another
 
@@ -99,9 +101,9 @@ Once a ticket has a suggestion, its button should offer another. Replace `app/he
 
 <TicketsHelper />
 
-A double click would ask for two fresh replies, both billed. Turbo disables a form's button while it submits, so one support agent can't send two by accident; chapter 7's button already did that.
+A double click would ask for two fresh replies, both billed. Turbo prevents that: it disables a form's button while the form submits, as it already did for chapter 7's button.
 
-The view adds `data-turbo-submits-with`, which shows "Suggesting a reply..." while it submits. Replace `app/views/tickets/show.html.erb` with:
+The view adds `data-turbo-submits-with`, which shows "Suggesting a reply..." while the form submits. Replace `app/views/tickets/show.html.erb` with:
 
 <TicketShow />
 
@@ -117,11 +119,11 @@ Click it. A fresh reply appears above the earlier ones, such as:
 
 ## 7. Test the fresh reply
 
-A `DummyLM` never caches, so a test can't see a fresh reply. It checks the options each suggestion asks with instead.
+A `DummyLM` never caches, so a test can't show that a rollout ID gets past the cache. Instead, the test checks the options each suggestion asks with.
 
-`on_call:` runs a listener after each model call in its block.
+`DSPyRb.context(on_call: listener)` runs `listener`, a lambda, after each model call in its block.
 
-A context inside another keeps the outer one's listener, so the listener also runs for calls made with the inner one's model.
+Contexts can nest. An inner `DSPyRb.context(lm: ...)` keeps the outer context's listener, so the listener also runs for calls made with the inner context's model.
 
 Try both on the test's scripted answers, for free:
 
@@ -139,9 +141,9 @@ helpdesk(dev)* end;
 {temperature: 1.0, max_tokens: 1000, rollout_id: 1}
 ```
 
-The agent made two calls, the outer listener ran after each, and both asked with the copy's options. `max_tokens: 1000` is a `DummyLM`'s own default.
+The agent made two calls. The outer listener ran after each, and both calls asked with the copy's options. `max_tokens: 1000` is a `DummyLM`'s own default.
 
-The test does the same: its context gives the `DummyLM` and the listener, and `suggest_reply`'s gives the copy. It checks that two suggestions ask with temperature 1.0 and different rollout IDs. Replace `test/models/ticket_test.rb` with:
+The test does the same. Its own context gives the `DummyLM` and the listener, and the context inside `suggest_reply` gives the copy. The test checks that two suggestions ask with temperature 1.0 and different rollout IDs. Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
