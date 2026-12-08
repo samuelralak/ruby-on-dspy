@@ -10,7 +10,7 @@ module DSPyRb
 
     # A signature's field, with its type and description only when given.
     class Field < Shape
-      attribute :name, Types::Name
+      attribute :name, Types::Identifier
       attribute :role, Types::Strict::String.enum("input", "output")
       attribute? :type, Types::Name
       attribute? :desc, Types::Text
@@ -21,7 +21,7 @@ module DSPyRb
 
     # One argument of a Ruby tool, with its type and description only when given.
     class ToolArg < Shape
-      attribute :name, Types::Name
+      attribute :name, Types::Identifier
       attribute? :type, Types::Name
       attribute? :desc, Types::Text
       attribute :required, Types::Strict::Bool

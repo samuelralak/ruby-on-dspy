@@ -95,7 +95,7 @@ module DSPyRb
 
         # Only a name is quoted, as another key may be any text.
         def unfielded(at, key, kept)
-          named = key.match?(Values::Types::NAME) ? "the key #{key}" : "a key that is not a name"
+          named = Wire::Types::Identifier.valid?(key) ? "the key #{key}" : "a key that is not a name"
           fields = [kept[0...-1].join(", "), *kept.last].reject(&:empty?).join(" or ")
 
           "#{at} has #{named}, which names no field a message can hold: key each message by #{fields}"

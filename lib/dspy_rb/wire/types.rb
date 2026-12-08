@@ -13,6 +13,9 @@ module DSPyRb
       Number = Strict::Integer | Strict::Float
       Values = Strict::Hash.constructor { |hash| Json.values(hash) }
 
+      # A field's or argument's name; DSPy imports a name it can't resolve (dspy/signatures/signature.py:717-736).
+      Identifier = Strict::String.constrained(format: /\A[A-Za-z_][A-Za-z0-9_]*\z/)
+
       # A declared type's name in a field's annotation, as the gem writes it, bound to that type in Python.
       Placeholder = Strict::String.constrained(format: /\ADecision_[0-9a-f]{64}\z/)
 

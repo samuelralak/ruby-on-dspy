@@ -16,6 +16,7 @@ from dspy.experimental import Choice, Noul, Score
 from dspy.lm15 import CacheConfig
 from pydantic.fields import FieldInfo
 
+from dspy_rb.wire import shapes
 from dspy_rb.wire.lines import RefusedError
 from dspy_rb.wire.shapes import CustomType, Ended, Example, Field, JsonValue, MetricScore, ToolArg, TraceStep, Typed
 
@@ -39,12 +40,8 @@ TYPES: Final[dict[str, Callable[[Any], object]]] = {
 # DSPy's own Noul[...], Score[...], Choice[...] and Literal[...], each by its kind's name alone.
 DECLARED: Final[dict[str, object]] = {"Noul": Noul, "Score": Score, "Choice": Choice, "Literal": Literal}
 
-# A word of a type as the gem writes one (lib/dspy_rb/signatures/types.rb), its declared types' names aside.
-WORD: Final = re.compile(r"str|int|float|bool|list|dict|Optional|dspy\.(?:History|Image|Audio|File|experimental\.Noul)")
-
-# A field's or argument's name, and a declared type's, as the gem writes each (values/types.rb, signatures/types.rb).
-NAME: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-DECLARATION: Final = re.compile(r"Decision_[0-9a-f]{64}")
+# A word of a type as the gem writes one, its declared types' names aside.
+WORD: Final = re.compile(shapes.ANNOTATION_WORDS)
 
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
 type Trace = list[tuple[dspy.Predict, dict[object, object], dspy.Prediction]]
@@ -83,15 +80,13 @@ def declared_types(fields: Iterable[Field | ToolArg]) -> dict[str, object]:
 
 
 def refuse_unwritten(declared: Field | ToolArg) -> None:
-    """Refuse a name or type the gem doesn't write, before DSPy reads it, naming the field alone, never its text."""
+    """Refuse a type the gem doesn't write, before DSPy reads it, naming the field alone, never its text."""
     words = re.findall(r"[^\[\], ]+", declared.type or "")
-    named = NAME.fullmatch(declared.name) is not None
-    declarations = {name for name in declared.custom_types or {} if DECLARATION.fullmatch(name)}
-    noun, unnamed = ("argument", "an argument") if isinstance(declared, ToolArg) else ("field", "a field")
+    noun = "argument" if isinstance(declared, ToolArg) else "field"
 
-    if not named or any(not WORD.fullmatch(each) and each not in declarations for each in words):
-        which = f"the {noun} {declared.name}" if named else unnamed
-        reason = f"{which} has a name or type ruby-on-dspy doesn't write"
+    # Its custom_types keys are of the gem's form, which the reader checked.
+    if any(not WORD.fullmatch(each) and each not in (declared.custom_types or {}) for each in words):
+        reason = f"the {noun} {declared.name} has a name or type ruby-on-dspy doesn't write"
 
         raise RefusedError(reason)
 

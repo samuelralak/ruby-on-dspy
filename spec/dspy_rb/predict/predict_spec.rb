@@ -110,8 +110,6 @@ RSpec.describe DSPyRb::Predict, "described by hand with a field the gem doesn't 
 
     expect(refused({ name: "answer", role: "output", type: "list[not_a_gem_type]" }))
       .to eq("the field answer has a name or type ruby-on-dspy doesn't write")
-    expect(refused({ name: "answer: not_a_gem_type", role: "output" }))
-      .to eq("a field has a name or type ruby-on-dspy doesn't write")
     expect(recorded).to eq([])
   end
 end

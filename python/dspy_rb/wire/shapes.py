@@ -26,6 +26,10 @@ QUERY_NAME: Final = (
     "t_per)[-_ ])token\\Z|passwd|token\\Z|\\A(?:key|sig)\\Z"
 )
 QUERIED: Final = "extra_query"
+ANNOTATION_WORDS: Final = (
+    "str|int|float|bool|dspy\\.History|dspy\\.Image|dspy\\.Audio|dspy\\.File|dspy\\.experimental\\.Noul|list|di"
+    "ct|Optional"
+)
 USERINFO: Final = "(?<=://)[^\\s/:@]*:[^\\s/@]+(?=@)"
 
 type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]

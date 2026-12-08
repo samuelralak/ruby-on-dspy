@@ -106,7 +106,7 @@ Loading one that holds a credential the check sees raises `DSPyRb::Refused`. To 
 - `load` or `load_state` of state whose model holds a [credential](#credentials) raises `DSPyRb::Refused`, leaving the program as it was: `the LM loaded for the predictor holds aws_secret_access_key, which is refused: set its "lm" to null in the file to keep your code's LM`.
 - `load_state` given anything but a Hash raises `DSPyRb::Error`: `DSPyRb::Predict#load_state takes values as a Hash, not an Array`.
 - `save` or `dump_state` of a predictor holding a `DummyLM` raises `DSPyRb::DSPyError`, DSPy's `TypeError` that a `DummyEngine` can't be saved.
-- A predictor restored with `Marshal` from altered data, whose field or tool argument has a name or type the gem doesn't write, raises `DSPyRb::Refused` at its call, before DSPy reads it: `the field answer has a name or type ruby-on-dspy doesn't write`.
+- A predictor restored with `Marshal` from altered data, whose field or tool argument has a name or type the gem doesn't write, raises `DSPyRb::Refused` at its call, before DSPy reads it, such as `the field answer has a name or type ruby-on-dspy doesn't write` for a type.
 
 ## Good to know
 

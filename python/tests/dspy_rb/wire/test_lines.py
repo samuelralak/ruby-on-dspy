@@ -91,7 +91,7 @@ def test_read_gives_each_request_as_its_typed_view() -> None:
         (
             json.dumps({"id": 8, "kind": "describe", "predictor": UNNAMED}),
             8,
-            "predictor.fields[0].name: shorter than 1",
+            "predictor.fields[0].name: not of the form",
         ),
         (
             json.dumps({"id": 9, "kind": "call", "program": BARE, "lm": {"model": "", "options": {}}, "inputs": {}}),
@@ -127,6 +127,24 @@ def test_read_refuses_a_line_saying_where_and_why_under_its_id(
     assert isinstance(refused, Malformed)
     assert refused.reply.id == request_id
     assert reason in refused.reply.reason
+
+
+@pytest.mark.parametrize(
+    ("predictor", "where"),
+    [
+        ({"kind": "predict", "fields": [{"name": "answer: os", "role": "output"}]}, "fields[0]"),
+        ({"kind": "predict", "fields": [{"name": "\uff41nswer", "role": "output"}]}, "fields[0]"),
+        (
+            {"kind": "react", "fields": [], "tools": [{"name": "t", "args": [{"name": "1key", "required": True}]}]},
+            "tools[0].args[0]",
+        ),
+    ],
+)
+def test_read_refuses_a_field_or_argument_whose_name_is_no_identifier(predictor: JsonValue, where: str) -> None:
+    refused = lines.read(json.dumps({"id": 1, "kind": "describe", "predictor": predictor}))
+
+    assert isinstance(refused, Malformed)
+    assert f"predictor.{where}.name: not of the form" in refused.reply.reason
 
 
 def test_a_dummy_lms_answers_read_as_a_list_or_by_text_each_its_values() -> None:

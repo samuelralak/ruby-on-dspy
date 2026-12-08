@@ -22,6 +22,9 @@ module DSPyRb
         "query_name" => Secrets::QUERY.source,
         "queried" => Secrets::QUERIED,
 
+        # Each word an annotation is written in, a composite's among them; Python refuses any other.
+        "annotation_words" => Regexp.union(*DSPyRb::Types::ANNOTATIONS.values, "list", "dict", "Optional").source,
+
         # Python's re has no \K, which only narrows what Ruby replaces, so it finds the same passwords without it.
         "userinfo" => Secrets::USERINFO.source.sub("\\K", "")
       }.freeze

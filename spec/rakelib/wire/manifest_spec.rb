@@ -99,6 +99,16 @@ RSpec.describe DSPyRb::Wire::Manifest, "its tuples" do
   end
 end
 
+RSpec.describe DSPyRb::Wire::Manifest, "its annotation words" do
+  it "gives Python every word an annotation is written in, for a type of each kind" do
+    types = DSPyRb::Types
+    written = [*types::ANNOTATIONS.keys, types::List[types::Dict[String, types::Optional[Integer]]]]
+    words = written.flat_map { types.annotation(_1, "Triage.output").scan(/[^\[\], ]+/) }
+
+    expect(words).to all(match(/\A(?:#{described_class::CONSTANTS["annotation_words"]})\z/))
+  end
+end
+
 RSpec.describe DSPyRb::Wire::Manifest, "its constraints" do
   def value(shape, key)
     described_class.to_h["shapes"].fetch(shape).fetch(key).fetch("value")

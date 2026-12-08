@@ -39,7 +39,7 @@ module DSPyRb
       def parse(text, place)
         inputs, outputs, *rest = text.split("->", -1).map { |side| side.split(",").map(&:strip).reject(&:empty?) }
 
-        unless outputs && rest.empty? && [*inputs, *outputs].all? { _1.match?(Values::Types::NAME) }
+        unless outputs && rest.empty? && [*inputs, *outputs].all? { Wire::Types::Identifier.valid?(_1) }
           raise Error,
                 "#{place} takes a signature's string form as \"inputs -> outputs\", of names alone: a typed or " \
                 "described field takes the class form"
@@ -55,7 +55,7 @@ module DSPyRb
 
       # A field's or tool argument's name refused at `place`; only a keyword is quoted, as another may be any value.
       def refuse_name(name, place, noun)
-        unless name.match?(Values::Types::NAME)
+        unless Wire::Types::Identifier.valid?(name)
           raise Error, "#{place} takes a name of letters, digits and underscores, not starting with a digit"
         end
 

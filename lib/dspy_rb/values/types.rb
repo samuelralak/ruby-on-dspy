@@ -24,9 +24,6 @@ module DSPyRb
         "Choice" => Choice
       }.freeze
 
-      # A name Python takes for a field or an argument.
-      NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/
-
       class << self
         # Raised by name and kind alone, never quoting what was given.
         def examples(items)

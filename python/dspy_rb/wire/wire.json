@@ -9,6 +9,7 @@
   "key_name": "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie|(?:access|private)[-_ ]?key|credentials?|(?:oci|subscription)[-_ ]?key|(?:\\A|[-_ ])auth\\Z|(?:\\A|(?<!\\A[eb]os)(?<!cost_per)[-_ ])token\\Z",
   "query_name": "(?i)authori[sz]ation|x-(?:goog-)?api-key|api[-_ ]?key|bearer|secret|password|cookie|(?:access|private)[-_ ]?key|credentials?|(?:oci|subscription)[-_ ]?key|(?:\\A|[-_ ])auth\\Z|(?:\\A|(?<!\\A[eb]os)(?<!cost_per)[-_ ])token\\Z|passwd|token\\Z|\\A(?:key|sig)\\Z",
   "queried": "extra_query",
+  "annotation_words": "str|int|float|bool|dspy\\.History|dspy\\.Image|dspy\\.Audio|dspy\\.File|dspy\\.experimental\\.Noul|list|dict|Optional",
   "userinfo": "(?<=://)[^\\s/:@]*:[^\\s/@]+(?=@)",
   "from_ruby": {
     "type": "tagged",
@@ -2023,7 +2024,7 @@
         "value": {
           "type": "string",
           "constraints": {
-            "min_size": 1
+            "format": "[A-Za-z_][A-Za-z0-9_]*"
           }
         }
       },
@@ -4949,7 +4950,7 @@
         "value": {
           "type": "string",
           "constraints": {
-            "min_size": 1
+            "format": "[A-Za-z_][A-Za-z0-9_]*"
           }
         }
       },
