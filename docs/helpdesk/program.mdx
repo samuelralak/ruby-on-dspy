@@ -15,21 +15,23 @@ After reading this guide, you will know:
 - how to write a ticket's whole job as one program;
 - how to test it without saving a ticket.
 
-In chapters 3 and 4, the console tried each predictor on its own, never the whole job: the only way to run both is to save a ticket. In this chapter, the two become one program, which you can run on its own. It returns every output in one prediction, and `Ticket` makes a single call to it.
+In chapters 3 and 4, you tried each predictor on its own in the console. To run both together, you had to save a ticket. In this chapter, the two become one program, which you can run on its own. It returns every output in one prediction, and `Ticket` makes a single call to it.
 
 ## 1. A program that runs both predictors
 
-A DSPy [module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) is a building block for programs that use language models, and modules can be composed into bigger modules, called programs.
+A DSPy [module](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) is a building block for programs that use language models. Modules can be composed into bigger modules, called programs.
 
 Triage's `ChainOfThought` and extraction's `Predict` are DSPy's built-in modules, so the two can be composed into one program.
 
-In Ruby, a program is a `DSPyRb::Module`, DSPy's `dspy.Module`: it holds its predictors in instance variables and calls them in `forward`. Create `app/programs/ticket_desk.rb`:
+In Ruby, a program is a `DSPyRb::Module`, the gem's name for DSPy's `dspy.Module`. It holds its predictors in instance variables and calls them in `forward`. Create `app/programs/ticket_desk.rb`:
 
 <TicketDesk />
 
 Its predictors are chapter 4's, unchanged, so triage still writes out its reasoning.
 
-In Ruby on DSPy, `forward` must return a prediction, so it builds one with `DSPyRb::Prediction[...]`, naming each output it takes from the two predictors. You run a program with `call`, as you do a predictor: `call` runs `forward` and returns its prediction.
+In Ruby on DSPy, `forward` must return a prediction. So it builds one with `DSPyRb::Prediction[...]`, naming each output it takes from the two predictors.
+
+You run a program with `call`, as you do a predictor. `call` runs `forward` and returns its prediction.
 
 `app/programs` is a new folder, so restart any running server or console, as in chapter 2.
 
@@ -47,7 +49,7 @@ helpdesk(dev)> TicketDesk.new.call(subject:, body:).to_h
 => {reasoning: "The customer received the wrong shirt size and likely needs an exchange or return.", category: "returns", urgent: false, order_numbers: ["5521"], products: ["shirt"]}
 ```
 
-One call to the program gives all five outputs, though it still makes two model calls, one for each predictor.
+One call to the program gives all five outputs. It still makes two model calls, one for each predictor.
 
 ## 3. Run the program for each new ticket
 
@@ -61,9 +63,9 @@ Nothing changes for a new ticket, and chapter 4's tests still pass.
 
 ## 4. Test the program on its own
 
-The program exists so that a ticket's whole job runs without saving a ticket. Its own test checks that.
+The program lets a ticket's whole job run without saving a ticket. The program's own test checks that.
 
-Two test files now need the same scripted model, so it becomes a helper they share. In `test/test_helper.rb`, add `scripted_model` under Rails' comment for helpers, so the file reads:
+Two test files now need the same scripted model, so make it a helper both can use. In `test/test_helper.rb`, add `scripted_model` under the comment Rails left for helper methods, so the file reads:
 
 <TestHelper />
 
