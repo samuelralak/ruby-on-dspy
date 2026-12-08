@@ -126,6 +126,15 @@ RSpec.describe DSPyRb::Predict, "copied or made by new wrongly" do
       "DSPyRb::Predict.new takes the description Python builds it from: make one with DSPyRb::Predict[signature]"
     )
   end
+
+  it "takes only an LM as lm, refused naming its class, and its description's LM from that lm alone" do
+    described = described_class["q -> a"].predictor.new(lm: DSPyRb::LM["openai/m"].description)
+
+    expect { described_class.new(described, lm: "openai/m") }
+      .to raise_error(DSPyRb::Error, "DSPyRb::Predict cannot take lm as given")
+
+    expect(described_class.new(described).predictor.lm).to be_nil
+  end
 end
 
 RSpec.describe DSPyRb::Predict, "of another kind, made by new from a signature" do

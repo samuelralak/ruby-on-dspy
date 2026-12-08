@@ -10,7 +10,7 @@ module DSPyRb
       param :program, Wire::Types.Interface(:component_name).optional, default: proc {}, reader: :private
 
       # DSPy's lm= for a call alone, which it goes to ahead of its predictor's own (dspy/predict/predict.py:159).
-      option :lm, default: proc {}, reader: :private
+      option :lm, Wire::Types.Interface(:description).optional, default: proc {}, reader: :private
       option :context, default: proc { Context.current }, reader: :private
 
       # Whether `model` is a DummyLM of a list, which asks Ruby for each next answer; one by text asks nothing.

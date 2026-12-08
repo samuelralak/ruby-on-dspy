@@ -6,14 +6,14 @@ module DSPyRb
     extend Dry::Initializer
     include BaseModule
 
-    # What Python builds it from: its kind, fields, demos, and the text given here, else in the signature.
-    param :predictor, proc { |given, program| described(given, program.class) }
+    # What Python builds it from, read through `predictor`, which takes its LM's description from `lm`.
+    param :predictor, proc { |given, program| described(given, program.class) }, reader: false
 
     # The named Signature class it was built from, whose source MIPROv2 reads; an anonymous one can't be Marshal'd.
     option :signature, proc { _1 if _1&.name }, default: proc {}, reader: :private
 
     # DSPy's lm, its own LM, ahead of the one in force; a DummyLM keeps its answers here.
-    option :lm, default: proc {}
+    option :lm, proc { |given, program| held(given, program.class) }, default: proc {}
 
     # Its own LM and the options its calls send, as DSPy's set_lm and Predict(signature, **config) set them.
     def self.[](signature, instructions: nil, demos: nil, lm: nil, config: nil)
@@ -31,6 +31,13 @@ module DSPyRb
       new(Wire::Departure.taken(Wire::Predictor, described.compact, name), signature:)
     end
 
+    # An LM, a DummyLM or none; anything else refused naming `kind`, never quoting it.
+    def self.held(lm, kind)
+      return lm if lm.nil? || LMS.valid?(lm)
+
+      raise Error, "#{kind} cannot take lm as given"
+    end
+
     # The description `new` takes for `kind`; anything else refused, naming its builder, as ReAct[signature, tools:].
     def self.described(given, kind)
       return Values::Markers.refuse_marked(given, "a #{kind.name}") if given.is_a?(Wire::Predictor)
@@ -42,7 +49,7 @@ module DSPyRb
       raise Error, "#{kind.name}.new takes the description Python builds it from: make one with #{builder}"
     end
 
-    private_class_method :built, :described
+    private_class_method :built, :described, :held
 
     def call(lm: nil, config: nil, **inputs)
       raise Error, "#{self.class}#call cannot take lm as given" unless lm.nil? || LMS.valid?(lm)
@@ -82,9 +89,7 @@ module DSPyRb
 
     # DSPy's set_lm on a copy: the LM its calls go to ahead of the one in force; nil removes it.
     def with_lm(lm)
-      raise Error, "#{self.class} cannot take lm as given" unless lm.nil? || LMS.valid?(lm)
-
-      rebuilt(Wire::Predictor.new({ **predictor.attributes, lm: lm&.description }.compact), lm:)
+      rebuilt(predictor, lm:)
     end
 
     # Whether DSPy marks it compiled, as an optimizer marks the program it gives.
@@ -124,6 +129,11 @@ module DSPyRb
 
     def component_name(name)
       name
+    end
+
+    # What Python builds it from, its own LM's description in it.
+    def predictor
+      Wire::Predictor.new({ **@predictor.attributes, lm: lm&.description }.compact)
     end
 
     private
