@@ -20,7 +20,11 @@ A support team's first questions about a new ticket are what it's about and whet
 
 ## 1. A signature for triage
 
-Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that. The category has to come from a fixed list the app can rely on, urgent has to be a real `true` or `false`, and the model needs to know what the team counts as urgent.
+Chapter 1's signature, `"ticket -> summary"`, let the model answer in any words it liked. Triage needs more than that:
+
+- the category has to come from a fixed list the app can rely on;
+- urgent has to be a real `true` or `false`;
+- the model needs to know what the team counts as urgent.
 
 For that, you write the signature as a class, like the [Introduction](/)'s, and give urgent a description.
 
@@ -52,7 +56,7 @@ helpdesk(dev)> DSPyRb::Predict[TriageTicket].call(subject:, body:).to_h
 
 ## 3. Columns for the results
 
-Give tickets a column for each output, with the same name, so each assignment reads plainly, as in `category: result.category`:
+Give tickets a column for each output. Naming each column after its output keeps the code plain, as in `category: result.category`:
 
 ```bash
 bin/rails generate migration AddTriageToTickets category:string urgent:boolean
@@ -67,7 +71,7 @@ Run the predictor whenever a ticket is created. Replace `app/models/ticket.rb` w
 
 `process` runs the ticket through each step, then saves it once. For now `triage` is the only step; chapter 3 adds a second.
 
-The model call runs inline, in the request, so creating a ticket now waits for the model.
+The model call runs during the request, so creating a ticket now waits for the model.
 
 ## 5. Show the results
 
@@ -83,17 +87,17 @@ The ticket's page shows the category the model chose, `shipping` for this one, w
 
 ## 7. Tests without a real model
 
-Creating a ticket now calls the model, but tests shouldn't depend on one: a real model costs money and needs your key, and no test can know its answer in advance. So the tests use `DSPyRb::DummyLM`, DSPy's own stand-in model. It returns the answers you give it, one per call, in order, and never calls a provider.
+Creating a ticket now calls the model, but tests shouldn't depend on a real one. A real model costs money and needs your key, and no test can know its answer in advance. So the tests use `DSPyRb::DummyLM`, DSPy's own stand-in model. It returns the answers you give it, one per call, in order, and never calls a provider.
 
-A test hands its `DummyLM` to the code it tests with `DSPyRb.context(lm: ...)`, which runs its block with that model in place of `config.lm`.
+To hand its `DummyLM` to the code it tests, a test wraps that code in `DSPyRb.context(lm: ...)`. Calls in the block use that model instead of `config.lm`.
 
-So that no test reaches the real model by mistake, even with your key set, take the default model away in tests. Add these lines after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
+So that no test calls the real model by mistake, even with your key set, remove the app's model in tests. Add these lines after `require "rails/test_help"` in `test/test_helper.rb`, so it reads:
 
 <TestHelper />
 
 A model call outside `DSPyRb.context` now raises `DSPyRb::Error` ("no LM") at once, and sends nothing.
 
-The scaffold's controller test now fails, since its create test calls the model outside `DSPyRb.context`, and its six other tests cover only code the scaffold generated. Delete it:
+The scaffold's controller test now fails, since its create test calls the model outside `DSPyRb.context`. Its six other tests cover only code the scaffold generated, so delete the whole file:
 
 ```bash
 rm test/controllers/tickets_controller_test.rb
@@ -105,7 +109,7 @@ A new ticket should arrive with the category and urgent flag the model gave it. 
 
 <TicketAnswers />
 
-It needn't be the answer step 2 got: the test checks what the app does with an answer, not which answer a model gives.
+This answer doesn't have to match step 2's. The test checks what the app does with an answer, not which answer a model gives.
 
 Replace `test/models/ticket_test.rb` with:
 
@@ -113,7 +117,7 @@ Replace `test/models/ticket_test.rb` with:
 
 ## 9. Run the tests on any machine
 
-`DummyLM` runs inside DSPy, so a new machine, or GitHub's, needs DSPy installed before the tests can run. Add the install to `bin/setup`, after its `bundle install` line:
+`DummyLM` runs inside DSPy, so any new machine, GitHub's CI included, needs DSPy installed before the tests can run. Add the install to `bin/setup`, after its `bundle install` line:
 
 ```ruby bin/setup
   puts "== Installing dependencies =="
@@ -142,7 +146,7 @@ Both should pass, with no offenses and 1 test.
 ## If something goes wrong
 
 <Warning>
-If creating a ticket shows `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then restart the server. The ticket is still saved, since triage runs after the commit; it has no category.
+If creating a ticket shows `DSPyRb::LMNotConfiguredError`, no key reached DSPy. Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then restart the server. The ticket is still saved, since triage runs after the save, but it has no category.
 </Warning>
 
 ## Comparing with the tag
