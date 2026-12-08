@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require_relative "priced"
 require_relative "scripted"
 
 module Docs
@@ -8,17 +9,19 @@ module Docs
   class Run
     extend Dry::Initializer
 
+    TOKENS = DSPyRb::Wire::Types::Strict::Array.of(DSPyRb::Wire::Types::Strict::Integer)
+
     param :file, DSPyRb::Wire::Types::Strict::String, reader: :private
 
     # Each model's answers as DSPyRb::DummyLM takes them: a list, or a map from text to answer.
     param :answers, DSPyRb::Wire::Types::Strict::Hash, reader: :private
 
-    # A cost or budget example's run: its model goes to the stand-in provider, where DSPy prices each call itself.
+    # A run whose example reads its calls' records, such as their cost or model: each goes to the stand-in provider.
     option :priced, DSPyRb::Wire::Types::Strict::Bool, default: proc { false }, reader: :private
 
-    # The prompt and completion tokens each priced call reports, as a real call of the example used them.
+    # Each priced call's tokens as a real call used them, as Support.script takes them: for all, or for each answer.
     option :usage,
-           DSPyRb::Wire::Types::Strict::Array.of(DSPyRb::Wire::Types::Strict::Integer).optional,
+           (TOKENS | DSPyRb::Wire::Types::Strict::Array.of(TOKENS)).optional,
            default: proc {},
            reader: :private
 
@@ -67,7 +70,7 @@ module Docs
       # A Python started before would keep its own settings, not those the example configures.
       DSPyRb::Runtime::Registry.shutdown
 
-      priced ? priced_lms : Scripted.call(self)
+      priced ? Priced.call(answers, usage, file) : Scripted.call(self)
       quiet ? Support.unheard(&) : yield
     ensure
       DSPyRb::Runtime::Registry.shutdown(0)
@@ -79,32 +82,6 @@ module Docs
       wrap = Module.new
 
       [*loads, file].each { load(_1, wrap) }
-    end
-
-    # LM[] for a priced run: the page's own LM, sent to the stand-in provider, which answers from the script in order.
-    def priced_lms
-      Support.script(*script.map { { fields: _1, once: true, usage: }.compact })
-
-      RSpec::Mocks.allow_message(DSPyRb::LM, :[]).and_wrap_original do |original, model, *rest, **options|
-        answers.fetch(model)
-
-        original.call(model, *rest, **options, **stand_in)
-      end
-    end
-
-    # A priced run's one model's answers, each given once, in order.
-    def script
-      given = answers.values.first
-
-      raise "#{file}'s priced run scripts one model" unless answers.size == 1
-      raise "#{file}'s priced answers are a list of answers, in order" unless given.is_a?(::Array)
-
-      given
-    end
-
-    # Where a priced run's calls go, each sent afresh: DSPy's cache would answer a repeat of an earlier run's call.
-    def stand_in
-      { api_base: "#{Support.provider}/v1", cache: false }
     end
 
     # The specs' made-up keys in the environment, where a reader's app keeps its real ones.
@@ -133,10 +110,10 @@ module Docs
       $stdout = out
     end
 
-    # A priced run's model, unless it sent as many calls as its answers script; more than that raises.
+    # A priced run's models, unless it sent as many calls as their answers script; more than that raises.
     def unsent
       sent = Support.recorded.size
-      given = answers.values.first.size
+      given = answers.values.sum(&:size)
 
       raise "#{file} sent #{sent} model calls; its answers script #{given}" if sent > given
 

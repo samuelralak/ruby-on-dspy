@@ -161,6 +161,50 @@ RSpec.describe Docs::Run, "as it runs a priced example" do
   end
 end
 
+RSpec.describe Docs::Run, "as it answers a priced example's models" do
+  include_context "with an example to run"
+
+  it "answers each model's calls from that model's answers, where the example names several" do
+    code = <<~RUBY
+      DSPyRb.configure { _1.lm = DSPyRb::LM["openai/gpt-4.1-mini"] }
+
+      strong = DSPyRb::LM["openai/gpt-4.1"]
+
+      puts DSPyRb::Predict["question -> answer", lm: strong].call(question: "France?").answer
+      puts DSPyRb::Predict["question -> answer"].call(question: "Spain?").answer
+    RUBY
+    answers = { "openai/gpt-4.1-mini" => [{ answer: "Madrid" }], "openai/gpt-4.1" => [{ answer: "Paris" }] }
+
+    expect(run(code, answers, priced: true).printed).to eq("Paris\nMadrid\n")
+  end
+
+  it "replays an answer given as text as the model wrote it" do
+    answers = { "openai/gpt-4.1-mini" => ["<answer>\nParis, on the Seine.\n</answer>"] }
+
+    expect(run(asking("France?"), answers, priced: true).printed).to eq("Paris, on the Seine.\n")
+  end
+end
+
+RSpec.describe Docs::Run, "as it reports a priced example's tokens" do
+  include_context "with an example to run"
+
+  it "reports each call's tokens in turn, cache reads and writes included, where the fixture gives each answer's" do
+    code = <<~RUBY
+      haiku = DSPyRb::LM["anthropic/claude-haiku-4-5"]
+      cached = ->(call) { p call.usage.to_h.values_at(:cached_tokens, :cache_creation_tokens) }
+
+      DSPyRb.context(lm: haiku, on_call: cached) do
+        DSPyRb::Predict["question -> answer"].call(question: "France?")
+        DSPyRb::Predict["question -> answer"].call(question: "Spain?")
+      end
+    RUBY
+    answers = { "anthropic/claude-haiku-4-5" => [{ answer: "Paris" }, { answer: "Madrid" }] }
+
+    expect(run(code, answers, priced: true, usage: [[50, 5, 0, 700], [50, 5, 700, 0]]).printed)
+      .to eq("[0, 700]\n[700, 0]\n")
+  end
+end
+
 RSpec.describe Docs::Run, "as it checks a priced example's answers" do
   include_context "with an example to run"
 
