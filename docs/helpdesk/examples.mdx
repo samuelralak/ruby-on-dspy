@@ -19,7 +19,9 @@ After reading this guide, you will know:
 
 Chapter 13's description cut triage's misses on the 24 test tickets from about 6 a run to 1.2. Writing it took someone who knew the team's rules.
 
-A model can also learn a convention from worked examples. In this chapter, you take the words out and give triage examples instead, first by hand, then chosen by DSPy. By the end, you know whether examples alone make triage better by the check the words passed, and you have a training set for DSPy's other optimizers.
+A model can also learn a convention from worked examples: tickets shown with their right answers. In this chapter, you take out the words you wrote into the signature in chapter 13, and give triage examples instead. You pick them by hand first, then let DSPy choose them.
+
+By the end, you know whether examples alone make triage better, judged by the same check the words passed. You also have a training set for DSPy's other optimizers.
 
 ## 1. Take the words out
 
@@ -31,7 +33,7 @@ You put the words back at the end.
 
 ## 2. Triage as it is, today
 
-Score triage as it is again, with chapter 13's console lines: the 60 ten times, and the 24 ten times, so step 7 can check at five runs or ten. The twenty runs cost about $0.11, and take about six minutes:
+Examples will be compared with triage as it is now, without the words. So score it again, with chapter 13's console lines. Score the 60 ten times, and the 24 ten times too, so step 7 can check at five runs or at ten. The twenty runs cost about $0.11, and take about six minutes:
 
 ```irb
 $ bin/rails console
@@ -75,9 +77,9 @@ helpdesk(dev)> test_runs.map(&:score)
 
 ## 3. Show triage an example
 
-Chapter 13 told triage the rules in words. Another way is to show it examples: demos, the worked examples DSPy shows the model before the inputs.
+Chapter 13 told triage the rules in words. Another way is to show it examples. DSPy calls these demos: worked examples that DSPy shows the model before the ticket's own inputs.
 
-Try it on "Charged twice", a wrong charge we took. List each run's misses with chapter 12's `missed`, and count the runs that missed it:
+Try it on "Charged twice", a wrong charge we took. First, see how often triage as it is misses it. List each run's misses with chapter 12's `missed`, and count the runs that missed "Charged twice":
 
 ```irb
 helpdesk(dev)> missed = lambda do |result|
@@ -88,14 +90,14 @@ helpdesk(dev)> misses.count { |run_misses| run_misses.include?("Charged twice") 
 => 7
 ```
 
-Demos belong to a predictor. `named_predictors` lists a program's predictors by name; triage's is `triage.predict`, inside chapter 4's `ChainOfThought`:
+Demos belong to a predictor. `named_predictors` lists a program's predictors by name. Triage's is `triage.predict`, the predictor inside chapter 4's `ChainOfThought`:
 
 ```irb
 helpdesk(dev)> desk.named_predictors.map(&:first)
 => ["triage.predict", "details"]
 ```
 
-[`with_demos`](/reference/module#predictors-by-name) gives a copy of a program with demos for the predictors you name. Show triage three labelled tickets, one a wrong delivery charge we took, then run it on "Charged twice" three times, for under a tenth of a cent:
+[`with_demos`](/reference/module#predictors-by-name) gives a copy of a program with demos for the predictors you name. Show triage three labelled tickets, one of them a wrong delivery charge we took. Then run it on "Charged twice" three times, for under a tenth of a cent:
 
 ```irb
 helpdesk(dev)> examples = [
@@ -111,13 +113,13 @@ helpdesk(dev)*   end
 => [true, true, true]
 ```
 
-Urgent all three times.
+With the demos, triage calls it urgent all three times.
 
 ## 4. A training set
 
-Picking those three took someone who knew the team's rules, as writing the words did. DSPy can pick demos itself, from a [training set](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md): labelled tickets a program learns from. They must be apart from the devset and the test set, or triage would be scored on its own demos.
+Picking those three took someone who knew the team's rules, as writing the words did. DSPy can pick demos itself, from a [training set](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md): labelled tickets a program learns from. Training tickets must be kept apart from the devset and the test set. Otherwise triage would be scored on tickets it was shown as demos.
 
-The team has labelled 13 from every category, among them each kind the words name, such as "Smaller tea box" and "Wrong amount charged". Create `db/trainsets/triage.yml`:
+The team has labelled 13 tickets, from every category. They include each kind of ticket the words cover, such as "Smaller tea box" and "Wrong amount charged". Create `db/trainsets/triage.yml`:
 
 <Accordion title="The 13 training tickets">
   <Trainset />
@@ -127,7 +129,7 @@ Load it the way chapter 13 loads the test set. Create `app/evaluation/trainsets/
 
 <TrainsetLoader />
 
-A test checks that no training ticket is one triage is scored on. Create `test/evaluation/trainsets/triage_test.rb`:
+A test checks that no training ticket is also in the devset or the test set. Create `test/evaluation/trainsets/triage_test.rb`:
 
 <TrainsetTest />
 
@@ -148,13 +150,17 @@ helpdesk(dev)> trainset.first.labels.to_h
 
 ## 5. Let DSPy choose the demos
 
-[`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) is one of DSPy's optimizers, which tune a program on a training set. It runs triage on each training ticket in order, with the other tickets as demos, and keeps the first four runs your metric passes, reasoning and all. The other nine tickets go in as they're labelled.
+[`BootstrapFewShot`](/reference/few-shot#bootstrapfewshot) is one of DSPy's optimizers, which tune a program on a training set. It picks triage's demos like this:
 
-It calls your metric with a third argument, `trace`: what each predictor got and gave in that run. Triage's metric doesn't need it, but must take it. Replace `app/evaluation/metrics/triage.rb` with:
+- It runs triage on each training ticket in order, with the other tickets as demos.
+- It keeps the first four runs your metric passes as demos, with their reasoning.
+- The other nine tickets go in as plain labelled tickets, without reasoning.
+
+`BootstrapFewShot` calls your metric with a third argument, `trace`, which holds what each predictor got and gave in that run. Triage's metric doesn't need `trace`, but must accept it. Replace `app/evaluation/metrics/triage.rb` with:
 
 <TriageMetric />
 
-Run `reload!`, then compile. `compile` returns a tuned copy, and leaves `desk` as it was. It costs about a tenth of a cent:
+Run `reload!`. Then run the optimizer with `compile`, which returns a tuned copy of `desk` and leaves `desk` as it was. It costs about a tenth of a cent:
 
 ```irb
 helpdesk(dev)> reload!
@@ -171,7 +177,7 @@ helpdesk(dev)> tuned.demos["triage.predict"].first.reasoning
 ```
 
 <Note>
-Compile again and you get the same `tuned`, without paying: DSPy answers the repeated calls from its cache. For a new compile, run it on `fresh`: `DSPyRb.context(lm: fresh) { optimizer.compile(desk, trainset:) }`.
+If you compile again, you get the same `tuned` without paying, since DSPy answers the repeated calls from its cache. For a new compile, run it on `fresh`: `DSPyRb.context(lm: fresh) { optimizer.compile(desk, trainset:) }`.
 </Note>
 
 ## 6. Score the tuned desk
@@ -206,11 +212,11 @@ helpdesk(dev)> tuned_test_runs.map(&:score)
 => [91.67, 91.67, 83.33, 91.67, 91.67]
 ```
 
-On the 24, the tuned desk scores 83% to 92%, against 67% to 79% as it is.
+On the 24, `tuned` scores 83% to 92%, against 67% to 79% for triage as it is.
 
 ## 7. The check the words passed
 
-Judge `tuned` as chapter 13 judged the words: chapter 12's rule on the 24, then both checks on the 60. Triage as it is ran ten times on the 24, so compare its first five with the tuned desk's five:
+Judge `tuned` as chapter 13 judged the words: first chapter 12's rule on the 24, then both checks on the 60. Triage as it is ran ten times on the 24, so compare its first five runs with `tuned`'s five:
 
 ```irb
 helpdesk(dev)> test_misses = test_runs.map { |run| missed.call(run) };
@@ -223,7 +229,7 @@ helpdesk(dev)> test_misses.first(5).sum(&:size) - tuned_test_misses.sum(&:size) 
 => true
 ```
 
-If yours prints `false`, score the tuned desk five more times on the test set, then compare all ten:
+If yours prints `false`, score `tuned` five more times on the test set, then compare all ten:
 
 ```irb
 helpdesk(dev)> 5.times do
@@ -233,7 +239,7 @@ helpdesk(dev)> tuned_test_misses = tuned_test_runs.map { |run| missed.call(run) 
 helpdesk(dev)> test_misses.sum(&:size) - tuned_test_misses.sum(&:size) >= 20
 ```
 
-Then the 60, in total and one ticket at a time:
+Then check the 60, in total and one ticket at a time:
 
 ```irb
 helpdesk(dev)> tuned_misses = tuned_runs.map { |run| missed.call(run) };
@@ -250,21 +256,25 @@ helpdesk(dev)*   end
 => []
 ```
 
-Ours passes: the rule holds, and neither check on the 60 finds clear harm.
+This compile passes: the rule holds, and neither check on the 60 finds clear harm.
 
 ## 8. One compile isn't enough
 
-A compile is one draw: which four tickets become demos, and their reasoning, come from the model. So the tutorial ran steps 2 to 7 three times, each with its own runs of triage as it is. Better needs the first three compiles to pass, or four of five.
+Each compile can turn out differently: which four tickets become demos, and their reasoning, depend on the model's answers. So the tutorial ran steps 2 to 7 three times, each time with new runs of triage as it is. To call examples better, the first three compiles must pass, or four of five.
 
-Examples alone didn't make triage better, by the same check: 1 of 3 compiles passed, too few to reach four of five. Ours passed; the other two failed the ticket-by-ticket check on "Parcel running late", which all three tuned desks, ours included, missed in 29 of 30 runs, against 5 of 30 as is. Every compile still passed the rule: examples cut triage's misses from 6.1 to 2.4 a run on the 24, and from 5.8 to 4.7 on the 60. The words, in chapter 13, cut them to 1.2 and 1.4.
+By that check, examples alone didn't make triage better. Only 1 of the 3 compiles passed, too few to reach four of five.
 
-The training set holds a ticket or two of each kind the words name, and the 24 test those kinds. Both first tries failed the ticket-by-ticket check, the words' on "Paid too much". The words passed after four corrections; examples got none.
+The tutorial's compile passed. The other two failed the ticket-by-ticket check on "Parcel running late". Together, the three tuned programs, the tutorial's included, missed that ticket in 29 of their 30 runs, against 5 of 30 for triage as it is.
 
-About 1 reader in 5 sees their compile pass, as ours did.
+Every compile still passed the rule. Examples cut triage's misses from 6.1 to 2.4 a run on the 24, and from 5.8 to 4.7 on the 60. The words, in chapter 13, cut them to 1.2 and 1.4.
+
+The training set holds a ticket or two of each kind the words cover, and the 24 test tickets are those same kinds. Both approaches failed the ticket-by-ticket check on their first try. The words' first try failed on "Paid too much". The words passed after four corrections, but the examples were never corrected.
+
+About 1 reader in 5 sees their compile pass, as the tutorial's did.
 
 ## 9. What examples cost
 
-The 13 demos go with every triage call, and they're billed. Compare a ticket's cost on each desk's first run on the 24:
+The 13 demos are sent with every triage call, and their tokens are billed. Compare a ticket's average cost in the first run on the 24, for `tuned` and for triage as it is:
 
 ```irb
 helpdesk(dev)> tuned_cost = LedgerEntry.total_cost_nanos(tuned_test_runs.first.spend.calls);
@@ -275,15 +285,15 @@ helpdesk(dev)> helper.dollars(cost / testset.size)
 => "$0.000133"
 ```
 
-With examples, a ticket costs about 2.3 times as much as triage as it is, and about twice as much as with the words ($0.000148 in chapter 13).
+With examples, a ticket costs about 2.3 times as much as with triage as it is, and about twice as much as with the words ($0.000148 in chapter 13).
 
 ## 10. Put the words back
 
-`tuned` lives only in this console, so the app triages with whatever the signature says. Replace `app/signatures/triage_ticket.rb` with chapter 13's file again:
+`tuned` exists only in this console. The app still triages with whatever the signature file says, so put the words back. Replace `app/signatures/triage_ticket.rb` with chapter 13's file again:
 
 <TriageTicket />
 
-The app keeps the words: they passed the check, and examples didn't. [Save and load](/reference/save-and-load) keeps a tuned program for an app.
+The app keeps the words: they passed the check, and examples didn't. To keep a tuned program for an app, see [Save and load](/reference/save-and-load).
 
 ## 11. Check your work
 
@@ -303,7 +313,7 @@ If the compile stops with `DSPyRb::DSPyError: TypeError: too many positional arg
 
 If a run stops with "Execution cancelled due to errors or interruption", a call failed, and `max_errors: 1` stopped the run. Read the error above it. If your key's rate limit refused the call, take `num_threads: 16` out of both `Evaluate`s, and run the step again.
 
-If your check in step 7 fails, often on "Parcel running late", that's the chance step 8 describes. Running the steps again until one passes would turn chance into a verdict, so don't.
+If your check in step 7 fails, often on "Parcel running late", that's the chance step 8 describes. Don't run the steps again until one passes: sooner or later one would, by chance alone.
 </Warning>
 
 ## Comparing with the tag
@@ -320,7 +330,7 @@ Expect the same files to differ as in chapter 1.
 
 ## Reading DSPy's docs
 
-[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs, agents, evaluation and optimizers, and [Coming from DSPy](/resources/coming-from-dspy) gives their names in Ruby.
+[DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs, agents, evaluation and optimizers. [Coming from DSPy](/resources/coming-from-dspy) gives their names in Ruby.
 
 ## Next
 
