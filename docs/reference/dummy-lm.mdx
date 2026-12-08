@@ -28,7 +28,7 @@ Give it with [`DSPyRb.context`](/reference/context)'s `lm:` or as `config.lm`, h
 
 <ListOutput />
 
-[Triage](/helpdesk/triage#7-tests-without-a-real-model) tests the tutorial's app this way, with answers in a fixture file.
+[Triage](/helpdesk/triage#7-tests-without-a-real-model) tests the tutorial's app this way, with answers in a fixture file. A predictor with a [model of its own](/reference/predict#a-model-of-its-own) gets its `DummyLM` with `with_lm` instead.
 
 ## Options
 
@@ -107,7 +107,7 @@ To test what your app does with costs, build a spend with [`DSPyRb::Spend.new`](
 - Answers that aren't a list or a Hash, an answer that isn't a Hash, or a value JSON can't carry raise `DSPyRb::Error`.
 - A text key given both as a Symbol and as a String raises `DSPyRb::Error`.
 - A misspelled option raises `ArgumentError`.
-- An optimizer given two `DummyLM`s answering from lists, such as your calls' and a [teacher](/reference/few-shot#bootstrapfewshot)'s or a predictor's [own](/reference/predict#a-model-of-its-own), raises `DSPyRb::Error`: use one `DummyLM` for both, or key one's answers by text. So does `Evaluate` of a predictor whose own `DummyLM` answers from a list while another list is in force.
+- An optimizer given two `DummyLM`s answering from lists, such as your calls' and a [teacher](/reference/few-shot#bootstrapfewshot)'s or a predictor's [own](/reference/predict#a-model-of-its-own), raises `DSPyRb::Error`: use one `DummyLM` for both, or key one's answers by text. So does `Evaluate` of a predictor whose own `DummyLM` answers from a list while your calls use another `DummyLM` with a list.
 
 ## Good to know
 

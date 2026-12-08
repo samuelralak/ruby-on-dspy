@@ -46,7 +46,7 @@ Make a predictor with `[]`, never `new`.
 
 ## A model of its own
 
-A predictor calls the model in force, the one [Configuration](/reference/configuration) or a [`DSPyRb.context`](/reference/context) sets, unless it holds one of its own. Each step of a program can then run on the model that suits it. Here `config.lm` is gpt-6-luna, and replies go to the stronger gpt-6-sol:
+A predictor calls [the model your calls use](/reference/lm#the-model-your-calls-use), `config.lm` or a [`DSPyRb.context`](/reference/context)'s, unless it holds one of its own. Each step of a program can then run on the model that suits it. Here `config.lm` is gpt-6-luna, and replies go to the stronger gpt-6-sol:
 
 <OwnLm />
 
@@ -56,7 +56,7 @@ A predictor calls the model in force, the one [Configuration](/reference/configu
 - `call` takes `lm:` and `config:` for that call alone, as `reply.call(ticket:, lm: other, config: { temperature: 0.9 })`. Its `config:` goes over the predictor's.
 - `lm` reads a predictor's own model, `nil` when it has none. `with_lm(lm)` gives a copy holding `lm`, and `with_lm(nil)` a copy without one.
 - [Gates](/reference/gates), [listeners](/reference/context#options), [`spend`](/reference/spend), [streaming](/reference/streaming), `Evaluate` and [optimizers](/reference/few-shot#compiling) see the model each call went to.
-- [`save`](/reference/save-and-load#a-model-of-its-own) keeps a predictor's model, never its key.
+- [`save`](/reference/save-and-load#a-model-of-its-own) keeps a predictor's model and its options. A model with `extra_headers` saves a file the gem then refuses to load.
 
 ## ChainOfThought
 
@@ -101,8 +101,8 @@ Asked for several answers, with `n:` in `config:` or on its LM, a predictor keep
 
 <CompletionsOutput />
 
-- Each answer is [a model call of its own](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/clients/execution.py#L493-L495), billed and listed in `spend`.
-- For several answers, DSPy raises a temperature of 0.15 or less, or none, [to 0.7](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L178-L184), so they differ.
+- Each answer is [a model call of its own](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/base.py#L604-L632), billed and listed in `spend`.
+- For several answers, DSPy raises a temperature of 0.15 or less, or none, [to 0.7](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L178-L184), so they can differ.
 - A call for one answer holds one in `completions`. A prediction you make with `DSPyRb::Prediction[...]`, as a [program](/reference/module)'s `forward` may, holds none: `completions` is `nil`.
 - Since `completions` is a prediction's own reader, an output can't be [named](/reference/signatures#names) `completions`.
 

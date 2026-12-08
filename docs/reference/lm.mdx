@@ -76,7 +76,7 @@ Make an LM with `[]`, never `new`.
 
 ## Prompt caching
 
-A provider can keep the start of a prompt it has seen, and bill a later call that repeats it for less. `prompt_cache:` asks for it, as a Hash of DSPy's [`CacheConfig`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md#using-provider-side-prompt-caching) keys. Here `REFUND_POLICY` holds a shop's refund policy, about 800 words, sent as the instructions of every reply:
+A provider can keep the start of a prompt it has seen, and bill a later call that repeats it for less. Some providers do this on their own; `prompt_cache:` asks for it, as a Hash of DSPy's [`CacheConfig`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/cache/index.md#using-provider-side-prompt-caching) keys. Here `REFUND_POLICY` holds a shop's refund policy, about 800 words, sent as the instructions of every reply:
 
 <Accordion title="The refund policy">
   <RefundPolicy />
@@ -89,7 +89,7 @@ A provider can keep the start of a prompt it has seen, and bill a later call tha
 - A call's [`usage`](/reference/spend#each-call) counts the tokens read from the cache, `cached_tokens`, and written to it, `cache_creation_tokens`, both within `prompt_tokens`.
 - `mode: "auto"`, the default, marks the part of the prompt that stays the same, where the provider takes a mark. `"off"` sends none.
 - `prefix: "stable"` marks the end of the instructions and tools, and `"history"` the end of the last message, for a growing chat. `prefix_until_index:` marks a message of your choosing.
-- `retention: "long"` asks for a longer lifetime, at extra cost, `key:` is a hint for routing, and `resource:` names a stored cache you manage. A provider without one [raises](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/_vendor/lm15/types.py#L1894-L1928).
+- `retention: "long"` asks for a longer lifetime, at extra cost. `key:` is a hint for routing, and `resource:` names a stored cache you manage. A provider that lacks the one you give [raises](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/_vendor/lm15/types.py#L1894-L1928).
 - The provider decides what it caches. A prompt shorter than its minimum isn't cached, and a write may cost more than other input.
 - It's apart from DSPy's own [cache](#the-cache): `cache: false` turns off DSPy's, not the provider's.
 - `copy` and a direct `call` take `prompt_cache:` too, and a call's goes over the LM's.

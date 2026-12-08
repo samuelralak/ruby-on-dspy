@@ -84,7 +84,7 @@ On a stand-in model asking all three tools for order 4417, and `order_status` fo
 
 ## ReAct
 
-`max_iters:` caps the turns, 20 by default, and `lm:` gives it a [model of its own](/reference/predict#a-model-of-its-own), for every turn. A ReAct takes no `config:`, and its `call` takes neither.
+`max_iters:` caps the turns, 20 by default, and `lm:` gives it a [model of its own](/reference/predict#a-model-of-its-own), for every turn. A ReAct takes no `config:`, and its `call` takes neither `lm:` nor `config:`.
 
 `history.messages` holds each turn, and `termination_reason` is `"submit"` when the model called `submit`:
 

@@ -12,7 +12,7 @@ import StateOutput from "/snippets/examples/reference/save-and-load/state.output
 import OwnLm from "/snippets/examples/reference/save-and-load/own_lm.mdx";
 import OwnLmOutput from "/snippets/examples/reference/save-and-load/own_lm.output.mdx";
 
-A program's state is what DSPy keeps of each [predictor](/reference/predict) in it: its instructions, its fields' descriptions, its [decision settings](/reference/decisions#settings), its demos, the worked examples DSPy shows the model before the inputs, and its [own model](/reference/predict#a-model-of-its-own), if it has one. An [optimizer](/reference/few-shot) tunes it in many model calls, so you save what a compile gives and load it where the program runs.
+A program's state is what DSPy keeps of each [predictor](/reference/predict) in it: its instructions, its fields' descriptions, its [decision settings](/reference/decisions#settings), its [own model](/reference/predict#a-model-of-its-own), if it has one, and its demos, the worked examples DSPy shows the model before the inputs. An [optimizer](/reference/few-shot) tunes it in many model calls, so you save what a compile gives and load it where the program runs.
 
 `save` writes the state to DSPy's JSON file, and `load` reads it into a program built the same way:
 
@@ -51,11 +51,11 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 <StateOutput />
 
 - On a predictor, `load_state` returns a copy holding the state. On a `DSPyRb::Module`, it changes the program and returns it.
-- It loads what Python's DSPy's `dump_state` gives too.
+- It also loads a Hash from DSPy's own `dump_state` in Python.
 
 ## A model of its own
 
-`save` and `dump_state` keep a predictor's [own model](/reference/predict#a-model-of-its-own) and its options, as DSPy does, but never its key:
+`save` and `dump_state` keep a predictor's [own model](/reference/predict#a-model-of-its-own) and its options, as DSPy does, but not the key it reads from your app's environment:
 
 <OwnLm />
 
@@ -66,6 +66,10 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 - A file with no model leaves each predictor its own, where DSPy would drop it.
 - A file whose model holds a key or `extra_headers` is refused: keys come only from your app's environment or [`config.env`](/reference/configuration#keys).
 - A predictor holding a [`DummyLM`](/reference/dummy-lm) can't be saved.
+
+<Warning>
+`save` and `dump_state` write a model's `extra_headers` into the file, and loading that file then raises `DSPyRb::Refused`. A predictor whose own model has `extra_headers` can't be loaded back, and any credential in them is written to the file.
+</Warning>
 
 ## What the file leaves out
 
@@ -84,7 +88,7 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 - `load` or `load_state` of state whose model holds a key or `extra_headers` raises `DSPyRb::Refused`: `a loaded LM holds api_key, which is refused: set the key in DSPyRb.config.env`.
 - `load_state` given anything but a Hash raises `DSPyRb::Error`: `DSPyRb::Predict#load_state takes values as a Hash, not an Array`.
 - `save` or `dump_state` of a predictor holding a `DummyLM` raises `DSPyRb::DSPyError`, DSPy's `TypeError` that a `DummyEngine` can't be saved.
-- A predictor kept with Ruby's `Marshal`, then changed so that a field or a tool's argument has a name or type the gem doesn't write, raises `DSPyRb::Refused` at its call, before DSPy reads it: `the field answer has a name or type ruby-on-dspy doesn't write`.
+- A predictor restored with `Marshal` from altered data, whose field or tool argument has a name or type the gem doesn't write, raises `DSPyRb::Refused` at its call, before DSPy reads it: `the field answer has a name or type ruby-on-dspy doesn't write`.
 
 ## Good to know
 

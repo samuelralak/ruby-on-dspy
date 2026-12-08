@@ -29,7 +29,7 @@ DSPy's other optimizers, such as `COPRO`, aren't in Ruby on DSPy yet: [Coming fr
 - `compile(program, trainset:)` takes a predictor or a [`DSPyRb::Module`](/reference/module) and returns a tuned copy, to read by [predictor name](/reference/module#predictors-by-name) and [save](/reference/save-and-load), leaving your program as it was.
 - `[]` and `compile` take DSPy's options as keywords, `nil` keeping the default.
 - Your `forward`, tools and metric run on the gem's threads, and every model call reaches your [gates](/reference/gates) and [listeners](/reference/context#options).
-- A predictor with a [model of its own](/reference/predict#a-model-of-its-own) runs and is scored on it, and keeps it in the copy. That holds for optimizers that start from a fresh copy too, such as `LabeledFewShot`, `BootstrapFewShot` and `BootstrapFewShotWithRandomSearch`, though DSPy's [fresh copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L68-L72) drops it.
+- A predictor with a [model of its own](/reference/predict#a-model-of-its-own) makes its calls on it during a compile, and keeps it in the copy. That holds for optimizers that start from a fresh copy too, such as `LabeledFewShot`, `BootstrapFewShot` and `BootstrapFewShotWithRandomSearch`, though DSPy's [fresh copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L68-L72) drops it. `BootstrapFewShot`'s retries and `teacher_settings: { lm: }` don't change its model.
 
 ## LabeledFewShot
 

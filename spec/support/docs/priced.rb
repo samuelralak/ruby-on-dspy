@@ -19,9 +19,9 @@ module Docs
     # Each answer once, in order, to its model's calls, each at its tokens where the fixture gives each answer's.
     def rules(answers, usage, place)
       given = answers.flat_map { |model, list| answered(model, list, place) }
-      each = usage&.first.is_a?(::Array)
+      per_answer = usage&.first.is_a?(::Array)
 
-      given.each_with_index.map { |rule, index| { **rule, usage: each ? usage.fetch(index) : usage }.compact }
+      given.each_with_index.map { |rule, index| { **rule, usage: per_answer ? usage.fetch(index) : usage }.compact }
     end
 
     # A request names its model without the provider; an answer of text is the reply as the model wrote it.

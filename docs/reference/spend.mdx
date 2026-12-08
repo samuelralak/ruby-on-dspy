@@ -34,7 +34,7 @@ DSPy counts each call's tokens and estimates its cost. Your app decides what to 
 A `DSPyRb::Call` holds:
 
 - `model`, as `provider/model`, and `response_model`, the one that answered, when the provider names it;
-- `usage`: `prompt_tokens`, which include `cached_tokens` and `cache_creation_tokens`, a [prompt cache](/reference/lm#prompt-caching)'s reads and writes, and `completion_tokens`, which include `reasoning_tokens`;
+- `usage`: `prompt_tokens`, which include a [prompt cache](/reference/lm#prompt-caching)'s reads, `cached_tokens`, and writes, `cache_creation_tokens`; and `completion_tokens`, which include `reasoning_tokens`;
 - `cost`, DSPy's estimate in US dollars, and `cost_details`, its source or why there's none;
 - `cache_hit`, whether DSPy's cache answered it;
 - `duration_ms`;
@@ -67,7 +67,7 @@ A program's spend covers every call made inside it, each named by its predictor:
 
 ## Printing the calls
 
-`DSPyRb.inspect_history` prints the calls behind a result as DSPy's [`inspect_history`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/inspect_history.py#L27-L99) prints them to a file, so you can read what the model was sent and what it answered:
+`DSPyRb.inspect_history` prints the calls behind a result in the layout of DSPy's [`inspect_history`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/utils/inspect_history.py#L27-L99), without colours, so you can read what the model was sent and what it answered:
 
 <InspectHistory />
 
