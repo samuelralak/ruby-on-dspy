@@ -86,7 +86,7 @@ module DSPyRb
 
     # DSPy's StreamResponse: a piece of a field's text as the model writes it.
     class StreamResponse < Shape
-      include Public
+      named_in "DSPyRb"
 
       # Absent where a listener's predict was given with no predict_name, as DSPy gives None.
       attribute? :predict_name, Types::Name
@@ -101,7 +101,7 @@ module DSPyRb
 
     # DSPy's StatusMessage, such as a tool's start and end.
     class StatusMessage < Shape
-      include Public
+      named_in "DSPyRb"
 
       attribute :message, Types::Text
     end

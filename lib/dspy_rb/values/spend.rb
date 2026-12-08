@@ -4,7 +4,7 @@ module DSPyRb
   module Values
     # What model calls were spent: those that arrived, those Python could not record, and those running at the reply.
     class Spend < Wire::Structure
-      include Public
+      named_in "DSPyRb"
 
       # Its type checks its default with it, so it comes first.
       def self.frozen(calls)

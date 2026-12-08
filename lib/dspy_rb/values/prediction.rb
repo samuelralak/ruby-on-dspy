@@ -4,7 +4,7 @@ module DSPyRb
   module Values
     # A predictor's or a program's outputs as readers, with what its model calls spent.
     class Prediction < Wire::Structure
-      include Public
+      named_in "DSPyRb"
 
       attribute(:values, Wire::Types::Strict::Hash.constructor { |values| outputs(values) })
       attribute :spend, Spend

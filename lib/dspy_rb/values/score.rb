@@ -4,6 +4,8 @@ module DSPyRb
   module Values
     # DSPy's Score: a place on a rubric, and the chance of each level (adapters/types/decision.py:82-125).
     class Score < Decision
+      named_in "DSPyRb"
+
       attribute :value, Wire::Types::Strict::Float
 
       # Keyed by level, as DSPy's int keys, which JSON carries as text; read in base 10, so "010" is level 10.

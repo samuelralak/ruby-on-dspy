@@ -161,7 +161,7 @@ module DSPyRb
 
     # DSPy's chat, JSON or XML adapter with its options.
     class Adapter < Shape
-      include Public
+      named_in "DSPyRb"
 
       attribute :kind, Types::Strict::String.enum("chat", "json", "xml")
       attribute :options, Types::Values

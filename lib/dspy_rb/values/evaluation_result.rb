@@ -4,7 +4,7 @@ module DSPyRb
   module Values
     # DSPy's EvaluationResult: its percentage, each example's prediction and score in order, and what it spent.
     class EvaluationResult < Wire::Structure
-      include Public
+      named_in "DSPyRb"
 
       attribute :score, Wire::Types::Number
       attribute(:results, Wire::Types::Strict::Array.constructor { |given| results(given) })

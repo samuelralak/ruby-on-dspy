@@ -4,7 +4,7 @@ module DSPyRb
   module Values
     # DSPy's Example: its fields in order, and which of them are inputs once with_inputs sets them.
     class Example < Wire::Structure
-      include Public
+      named_in "DSPyRb"
 
       attribute(:record, Wire::Types::Strict::Hash.constructor { |fields| recorded(fields) })
       attribute?(:input_keys, Wire::Types::Strict::Array.constructor { |names| named(names) })

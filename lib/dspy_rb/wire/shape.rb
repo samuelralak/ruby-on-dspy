@@ -12,11 +12,11 @@ module DSPyRb
         schema.key(:kind).type.values.first
       end
 
-      # Key-like values hidden.
+      # Key-like values hidden: a message may carry an LM's options or a provider's text.
       def inspect
         shown = self.class.attribute_names.map { " #{_1}=#{Secrets.hidden(self[_1]).inspect}" }
 
-        "#<#{self.class.name}#{shown.join}>"
+        "#<#{self.class.shown_name}#{shown.join}>"
       end
     end
   end

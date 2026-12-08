@@ -44,7 +44,7 @@ module DSPyRb
 
     # DSPyRb::PendingCall: one model call as its gates see it, before it is sent.
     class PendingCall < Shape
-      include Public
+      named_in "DSPyRb"
 
       # The id its Call carries once it is sent.
       attribute :id, Types::Name
@@ -67,7 +67,7 @@ module DSPyRb
 
     # DSPyRb::Call: one model call, as it completed or failed, or one its gates saw that was never sent.
     class Call < Shape
-      include Public
+      named_in "DSPyRb"
 
       # A UUID made as the call reaches DSPy's send point, unique across processes and restarts.
       attribute :id, Types::Name

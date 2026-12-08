@@ -4,8 +4,6 @@ module DSPyRb
   module Values
     # One of DSPy's decisions, its confidence first, as DSPy dumps it (adapters/types/decision.py:18-33).
     class Decision < Wire::Structure
-      include Public
-
       transform_keys(&:to_sym)
 
       attribute :confidence, Wire::Types::Strict::Float

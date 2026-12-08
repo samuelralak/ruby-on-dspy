@@ -4,6 +4,8 @@ module DSPyRb
   module Values
     # DSPy's Choice: one of its declared values, and the chance of each by label (adapters/types/decision.py:128-176).
     class Choice < Decision
+      named_in "DSPyRb"
+
       attribute :value,
                 (Wire::Types::Strict::String | Wire::Types::Strict::Integer | Wire::Types::Strict::Bool |
                   Wire::Types::Strict::Nil).constructor(->(value) { Types.frozen(value) })

@@ -4,6 +4,8 @@ module DSPyRb
   module Values
     # DSPy's Noul: a yes or no, with how likely yes is (adapters/types/decision.py:36-79).
     class Noul < Decision
+      named_in "DSPyRb"
+
       attribute :value, Wire::Types::Strict::Bool
       attribute? :probability, Wire::Types::Strict::Float
 

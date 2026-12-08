@@ -4,6 +4,8 @@ module DSPyRb
   module Values
     # A field type: one of the given Strings or Integers.
     class Literal < Wire::Structure
+      named_in "DSPyRb::Types"
+
       NONE = "DSPyRb::Types::Literal needs at least one value"
 
       # Refused with none, saying so, however it is built.
