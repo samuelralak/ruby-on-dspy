@@ -19,10 +19,10 @@ In this chapter, the app adds up each ticket's model calls, tokens and cost, and
 
 ## 1. Read the spend in the console
 
-Every prediction carries a `spend`, a record of the model calls behind it. A program's covers every call made inside it, so chapter 5's single call holds what a ticket's whole job cost. Each call in `spend.calls` has:
+Every prediction carries a `spend`, a record of the model calls behind it. A program's `spend` covers every call made inside it. So the prediction from chapter 5's single call holds what a ticket's whole job cost. Each call in `spend.calls` has:
 
-- `usage`: its tokens, the pieces of text a provider bills by, as `prompt_tokens` the model read and `completion_tokens` it wrote;
-- `cost`: DSPy's estimate in US dollars, from the price list it ships.
+- `usage`: its tokens, the pieces of text a provider bills by. `prompt_tokens` counts what the model read, and `completion_tokens` what it wrote;
+- `cost`: DSPy's estimate in US dollars, from the price list that comes with DSPy.
 
 Run the program on a new ticket, and read both. A line ending in `;` doesn't print its result.
 
@@ -39,7 +39,7 @@ helpdesk(dev)> result.spend.calls.first.usage.to_h.slice(:prompt_tokens, :comple
 => {prompt_tokens: 295, completion_tokens: 49}
 ```
 
-The first call is triage's, and the second the details'.
+The first call is triage's, and the second is the details'.
 
 ## 2. The cache in the spend
 
@@ -51,7 +51,7 @@ helpdesk(dev)> result.spend.calls.map(&:cache_hit)
 => [true, true]
 ```
 
-A call answered from the cache is marked `cache_hit`. It has no `usage`, and keeps the cost of the call it repeats, though nothing was billed.
+A call answered from the cache is marked `cache_hit`. It has no `usage`. Its `cost` is still the cost of the call it repeats, though nothing was billed this time.
 
 ## 3. Columns for the cost
 
@@ -70,12 +70,12 @@ Ruby on DSPy reports each call, and the app decides how to total them. Replace `
 
 The three figures follow two rules:
 
-- They count only billed calls: `billed` leaves out calls marked `cache_hit`, since DSPy [doesn't count cached responses](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) as billed usage.
+- They count only billed calls. `billed` leaves out calls marked `cache_hit`, since DSPy [doesn't count cached responses](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/modules.md) as billed usage.
 - `total_cost` returns `nil` when DSPy has no price for a billed call, so an unknown cost never shows as free.
 
 ## 5. Show the cost
 
-Show the three figures below the ticket's details, with the cost to six decimal places, since a call costs a fraction of a cent. Tickets created before this chapter have none, so show them only when they're there.
+Show the three figures below the ticket's details. A call costs a fraction of a cent, so show the cost to six decimal places. Tickets created before this chapter have no figures, so show them only when they're there.
 
 Replace `app/views/tickets/_ticket.html.erb` with:
 
@@ -87,11 +87,11 @@ Start the server, and create a ticket at http://localhost:3000/tickets/new with 
 
 The ticket's page shows what it cost, such as "Model calls: 2", "Tokens: 609" and "Cost: $0.000097".
 
-Create the same ticket again. It shows "Model calls: 0", "Tokens: 0" and "Cost: $0.000000", since the cache answered both calls, as in step 2.
+Create the same ticket again. The new ticket shows "Model calls: 0", "Tokens: 0" and "Cost: $0.000000", since the cache answered both calls, as in step 2.
 
 ## 7. The cost in the tests
 
-A `DummyLM`'s calls are in `spend` too, each with 0 tokens and no price, and none is a cache hit. So in the tests, a new ticket records 2 model calls, 0 tokens and an unknown cost.
+A `DummyLM`'s calls are in `spend` too. Each has 0 tokens and no price, and none is a cache hit. So in the tests, a new ticket records 2 model calls, 0 tokens and an unknown cost.
 
 The `Ticket` test gains a test for the new figures. Replace `test/models/ticket_test.rb` with:
 
