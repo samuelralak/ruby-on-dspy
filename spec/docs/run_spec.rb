@@ -307,6 +307,12 @@ RSpec.describe Docs::Run, "as it checks a Jev example's answers" do
       expect(sent).to eq([["/v1/systemone", "Checkout is down."]])
     end
   end
+
+  it "raises when the example names a Jev its answers leave out, never replaying another example's answers" do
+    run(assessing("Checkout is down."), blocked("down" => 0.9)).printed
+
+    expect { run(assessing("Checkout is down."), {}).printed }.to raise_error(KeyError, /"typesafe:jev-latest"/)
+  end
 end
 
 RSpec.describe Docs::Run, "as it runs an example that writes a file" do

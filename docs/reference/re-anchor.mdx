@@ -28,7 +28,7 @@ At the default threshold of 0.5, Jev's answers get eleven of the twelve right. T
 
 But the gain rests on one ticket, and the fold check refuses it (`"failed" => 1`), so ReAnchor keeps the threshold. Severity and team don't change this metric's score, so theirs stay as they were, and the copy's `fields` are empty.
 
-Of the compile's 576 model calls, at most one for each ticket reached Jev; DSPy's cache answered the rest as it tried each setting.
+Of the compile's several hundred model calls, at most one for each ticket reached Jev; DSPy's cache answered the rest as it tried each setting.
 
 A threshold fitted closely to a [handful of cases](https://docs.typesafe.ai/primitives/noul) tends to break on new ones. To act on what a threshold can't separate, such as a billing mistake that blocks no one, ask a separate question and write the rule in Ruby, as [Decisions in code](/jev/decisions) does.
 
@@ -47,7 +47,8 @@ A threshold fitted closely to a [handful of cases](https://docs.typesafe.ai/prim
 
 - `train_score_before` and `train_score`, the metric's average on the trainset before and after;
 - `val_score_before` and `val_score`, the same on the valset, when one is given;
-- `fitted`, a row for each output, keyed by text: its `predictor`, `field` and `parameter`, and the fitted `value` or why it was `skipped`.
+- `fitted`, a row for each output, keyed by text: its `predictor`, `field` and `parameter`, and the fitted `value` or why it was `skipped`;
+- `fold_check` in each row: how many better settings the fold check kept (`passed`), and how many it refused (`failed`).
 
 `log_dir:` also writes the report to `report.json` in that folder.
 
