@@ -1,6 +1,6 @@
 ---
 title: "Telling triage the team's conventions"
-description: "Write the team's conventions into triage's signature, and check the change on tickets it was never written from"
+description: "Write the team's conventions into triage's signature, and check the change on tickets you didn't write it from"
 ---
 
 import Testset from "/snippets/examples/helpdesk/chapter-13/db/testsets/triage.yml.mdx";
@@ -14,22 +14,22 @@ After reading this guide, you will know:
 - how to check a change on tickets you didn't write it from;
 - how to check it made no ticket worse.
 
-Chapter 12 turned private reasoning back on, and triage now misses about 6 of the 60 tickets a run. Many of those misses break the team's conventions. "Skip a month" asks to pause a subscription: the model files it under `account`, but the team files subscriptions under `billing`.
+Chapter 12 turned private reasoning back on, and triage now misses about 6 of the 60 tickets a run. Many of those misses break one of the team's conventions, the rules the team follows in triage. For example, "Skip a month" asks to pause a subscription. The model files it under `account`, but the team files subscriptions under `billing`.
 
-The model can't follow a convention nobody told it. In this chapter, you write the team's conventions into triage's signature, and check the change on tickets it was never written from. By the end, triage knows what each category covers and when a ticket needs a reply today, and misses about a quarter as many of the 60.
+The model can't follow a convention nobody told it. In this chapter, you write the team's conventions into triage's signature, and check the change on tickets you didn't write it from. By the end, triage knows what each category covers and when a ticket needs a reply today, and misses about a quarter as many of the 60.
 
 ## 1. A test set
 
-You'll write the conventions from triage's misses on the 60. A change can fit the tickets it was written from and still fail on others like them, so check it on a [test set](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md): labelled tickets you never write a change from.
+You'll write the conventions by reading triage's misses on the 60. But a change can fix the tickets you wrote it from and still fail on others like them. So check it on a [test set](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/optimization/overview.md): labelled tickets you keep apart, and never use to write a change.
 
-The team read those misses and found four kinds. It has written six new tickets of each:
+The team read those misses and found four kinds of ticket. For each kind, it has written six new tickets:
 
 - subscriptions, which are `billing` and can wait;
 - special requests, which are `other` and can wait;
 - wrong or extra charges we took, which are `billing` and urgent;
-- refunds and returns that can wait: the money is `billing`, sending an item back is `returns`.
+- refunds and returns that can wait: the money is `billing`, and sending an item back is `returns`.
 
-Written from triage's misses, they test whether a change fixes those four kinds, not triage as a whole.
+Since they come from triage's misses, these tickets test whether a change fixes those four kinds, not triage as a whole.
 
 Create `db/testsets/triage.yml`:
 
@@ -52,7 +52,12 @@ helpdesk(dev)> testset.size
 
 ## 2. Score triage as it is
 
-Before changing triage, score it: the 24 five times, as chapter 12's rule asks, and the 60 ten times, to check later that the change broke nothing. [`num_threads: 16`](/reference/evaluate#options) scores 16 tickets at once, as chapter 12 suggested. The fifteen runs cost about $0.09, and take about four minutes:
+Before changing triage, score it as it is:
+
+- the 24 test tickets five times, as chapter 12's rule asks;
+- the 60 ten times, to check later that the change broke nothing.
+
+[`num_threads: 16`](/reference/evaluate#options) scores 16 tickets at once, as chapter 12 suggested. The fifteen runs cost about $0.09, and take about four minutes:
 
 ```irb
 helpdesk(dev)> devset = Devsets::Triage.examples;
@@ -87,7 +92,7 @@ helpdesk(dev)> test_runs.map(&:score)
 => [79.17, 79.17, 75.0, 75.0, 70.83]
 ```
 
-`desk`, `fresh` and the runs are as in chapter 12. `test_evaluate` is the same `Evaluate` on the test set, since `devset:` takes any labelled tickets. On the 60, triage scores 87% to 95%; on the 24, 71% to 79%.
+`desk`, `fresh` and the runs are as in chapter 12. `test_evaluate` is the same `Evaluate` on the test set, since `devset:` takes any labelled tickets. On the 60, triage scores 87% to 95%. On the 24, it scores 71% to 79%.
 
 ## 3. The misses on the test set
 
@@ -127,14 +132,14 @@ Each breaks a convention the team keeps:
 
 ## 4. Tell triage the conventions
 
-Chapter 2's `desc:` is where a signature tells the model what an output means. `urgent`'s says only "Needs a reply today", and `category` has none. Write the conventions there. Replace `app/signatures/triage_ticket.rb` with:
+Chapter 2's `desc:` is where a signature tells the model what an output means. `urgent`'s description says only "Needs a reply today", and `category` has no description. Write the conventions there. Replace `app/signatures/triage_ticket.rb` with:
 
 <TriageTicket />
 
 - `category`'s `desc:` says what each category covers, as the team uses them.
-- `urgent`'s says what a reply today prevents, and the team's rule on money.
+- `urgent`'s `desc:` says what a reply today prevents, and gives the team's rule on money.
 
-Run `reload!`, so the console reads the edit, and make a new desk, `described`. `desk`, made before it, stays triage as it was, to compare with:
+Run `reload!`, so the console reads the edit. Then make a new `TicketDesk`, `described`, which uses the new description. `desk`, made before the edit, stays triage as it was, to compare with:
 
 ```irb
 helpdesk(dev)> reload!
@@ -191,9 +196,9 @@ helpdesk(dev)> test_misses.sum(&:size) - described_test_misses.sum(&:size) >= 18
 => true
 ```
 
-The description missed 23 fewer test tickets, so it's better: skip the block below and go on to step 7.
+With the description, triage missed 23 fewer test tickets, so it's better: skip the block below and go on to step 7.
 
-If yours prints `false`, score each desk five more times on the test set, then check all ten:
+If yours prints `false`, score both `desk` and `described` five more times on the test set, then check all ten:
 
 ```irb
 helpdesk(dev)> 5.times do
@@ -207,12 +212,12 @@ helpdesk(dev)> test_misses.sum(&:size) - described_test_misses.sum(&:size) >= 20
 
 ## 7. Did it break anything?
 
-The test set holds only the four kinds. The description could also change answers on the 60's other tickets, so check them two ways:
+The test set holds only the four kinds of ticket. But the description could also change triage's answers on the other tickets in the 60. So check the 60 two ways:
 
-1. In total: the change is worse if it misses at least 20 more of the 60 over the ten runs, chapter 12's rule turned round.
-2. One ticket at a time: the change is worse if a ticket triage as it was missed in 2 or fewer of its 10 runs is now missed in 8 or more.
+1. In total: the change is worse if it misses at least 20 more of the 60 over the ten runs. This is chapter 12's rule, the other way round.
+2. One ticket at a time: the change is worse if a ticket that `desk` missed in 2 or fewer of its 10 runs is missed by `described` in 8 or more.
 
-A total can hide one ticket made worse while others got better; the second check finds it.
+A total can hide one ticket that got worse while others got better. The second check finds it.
 
 ```irb
 helpdesk(dev)> misses = runs.map { |run| missed.call(run) };
@@ -232,15 +237,15 @@ helpdesk(dev)*   end
 
 Neither check finds clear harm, so the description stays. Triage now misses fewer than 2 of the 60 a run, against about 6.
 
-Not every ticket gained. Thirteen tickets triage used to miss are never missed now, but "Marked delivered" was missed in 4 of 10 runs as is and in all 10 with the description, always as "can wait"; "Paid too much" was missed in 3 of 10, from none.
+Not every ticket gained. Thirteen tickets that triage used to miss are never missed now. But "Marked delivered" went from missed in 4 of 10 runs to missed in all 10, always as "can wait". And "Paid too much" went from never missed to missed in 3 of 10.
 
 <Note>
-The description took several corrections, each one prompted by a ticket the ticket-by-ticket check caught.
+Writing the description took several corrections. Each one came from a ticket that the ticket-by-ticket check caught.
 </Note>
 
 ## 8. Test the test set
 
-Two slips would spoil the test set: a ticket also in the devset, or a mistyped category. Create `test/evaluation/testsets/triage_test.rb`:
+Two slips would spoil the test set: a ticket that's also in the devset, or a mistyped category. Create `test/evaluation/testsets/triage_test.rb`:
 
 <TestsetTest />
 
@@ -260,9 +265,9 @@ If `described` misses the same test tickets as `desk`, the console didn't read y
 
 If a run stops with "Execution cancelled due to errors or interruption", a call failed, and `max_errors: 1` stopped the run. Read the error above it. If your key's rate limit refused the call, take `num_threads: 16` out of both `Evaluate`s, and run the step again.
 
-If step 6's check over ten runs prints `false`, your runs didn't show a gain of 2 tickets a run. Running the steps again until one prints `true` would turn chance into a verdict, so don't. Keep the description, so your app matches the tutorial's.
+If step 6's check over ten runs prints `false`, your runs didn't show a gain of 2 tickets a run. Don't run the steps again until one prints `true`: sooner or later one would, by chance alone. Keep the description, so your app matches the tutorial's.
 
-If `newly_missed` names "Marked delivered", as it does for about 1 reader in 5, it's the cost step 7 states: triage as it was got that ticket right only about half the time. Keep the description, so your app matches the tutorial's.
+If `newly_missed` names "Marked delivered", as it does for about 1 reader in 5, that's the loss step 7 describes. Triage as it was got that ticket right only about half the time. Keep the description, so your app matches the tutorial's.
 </Warning>
 
 ## Comparing with the tag
@@ -280,5 +285,5 @@ Expect the same files to differ as in chapter 1.
 ## Next
 
 <Card title="Examples instead of words" icon="list-checks" href="/helpdesk/examples">
-  Ask whether examples can do what these words did: first written by hand, then chosen by DSPy.
+  Ask whether examples, picked by hand and then by DSPy, can do what these words did.
 </Card>
