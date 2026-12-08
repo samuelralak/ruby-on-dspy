@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DSPyRb
-  VERSION = "0.5.0"
+  VERSION = "0.6.0"
 
   # Must match python/pyproject.toml's pin.
   DSPY_VERSION = "3.5.0"

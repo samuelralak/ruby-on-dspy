@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-08)
 
 - A predictor can have its own LM and options, as in DSPy: `DSPyRb::Predict["question -> answer", lm: fast, config: { temperature: 0.2 }]`, a ChainOfThought too, and a ReAct takes `lm:` alone. Its calls go to its own LM ahead of `DSPyRb.context`'s and `config.lm`, and gates, `on_call`, `spend`, streaming, evaluates and compiles see that LM. `with_lm(lm)` gives a copy holding one (`with_lm(nil)` drops it) and `lm` reads it. A Module's `with_lm` gives a copy whose every predictor holds it, as DSPy's `set_lm` does, and its `lm` reads the one they hold, raising when they hold several.
 - One call can take its own LM and options, ahead of the predictor's: `predict.call(question: "...", lm: smart, config: { temperature: 0.9 })`. `config:` refuses a key, a host and whatever `copy` refuses, such as `api_base` or `headers`: make a new `DSPyRb::LM` for those.
@@ -13,6 +13,7 @@
 - A missing key now names its variable for a model written `provider:model` too, such as `TYPESAFE_API_KEY` for `DSPyRb::LM["typesafe:jev-latest"]`, and for a dated model such as `anthropic/claude-sonnet-4-5-20250929`.
 - `inspect` and `pp` show a value by the name you use, such as `#<DSPyRb::Prediction ...>`, `#<DSPyRb::Noul ...>` or `#<DSPyRb::Call ...>`, not `DSPyRb::Values::...` or `DSPyRb::Wire::...`. A declared decision shows as you wrote it, such as `DSPyRb::Types::Noul[true => "Blocked", false => "Usable"]`.
 - A predictor described by hand with a field or tool argument whose name or type the gem doesn't write is refused with `DSPyRb::Refused` before DSPy reads it.
+- The 0.5.0 notes name a Module's predictor as `"triage"`; a predictor held inside a ChainOfThought at `@triage` is named `"triage.predict"`, as DSPy names it, so write `desk.with_fields("triage.predict" => { urgent: { threshold: 0.8 } })`. `desk.named_predictors` lists the names.
 
 ## 0.5.0 (2026-12-08)
 
