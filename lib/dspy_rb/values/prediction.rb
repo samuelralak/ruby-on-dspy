@@ -59,9 +59,11 @@ module DSPyRb
       # Dry::Struct's own to_hash reads the struct's attributes through [].
       alias to_hash to_h
 
-      # Its outputs as to_h gives them, where Dry::Struct's own gives its values and spend.
-      def deconstruct_keys(_keys)
-        to_h
+      # Its outputs as to_h gives them, and its values and spend where a pattern names them; **rest names none.
+      def deconstruct_keys(keys)
+        named = keys ? { values:, spend: }.slice(*keys) : {}
+
+        { **to_h, **named }
       end
 
       # YAML writes its outputs plain, as JSON carries them, so YAML.safe_load reads them back.

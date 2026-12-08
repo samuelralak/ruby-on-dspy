@@ -145,6 +145,18 @@ RSpec.describe DSPyRb::Prediction, "holding a yes-or-no decision" do
   end
 end
 
+RSpec.describe DSPyRb::Prediction, "in a pattern" do
+  let(:result) { described_class[answer: "Paris"] }
+
+  it "matches its values and spend where a pattern names them, as before 0.5.0" do
+    expect([(result in { spend: DSPyRb::Spend }), (result in { values: { answer: String } })]).to eq([true, true])
+  end
+
+  it "matches its outputs alone under **nil or **rest" do
+    expect([(result in { answer: String, **nil }), (result in { answer: String, **rest }) && rest]).to eq([true, {}])
+  end
+end
+
 RSpec.describe DSPyRb::Prediction, "naming a yes-or-no output" do
   it "refuses one whose name with ? Ruby already answers, naming that reader; other outputs keep the name" do
     hidden = "an output named frozen would be hidden by DSPyRb::Prediction#frozen?: name it otherwise"

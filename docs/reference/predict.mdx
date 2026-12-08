@@ -93,6 +93,8 @@ A predictor calls [the model your calls use](/reference/lm#the-model-your-calls-
 
 <MatchingOutput />
 
+A pattern may also name `spend:`, or `values:` for the outputs as `[]` reads them. `**rest` and `**nil` see only the outputs.
+
 ## Several answers
 
 Asked for several answers, with `n:` in `config:` or on its LM, a predictor keeps them all. `completions` holds each as a prediction, in DSPy's order, and the prediction's own outputs are the first's:

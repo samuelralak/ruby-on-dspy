@@ -100,10 +100,18 @@ RSpec.describe DSPyRb::Example, "compared and checked" do
 end
 
 RSpec.describe DSPyRb::Example, "in a pattern" do
-  it "matches its fields as to_h gives them, not its record" do
-    example = described_class[question: "What is 2+2?", answer: "4"].with_inputs(:question)
+  let(:example) { described_class[question: "What is 2+2?", answer: "4"].with_inputs(:question) }
 
-    expect([(example in { question: String, answer: "4" }), (example in { record: Hash })]).to eq([true, false])
+  it "matches its fields, and its record and input keys where a pattern names them, as before 0.5.0" do
+    named = [(example in { record: { answer: "4" } }), (example in { input_keys: [:question] })]
+
+    expect([(example in { question: String, answer: "4" }), *named]).to eq([true, true, true])
+    expect((described_class[question: "?"] in { input_keys: nil })).to be(false)
+  end
+
+  it "matches its fields alone under **nil or **rest" do
+    expect([(example in { question: String, answer: "4", **nil }), (example in { question: String, **rest }) && rest])
+      .to eq([true, { answer: "4" }])
   end
 end
 

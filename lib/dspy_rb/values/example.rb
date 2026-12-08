@@ -106,9 +106,11 @@ module DSPyRb
       # Dry::Struct's own to_hash reads the struct's attributes through [].
       alias to_hash to_h
 
-      # Its fields as to_h gives them, where Dry::Struct's own gives its record and input keys.
-      def deconstruct_keys(_keys)
-        to_h
+      # Its fields as to_h gives them, and its record and set input keys where a pattern names them; **rest names none.
+      def deconstruct_keys(keys)
+        named = keys ? { record:, input_keys: }.compact.slice(*keys) : {}
+
+        { **to_h, **named }
       end
 
       # Its fields alone, never its input keys (dspy/primitives/example.py:164-168).
