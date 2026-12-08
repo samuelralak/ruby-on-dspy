@@ -3,8 +3,7 @@
 module DSPyRb
   module Values
     # DSPy's Example: its fields in order, and which of them are inputs once with_inputs sets them.
-    class Example < Dry::Struct
-      schema schema.strict
+    class Example < Wire::Structure
       include Public
 
       attribute(:record, Wire::Types::Strict::Hash.constructor { |fields| recorded(fields) })

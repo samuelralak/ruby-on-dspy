@@ -3,12 +3,8 @@
 module DSPyRb
   module Values
     # A predictor's or a program's outputs as readers, with what its model calls spent.
-    class Prediction < Dry::Struct
-      schema schema.strict
+    class Prediction < Wire::Structure
       include Public
-
-      # Its hash worked out on each call, since Dry::Struct keeps one that Marshal and YAML carry to another process.
-      include Dry::Equalizer(:__attributes__, inspect: false)
 
       attribute(:values, Wire::Types::Strict::Hash.constructor { |values| outputs(values) })
       attribute :spend, Spend

@@ -3,12 +3,7 @@
 module DSPyRb
   module Values
     # A field type: one of the given Strings or Integers.
-    class Literal < Dry::Struct
-      schema schema.strict
-
-      # Its hash worked out on each call, since Dry::Struct keeps one that Marshal and YAML carry to another process.
-      include Dry::Equalizer(:__attributes__, inspect: false)
-
+    class Literal < Wire::Structure
       NONE = "DSPyRb::Types::Literal needs at least one value"
 
       # Refused with none, saying so, however it is built.

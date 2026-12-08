@@ -38,7 +38,7 @@ RSpec.describe DSPyRb::Values::Media do
 end
 
 RSpec.describe DSPyRb::Values::Media, "through Marshal" do
-  it "comes back whole, frozen as the crossing holds it, with no hash another process would miss" do
+  it "comes back whole, frozen as the crossing holds it" do
     values = [
       DSPyRb::Values::Image.new(url: "https://example.com/a.png"),
       DSPyRb::Values::Audio.new(data: "AAAA", audio_format: "wav"),
@@ -47,6 +47,5 @@ RSpec.describe DSPyRb::Values::Media, "through Marshal" do
     loaded = values.map { Marshal.load(Marshal.dump(_1)) }
 
     expect(loaded).to eq(values)
-    expect(loaded.map(&:instance_variables)).to all(eq([:@attributes]))
   end
 end

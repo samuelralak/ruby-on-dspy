@@ -3,12 +3,8 @@
 module DSPyRb
   module Values
     # One of DSPy's decisions, its confidence first, as DSPy dumps it (adapters/types/decision.py:18-33).
-    class Decision < Dry::Struct
-      schema schema.strict
+    class Decision < Wire::Structure
       include Public
-
-      # Its hash worked out on each call, since Dry::Struct keeps one that Marshal and YAML carry to another process.
-      include Dry::Equalizer(:__attributes__, inspect: false)
 
       transform_keys(&:to_sym)
 

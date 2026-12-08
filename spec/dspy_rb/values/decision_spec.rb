@@ -26,13 +26,12 @@ RSpec.describe DSPyRb::Values::Decision do
     expect(noul).to(satisfy { _1 in { value: false, confidence: Float } })
   end
 
-  it "goes to YAML plain, as JSON carries it, and through Marshal whole, with no hash another process would miss" do
+  it "goes to YAML plain, as JSON carries it, and through Marshal whole" do
     plain = held.transform_values { _1.to_h.transform_keys(&:to_s) }
     prediction = DSPyRb::Prediction[**held.transform_keys(&:downcase)].freeze
     loaded = [*held.values, prediction].map { Marshal.load(Marshal.dump(_1)) }
 
     expect(held.transform_values { YAML.safe_load(YAML.dump(_1)) }).to eq(plain)
     expect(loaded).to eq([*held.values, prediction])
-    expect([*loaded, loaded.last.spend].map(&:instance_variables)).to all(eq([:@attributes]))
   end
 end

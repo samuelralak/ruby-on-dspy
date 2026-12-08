@@ -3,12 +3,8 @@
 module DSPyRb
   module Values
     # What model calls were spent: those that arrived, those Python could not record, and those running at the reply.
-    class Spend < Dry::Struct
-      schema schema.strict
+    class Spend < Wire::Structure
       include Public
-
-      # Its hash worked out on each call, since Dry::Struct keeps one that Marshal and YAML carry to another process.
-      include Dry::Equalizer(:__attributes__, inspect: false)
 
       # Its type checks its default with it, so it comes first.
       def self.frozen(calls)

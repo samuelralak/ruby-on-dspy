@@ -3,9 +3,7 @@
 module DSPyRb
   module Values
     # DSPy's Dataset as loaded: its train, dev and test splits, each its Examples or the error DSPy raised reading it.
-    class Dataset < Dry::Struct
-      schema schema.strict
-
+    class Dataset < Wire::Structure
       FAILURE = Wire::Types.Instance(Wire::Failure)
 
       attribute(:splits, Wire::Types::Strict::Hash.constructor { |splits| named(splits, Types::Examples) })

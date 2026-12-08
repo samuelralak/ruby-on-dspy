@@ -3,8 +3,7 @@
 module DSPyRb
   module Values
     # DSPy's EvaluationResult: its percentage, each example's prediction and score in order, and what it spent.
-    class EvaluationResult < Dry::Struct
-      schema schema.strict
+    class EvaluationResult < Wire::Structure
       include Public
 
       attribute :score, Wire::Types::Number

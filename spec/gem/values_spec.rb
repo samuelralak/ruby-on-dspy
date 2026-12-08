@@ -27,6 +27,10 @@ RSpec.describe DSPyRb::Values, "as the home of structs" do
     expect(stray.map(&:name)).to eq([])
   end
 
+  it "bases every struct on Wire::Structure, a value and a message alike" do
+    expect(structs.reject { _1 <= DSPyRb::Wire::Structure }).to eq([])
+  end
+
   it "mixes no behaviour into a struct: none has a method the gem writes beyond its homes, mixed in or reopened" do
     mixes = structs.to_h { [_1.name, mixed(_1)] }.reject { |_, owners| owners.empty? }
 

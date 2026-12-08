@@ -3,9 +3,7 @@
 module DSPyRb
   module Values
     # The variables Python starts with, keys among them, which print as their names only.
-    class Env < Dry::Struct
-      schema schema.strict
-
+    class Env < Wire::Structure
       VARIABLES = Wire::Types::Strict::Hash.map(Wire::Types::Strict::String, Wire::Types::Strict::String)
 
       attribute :variables, VARIABLES

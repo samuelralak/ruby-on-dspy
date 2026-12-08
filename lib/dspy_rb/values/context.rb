@@ -3,9 +3,7 @@
 module DSPyRb
   module Values
     # What the requests made in one place go by: LM, adapter, hooks, collecting program and callback served.
-    class Context < Dry::Struct
-      schema schema.strict
-
+    class Context < Wire::Structure
       # A DSPyRb::LM or DummyLM, which the requests go by its description.
       attribute :lm, Wire::Types.Interface(:description).optional
       attribute :adapter, Wire::Adapter.optional
