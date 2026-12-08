@@ -3,8 +3,8 @@ loads:
   - reference/streaming/reply_writer.rb
 answers:
   openai/gpt-6-luna:
-    - reply: We're sorry for the double charge on order 4521. We've refunded one of the charges.
-    - reply: Sorry about the double charge on order 4521. We've refunded one of the two charges, and it should reach your card within five working days.
+    - reply: I’m sorry about the duplicate charge for order 4521. Please share the dates and amounts of both charges, and whether they appear as pending or posted. I can then help investigate and arrange a refund if the duplicate charge is confirmed.
+    - reply: I’m sorry about the duplicate charge for order 4521. Please share the dates and amounts of both charges, and whether they appear as pending or posted. I can then help investigate and arrange a refund if the duplicate charge is confirmed.
 prints: |
-  Sorry about the double charge on order 4521. We've refunded one of the two charges, and it should reach your card within five working days.
+  I’m sorry about the duplicate charge for order 4521. Please share the dates and amounts of both charges, and whether they appear as pending or posted. I can then help investigate and arrange a refund if the duplicate charge is confirmed.
   ["polish"]

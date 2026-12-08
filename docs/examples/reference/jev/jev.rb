@@ -7,6 +7,6 @@ result = DSPyRb.context(lm: jev) do
   assess.call(ticket: "Checkout fails for every customer since this morning.")
 end
 
-p result[:urgent]
-p result[:severity]
-p result[:team]
+puts "urgent: #{result[:urgent].value}, probability #{result[:urgent].probability}"
+puts "severity: level #{result[:severity].level}, probabilities #{result[:severity].probabilities}"
+puts "team: #{result[:team].value}, probabilities #{result[:team].probabilities}"

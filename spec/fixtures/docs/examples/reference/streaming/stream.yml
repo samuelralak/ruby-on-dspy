@@ -2,7 +2,7 @@ loads:
   - reference/configuration/configure.rb
 answers:
   openai/gpt-6-luna:
-    - summary: Customer was charged twice for order 4521 and asks for one charge to be refunded.
+    - summary: Customer reports being charged twice for order 4521 and requests a refund for one charge.
 prints: |
-  Customer was charged twice for order 4521 and asks for one charge to be refunded.
-  {summary: "Customer was charged twice for order 4521 and asks for one charge to be refunded."}
+  Customer reports being charged twice for order 4521 and requests a refund for one charge.
+  {summary: "Customer reports being charged twice for order 4521 and requests a refund for one charge."}

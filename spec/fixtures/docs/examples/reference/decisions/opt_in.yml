@@ -3,7 +3,7 @@ loads:
   - reference/signatures/triage_ticket.rb
 answers:
   openai/gpt-6-luna:
-    - category: {probabilities: {billing: 0.9, shipping: 0.0, returns: 0.05, account: 0.0, bug: 0.0, other: 0.05}, confidence: 0.85}
-      urgent: {noul: 0.35}
+    - category: {probabilities: {billing: 0.98, shipping: 0.0, returns: 0.01, account: 0.0, bug: 0.0, other: 0.01}, confidence: 0.98}
+      urgent: {noul: 0.15}
 prints: |
   {category: "billing", urgent: false}

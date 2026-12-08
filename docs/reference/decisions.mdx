@@ -89,7 +89,7 @@ DSPy decides each type by [a setting](https://github.com/stanfordnlp/dspy/blob/3
 
 <SettingsOutput />
 
-The threshold changes the answer, not the evidence: `probability` is the model's, and `value` and `confidence` follow from the threshold.
+The threshold changes the answer, not the evidence: `probability` is the model's, and `value` follows from the threshold, yes here because `probability` reaches 0.9.
 
 - `fields` reads the settings given, `{}` when none.
 - Each output's settings replace its old ones, and `nil` drops them.

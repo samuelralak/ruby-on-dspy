@@ -3,9 +3,9 @@ loads:
   - reference/decisions/assess_ticket.rb
 answers:
   openai/gpt-6-luna:
-    - urgent: {noul: 0.7}
-      severity: {probabilities: {"0": 0.3, "1": 0.6, "2": 0.1}, confidence: 0.7}
-      team: {probabilities: {billing: 0.05, technical: 0.95}, confidence: 0.9}
+    - urgent: {noul: 0.9}
+      severity: {probabilities: {"0": 0.05, "1": 0.7, "2": 0.25}, confidence: 0.8}
+      team: {probabilities: {billing: 0.05, technical: 0.95}, confidence: 0.98}
 prints: |
-  #<DSPyRb::Values::Noul confidence=0.2222222222222223 value=false probability=0.7>
+  urgent: true, probability 0.9
   {urgent: {"threshold" => 0.9}}

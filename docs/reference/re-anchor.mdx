@@ -18,15 +18,15 @@ For each decision, [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/te
 2. tries each setting between the values it saw, such as a threshold halfway between two probabilities, on the whole trainset;
 3. keeps the best only if it scores strictly better than the setting before and passes a [fold check](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L66-L78): chosen on all but one part of the trainset, it must still win on the part left out, across up to five parts.
 
-On a [stand-in model](/reference/dummy-lm) scripted to find every ticket at least 55% likely urgent, [`AssessTicket`](/reference/decisions) calls all four urgent at the default threshold of 0.5:
+Fitting [`AssessTicket`](/reference/decisions)'s `urgent` to ten tickets:
 
 <ReAnchor />
 
 <ReAnchorOutput />
 
-The stand-in caches nothing, so the compile passes `require_cache: false`. On your model, with DSPy's cache on, leave it out.
+On gpt-6-luna, `urgent` was already right on all ten at the default threshold of 0.5, and severity and team don't change this metric's score, so no setting beat the default and `fields` is empty. A decision the model gets wrong at the default is where a fitted setting can win.
 
-Severity and team don't change this metric's score, so no setting of theirs beats the default, and the copy holds urgent's alone.
+The compile made 10 calls, one for each ticket, and read the other 490 from DSPy's cache. `require_cache: false` lets it run on a model whose cache is off, such as a [stand-in](/reference/dummy-lm); on your model, leave it out.
 
 ## Compiling
 

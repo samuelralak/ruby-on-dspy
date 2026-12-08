@@ -3,10 +3,10 @@ loads:
   - reference/decisions/assess_ticket.rb
 answers:
   openai/gpt-6-luna:
-    - urgent: {noul: 0.92}
-      severity: {probabilities: {"0": 0.02, "1": 0.13, "2": 0.85}, confidence: 0.8}
-      team: {probabilities: {billing: 0.1, technical: 0.9}, confidence: 0.85}
+    - urgent: {noul: 0.99}
+      severity: {probabilities: {"0": 0.01, "1": 0.04, "2": 0.95}, confidence: 0.98}
+      team: {probabilities: {billing: 0.02, technical: 0.98}, confidence: 0.98}
 prints: |
-  #<DSPyRb::Values::Noul confidence=0.8400000000000001 value=true probability=0.92>
-  #<DSPyRb::Values::Score confidence=0.8 value=1.83 probabilities={0 => 0.02, 1 => 0.13, 2 => 0.85} level=2>
-  #<DSPyRb::Values::Choice confidence=0.85 value="technical" probabilities={"billing" => 0.1, "technical" => 0.9}>
+  urgent: true, probability 0.99
+  severity: level 2, probabilities {0 => 0.01, 1 => 0.04, 2 => 0.95}
+  team: technical, probabilities {"billing" => 0.02, "technical" => 0.98}

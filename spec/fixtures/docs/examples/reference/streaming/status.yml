@@ -1,6 +1,7 @@
 loads:
   - reference/configuration/configure.rb
   - reference/react/order_status.rb
+# gpt-6-luna made both tool calls with no thought; DSPy reads a stand-in's reply only with one, and nothing prints it.
 answers:
   openai/gpt-6-luna:
     - next_thought: Look up the order.

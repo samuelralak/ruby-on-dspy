@@ -6,8 +6,14 @@
 tickets = [
   ["Checkout fails for every customer.", true],
   ["I can't log in, and the reset email never arrives.", true],
+  ["My card is declined at checkout, though it works everywhere else.", true],
+  ["Checkout keeps timing out for me. I got through once after several tries, but not since.", true],
+  ["I can't download my invoice as a PDF, and my accountant needs it by Friday.", true],
   ["Please change the email on my account.", false],
-  ["Could you add a dark mode?", false]
+  ["Could you add a dark mode?", false],
+  ["The app crashes when I open my orders, but the website works.", false],
+  ["Search is slow today, but it still finds what I need.", false],
+  ["I was charged twice for my last invoice.", false]
 ]
 
 trainset = tickets.map do |ticket, urgent|

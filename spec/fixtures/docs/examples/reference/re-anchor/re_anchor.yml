@@ -1,29 +1,52 @@
-# The stand-in calls every ticket at least 55% likely urgent, so at the default 0.5 all four are urgent.
 quiet: true
 loads:
   - reference/configuration/configure.rb
   - reference/decisions/assess_ticket.rb
 answers:
   openai/gpt-6-luna:
-    Checkout fails:
-      urgent: {noul: 0.9}
-      severity: {probabilities: {"0": 0.05, "1": 0.15, "2": 0.8}, confidence: 0.8}
-      team: {probabilities: {billing: 0.1, technical: 0.9}, confidence: 0.85}
+    every customer:
+      urgent: {noul: 0.99}
+      severity: {probabilities: {"0": 0.01, "1": 0.09, "2": 0.9}, confidence: 0.98}
+      team: {probabilities: {billing: 0.05, technical: 0.95}, confidence: 0.96}
     reset email:
+      urgent: {noul: 0.98}
+      severity: {probabilities: {"0": 0.05, "1": 0.65, "2": 0.30}, confidence: 0.78}
+      team: {probabilities: {billing: 0.01, technical: 0.99}, confidence: 0.99}
+    declined at checkout:
+      urgent: {noul: 0.9}
+      severity: {probabilities: {"0": 0.1, "1": 0.8, "2": 0.1}, confidence: 0.8}
+      team: {probabilities: {billing: 0.9, technical: 0.1}, confidence: 0.9}
+    timing out:
+      urgent: {noul: 0.97}
+      severity: {probabilities: {"0": 0.05, "1": 0.75, "2": 0.2}, confidence: 0.82}
+      team: {probabilities: {billing: 0.02, technical: 0.98}, confidence: 0.99}
+    as a PDF:
       urgent: {noul: 0.85}
-      severity: {probabilities: {"0": 0.1, "1": 0.3, "2": 0.6}, confidence: 0.7}
-      team: {probabilities: {billing: 0.2, technical: 0.8}, confidence: 0.8}
+      severity: {probabilities: {"0": 0.1, "1": 0.8, "2": 0.1}, confidence: 0.8}
+      team: {probabilities: {billing: 0.98, technical: 0.02}, confidence: 0.99}
     change the email:
-      urgent: {noul: 0.6}
-      severity: {probabilities: {"0": 0.7, "1": 0.25, "2": 0.05}, confidence: 0.7}
-      team: {probabilities: {billing: 0.4, technical: 0.6}, confidence: 0.6}
+      urgent: {noul: 0.05}
+      severity: {probabilities: {"0": 0.85, "1": 0.14, "2": 0.01}, confidence: 0.85}
+      team: {probabilities: {billing: 0.95, technical: 0.05}, confidence: 0.95}
     dark mode:
-      urgent: {noul: 0.55}
-      severity: {probabilities: {"0": 0.8, "1": 0.15, "2": 0.05}, confidence: 0.8}
-      team: {probabilities: {billing: 0.05, technical: 0.95}, confidence: 0.9}
+      urgent: {noul: 0.02}
+      severity: {probabilities: {"0": 0.9, "1": 0.09, "2": 0.01}, confidence: 0.9}
+      team: {probabilities: {billing: 0.01, technical: 0.99}, confidence: 0.99}
+    app crashes:
+      urgent: {noul: 0.05}
+      severity: {probabilities: {"0": 0.2, "1": 0.75, "2": 0.05}, confidence: 0.85}
+      team: {probabilities: {billing: 0.02, technical: 0.98}, confidence: 0.99}
+    Search is slow:
+      urgent: {noul: 0.02}
+      severity: {probabilities: {"0": 0.9, "1": 0.09, "2": 0.01}, confidence: 0.94}
+      team: {probabilities: {billing: 0.01, technical: 0.99}, confidence: 0.99}
+    charged twice:
+      urgent: {noul: 0.15}
+      severity: {probabilities: {"0": 0.15, "1": 0.8, "2": 0.05}, confidence: 0.85}
+      team: {probabilities: {billing: 0.99, technical: 0.01}, confidence: 0.99}
 prints: |
-  {train_score_before: 0.5, train_score: 1.0}
-  {"field" => "urgent", "value" => 0.7}
+  {train_score_before: 1.0, train_score: 1.0}
+  {"field" => "urgent", "skipped" => "fitted behavior did not beat the original"}
   {"field" => "severity", "skipped" => "fitted behavior did not beat the original"}
   {"field" => "team", "skipped" => "fitted behavior did not beat the original"}
-  {urgent: {"threshold" => 0.7}}
+  {}
