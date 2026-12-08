@@ -18,7 +18,7 @@ When a ticket is marked urgent, a support agent wants to know why before acting 
 
 ## 1. A predictor that reasons
 
-Until now, triage has used `Predict`, which asks the model for the outputs alone. To see why it answered as it did, you need a predictor that asks for its reasoning too.
+Until now, triage has used `Predict`, which asks the model for the outputs alone. To see why the model answered as it did, you need a predictor that asks for its reasoning too.
 
 `DSPyRb::ChainOfThought[signature]` makes a predictor that has the model reason before it answers, and adds a `reasoning` output to the prediction.
 
@@ -36,9 +36,12 @@ helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket].call(subject:, body:).reason
 => "Review order #1234 and payment records for a duplicate charge, then arrange a refund for the extra charge or request any needed details."
 ```
 
-That's a plan for handling the ticket, not why the model triaged it as it did. What `reasoning` holds depends on the model's private reasoning. Off, as chapter 1 set it, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks for a short plan. On, it takes the model's own reasoning, which is `nil` unless the provider returns a summary of it.
+That's a plan for handling the ticket, not why the model triaged it as it did. What `reasoning` holds depends on whether the model's private reasoning is on:
 
-`reasoning: :written` asks any model to write out its reasoning instead:
+- With it off, as chapter 1 set it, DSPy's [`ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/chain_of_thought.py) asks the model for a short plan.
+- With it on, `reasoning` holds the model's own private reasoning. That's `nil` unless the provider returns a summary of it.
+
+With `reasoning: :written`, `ChainOfThought` asks any model to write out its reasoning instead:
 
 ```irb
 helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket, reasoning: :written].call(subject:, body:).to_h
@@ -47,7 +50,7 @@ helpdesk(dev)> DSPyRb::ChainOfThought[TriageTicket, reasoning: :written].call(su
 
 The model gives chapter 2's verdict, not urgent, and now says why: it saw no sign the ticket needs a reply today.
 
-That's what the reasoning is for: a support agent sees what the model weighed, and can tell when its idea of urgent isn't the team's.
+That's what the reasoning is for. A support agent sees what the model weighed, and can tell when the model's idea of urgent isn't the team's.
 
 ## 3. A column for the reasoning
 
@@ -64,7 +67,7 @@ Triage every new ticket with `ChainOfThought`. Replace `app/models/ticket.rb` wi
 
 <Ticket />
 
-Triage's reply is now longer, so creating a ticket takes a little longer.
+The model now writes more for triage, so creating a ticket takes a little longer.
 
 ## 5. Show the reasoning
 
@@ -82,7 +85,7 @@ The ticket's page shows `shipping` and the "Urgent" mark, with the model's reaso
 
 ## 7. Reasoning in the tests
 
-With reasoning, triage's scripted answer needs a `reasoning` too. Replace `test/fixtures/files/ticket_answers.yml` with:
+Triage's scripted answer now needs a `reasoning` too. Replace `test/fixtures/files/ticket_answers.yml` with:
 
 <TicketAnswers />
 
