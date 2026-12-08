@@ -44,7 +44,7 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 
 ## In a Hash
 
-`dump_state` gives the state as a Hash, the file's contents without DSPy's versions, so you can keep it where you like, such as in a JSON column. `load_state` loads one as `load` loads a file:
+`dump_state` gives the state as a Hash, the file's contents without its `metadata`, so you can keep it where you like, such as in a JSON column. `load_state` loads one as `load` loads a file:
 
 <State />
 
@@ -61,7 +61,6 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 
 <OwnLmOutput />
 
-- A predictor's `config:` isn't kept, as DSPy keeps none.
 - Loading gives a predictor back its own model as it is, with its host and its key's variable.
 - Any other model in a file, such as one Python saved, loads without its host, `api_base` or `base_url`, with DSPy's [warning](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L24-L43), and reads its key from its provider's variable, such as `OPENAI_API_KEY`.
 - A file with no model leaves each predictor its own, where DSPy would drop it.
@@ -72,6 +71,7 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 
 - Whether a program is [compiled](/reference/few-shot#compiled-programs): a loaded program keeps its own.
 - GEPA's [`detailed_results`](/reference/gepa#detailed-results).
+- A predictor's `config:`, which DSPy doesn't save either.
 - The program itself: DSPy can save one as a pickle, which can run code as it loads, and the gem never writes or reads one.
 
 ## Errors
