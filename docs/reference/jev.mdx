@@ -10,7 +10,7 @@ import JevOutput from "/snippets/examples/reference/jev/jev.output.mdx";
 Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, and so in a later Ruby on DSPy. The gem pins its DSPy, so nothing changes until you upgrade the gem, and its notes then say what changed and what to do.
 </Warning>
 
-Jev is TypeSafe's System One model. It answers only [decisions](/reference/decisions), with how likely each answer is, and writes no text.
+Jev is TypeSafe's decision model. It answers only [decisions](/reference/decisions), with how likely each answer is, and writes no text.
 
 DSPy calls it as an ordinary [LM](/reference/lm), so `DSPyRb::LM["typesafe:jev-latest"]` names it. A predictor whose outputs are all decisions runs on it unchanged, here [`AssessTicket`](/reference/decisions):
 
@@ -33,18 +33,18 @@ DSPy reads Jev's key from `TYPESAFE_API_KEY`, in your app's environment or in [`
 ## What it takes
 
 - DSPy sends Jev none of an LM's sampling settings, such as `temperature` or `max_tokens`, and a call's [`adaptations`](/reference/spend#each-call) don't list them.
-- Leave `n:` off a Jev LM: DSPy refuses it, or, given `temperature:` too, makes one call anyway.
+- Leave `n:` off a Jev LM: DSPy refuses it, or, given a `temperature:` above 0.15, makes one call anyway.
 - A Jev call can't [stream](/reference/streaming).
 
 ## Its record
 
-A Jev call's [`messages`](/reference/spend#each-call) show the JSON DSPy sent as the user's message: the instructions, the inputs and the demos. The reply holds the answers DSPy decided.
+A Jev call's [`messages`](/reference/spend#each-call) show the JSON DSPy sent as the user's message: the instructions, the inputs and the demos. The reply holds Jev's own answers; the prediction holds DSPy's, decided by your settings.
 
 ## Errors
 
 - No key raises `DSPyRb::LMNotConfiguredError`.
 - A text output, or a `ChainOfThought`, raises `DSPyRb::DSPyError` before anything is sent: `ValueError: Unsupported System One output 'summary'; use a decision type or native equivalent.`
-- `n:` raises `DSPyRb::DSPyError`: `ValueError: Unsupported TypeSafe generation settings: ['temperature'].`
+- `n:` raises `DSPyRb::DSPyError`, naming the `temperature` DSPy adds for an `n:` above 1: `ValueError: Unsupported TypeSafe generation settings: ['temperature'].`
 - A decision with neither `desc:` nor `instructions:` raises `DSPyRb::DSPyError`, as on [any model](/reference/decisions#errors).
 
 ## In DSPy

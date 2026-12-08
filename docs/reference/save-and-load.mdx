@@ -8,7 +8,7 @@ import SaveOutput from "/snippets/examples/reference/save-and-load/save.output.m
 import ChangedField from "/snippets/examples/reference/save-and-load/changed_field.mdx";
 import ChangedFieldOutput from "/snippets/examples/reference/save-and-load/changed_field.output.mdx";
 
-A program's state is what DSPy keeps of each [predictor](/reference/predict) in it: its instructions, its fields, its [decision settings](/reference/decisions#settings) and its demos, the worked examples DSPy shows the model before the inputs. An [optimizer](/reference/few-shot) tunes it in many model calls, so you save what a compile gives and load it where the program runs.
+A program's state is what DSPy keeps of each [predictor](/reference/predict) in it: its instructions, its fields' descriptions, its [decision settings](/reference/decisions#settings) and its demos, the worked examples DSPy shows the model before the inputs. An [optimizer](/reference/few-shot) tunes it in many model calls, so you save what a compile gives and load it where the program runs.
 
 `save` writes the state to DSPy's JSON file, and `load` reads it into a program built the same way:
 

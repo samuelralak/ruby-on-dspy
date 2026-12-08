@@ -72,8 +72,8 @@ DSPy works out each result from the model's [evidence](https://github.com/stanfo
 
 <RouteOutput />
 
-- A Score or Choice matches by its readers, as `team: { value: "billing" }` does.
-- A declaration matches its own results with `===`, so `case result[:urgent] when Urgent` works. It's a value, not a class, so `is_a?(Urgent)` raises `TypeError`.
+- A Score or Choice matches by its fields, as `team: { value: "billing" }` does.
+- A declaration matches results of its kind with `===`, a Score within its levels and a Choice among its values, so `case result[:urgent] when Urgent` works. It's a value, not a class, so `is_a?(Urgent)` raises `TypeError`.
 
 ## Settings
 
@@ -89,7 +89,7 @@ DSPy decides each type by [a setting](https://github.com/stanfordnlp/dspy/blob/3
 
 <SettingsOutput />
 
-The threshold changes the answer, not the evidence: `probability` is the model's, and `value` follows from the threshold, yes here because `probability` reaches 0.9.
+The threshold decides the answer, not the evidence: `probability` is the model's, and `value` is yes once it reaches the threshold, 0.9 here.
 
 - `fields` reads the settings given, `{}` when none.
 - Each output's settings replace its old ones, and `nil` drops them.
@@ -110,7 +110,7 @@ A `Types::Boolean` or `Types::Literal` output becomes a decision once it has set
 
 ## In a program
 
-A [Module](/reference/module) takes settings by [predictor name](/reference/module#predictors-by-name), as it takes instructions: `desk.with_fields("triage.predict" => { urgent: { threshold: 0.8 } })`. Its `fields` gives each predictor's.
+A [Module](/reference/module) takes settings by [predictor name](/reference/module#predictors-by-name), as it takes instructions, such as [`TicketDesk`](/reference/module#how-it-runs)'s ChainOfThought: `desk.with_fields("triage.predict" => { urgent: { threshold: 0.8 } })`. Its `fields` gives each predictor's.
 
 - An input typed as a decision type takes `result[:urgent]` as DSPy's own decision.
 - A tool's argument can't be a decision type, since your tool would get a plain Hash: declare a `Types::Dict`.

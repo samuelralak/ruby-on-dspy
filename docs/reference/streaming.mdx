@@ -33,7 +33,7 @@ DSPy's [`streamify`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tu
 
 <StatusOutput />
 
-A ReAct can write a `next_thought` each turn, so its listener takes `allow_reuse: true` to stream every one. Here the block shows only the status messages.
+`streamify` takes at least one listener. A ReAct can write a `next_thought` each turn, so its listener takes `allow_reuse: true` to stream every one; here the block shows only the status messages.
 
 ## In a program
 
@@ -62,17 +62,17 @@ Without `predict:`, DSPy can't tell which `reply` to stream, and raises `DSPyRb:
 
 ## Errors
 
-- Streaming inside a tool, or other code DSPy calls such as a metric or `forward`, raises `DSPyRb::Error`: `a call can't stream inside a tool or other code DSPy calls`. In a tool, the model sees it, as it sees [any tool's error](/reference/react#what-a-tool-gives-back).
+- Streaming inside a tool, or in other code DSPy calls, such as a metric, or `forward` under `Evaluate`, a compile or a stream, raises `DSPyRb::Error`: `a call can't stream inside a tool or other code DSPy calls`. In a tool, the model sees it, as it sees [any tool's error](/reference/react#what-a-tool-gives-back).
 - `call` without a block raises `DSPyRb::Error`.
 - `streamify` given no listeners, a `predict:` the program doesn't hold, or a program that's neither a predictor nor a Module raises `DSPyRb::Error`.
-- A predictor holding a [decision](/reference/decisions) raises `DSPyRb::DSPyError`: `NotImplementedError: Streaming decision evidence is not supported.`
+- Streaming a predictor that holds a [decision](/reference/decisions) raises `DSPyRb::DSPyError`: `NotImplementedError: Streaming decision evidence is not supported.`
 - A model call that fails mid-answer raises as from `call`, after the pieces that arrived.
 
 ## Good to know
 
 <Note>
 - A cached answer streams nothing: the block gets no pieces, and `call` returns the prediction. So show the prediction `call` returns, not only what streamed.
-- A stopped call returns no prediction to read [`spend`](/reference/spend) from, so record spend from `on_call`, which gets every call as it ends. Skip a call whose `cache_hit` is true: it [keeps the cost](/reference/spend#cost) of the call it repeats, though nothing was billed.
+- A stopped call returns no prediction to read [`spend`](/reference/spend) from, so record spend from `on_call`, which gets every call as it ends, [cache hits included](/reference/spend#cost).
 - The block can make model calls of its own.
 </Note>
 
