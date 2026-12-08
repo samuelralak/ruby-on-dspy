@@ -17,17 +17,17 @@ After reading this guide, you will know:
 - how far to trust one score;
 - how to test a metric without a model.
 
-In chapter 10 you compared one example's label with triage's answer by eye: triage said "Charged twice" can wait, and its label says it needs a reply today. This chapter puts that comparison in code, so it runs on every example. By the end, triage has a score (how often it matches the labels), and you know what to fix first.
+In chapter 10 you compared one example's label with triage's answer by eye. Triage said "Charged twice" can wait, and its label says it needs a reply today. This chapter puts that comparison in code, so it runs on every example. By the end, triage has a score (how often it matches the labels), and you know what to fix first.
 
 ## 1. What a metric is
 
-Code can't judge by eye: it needs a rule for "right". A DSPy [metric](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) is that rule, as code. Every metric works the same way:
+Code can't judge by eye: it needs a rule for what counts as right. A DSPy [metric](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) is that rule, as code. Every metric works the same way:
 
 - **Takes:** an example (with its label) and the program's prediction.
 - **Checks:** the prediction against the label.
 - **Returns:** a score, `true` or `false`, or a number from 0 to 1.
 
-The simplest metric, from DSPy's metrics page, scores a quiz question, "What is the capital of France?", labelled "Paris". An answer is right when it matches the label, ignoring case. Try it in the console, where it calls no model:
+The simplest metric, from DSPy's metrics page, scores the answer to a quiz question. The question is "What is the capital of France?", and its label is "Paris". An answer is right when it matches the label, ignoring case. Try it in the console. It doesn't call a model:
 
 <ValidateAnswer />
 
@@ -37,7 +37,7 @@ The simplest metric, from DSPy's metrics page, scores a quiz question, "What is 
 
 ## 2. A score from 0 to 1
 
-A score can be a number, too. Another metric from DSPy's page gives half a point if the answer matches the label, and half if it's in a passage the program looked up. Try it in the console too:
+A score can be a number, too. Another metric from DSPy's page gives half a point if the answer matches the label, and half a point if the answer is in a passage the program looked up. Try it in the console too:
 
 <ValidateContextAndAnswer />
 
@@ -71,7 +71,7 @@ The ticket you saw triage get wrong scores `false`.
 
 ## 4. The rule is a choice
 
-`false` hides the right category. Another rule averages the two fields, like the passages metric:
+But `false` doesn't show that triage got the category right. Another rule gives half a point for each field that matches, like the passages metric:
 
 ```irb
 helpdesk(dev)> half_credit = lambda do |example, prediction|
@@ -82,11 +82,11 @@ helpdesk(dev)> half_credit.call(example, prediction)
 => 0.5
 ```
 
-Triage got the category right and the urgency wrong: wrong by the first rule, half right by the second. The rule is a choice: it says what "right" means for the team. The app keeps the strict rule, because a ticket with the wrong urgency is a real miss.
+Triage got the category right and the urgency wrong. That's wrong by the first rule, and half right by the second. The rule is a choice: it says what "right" means for the team. The app keeps the strict rule, because a ticket with the wrong urgency is a real miss.
 
 ## 5. Every ticket, in a loop
 
-One example isn't a measure. The simplest way to score them all is a [plain loop](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md): run the program on each example's inputs, then the metric on its prediction.
+One example doesn't tell you how good triage is. The simplest way to score them all is a [plain loop](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md): run the program on each example's inputs, then the metric on its prediction.
 
 The loop calls the real model up to 40 times, two for each ticket, since `TicketDesk` also extracts details. It costs about $0.002:
 
@@ -105,7 +105,7 @@ The loop runs one ticket at a time, so you wait for each call in turn.
 
 ## 6. Every ticket, with Evaluate
 
-[`Evaluate`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) is DSPy's form of the same loop. It runs the program on eight tickets at once.
+[`Evaluate`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md) is DSPy's ready-made version of the same loop. It runs the program on eight tickets at once.
 
 Your loop's answers are in DSPy's cache, so this run is free and scores the same:
 
@@ -118,7 +118,7 @@ helpdesk(dev)> result.score
 
 - `devset:` is the examples from step 3. `Evaluate` calls the program with each one's inputs, the fields `with_inputs` marked in chapter 10.
 - `metric:` is the rule, which `Evaluate` runs with `call` on each example and its prediction.
-- [`max_errors: 1`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py) stops the run at the first ticket whose call fails, with DSPy's error and no score. By default, DSPy scores each failed call as a miss and stops only once 10 have failed, so a few failures would quietly lower the score.
+- [`max_errors: 1`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/evaluate/evaluate.py) stops the run at the first ticket whose call fails, with DSPy's error and no score. By default, DSPy scores each failed call as a miss, and stops only once 10 have failed. So a few failures would quietly lower the score.
 - `call(desk)` runs it on `TicketDesk`, and `result.score` is the average score, as a percentage.
 
 Score the same answers with step 4's half credit. Only the rule changes:
@@ -131,7 +131,7 @@ helpdesk(dev)> DSPyRb::Evaluate[devset:, metric: half_credit, max_errors: 1].cal
 
 ## 7. Read the misses
 
-A score says how often triage is wrong, not where. `result.results` holds each example, what triage gave, and its score. The misses are the ones that scored `false`. Print them, and you'll see lines such as these:
+A score says how often triage is wrong, not where. `result.results` holds each example, triage's prediction for it, and its score. The misses are the ones that scored `false`. Print them, and you'll see lines such as these:
 
 ```irb
 helpdesk(dev)> misses = result.results.reject { |_example, _prediction, score| score };
@@ -153,18 +153,18 @@ Gift wrap: labelled other, urgent false
   triaged shipping, urgent false
 ```
 
-Most misses are on urgency, in both directions: triage says "Charged twice" can wait, though it needs a reply today, and calls "Refund still missing" urgent, though it can wait. The model's idea of urgent isn't the team's.
+Most misses are on urgency, and they go both ways. Triage says "Charged twice" can wait, though it needs a reply today. And it calls "Refund still missing" urgent, though it can wait. The model's idea of urgent isn't the team's.
 
-A miss is usually triage's mistake. If the team finds the label was wrong instead, fix it in `db/devsets/triage.yml`, but never to make it match triage.
+A miss is usually triage's mistake. If the team finds the label was wrong instead, fix it in `db/devsets/triage.yml`. But never change a label just to make it match triage.
 
 The score and the misses each have a use:
 
 - The misses say what to fix: how triage decides urgency.
-- The score is what a changed triage is measured against. One run is rough, though: scored again on fresh answers, these tickets score anywhere from 65% to 85%.
+- The score is what a changed triage is measured against. But one run's score is rough. Scored again on fresh answers from the model, the same 20 tickets score anywhere from 65% to 85%.
 
 ## 8. Test the metric
 
-A metric that checks only one field would skew every score. It calls no model, so its test is plain Ruby. Create `test/evaluation/metrics/triage_test.rb`:
+If the metric checked only one field, every score would be wrong. The metric calls no model, so its test is plain Ruby. Create `test/evaluation/metrics/triage_test.rb`:
 
 <TriageMetricTest />
 
@@ -182,7 +182,7 @@ Both should pass, with no offenses and 19 tests.
 <Warning>
 If you see a `NameError` naming `Metrics`, the console started before `app/evaluation/metrics` existed. Restart it.
 
-If the loop raises `DSPyRb::LMNotConfiguredError`, or `Evaluate` stops with "Execution cancelled due to errors or interruption" after an error that reads "no API key found for provider 'openai'", no key reached DSPy. Add it as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then start a new console.
+If the loop raises `DSPyRb::LMNotConfiguredError`, no key reached DSPy. The same goes if `Evaluate` stops with "Execution cancelled due to errors or interruption", after an error that reads "no API key found for provider 'openai'". Add the key as in [chapter 1, step 4](/helpdesk/new-rails-app#4-the-model-and-your-key), then start a new console.
 </Warning>
 
 ## Comparing with the tag
