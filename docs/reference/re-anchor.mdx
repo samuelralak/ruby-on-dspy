@@ -5,6 +5,8 @@ description: "Fit each decision's threshold, cuts or weights to your metric"
 
 import ReAnchor from "/snippets/examples/reference/re-anchor/re_anchor.mdx";
 import ReAnchorOutput from "/snippets/examples/reference/re-anchor/re_anchor.output.mdx";
+import ReAnchorTeam from "/snippets/examples/reference/re-anchor/team.mdx";
+import ReAnchorTeamOutput from "/snippets/examples/reference/re-anchor/team.output.mdx";
 
 <Warning>
 Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, and so in a later Ruby on DSPy. The gem pins its DSPy, so nothing changes until you upgrade the gem, and its notes then say what changed and what to do.
@@ -31,6 +33,16 @@ But the gain rests on one ticket, and the fold check refuses it (`"failed" => 1`
 Of the compile's several hundred model calls, at most one for each ticket reached Jev; DSPy's cache answered the rest as it tried each setting.
 
 A threshold fitted closely to a [handful of cases](https://docs.typesafe.ai/primitives/noul) tends to break on new ones. To act on what a threshold can't separate, such as a billing mistake that blocks no one, ask a separate question and write the rule in Ruby, as [Decisions in code](/jev/decisions) does.
+
+A fit passes when several examples call for the same change. Here the same tickets are labelled by team. The shop sends anything that breaks checkout or a download to technical, even when a card or an invoice is involved:
+
+<ReAnchorTeam />
+
+<ReAnchorTeamOutput />
+
+Jev sent two of those tickets to billing, at 0.93: the declined card and the invoice that won't download. Lowering billing's [weight](/reference/decisions#settings) to 0.04 sends both to technical, and the three billing tickets stay with billing, since Jev gave them no chance of technical. The two tickets sit in different parts of the trainset, so the fold check passes (`"passed" => 1`), and the copy's `fields` hold the new weights.
+
+Read the value before you use it. At 0.04, billing wins only when Jev is more than 25 times surer of billing than of technical. So a new billing ticket that Jev gives even a 5% chance of technical would go to technical. Two tickets are thin support for a rule that strong. Before you use a fit, score it on tickets it wasn't fitted to, with [`valset:`](#compiling), and check that it still helps.
 
 ## Compiling
 
