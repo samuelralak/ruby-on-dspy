@@ -1,6 +1,6 @@
 {
   "protocol": 5,
-  "package": "0.7.0",
+  "package": "0.8.0",
   "requests_fd": 3,
   "replies_fd": 4,
   "alive_interval": 1,

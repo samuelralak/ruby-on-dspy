@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 (2026-12-08)
+
+- `inspect` shows List, Dict, Optional and Literal by their public names, such as `DSPyRb::Types::List`.
+- `load_state` no longer warns about versions in a state's metadata or raises on bad metadata, as DSPy's own `load_state`. `dump_state` and `load_state` no longer need a temporary folder.
+- `Predict.new`, `ChainOfThought.new` and `ReAct.new` with an `lm:` that isn't an LM raise at once, not at the call.
+- A predictor description edited by hand with an invalid field name raises `Dry::Struct::Error` when built, not `DSPyRb::Refused` at the call.
+- An `EvaluationResult` works as a Hash key after Marshal or YAML.
+
 ## 0.7.0 (2026-12-08)
 
 - **Files saved with 0.6.0 may hold keys.** 0.6.0 wrote a predictor's own LM's credentials, such as `extra_headers` or `aws_secret_access_key`, into saved files. Check those files and rotate any key you find.
