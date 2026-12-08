@@ -67,13 +67,17 @@ def test_a_key_only_one_kind_takes_is_refused_on_any_other(ruby: Ruby) -> None:
 
     for stray, reason in strays:
         with pytest.raises(RefusedError, match=f"^{reason}: those are another kind's$"):
-            build.predictor(stray, ruby)
+            build.predictor(stray, ruby, lms=None)
 
 
 def test_decisions_are_set_on_each_kinds_leaf_as_a_copy_and_a_null_drops_one(ruby: Ruby) -> None:
     decided: Values = {"answer": {"threshold": 0.8}}
-    plain = build.predictor(dataclasses.replace(described("predict"), decisions=decided), ruby).leaf
-    thinking = build.predictor(dataclasses.replace(described("chain_of_thought"), decisions=decided), ruby).leaf
+    plain = build.predictor(dataclasses.replace(described("predict"), decisions=decided), ruby, lms=None).leaf
+    thinking = build.predictor(
+        dataclasses.replace(described("chain_of_thought"), decisions=decided),
+        ruby,
+        lms=None,
+    ).leaf
 
     assert [plain.fields, thinking.fields] == [decided, decided]
     assert plain.fields["answer"] is not decided["answer"]
@@ -119,7 +123,7 @@ def test_parts_given_one_model_object_hold_one_and_those_given_equal_ones_hold_t
         Part(path=path, predictor=Predictor(kind="predict", fields=FIELDS, lm=lm), lm_from=at) for path, lm, at in given
     ]
     a, b, c, d, e, f = (
-        leaf.lm for _, leaf in build.program(RubyProgram(ruby="Six", parts=parts), ruby).named_predictors()
+        leaf.lm for _, leaf in build.program(RubyProgram(ruby="Six", parts=parts), ruby, lms=None).named_predictors()
     )
 
     assert [a is b, a is c, d is e, d is f] == [True, False, True, False]
@@ -139,9 +143,16 @@ def test_a_prompt_cache_is_dspys_own_cache_config_in_an_lm_its_copies_and_a_call
     assert build.taken({"prompt_cache": {"key": "k"}, "n": 2}) == {"prompt_cache": CacheConfig(key="k"), "n": 2}
 
 
-def test_a_variable_api_key_env_names_that_is_not_set_is_refused() -> None:
+def test_an_unset_api_key_env_is_refused_given_a_table_and_never_read_for_a_program_never_called(ruby: Ruby) -> None:
+    unset = LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE")
+    described = Predictor(kind="predict", fields=FIELDS, lm=unset)
+    unread = build.predictor(described, ruby, lms=None).leaf.lm
+
+    assert unread is not None
+    assert "api_key" not in unread.kwargs
+
     with pytest.raises(RefusedError, match="NOT_SET_ANYWHERE"):
-        build.LMTable().get(LM(model="openai/gpt-4.1-mini", options={}, api_key_env="NOT_SET_ANYWHERE"))
+        build.predictor(described, ruby, lms=build.LMTable())
 
 
 def test_an_adapter_is_dspys_own_with_its_options() -> None:
@@ -183,7 +194,7 @@ def test_the_adapters_are_the_wires_own_kinds() -> None:
 
 
 def test_a_ruby_programs_stand_in_holds_its_parts_as_a_python_program_of_the_same_shape(ruby: Ruby) -> None:
-    made = build.program(NESTED, ruby)
+    made = build.program(NESTED, ruby, lms=None)
     native = Nested()
 
     assert [name for name, _ in made.named_predictors()] == [name for name, _ in native.named_predictors()]
@@ -196,12 +207,12 @@ def test_a_part_the_same_as_none_before_it_is_refused_naming_its_own_path(ruby: 
         parts = [part("first", "predict"), Part(path="again", same=same), part("later", "predict")]
 
         with pytest.raises(RefusedError, match=r"^a Ruby program's again is the same as no part before it$"):
-            build.program(RubyProgram(ruby="Nested", parts=parts), ruby)
+            build.program(RubyProgram(ruby="Nested", parts=parts), ruby, lms=None)
 
 
 def test_each_leaf_built_carries_the_name_dspy_gives_it_into_a_copy_for_a_trace_to_name(ruby: Ruby) -> None:
-    copied = build.program(NESTED, ruby).deepcopy()
-    lone = build.program(Predictor(kind="chain_of_thought", fields=FIELDS), ruby)
+    copied = build.program(NESTED, ruby, lms=None).deepcopy()
+    lone = build.program(Predictor(kind="chain_of_thought", fields=FIELDS), ruby, lms=None)
     leaves = [*copied.named_predictors(), *lone.named_predictors()]
 
     assert [getattr(leaf, conversion.NAMED) for _, leaf in leaves] == [name for name, _ in leaves]
@@ -213,8 +224,12 @@ def test_compiled_marks_keep_a_module_or_a_chain_of_thought_frozen_but_never_a_p
         part("thought", "chain_of_thought", compiled=True),
         part("plain", "predict", compiled=True),
     ]
-    made = build.program(RubyProgram(ruby="Holding", parts=parts, compiled=True, compiled_modules=["inner"]), ruby)
-    unmarked = build.program(RubyProgram(ruby="Holding", parts=parts), ruby)
+    made = build.program(
+        RubyProgram(ruby="Holding", parts=parts, compiled=True, compiled_modules=["inner"]),
+        ruby,
+        lms=None,
+    )
+    unmarked = build.program(RubyProgram(ruby="Holding", parts=parts), ruby, lms=None)
 
     assert [name for name, _ in made.named_predictors()] == ["plain"]
     assert [name for name, _ in unmarked.named_predictors()] == ["inner.answer.predict", "plain"]
@@ -227,7 +242,7 @@ def test_a_part_hiding_what_its_dspy_module_holds_is_refused_without_a_warning(
 ) -> None:
     for path, name in [("forward", "forward"), ("inner.history", "history")]:
         with pytest.raises(RefusedError, match=f"^a Ruby program's {path} would hide the {name} its DSPy module holds"):
-            build.program(RubyProgram(ruby="Odd", parts=[part(path, "predict")]), ruby)
+            build.program(RubyProgram(ruby="Odd", parts=[part(path, "predict")]), ruby, lms=None)
 
     assert caplog.records == []
 
@@ -236,7 +251,7 @@ def test_a_stand_ins_copy_logs_nothing_and_keeps_a_shared_predictor_shared(
     ruby: Ruby,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    made = build.program(NESTED, ruby)
+    made = build.program(NESTED, ruby, lms=None)
 
     with caplog.at_level(logging.WARNING):
         copied = made.deepcopy()
@@ -258,7 +273,7 @@ def test_a_declared_type_is_dspys_own_made_from_its_data_bound_by_name_and_none_
         Field(name="urgent", role="output", type=urgent, custom_types={urgent: declared[urgent]}),
         Field(name="steps", role="output", type=f"list[{steps}]", custom_types={steps: declared[steps]}),
     ]
-    made = build.predictor(Predictor(kind="predict", fields=fields), ruby).leaf.signature.fields
+    made = build.predictor(Predictor(kind="predict", fields=fields), ruby, lms=None).leaf.signature.fields
 
     assert made["urgent"].annotation is cast("Any", Noul)[(True, text), (False, "Usable")]
     assert made["steps"].annotation == list[Literal["escalate -> on-call", "reply"]]

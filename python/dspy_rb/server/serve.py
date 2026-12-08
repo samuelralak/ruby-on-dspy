@@ -94,6 +94,9 @@ class Server:
     _traffic: Traffic = field(init=False, default_factory=Traffic)
     _fatal: BaseException | None = field(init=False, default=None)
 
+    # Shared by its requests, so a predictor's own LM keeps its connection as the LM in force does.
+    _lms: build.LMTable = field(init=False, default_factory=build.LMTable)
+
     # Set once the server stops taking requests for a fault: a call still queued then never starts.
     _closing: bool = field(init=False, default=False)
 
@@ -254,8 +257,8 @@ class Server:
     def _described(self, request: Describe | DescribeTool | DescribeLM) -> Reply:
         match request:
             case Describe():
-                # Its own LM left out: the text never reads it, and building it would read its key.
-                built = build.predictor(dataclasses.replace(request.predictor, lm=None), self.ruby)
+                # Its own LM left out: the text never reads it, and only a call raises DSPy's errors in building one.
+                built = build.predictor(dataclasses.replace(request.predictor, lm=None), self.ruby, lms=None)
 
                 return Described(id=request.id, instruction=facts.instruction(built.leaf))
             case DescribeTool():
@@ -304,11 +307,11 @@ class Server:
 
         # A Ruby program, streamed whole, runs as its stand-in, which holds its parts; its forward reads its own inputs.
         if isinstance(request.program, RubyProgram):
-            module = build.program(request.program, self.ruby)
+            module = build.program(request.program, self.ruby, lms=self._lms)
 
             exchange.inputs = inputs
         else:
-            module = routed or build.predictor(request.program, self.ruby).module
+            module = routed or build.predictor(request.program, self.ruby, lms=self._lms).module
 
             exchange.inputs = conversion.declared(inputs, module.named_predictors()[0][1].signature.fields)
 
@@ -337,7 +340,7 @@ class Server:
         )
 
     def _evaluate(self, request: Evaluate, exchange: Exchange, recorder: facts.Recorder) -> Evaluated:
-        program = build.program(request.program, self.ruby)
+        program = build.program(request.program, self.ruby, lms=self._lms)
         metric = evaluation.metric(request.metric, self.ruby)
 
         # Set before any call starts, so each judge's calls go apart from the program's.
@@ -371,7 +374,7 @@ class Server:
 
     def _compile(self, request: Compile, exchange: Exchange, recorder: facts.Recorder) -> Compiled:
         with dspy.context(**self._context(request, exchange, recorder)):
-            return optimization.compiled(request, self.ruby)
+            return optimization.compiled(request, self.ruby, lms=self._lms)
 
     def _context(self, request: Called, exchange: Exchange, recorder: facts.Recorder) -> dict[str, object]:
         context: dict[str, object] = {traffic.KEY: exchange, calls.KEY: recorder}
@@ -404,7 +407,7 @@ class Server:
             case LM() if isinstance(request, Compile):
                 return build.lm(description)
             case LM():
-                return build.LMS.get(description)
+                return self._lms.get(description)
             case DummyLM():
                 # It opens no connection, the reason the table keeps an LM, so each request builds its own.
                 return build.dummy_lm(description, self.ruby, request.id)

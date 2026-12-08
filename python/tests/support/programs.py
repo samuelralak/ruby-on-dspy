@@ -107,9 +107,9 @@ def asking(monkeypatch: pytest.MonkeyPatch, server: Server) -> AsksRuby:
     program = AsksRuby(server.ruby)
     original = build.predictor
 
-    def built(description: Predictor, ruby: Ruby) -> build.Built:
+    def built(description: Predictor, ruby: Ruby, *, lms: build.LMTable | None) -> build.Built:
         if description.instructions != ASKS:
-            return original(description, ruby)
+            return original(description, ruby, lms=lms)
 
         return build.Built(module=program, leaf=program.answer)
 

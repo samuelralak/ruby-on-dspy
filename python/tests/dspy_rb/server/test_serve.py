@@ -304,7 +304,11 @@ def test_a_call_made_in_a_program_copys_callback_runs_that_copys_own_part_and_an
     running: Start,
 ) -> None:
     server = Server(peer.channel)
-    copy = build.program(RubyProgram(ruby="P", parts=[part("answer", "predict")], teacher=True), server.ruby).deepcopy()
+    copy = build.program(
+        RubyProgram(ruby="P", parts=[part("answer", "predict")], teacher=True),
+        server.ruby,
+        lms=None,
+    ).deepcopy()
     trace: list[tuple[object, ...]] = []
 
     lms(standin=lm(Engine(answers={"answer": "Paris"})))
@@ -630,6 +634,33 @@ def test_a_base_exception_ends_the_run_and_a_call_still_queued_never_starts(peer
         peer.channel.close()
 
     assert queued.requests == []
+
+
+def test_each_server_keeps_its_own_lms_so_two_build_two_for_one_description(
+    peer: Peer,
+    running: Start,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built: list[str] = []
+    other = Peer.opened()
+
+    def counted(description: LM) -> dspy.LM:
+        built.append(description.model)
+
+        return lm(Engine(answers={"answer": "Shakespeare"}))
+
+    monkeypatch.setattr(build, "lm", counted)
+    running(Server(peer.channel))
+    second = running(Server(other.channel))
+
+    replies = [peer.ask(call(1)), peer.ask(call(2)), other.ask(call(3))]
+
+    other.end()
+    second.join(WAIT)
+    other.channel.close()
+
+    assert [type(each) for each in replies] == [Completed, Completed, Completed]
+    assert built == ["standin", "standin"]
 
 
 def test_a_compile_replies_with_what_it_gave_its_lm_built_for_it_alone_never_from_the_table(

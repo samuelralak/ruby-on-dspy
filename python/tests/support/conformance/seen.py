@@ -54,7 +54,7 @@ def described(line: str) -> Json:
 
         raise TypeError(reason)
 
-    return seen(build.predictor(message.predictor, _unasked()).module)
+    return seen(build.predictor(message.predictor, _unasked(), lms=None).module)
 
 
 # Each predictor's signature whole, with its demos, and each ReAct's tools and turn budget, by DSPy's own names.

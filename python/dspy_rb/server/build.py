@@ -6,7 +6,7 @@ import json
 import os
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any, Final, assert_never, cast
 
 import dspy
@@ -36,14 +36,14 @@ class Built:
     leaf: dspy.Predict
 
 
-def predictor(description: Predictor, ruby: Ruby, *, keyed: bool = True) -> Built:
+def predictor(description: Predictor, ruby: Ruby, *, lms: "LMTable | None") -> Built:
     """DSPy's own predictor for `description`, its instructions applied last and its demos and decisions set."""
     built = _kind(description, _signature(description.fields), ruby)
 
     apply(built.leaf, description.instructions, description.demos, description.decisions)
 
     # Where DSPy's set_lm and Predict(signature, **config) put them (dspy/predict/predict.py:62-66, 156-159).
-    built.leaf.lm = None if description.lm is None else _own_lm(description.lm, ruby, keyed=keyed)
+    built.leaf.lm = None if description.lm is None else _own_lm(description.lm, ruby, lms)
     built.leaf.config = taken(description.config or {})
 
     if description.compiled:
@@ -74,17 +74,17 @@ def apply(
         leaf.fields = {name: entry for name, entry in merged.items() if entry is not None}
 
 
-def program(description: Predictor | RubyProgram, ruby: Ruby, *, keyed: bool = True) -> dspy.Module:
+def program(description: Predictor | RubyProgram, ruby: Ruby, *, lms: "LMTable | None") -> dspy.Module:
     """DSPy's own predictor for a description, or the stand-in that calls a Ruby program back, holding its parts."""
     match description:
         case Predictor():
-            built = predictor(description, ruby, keyed=keyed).module
+            built = predictor(description, ruby, lms=lms).module
         case RubyProgram():
             built = _holding(
                 standins.program(description.ruby, ruby, teacher=description.teacher, source=description.source),
                 description,
                 ruby,
-                keyed=keyed,
+                lms=lms,
             )
 
     # Each leaf named as DSPy names it, which a step of DSPy's trace then carries to a Ruby metric.
@@ -121,11 +121,11 @@ def taken(options: Values) -> dict[str, object]:
     return {**options, **cached}
 
 
-def lm(description: LM) -> dspy.LM:
-    """DSPy's own LM for `description`, built anew, its key read from the variable api_key_env names."""
+def lm(description: LM, *, keyed: bool = True) -> dspy.LM:
+    """DSPy's own LM for `description`, built anew, its key read from the variable api_key_env names when keyed."""
     options = taken(description.options)
 
-    if description.api_key_env is not None:
+    if keyed and description.api_key_env is not None:
         key = os.environ.get(description.api_key_env)
 
         if key is None:
@@ -140,11 +140,7 @@ def lm(description: LM) -> dspy.LM:
 
 def kwargs(description: LM | DummyLM, ruby: Ruby, request: int) -> Values:
     """DSPy's own lm.kwargs of the LM a call builds from `description`, as JSON; an LM's key is never read for it."""
-    built = (
-        dummy_lm(description, ruby, request)
-        if isinstance(description, DummyLM)
-        else lm(replace(description, api_key_env=None))
-    )
+    built = dummy_lm(description, ruby, request) if isinstance(description, DummyLM) else lm(description, keyed=False)
 
     return {name: conversion.value(item, f"kwargs.{name}") for name, item in built.kwargs.items()}
 
@@ -174,10 +170,6 @@ class LMTable:
             return kept
 
 
-# Shared by every request, so a predictor's own LM keeps its connection as the LM in force does.
-LMS: Final = LMTable()
-
-
 # Each copy Ruby made, by DSPy's own copy (base_lm.py:317-370), tagged as built; DSPy's copies keep the tag.
 def _copied[Model: dspy.BaseLM](built: Model, description: LM | DummyLM) -> Model:
     for options in description.copies or []:
@@ -189,29 +181,22 @@ def _copied[Model: dspy.BaseLM](built: Model, description: LM | DummyLM) -> Mode
 
 
 # A predictor's own LM: an LM kept, as the one in force is; a DummyLM answering whichever request calls it.
-def _own_lm(description: LM | DummyLM, ruby: Ruby, *, keyed: bool) -> dspy.BaseLM:
+def _own_lm(description: LM | DummyLM, ruby: Ruby, lms: LMTable | None) -> dspy.BaseLM:
     if isinstance(description, DummyLM):
         return dummy_lm(description, ruby, None)
 
-    if keyed:
-        return LMS.get(description)
-
-    # Never called, so its key is never read; tagged as Ruby described it, so a read-back gives that LM again.
-    built = lm(replace(description, api_key_env=None))
-
-    setattr(built, standins.BUILT, (description, dict(built.kwargs)))
-
-    return built
+    # No table for a program never called, so its key is never read.
+    return lm(description, keyed=False) if lms is None else lms.get(description)
 
 
 # Each part at its path, under a module for each of Ruby's, so DSPy names them as Ruby does (base_module.py:24-68).
-def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby, *, keyed: bool) -> dspy.Module:
+def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby, *, lms: LMTable | None) -> dspy.Module:
     modules = {"": made}
     parts: dict[str, object] = {}
 
     for part in description.parts or []:
         within, _, name = part.path.rpartition(".")
-        held = _part(parts, part, ruby, keyed=keyed)
+        held = _part(parts, part, ruby, lms=lms)
 
         if part.predictor is not None:
             _model(held, parts, part.lm_from)
@@ -243,9 +228,9 @@ def _module(modules: dict[str, dspy.Module], path: str) -> dspy.Module:
 
 
 # The predictor described, else the one object at an earlier path, as DSPy holds one at two (base_module.py:37-39).
-def _part(parts: dict[str, object], part: Part, ruby: Ruby, *, keyed: bool) -> object:
+def _part(parts: dict[str, object], part: Part, ruby: Ruby, *, lms: LMTable | None) -> object:
     if part.same is None:
-        return predictor(cast("Predictor", part.predictor), ruby, keyed=keyed).module
+        return predictor(cast("Predictor", part.predictor), ruby, lms=lms).module
 
     if part.same not in parts:
         reason = f"a Ruby program's {part.path} is the same as no part before it"

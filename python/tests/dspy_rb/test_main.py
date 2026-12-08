@@ -65,7 +65,7 @@ from dspy_rb.__main__ import main
 class Escape(BaseException):
     pass
 
-def escape(description, ruby):
+def escape(description, ruby, *, lms):
     raise Escape("escaped")
 
 build.predictor = escape
@@ -83,9 +83,9 @@ from dspy_rb.__main__ import main
 
 built = build.predictor
 
-def drawing(description, ruby):
+def drawing(description, ruby, *, lms):
     tqdm.tqdm(total=1, disable=True).close()
-    return built(description, ruby)
+    return built(description, ruby, lms=lms)
 
 build.predictor = drawing
 sys.argv = ["python -m dspy_rb", "--threads", "2"]

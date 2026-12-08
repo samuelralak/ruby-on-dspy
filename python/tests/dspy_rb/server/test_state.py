@@ -41,7 +41,7 @@ def leaves(program: dspy.Module) -> dict[str, dspy.Predict]:
 
 
 def test_each_predictor_reads_back_by_name_its_demos_as_examples_and_its_text_only_when_changed(ruby: Ruby) -> None:
-    result = build.program(PROGRAM, ruby)
+    result = build.program(PROGRAM, ruby, lms=None)
     taught = leaves(result)
 
     taught["query"].demos = [DEMO]
@@ -67,7 +67,7 @@ def test_decisions_read_back_only_when_changed_one_dropped_as_null_and_a_load_ho
     ]
     paid: Values = {"threshold": 0.6}
     described = Predictor(kind="predict", fields=fields, decisions={"urgent": {"threshold": 0.5}, "paid": paid})
-    built = build.predictor(described, ruby)
+    built = build.predictor(described, ruby, lms=None)
     given: list[dict[str, object]] = [
         {"urgent": {"threshold": 0.5}, "paid": paid},
         {"urgent": {"instructions": "Is it?"}, "paid": paid},
@@ -90,7 +90,7 @@ def test_decisions_read_back_only_when_changed_one_dropped_as_null_and_a_load_ho
 
 def test_a_lone_predictor_reads_back_by_dspys_name_marked_as_dspy_marked_it(ruby: Ruby) -> None:
     described = Predictor(kind="chain_of_thought", fields=QA)
-    result = build.program(described, ruby)
+    result = build.program(described, ruby, lms=None)
 
     result._compiled = True  # noqa: SLF001 - as an optimizer marks what it gives.
 
@@ -102,7 +102,7 @@ def test_a_lone_predictor_reads_back_by_dspys_name_marked_as_dspy_marked_it(ruby
 
 def test_a_demo_the_wire_reshapes_is_no_difference(ruby: Ruby) -> None:
     demo = dspy.Example(question="q", answer="a", titles={"Zeta", "Alpha"}, pair=("x", 1), scores={1: 0.5})
-    result = build.program(PROGRAM, ruby)
+    result = build.program(PROGRAM, ruby, lms=None)
 
     leaves(result)["query"].demos = [demo]
 
@@ -147,7 +147,7 @@ def test_state_a_ruby_program_cannot_hold_is_refused_naming_the_predictor_and_th
     change: Callable[[dspy.Predict], None],
     where: str,
 ) -> None:
-    result = build.program(PROGRAM, ruby)
+    result = build.program(PROGRAM, ruby, lms=None)
 
     change(leaves(result)["query"])
 
@@ -156,7 +156,7 @@ def test_state_a_ruby_program_cannot_hold_is_refused_naming_the_predictor_and_th
 
 
 def test_a_predictor_ruby_does_not_hold_is_refused_by_its_name(ruby: Ruby) -> None:
-    result = build.program(PROGRAM, ruby)
+    result = build.program(PROGRAM, ruby, lms=None)
 
     setattr(result, "extra", dspy.Predict("question -> answer"))  # noqa: B010 - as an optimizer might add one.
 
@@ -211,7 +211,7 @@ def test_a_load_reads_back_each_medium_a_save_wrote_in_any_field_any_other_text_
         "papers": "list[dspy.File]",
     }
     described = Predictor(kind="predict", fields=[*(Field(name=n, role="input", type=t) for n, t in taking.items())])
-    built = build.predictor(described, ruby)
+    built = build.predictor(described, ruby, lms=None)
     text = str(photo)
     paper = dspy.File(file_id="file-1")
     malformed = [text.replace('"type": "image", ', ""), text.replace('"https://example.com/a.png"', "1")]
@@ -254,7 +254,7 @@ def test_a_load_reads_back_each_medium_a_save_wrote_in_any_field_any_other_text_
 
 def test_a_compile_reads_no_media_back_from_a_demos_text(ruby: Ruby) -> None:
     described = Predictor(kind="predict", fields=[Field(name="photo", role="input", type="dspy.Image")])
-    built = build.predictor(described, ruby)
+    built = build.predictor(described, ruby, lms=None)
 
     # A dict demo, as Optuna's compile gives one (teleprompt/teleprompt_optuna.py:55).
     built.leaf.demos = [{"photo": str(dspy.Image("https://example.com/a.png"))}]
@@ -295,7 +295,7 @@ def test_an_lm_reads_back_as_ruby_described_it_where_unchanged_else_as_dspys_sta
     options = {key: value for key, value in dumped.items() if key not in {"model", "_dspy_lm_class"}}
 
     # A DummyLM, which DSPy can't dump, compared by the description it was built from.
-    assert state.read(build.program(held, ruby), held, ruby, "compiled").predictors[0].lm == dummy
+    assert state.read(build.program(held, ruby, lms=None), held, ruby, "compiled").predictors[0].lm == dummy
     assert loaded == LM(model="openai/gpt-4.1-mini", options=options)
 
 
@@ -379,7 +379,7 @@ def test_a_steps_lm_holding_no_key_saves_and_loads_its_template_tokens_schema_an
 def test_a_compiles_own_lm_holding_a_key_reads_back_as_ruby_described_it(ruby: Ruby) -> None:
     keyed = Predictor(kind="predict", fields=QA, lm=LM(model="m", options={"aws_secret_access_key": "placeholder"}))
 
-    assert state.read(build.program(keyed, ruby), keyed, ruby, "compiled").predictors[0].lm == keyed.lm
+    assert state.read(build.program(keyed, ruby, lms=None), keyed, ruby, "compiled").predictors[0].lm == keyed.lm
 
 
 def test_a_load_reads_no_pickle_as_dspys_default_refuses_one(ruby: Ruby, tmp_path: Path) -> None:

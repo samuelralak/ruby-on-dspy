@@ -25,13 +25,13 @@ OPTIMIZERS: Final[dict[str, type[Teleprompter]]] = {
 }
 
 
-def compiled(request: Compile, ruby: Ruby) -> Compiled:
+def compiled(request: Compile, ruby: Ruby, *, lms: build.LMTable) -> Compiled:
     """Compile the student with the optimizer made with its options and called with its compile's, as DSPy's docs do."""
-    student = build.program(request.student, ruby)
-    compiling = {} if request.compiling is None else options(request.compiling, ruby, request.id)
+    student = build.program(request.student, ruby, lms=lms)
+    compiling = {} if request.compiling is None else options(request.compiling, ruby, request.id, lms=lms)
     trainset = [conversion.example(each) for each in request.trainset]
 
-    optimizer = OPTIMIZERS[request.optimizer.name](**options(request.optimizer, ruby, request.id))
+    optimizer = OPTIMIZERS[request.optimizer.name](**options(request.optimizer, ruby, request.id, lms=lms))
     result = optimizer.compile(student, trainset=trainset, **compiling)
     detailed = _detailed(result)
 
@@ -44,9 +44,9 @@ def compiled(request: Compile, ruby: Ruby) -> Compiled:
     )
 
 
-def options(view: object, ruby: Ruby, request: int) -> dict[str, object]:
+def options(view: object, ruby: Ruby, request: int, *, lms: build.LMTable) -> dict[str, object]:
     """Give an optimizer's options or its compile's by DSPy's names, each as its kind; None for each `none` lists."""
-    given = cast("dict[str, object]", _taken(view, ruby, request))
+    given = cast("dict[str, object]", _taken(view, ruby, request, lms=lms))
     none = cast("list[str]", given.pop("none", []))
 
     # The optimizer's name tags its options and its compile's alike; DSPy takes neither.
@@ -56,7 +56,7 @@ def options(view: object, ruby: Ruby, request: int) -> dict[str, object]:
 
 
 # Each kind as DSPy takes it; a model built anew, since an optimizer may write into it (simba_utils.py:22-24).
-def _taken(item: object, ruby: Ruby, request: int) -> object:
+def _taken(item: object, ruby: Ruby, request: int, *, lms: build.LMTable) -> object:
     match item:
         case LM():
             return build.lm(item)
@@ -65,22 +65,22 @@ def _taken(item: object, ruby: Ruby, request: int) -> object:
         case Metric() | RubyMetric():
             return evaluation.metric(item, ruby)
         case Predictor() | RubyProgram():
-            return build.program(item, ruby)
+            return build.program(item, ruby, lms=lms)
         case Example():
             return conversion.example(item)
         case _:
-            return _held(item, ruby, request)
+            return _held(item, ruby, request, lms=lms)
 
 
 # What a struct or a list holds, each as its kind; anything else as the wire gives it.
-def _held(item: object, ruby: Ruby, request: int) -> object:
+def _held(item: object, ruby: Ruby, request: int, *, lms: build.LMTable) -> object:
     if isinstance(item, list):
-        return [_taken(each, ruby, request) for each in cast("list[object]", item)]
+        return [_taken(each, ruby, request, lms=lms) for each in cast("list[object]", item)]
 
     if dataclasses.is_dataclass(item) and not isinstance(item, type):
         present = ((each.name, getattr(item, each.name)) for each in dataclasses.fields(item))
 
-        return {name: _taken(value, ruby, request) for name, value in present if value is not None}
+        return {name: _taken(value, ruby, request, lms=lms) for name, value in present if value is not None}
 
     return lines.dump(item)
 

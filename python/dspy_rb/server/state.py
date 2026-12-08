@@ -51,7 +51,7 @@ class UnfitError(Exception):
 
 def saved(request: SaveState, ruby: Ruby) -> StateSaved:
     """Write the program's state to its JSON file, as DSPy's own save does, refusing a step's LM that holds a key."""
-    program = build.program(request.program, ruby, keyed=False)
+    program = build.program(request.program, ruby, lms=None)
 
     # DSPy's dump writes every option but api_key (clients/base_lm.py:242).
     for name, leaf in program.named_predictors():
@@ -72,7 +72,7 @@ def saved(request: SaveState, ruby: Ruby) -> StateSaved:
 
 def loaded(request: LoadState, ruby: Ruby) -> StateLoaded:
     """Load the program's state from its JSON file, as DSPy's own load does, and read it back as a compile's is."""
-    program = build.program(request.program, ruby, keyed=False)
+    program = build.program(request.program, ruby, lms=None)
 
     program.load(request.path)
 
@@ -81,7 +81,7 @@ def loaded(request: LoadState, ruby: Ruby) -> StateLoaded:
 
 def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, source: Source) -> ProgramState:
     """Read each predictor DSPy's optimizers see in a compiled or loaded `result`, refusing state Ruby cannot hold."""
-    rebuilt = build.program(description, ruby, keyed=False)
+    rebuilt = build.program(description, ruby, lms=None)
     leaves = dict(rebuilt.named_predictors())
     state = ProgramState(
         predictors=[_predictor(name, leaf, leaves.get(name), source) for name, leaf in result.named_predictors()],

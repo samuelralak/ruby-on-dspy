@@ -324,7 +324,7 @@ def test_a_reset_copy_drops_a_steps_own_lm_as_dspys_does(ruby: Ruby) -> None:
     calls.install()
 
     fields = [Field(name="question", role="input"), Field(name="answer", role="output")]
-    own = build.predictor(Predictor(kind="predict", fields=fields, lm=LM(model="openai/m", options={})), ruby)
+    own = build.predictor(Predictor(kind="predict", fields=fields, lm=LM(model="openai/m", options={})), ruby, lms=None)
     copy = own.module.reset_copy()
 
     assert [own.leaf.lm is None, copy.named_predictors()[0][1].lm] == [False, None]

@@ -414,7 +414,7 @@ def test_a_tool_called_without_an_argument_fails_with_pythons_own_error_as_its_f
 
 def test_a_programs_part_is_found_by_a_calls_component_through_its_modules_a_frozen_ones_too(ruby: Ruby) -> None:
     parts = [part("inner.answer", "chain_of_thought"), part("first", "predict")]
-    made = build.program(RubyProgram(ruby="P", parts=parts, compiled_modules=["inner"]), ruby)
+    made = build.program(RubyProgram(ruby="P", parts=parts, compiled_modules=["inner"]), ruby, lms=None)
     found = [standins.part(made, component) for component in ["inner.answer.predict", "first", "inner", "ruby", "no.x"]]
 
     assert found == [vars(vars(made)["inner"])["answer"], vars(made)["first"], None, None, None]

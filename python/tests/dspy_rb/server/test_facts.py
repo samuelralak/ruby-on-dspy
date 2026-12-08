@@ -52,7 +52,11 @@ def test_a_failure_gives_the_class_then_its_bases_and_dspys_retryable_verdict() 
 
 def test_the_instruction_is_the_raw_text_the_leaf_holds(ruby: Ruby) -> None:
     fields = [Field(name="q", role="input"), Field(name="a", role="output")]
-    built = build.predictor(Predictor(kind="chain_of_thought", fields=fields, instructions="Be brief.\n"), ruby)
+    built = build.predictor(
+        Predictor(kind="chain_of_thought", fields=fields, instructions="Be brief.\n"),
+        ruby,
+        lms=None,
+    )
 
     assert facts.instruction(built.leaf) == "Be brief.\n"
 

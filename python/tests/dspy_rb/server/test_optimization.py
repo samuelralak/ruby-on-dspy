@@ -6,7 +6,7 @@ from typing import cast, get_args, get_type_hints
 
 import dspy
 
-from dspy_rb.server import optimization
+from dspy_rb.server import build, optimization
 from dspy_rb.server.ruby import Ruby
 from dspy_rb.wire.shapes import (
     LM,
@@ -32,8 +32,8 @@ class Seeded:
 
 
 def test_options_set_the_name_aside_and_give_none_for_each_name_none_lists(ruby: Ruby) -> None:
-    assert optimization.options(Seeded(seed=3), ruby, 1) == {"seed": 3}
-    assert optimization.options(Seeded(none=["seed"]), ruby, 1) == {"seed": None}
+    assert optimization.options(Seeded(seed=3), ruby, 1, lms=build.LMTable()) == {"seed": 3}
+    assert optimization.options(Seeded(none=["seed"]), ruby, 1, lms=build.LMTable()) == {"seed": None}
 
 
 def test_options_are_each_taken_as_dspy_takes_its_kind_a_model_built_anew_for_each_compile(ruby: Ruby) -> None:
@@ -43,7 +43,7 @@ def test_options_are_each_taken_as_dspy_takes_its_kind_a_model_built_anew_for_ea
         teacher_settings=settings,
         max_rounds=2,
     )
-    taken = [optimization.options(made, ruby, 1) for _ in range(2)]
+    taken = [optimization.options(made, ruby, 1, lms=build.LMTable()) for _ in range(2)]
     lms = [cast("dict[str, object]", each["teacher_settings"])["lm"] for each in taken]
     metric = taken[0]["metric"]
 

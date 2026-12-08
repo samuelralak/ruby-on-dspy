@@ -131,7 +131,7 @@ def drafting(ruby: Ruby) -> dspy.Module:
     draft = Part(path="draft", predictor=Predictor(kind="chain_of_thought", fields=fields))
     kept = Part(path="kept", predictor=Predictor(kind="chain_of_thought", fields=fields, compiled=True))
 
-    return build.program(RubyProgram(ruby="Drafting", parts=[draft, kept]), ruby)
+    return build.program(RubyProgram(ruby="Drafting", parts=[draft, kept]), ruby, lms=None)
 
 
 def test_a_listener_holds_the_leaf_of_the_part_its_path_names_a_frozen_ones_too_as_a_calls_part_is(ruby: Ruby) -> None:
