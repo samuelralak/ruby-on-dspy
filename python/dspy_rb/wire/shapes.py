@@ -606,7 +606,7 @@ class LoadState:
     id: int
     kind: Literal["load_state"] = "load_state"
     program: Predictor | RubyProgram
-    path: str
+    source: str | Values
     within: int | None = None
 
 
@@ -1027,7 +1027,7 @@ class SaveState:
     id: int
     kind: Literal["save_state"] = "save_state"
     program: Predictor | RubyProgram
-    path: str
+    path: str | None = None
     within: int | None = None
 
 
@@ -1065,6 +1065,7 @@ class StateSaved:
 
     id: int
     kind: Literal["state_saved"] = "state_saved"
+    state: JsonValue | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

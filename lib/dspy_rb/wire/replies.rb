@@ -104,6 +104,7 @@ module DSPyRb
     class StateSaved < Shape
       attribute :id, Types::Id
       attribute :kind, kind_type("state_saved")
+      attribute? :state, Types::JsonValue
     end
 
     # A program's state loaded, read back for Ruby to apply.

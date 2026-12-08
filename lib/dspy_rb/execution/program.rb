@@ -59,18 +59,31 @@ module DSPyRb
         nil
       end
 
+      # DSPy's dump_state, its keys as JSON carries them.
+      def dump_state
+        Context.reply(Wire::SaveState, Wire::StateSaved, program: description).state
+      end
+
       # DSPy's load of the JSON file at `path`: in place for a Module, as DSPy's load is, to a copy for a predictor.
       def load(path)
-        file = json_file(path, "#{program.class}#load", "reads")
-        state = Context.reply(Wire::LoadState, Wire::StateLoaded, program: description, path: file).state
+        loaded(json_file(path, "#{program.class}#load", "reads"))
+      end
 
-        parts.module?(program) ? parts.rebind(replacements(state.predictors)) : applied(state)
+      # DSPy's load_state of a state dump_state gave, held as load holds a file's.
+      def load_state(state)
+        loaded(state)
       end
 
       private
 
       def program
         parts.program
+      end
+
+      def loaded(source)
+        state = Context.reply(Wire::LoadState, Wire::StateLoaded, program: description, source:).state
+
+        parts.module?(program) ? parts.rebind(replacements(state.predictors)) : applied(state)
       end
 
       # Each predictor by the path it is held at, and each compiled module's path.

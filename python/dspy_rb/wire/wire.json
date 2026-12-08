@@ -2761,13 +2761,21 @@
           ]
         }
       },
-      "path": {
+      "source": {
         "required": true,
         "value": {
-          "type": "string",
-          "constraints": {
-            "min_size": 1
-          }
+          "type": "union",
+          "of": [
+            {
+              "type": "string",
+              "constraints": {
+                "min_size": 1
+              }
+            },
+            {
+              "type": "values"
+            }
+          ]
         }
       },
       "within": {
@@ -4649,7 +4657,7 @@
         }
       },
       "path": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "string",
           "constraints": {
@@ -4785,6 +4793,12 @@
           ]
         },
         "default": "state_saved"
+      },
+      "state": {
+        "required": false,
+        "value": {
+          "type": "value"
+        }
       }
     },
     "StatusMessage": {

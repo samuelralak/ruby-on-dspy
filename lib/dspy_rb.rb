@@ -7,7 +7,6 @@ require "dry-struct"
 require "dry-types"
 require "json"
 require "prism"
-require "tempfile"
 
 require_relative "dspy_rb/version"
 require_relative "dspy_rb/wire"

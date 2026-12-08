@@ -82,7 +82,7 @@ def test_decisions_read_back_only_when_changed_one_dropped_as_null_and_a_load_ho
     built.leaf.fields = {"urgent": {"threshold": 0.8}}
     built.module.save(str(tmp_path / "triage.json"))
     unheld = dataclasses.replace(described, decisions=None)
-    loaded = state.loaded(LoadState(id=1, program=unheld, path=str(tmp_path / "triage.json")), ruby)
+    loaded = state.loaded(LoadState(id=1, program=unheld, source=str(tmp_path / "triage.json")), ruby)
 
     assert read == [None, {"urgent": {"instructions": "Is it?"}}, {"urgent": None, "paid": None}]
     assert loaded.state.predictors[0].decisions == {"urgent": {"threshold": 0.8}}
@@ -186,7 +186,7 @@ def test_a_save_writes_dspys_own_file_and_a_load_reads_its_dict_demos_back_witho
     _TwoStep().save(str(by_hand))
 
     assert saved.read_bytes() == by_hand.read_bytes()
-    assert state.loaded(LoadState(id=2, program=PROGRAM, path=str(saved)), ruby) == StateLoaded(
+    assert state.loaded(LoadState(id=2, program=PROGRAM, source=str(saved)), ruby) == StateLoaded(
         id=2,
         state=ProgramState(
             predictors=[
@@ -232,7 +232,7 @@ def test_a_load_reads_back_each_medium_a_save_wrote_in_any_field_any_other_text_
     ]
     built.module.save(str(path))
 
-    [read] = state.loaded(LoadState(id=1, program=described, path=str(path)), ruby).state.predictors
+    [read] = state.loaded(LoadState(id=1, program=described, source=str(path)), ruby).state.predictors
 
     assert [[(each.path, each.type) for each in demo.typed or []] for demo in read.demos] == [
         [
@@ -281,7 +281,7 @@ def test_a_loaded_file_a_ruby_program_cannot_hold_is_refused_as_loaded(ruby: Rub
     program.save(str(path))
 
     with pytest.raises(state.UnfitError, match=r"^a Ruby program cannot hold the loaded query's traces$"):
-        state.loaded(LoadState(id=1, program=PROGRAM, path=str(path)), ruby)
+        state.loaded(LoadState(id=1, program=PROGRAM, source=str(path)), ruby)
 
 
 def test_an_lm_reads_back_as_ruby_described_it_where_unchanged_else_as_dspys_state_its_host_dropped(
@@ -290,7 +290,7 @@ def test_an_lm_reads_back_as_ruby_described_it_where_unchanged_else_as_dspys_sta
 ) -> None:
     dummy = DummyLM(answers=[{"answer": "4"}])
     held = Predictor(kind="predict", fields=QA, lm=dummy)
-    loaded = state.loaded(LoadState(id=1, program=PROGRAM, path=str(lm_file)), ruby).state.predictors[0].lm
+    loaded = state.loaded(LoadState(id=1, program=PROGRAM, source=str(lm_file)), ruby).state.predictors[0].lm
     dumped = dspy.LM("openai/gpt-4.1-mini").dump_state()
     options = {key: value for key, value in dumped.items() if key not in {"model", "_dspy_lm_class"}}
 
@@ -320,7 +320,7 @@ def test_a_loaded_lm_holding_a_key_is_refused_naming_its_step_and_option(
     lm_file.write_text(lm_file.read_text().replace(model, f'"{held}": {value}, {model}'))
 
     with pytest.raises(RefusedError, match=rf"^the LM loaded for query holds {held}, which is refused: ") as refused:
-        state.loaded(LoadState(id=1, program=PROGRAM, path=str(lm_file)), ruby)
+        state.loaded(LoadState(id=1, program=PROGRAM, source=str(lm_file)), ruby)
 
     assert "placeholder" not in str(refused.value)
 
@@ -370,7 +370,7 @@ def test_a_steps_lm_holding_no_key_saves_and_loads_its_template_tokens_schema_an
     held = Part(path="query", predictor=Predictor(kind="predict", fields=QA, lm=LM(model="m", options=options)))
 
     state.saved(SaveState(id=1, program=RubyProgram(ruby="TwoStep", parts=[held, ANSWER]), path=str(path)), ruby)
-    loaded = state.loaded(LoadState(id=2, program=PROGRAM, path=str(path)), ruby).state.predictors[0].lm
+    loaded = state.loaded(LoadState(id=2, program=PROGRAM, source=str(path)), ruby).state.predictors[0].lm
 
     assert isinstance(loaded, LM)
     assert {name: loaded.options.get(name) for name in options} == options
@@ -385,7 +385,7 @@ def test_a_compiles_own_lm_holding_a_key_reads_back_as_ruby_described_it(ruby: R
 def test_a_load_reads_no_pickle_as_dspys_default_refuses_one(ruby: Ruby, tmp_path: Path) -> None:
     # DSPy unpickles a file only given allow_pickle=True (dspy/primitives/base_module.py:251, 268-272).
     with pytest.raises(ValueError, match=r"^Loading \.pkl files can run arbitrary code"):
-        state.loaded(LoadState(id=1, program=PROGRAM, path=str(tmp_path / "program.pkl")), ruby)
+        state.loaded(LoadState(id=1, program=PROGRAM, source=str(tmp_path / "program.pkl")), ruby)
 
 
 def test_a_load_imports_no_lm_class_a_file_names_as_dspys_default_refuses_one(ruby: Ruby, lm_file: Path) -> None:
@@ -393,4 +393,4 @@ def test_a_load_imports_no_lm_class_a_file_names_as_dspys_default_refuses_one(ru
 
     # DSPy imports a file's LM class only given allow_unsafe_lm_state=True (dspy/clients/base_lm.py:286-299).
     with pytest.raises(ValueError, match=r"^Refusing to import custom serialized LM class `nowhere\.LM`"):
-        state.loaded(LoadState(id=1, program=PROGRAM, path=str(lm_file)), ruby)
+        state.loaded(LoadState(id=1, program=PROGRAM, source=str(lm_file)), ruby)

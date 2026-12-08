@@ -154,7 +154,9 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("save_state")
       attribute :program, Predictor | RubyProgram
-      attribute :path, Types::Path
+
+      # Absent asks for DSPy's dump_state, the state save writes less its versions.
+      attribute? :path, Types::Path
       attribute? :within, Types::Id
     end
 
@@ -163,7 +165,9 @@ module DSPyRb
       attribute :id, Types::Id
       attribute :kind, kind_type("load_state")
       attribute :program, Predictor | RubyProgram
-      attribute :path, Types::Path
+
+      # A file's path, for DSPy's load, or a state dump_state gave, for its load_state.
+      attribute :source, Types::Path | Types::Values
       attribute? :within, Types::Id
     end
 

@@ -50,7 +50,7 @@ class UnfitError(Exception):
 
 
 def saved(request: SaveState, ruby: Ruby) -> StateSaved:
-    """Write the program's state to its JSON file, as DSPy's own save does, refusing a step's LM that holds a key."""
+    """Write the program's state to its JSON file, else give it, as DSPy's save and dump_state do, refusing a key."""
     program = build.program(request.program, ruby, lms=None)
 
     # DSPy's dump writes every option but api_key (clients/base_lm.py:242).
@@ -65,16 +65,22 @@ def saved(request: SaveState, ruby: Ruby) -> StateSaved:
 
             raise RefusedError(reason)
 
+    if request.path is None:
+        return StateSaved(id=request.id, state=conversion.value(program.dump_state(), "the state"))
+
     program.save(request.path)
 
     return StateSaved(id=request.id)
 
 
 def loaded(request: LoadState, ruby: Ruby) -> StateLoaded:
-    """Load the program's state from its JSON file, as DSPy's own load does, and read it back as a compile's is."""
+    """Load the program's state from its JSON file or a dump, as DSPy's load and load_state do, and read it back."""
     program = build.program(request.program, ruby, lms=None)
 
-    program.load(request.path)
+    if isinstance(request.source, str):
+        program.load(request.source)
+    else:
+        program.load_state(request.source)
 
     return StateLoaded(id=request.id, state=read(program, request.program, ruby, "loaded"))
 

@@ -87,3 +87,12 @@ RSpec.describe "A Module, keeping its state in a Hash", :one_python do
     expect(program.demos.values).to eq([[], []])
   end
 end
+
+RSpec.describe "A state Hash, with no file between", :one_python do
+  it "dumps and loads with no temporary file" do
+    allow(Tempfile).to receive(:create).and_raise(Errno::EROFS)
+    taught = DSPyRb::Predict["question -> answer", instructions: "Answer."]
+
+    expect(DSPyRb::Predict["question -> answer"].load_state(taught.dump_state).given_instruction).to eq("Answer.")
+  end
+end
