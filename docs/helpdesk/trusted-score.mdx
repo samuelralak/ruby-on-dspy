@@ -14,13 +14,13 @@ After reading this guide, you will know:
 
 Chapter 11 ended with two findings. Most of triage's misses are on urgency. And one run's score is rough: on fresh answers, the 20 tickets score anywhere from 65% to 85%.
 
-Urgency is a judgment call, and chapter 1 turned off the model's private reasoning, the thinking it does before it answers. For judgment calls, turning it back on might help.
+Urgency is a judgment call. Chapter 1 turned off the model's private reasoning, the thinking it does before it answers. For judgment calls, turning it back on might help.
 
-In this chapter, you find out whether it does, from five or ten runs of each rather than one score. By the end, you have a decision you can trust, and triage runs with the better setting.
+In this chapter, you find out whether it does, from five or ten runs of each setting rather than one score. By the end, you have a decision you can trust, and triage runs with the better setting.
 
 ## 1. More labelled tickets
 
-On 20 tickets, each ticket is 5 points of the score, so one answer that changes moves it by 5. In a bigger [devset](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/overview.md), each ticket moves the score less.
+On 20 tickets, each ticket is worth 5 points of the score, so one changed answer moves the score by 5. In a bigger [devset](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/overview.md), each ticket moves the score less.
 
 The team has labelled 40 more tickets, for 60 in all, each worth under 2 points. Replace `db/devsets/triage.yml` with:
 
@@ -34,7 +34,7 @@ The first 20 are chapter 10's. Chapter 10's tests check every ticket in the file
 
 One run can't tell chance from a real change, so score triage five times, each on fresh answers.
 
-DSPy's cache would answer every run after the first with the first run's answers, so the runs use a copy of the model with the cache off.
+DSPy's cache would answer every run after the first with the first run's answers. So the runs use a copy of the model with the cache off.
 
 Each run calls the model 120 times, two for each ticket. The five cost about $0.03, and take about three minutes:
 
@@ -60,17 +60,17 @@ helpdesk(dev)> runs.map(&:score)
 
 - `evaluate` is chapter 11's `Evaluate`, kept in a variable to run again.
 - `fresh` is chapter 8's `copy` of the model, with Installation's [`cache: false`](/installation#make-a-first-call), so every call reaches the model.
-- `DSPyRb.context(lm: fresh)` runs each scoring on the copy, as chapter 8's suggestions run on theirs.
+- `DSPyRb.context(lm: fresh)` runs each scoring on the copy, as chapter 8's suggestions run on their own copy.
 
 To wait about half as long, add [`num_threads: 16`](/reference/evaluate#options) to `Evaluate`, so it scores 16 tickets at once rather than 8. If your key's rate limit refuses calls, keep the default.
 
-On 60 tickets, the scores stay between 82% and 85%, against chapter 11's 65% to 85%, but still move by up to 2 tickets from run to run.
+On 60 tickets, the scores stay between 82% and 85%, against chapter 11's 65% to 85%. But they still move by up to 2 tickets from run to run.
 
 ## 3. The misses that repeat
 
-A score counts the misses but doesn't say which tickets they are. A ticket triage misses in every run is a **steady miss**: it shows what triage gets wrong, not chance.
+A score counts the misses, but doesn't say which tickets they are. A ticket that triage misses in every run is a **steady miss**. A steady miss shows something triage gets wrong, not chance.
 
-`missed` gives the subjects of the tickets a run scored `false`, from chapter 11's `result.results`. List each run's misses, then keep the ones in all five:
+`missed` reads a run's `result.results`, as chapter 11 did, and gives the subjects of the tickets that scored `false`. List each run's misses, then keep the ones in all five:
 
 ```irb
 helpdesk(dev)> missed = lambda do |result|
@@ -83,7 +83,7 @@ helpdesk(dev)> steady = misses.inject(:&)
 => ["Charged twice", "Marked delivered", "Paid but no order", "Skip a month", "Someone else's details"]
 ```
 
-`inject(:&)` keeps the subjects in all five lists. Each run misses 9 to 11 tickets, but only these 5 every time; the other misses come and go, and move the score with them.
+`inject(:&)` keeps the subjects that are in all five lists. Each run misses 9 to 11 tickets, but only these 5 every time. The other misses come and go, and move the score with them.
 
 Print each steady miss's label and the first run's answer, as chapter 11 printed its misses:
 
@@ -111,9 +111,9 @@ Each is a judgment call: whether the first three need a reply today, and which c
 
 Try the change: the same 60 tickets, five runs, with the model's private reasoning on.
 
-Chapter 4's "Why:" is reasoning the model writes out as an output, and it stays either way. Chapter 1's `reasoning_effort: "none"` turned private reasoning off.
+This isn't chapter 4's "Why:". That's reasoning the model writes out as an output, and it stays either way. Private reasoning is what chapter 1's `reasoning_effort: "none"` turned off.
 
-A copy of the model would keep `reasoning_effort: "none"`, so name a new model without it. `reasoning_effort` sets how much the model reasons privately, and with none named, OpenAI's default applies. Like `fresh`, it has the cache off.
+`reasoning_effort` sets how much the model reasons privately. A copy of the app's model would keep `reasoning_effort: "none"`, so name a new model without it. With no `reasoning_effort` named, OpenAI's default applies. Like `fresh`, the new model has the cache off.
 
 Five runs cost about $0.04, and take about three minutes:
 
@@ -142,7 +142,7 @@ With private reasoning, only "Skip a month" is still missed in every run, filed 
 
 With reasoning, each run missed fewer tickets. Is that more than chance?
 
-How much fewer counts is a choice, as chapter 11's metric was. The team's rule:
+How many fewer misses count as better is a choice, as chapter 11's metric was. The team's rule:
 
 1. Score each setting five times. The change is better if it misses at least 18 fewer tickets over the five.
 2. If not, score each five more times. The change is better if it misses at least 20 fewer over the ten, 2 a run.
@@ -158,7 +158,7 @@ helpdesk(dev)> misses.sum(&:size) - reasoning_misses.sum(&:size) >= 18
 => true
 ```
 
-The first two lines are each setting's misses over its five runs, and the last is the rule's first check. Reasoning missed 22 fewer, so it's better, and you can stop here.
+The first two lines count each setting's misses over its five runs. The last line is the rule's first check. Reasoning missed 22 fewer, so it's better, and you can stop here.
 
 If yours prints `false`, score each setting five more times, then check all ten:
 
@@ -178,7 +178,7 @@ A real gain smaller than 2 tickets a run can fail the rule.
 
 Private reasoning takes tokens, and tokens are billed. To weigh the gain against that, compare what triage and details cost a ticket with each setting.
 
-A run has a `spend`, like chapter 6's predictions, holding every call it made. Chapter 9's `LedgerEntry.total_cost_nanos` totals their cost, and its `dollars` helper shows it in dollars. Runs of one setting cost about the same, so compare the first run of each, over its 60 tickets:
+A run has a `spend`, like chapter 6's predictions, holding every call it made. Chapter 9's `LedgerEntry.total_cost_nanos` totals the calls' cost, and chapter 9's `dollars` helper shows it in dollars. Runs of one setting cost about the same, so compare the first run of each setting, divided over its 60 tickets:
 
 ```irb
 helpdesk(dev)> cost = LedgerEntry.total_cost_nanos(runs.first.spend.calls);
@@ -193,7 +193,7 @@ With private reasoning, triage and details cost about a third more: about 3 cent
 
 ## 7. Turn private reasoning back on
 
-Private reasoning missed about 4 fewer tickets a run, enough to pass the rule at five runs. It costs about 3 cents more a thousand tickets. That's worth paying, so turn it on for the app.
+With private reasoning, triage missed about 4 fewer tickets a run, enough to pass the rule at five runs. It costs about 3 cents more a thousand tickets. That's worth paying, so turn it on for the app.
 
 Leaving `reasoning_effort` out turns private reasoning on, at OpenAI's default, as in step 4's runs. In `config/initializers/dspy_rb.rb`, take chapter 1's `reasoning_effort: "none"` out of the model line, so the file reads:
 
@@ -201,7 +201,7 @@ Leaving `reasoning_effort` out turns private reasoning on, at OpenAI's default, 
 
 This is step 4's model, with DSPy's cache left on. It's the app's only model, so suggested replies use it too.
 
-The agent changes too. Triage's "Why:" stays written, since chapter 4 asked for it with `reasoning: :written`, but the agent's thought has no such option. DSPy has the agent [reason privately, at "low" effort](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/reasoning.py#L86-L103), instead of writing a thought each turn. So in a suggestion's [`history`](/helpdesk/agent#5-try-the-agent-in-the-console), each turn's thought is now OpenAI's summary of that reasoning, or missing when it sends none.
+The agent changes too. Triage's "Why:" is still written out, since chapter 4 asked for it with `reasoning: :written`. But the agent's thought has no such option. DSPy has the agent [reason privately, at "low" effort](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/reasoning.py#L86-L103), instead of writing a thought each turn. So in a suggestion's [`history`](/helpdesk/agent#5-try-the-agent-in-the-console), each turn's thought is now OpenAI's summary of that reasoning, or missing when OpenAI sends no summary.
 
 To see the change in the app, restart the server, so it reads the new initializer. Then create chapter 9's ticket again: the subject "Wrong size" and the body "I ordered a medium jacket in order 7120 and got a small."
 
@@ -225,7 +225,7 @@ If every run after the first finishes at once with the first run's score, DSPy's
 
 If a run stops with "Execution cancelled due to errors or interruption", a call failed, and `max_errors: 1` stopped the run, as chapter 11 set it. Read the error above it, then run the step again.
 
-If step 5's check over ten runs prints `false`, your runs didn't show a gain of 2 tickets a run. Running the steps again until one prints `true` would turn chance into a verdict, so don't. Carry on with step 7, so your app matches the tutorial's.
+If step 5's check over ten runs prints `false`, your runs didn't show a gain of 2 tickets a run. Don't run the steps again until one prints `true`: sooner or later one would, by chance alone. Carry on with step 7, so your app matches the tutorial's.
 </Warning>
 
 ## Comparing with the tag
