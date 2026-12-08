@@ -36,7 +36,7 @@ What the gem refuses, before anything reaches DSPy, raises a plain `DSPyRb::Erro
 - `DSPyRb::BareDecision`: a yes-or-no [decision](/reference/decisions#reading-a-yes-or-no) read bare, as `result.urgent`, which Ruby would take as yes whatever it said. Read `result.urgent?` or `result[:urgent]` instead.
 - `DSPyRb::RequestError`: a call failed in DSPy, or between Ruby and DSPy's process. Under it:
   - `DSPyRb::DSPyError`: DSPy, or Python under it, raised an error. Its subclasses keep [DSPy's names](#errors-from-dspy).
-  - `DSPyRb::Refused`: DSPy's process refused the call before it ran, such as for an unset `api_key_env:` or a loader needing `setup --with data`.
+  - `DSPyRb::Refused`: DSPy's process refused the call before it ran, such as for an unset `api_key_env:`, a loader needing `setup --with data`, a [loaded model holding a key](/reference/save-and-load#a-model-of-its-own), or a predictor whose field names or types the gem doesn't write.
   - `DSPyRb::StateError`: a compile or a [saved file](/reference/save-and-load#errors) gave predictors other fields than your program's, so nothing is applied.
   - `DSPyRb::Unavailable`: DSPy's process ended before it was ready, was lost, went silent for 30 seconds mid-call or stopped as `grace` ran out, or no DSPy thread came free within an hour. The next call restarts DSPy.
   - `DSPyRb::Cancelled`: a tool, metric or `forward` made a call after the call it ran under had stopped.

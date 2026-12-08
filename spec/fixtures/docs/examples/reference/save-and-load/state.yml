@@ -1,0 +1,7 @@
+loads:
+  - reference/signatures/triage_ticket.rb
+answers: {}
+prints: |
+  ["traces", "train", "demos", "signature", "lm"]
+  "Triage the ticket. A double charge is always urgent."
+  "Triage the ticket. A double charge is always urgent."

@@ -1,0 +1,8 @@
+# Never called. Priced, so the LM is the page's own, which DSPy saves; a DummyLM can't be saved.
+priced: true
+answers:
+  openai/gpt-6-sol: []
+prints: |
+  "openai/gpt-6-sol"
+  "none"
+  false

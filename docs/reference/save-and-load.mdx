@@ -1,14 +1,18 @@
 ---
 title: "Save and load"
-description: "Keep a program's instructions and demos in DSPy's JSON file, and load them into a program later"
+description: "Keep a program's instructions, demos and models in DSPy's JSON file or a Hash, and load them into a program later"
 ---
 
 import Save from "/snippets/examples/reference/save-and-load/save.mdx";
 import SaveOutput from "/snippets/examples/reference/save-and-load/save.output.mdx";
 import ChangedField from "/snippets/examples/reference/save-and-load/changed_field.mdx";
 import ChangedFieldOutput from "/snippets/examples/reference/save-and-load/changed_field.output.mdx";
+import State from "/snippets/examples/reference/save-and-load/state.mdx";
+import StateOutput from "/snippets/examples/reference/save-and-load/state.output.mdx";
+import OwnLm from "/snippets/examples/reference/save-and-load/own_lm.mdx";
+import OwnLmOutput from "/snippets/examples/reference/save-and-load/own_lm.output.mdx";
 
-A program's state is what DSPy keeps of each [predictor](/reference/predict) in it: its instructions, its fields' descriptions, its [decision settings](/reference/decisions#settings) and its demos, the worked examples DSPy shows the model before the inputs. An [optimizer](/reference/few-shot) tunes it in many model calls, so you save what a compile gives and load it where the program runs.
+A program's state is what DSPy keeps of each [predictor](/reference/predict) in it: its instructions, its fields' descriptions, its [decision settings](/reference/decisions#settings), its demos, the worked examples DSPy shows the model before the inputs, and its [own model](/reference/predict#a-model-of-its-own), if it has one. An [optimizer](/reference/few-shot) tunes it in many model calls, so you save what a compile gives and load it where the program runs.
 
 `save` writes the state to DSPy's JSON file, and `load` reads it into a program built the same way:
 
@@ -22,7 +26,7 @@ A program's state is what DSPy keeps of each [predictor](/reference/predict) in 
 - A Module's file holds each predictor's state under its [name](/reference/module#predictors-by-name).
 - The path is a String or a Pathname ending in `.json`, in a folder that exists, such as `Rails.root.join("config/triage.json")`.
 - Python's DSPy loads the gem's files.
-- The gem loads a DSPy JSON file whose program is built the same way, unless a predictor in it has a [model of its own](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L95).
+- The gem loads a DSPy JSON file whose program is built the same way, its predictors' models included.
 
 ## Loading
 
@@ -38,6 +42,32 @@ A file saved before you changed a field, even its description, raises `DSPyRb::S
 
 Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/signatures/signature.py#L537-L545), taking the saved description.
 
+## In a Hash
+
+`dump_state` gives the state as a Hash, the file's contents without DSPy's versions, so you can keep it where you like, such as in a JSON column. `load_state` loads one as `load` loads a file:
+
+<State />
+
+<StateOutput />
+
+- On a predictor, `load_state` returns a copy holding the state. On a `DSPyRb::Module`, it changes the program and returns it.
+- It loads what Python's DSPy's `dump_state` gives too.
+
+## A model of its own
+
+`save` and `dump_state` keep a predictor's [own model](/reference/predict#a-model-of-its-own) and its options, as DSPy does, but never its key:
+
+<OwnLm />
+
+<OwnLmOutput />
+
+- A predictor's `config:` isn't kept, as DSPy keeps none.
+- Loading gives a predictor back its own model as it is, with its host and its key's variable.
+- Any other model in a file, such as one Python saved, loads without its host, `api_base` or `base_url`, with DSPy's [warning](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L24-L43), and reads its key from its provider's variable, such as `OPENAI_API_KEY`.
+- A file with no model leaves each predictor its own, where DSPy would drop it.
+- A file whose model holds a key or `extra_headers` is refused: keys come only from your app's environment or [`config.env`](/reference/configuration#keys).
+- A predictor holding a [`DummyLM`](/reference/dummy-lm) can't be saved.
+
 ## What the file leaves out
 
 - Whether a program is [compiled](/reference/few-shot#compiled-programs): a loaded program keeps its own.
@@ -51,15 +81,19 @@ Python's DSPy would [load that file](https://github.com/stanfordnlp/dspy/blob/3.
 - `save` into a missing folder raises `DSPyRb::Error`, and writes nothing: `DSPyRb::Predict#save finds no folder for the path: create it first`.
 - `load` of a missing file, or of one with other predictor names, raises `DSPyRb::DSPyError`, leaving the program as it was.
 - `load` of a file whose demo holds DSPy's custom-type markers in its text raises `DSPyRb::Error`: `an example holds DSPy's custom-type markers, which DSPy reserves for its own types: remove the markers from the text`.
+- `load` or `load_state` of state whose model holds a key or `extra_headers` raises `DSPyRb::Refused`: `a loaded LM holds api_key, which is refused: set the key in DSPyRb.config.env`.
+- `load_state` given anything but a Hash raises `DSPyRb::Error`: `DSPyRb::Predict#load_state takes values as a Hash, not an Array`.
+- `save` or `dump_state` of a predictor holding a `DummyLM` raises `DSPyRb::DSPyError`, DSPy's `TypeError` that a `DummyEngine` can't be saved.
+- A predictor kept with Ruby's `Marshal`, then changed so that a field or a tool's argument has a name or type the gem doesn't write, raises `DSPyRb::Refused` at its call, before DSPy reads it: `the field answer has a name or type ruby-on-dspy doesn't write`.
 
 ## Good to know
 
 <Note>
 - `save` and `load` start DSPy if needed.
 - A saved program keeps the [images, audio and files](/reference/media#in-examples-and-demos) in its demos, in any field, and in a ReAct's history.
-- A loaded program's calls send the image URLs and file ids its file holds, [as DSPy's do](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/base_type.py#L154-L160), so load only files you trust.
+- A loaded program's calls send the image URLs and file ids its file holds, [as DSPy's do](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/adapters/types/base_type.py#L154-L160), and go to the models it names, so load only files and state you trust.
 </Note>
 
 ## In DSPy
 
-`save` and `load` are DSPy's [state-only saving](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/saving/index.md), as JSON, of [`dspy.Module`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py)'s `save` and `load`. DSPy's [`load`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L251-L289) returns `None`, where the gem's returns the loaded program.
+`save` and `load` are DSPy's [state-only saving](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/saving/index.md), as JSON, of [`dspy.Module`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py)'s `save` and `load`. DSPy's [`load`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L251-L289) returns `None`, where the gem's returns the loaded program. `dump_state` and `load_state` are DSPy's own. DSPy's `load` and `load_state` keep a loaded model's host when given `allow_unsafe_lm_state=True`, which the gem doesn't take.
