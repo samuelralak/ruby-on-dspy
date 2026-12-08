@@ -21,18 +21,18 @@ After reading this guide, you will know:
 - how to store a cost exactly;
 - how to test the ledger.
 
-Each fresh reply from chapter 8 is billed in full, and the app saves its cost nowhere. In this chapter, each piece of a ticket's model work is written to a ledger, and the ticket's page shows it.
+Each fresh reply from chapter 8 is billed in full, but the app doesn't save its cost anywhere. In this chapter, the app records what each piece of a ticket's model work cost, such as its triage or a suggested reply. The records go in a ledger, which the ticket's page shows.
 
 ## 1. A suggestion's cost goes nowhere
 
-`suggest_reply` saves the reply and drops `result.spend`, so a suggestion's calls, tokens and cost are lost.
+`suggest_reply` saves the reply but ignores `result.spend`, so a suggestion's calls, tokens and cost are lost.
 
 The simplest fix adds each suggestion's figures to the ticket's three columns from chapter 6. Two things go wrong:
 
 - The ticket can no longer tell which work cost what.
 - The `cost` column keeps six decimal places, too few to hold most calls' costs.
 
-Assign chapter 6's second cost, which needs seven places; this calls no model:
+Assign chapter 6's second cost, which needs seven decimal places. This doesn't call a model:
 
 ```irb
 $ bin/rails console
@@ -40,23 +40,23 @@ helpdesk(dev)> Ticket.new(cost: 3.95e-05).cost
 => 0.4e-4
 ```
 
-Rails rounds it to the column's six places, and each figure added in would round again. More places wouldn't make it exact: Rails hands SQLite a `decimal` as a floating-point number.
+Rails rounds it to the column's six places, and each cost added later would be rounded again. More places wouldn't make it exact either: Rails hands SQLite a `decimal` as a floating-point number.
 
 ## 2. A ledger
 
-Another approach saves each suggestion's figures on its own `SuggestedReply`. But a ticket's suggestions are deleted with it, and their costs would go too, though the money was spent.
+Another approach saves each suggestion's figures on its own `SuggestedReply`. But deleting a ticket deletes its suggestions, and their costs would go too, though the money was spent.
 
-Money is kept in a [ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement): a table of entries, each written once and never changed. A total is added up from the entries, never stored.
+The standard way to record money is a [ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement): a table of entries, each written once and never changed. A total is added up from the entries, never stored.
 
-The app's ledger gets one entry for each piece of model work: a ticket's triage and details, or one suggested reply. An entry holds that work's billed calls, tokens and cost. It also counts the calls DSPy's cache answered, since chapter 6's repeated ticket showed "Model calls: 0" for work that ran.
+The app's ledger gets one entry for each piece of model work: a ticket's triage and details, or one suggested reply. An entry holds that work's billed calls, tokens and cost. It also counts the calls DSPy's cache answered. Without that count, work the cache answered looks like no work at all, as when chapter 6's repeated ticket showed "Model calls: 0".
 
-A payment ledger also corrects a mistake with new entries rather than an edit, and records each movement twice, out of one account and into another. This app corrects no entries and moves no money, so its ledger needs neither.
+A payment ledger does two more things. It corrects a mistake with a new entry rather than an edit, and it records each movement of money twice, out of one account and into another. This app corrects no entries and moves no money, so its ledger needs neither.
 
 ## 3. The ledger's table
 
-The ledger keeps each cost in nano-dollars, billionths of a dollar. `gpt-6-luna` charges 100 of them for a prompt token and 500 for a completion token, so a cost is a whole number, and whole numbers add up exactly.
+To keep costs exact, the ledger keeps each cost in nano-dollars, billionths of a dollar. `gpt-6-luna` charges 100 of them for a prompt token and 500 for a completion token. So a cost in nano-dollars is a whole number, and whole numbers add up exactly.
 
-Step 1's cost, in the same console:
+Here's step 1's cost in nano-dollars, in the same console:
 
 ```irb
 helpdesk(dev)> (3.95e-05.to_d * 1_000_000_000).round
@@ -74,8 +74,10 @@ Replace the migration it wrote, the file in `db/migrate/` whose name ends in `_c
 <CreateLedgerEntries />
 
 - `cost_nanos` holds DSPy's estimate of the cost, in nano-dollars. An empty one means the cost is unknown, never 0.
-- `currency` names the money: DSPy's costs are in US dollars.
-- A ledger never counts the same work twice, so a second entry for it raises `ActiveRecord::RecordNotUnique`. `where:` limits the last index to triage entries, so a ticket has at most one. The unique index on `suggested_reply_id` gives a suggestion at most one, and the triage entries' empty `suggested_reply_id` doesn't count against it.
+- `currency` says which currency the cost is in: DSPy's costs are in US dollars.
+- A ledger never counts the same work twice, so a second entry for the same work raises `ActiveRecord::RecordNotUnique`. Two unique indexes see to that:
+  - The index on `suggested_reply_id` allows one entry for each suggestion. Many triage entries can leave `suggested_reply_id` empty without breaking it.
+  - The last index allows one triage entry for each ticket. Its `where:` limits it to triage entries.
 - An entry is never updated, so it has `created_at` and no `updated_at`.
 
 Then run the migration:
@@ -86,13 +88,13 @@ bin/rails db:migrate
 
 ## 4. Write an entry
 
-An entry's figures come from a piece of work's `spend`, as chapter 6's did. Replace `app/models/ledger_entry.rb` with:
+An entry's figures come from a piece of work's `spend`, as chapter 6's columns did. Replace `app/models/ledger_entry.rb` with:
 
 <LedgerEntry />
 
 - `record!` writes one entry from a `spend`. As in chapter 6, only the calls that reached the model are billed; the rest came from DSPy's cache.
-- `total_tokens` is chapter 6's, moved here.
-- `total_cost_nanos` is chapter 6's `total_cost` in whole nano-dollars, so a call with no price still leaves it `nil`.
+- `total_tokens` is chapter 6's method, moved here.
+- `total_cost_nanos` is chapter 6's `total_cost`, counted in whole nano-dollars. As before, a call with no price makes it `nil`.
 - `readonly?` makes a saved entry read-only: `save`, `update` and `destroy` raise `ActiveRecord::ReadOnlyRecord`. `delete`, `update_all` and `delete_all` skip that check, so the app never calls them on the ledger.
 
 ## 5. Record each piece of work
@@ -101,12 +103,12 @@ Each piece of work writes its entry as it saves its result. Replace `app/models/
 
 <Ticket />
 
-- `ledger_entries.record!` runs `record!` on the ticket's own entries, so each entry gets its ticket.
+- Calling `record!` through `ledger_entries` sets each new entry's ticket.
 - The model calls run first, outside any transaction, as the comment from chapter 2 says. Then one transaction saves the work's result with its entry, so both are saved or neither is.
 - `process` no longer writes chapter 6's three columns. Its entry holds those figures.
-- With no foreign keys and no `dependent:`, a ticket can be deleted, suggestions and all, and their entries stay.
-- `ledger_total` asks the database for a figure's total, unless an entry doesn't know it. SQL's `SUM` skips empty values, so a total over an unknown cost would look known, and too low.
-- `suggest_reply` still returns the `SuggestedReply`, its transaction block's last value.
+- `ledger_entries` has no `dependent:`, and the table has no foreign keys. So deleting a ticket deletes its suggestions, but their ledger entries stay.
+- `ledger_total` asks the database for a figure's total. If any entry's figure is unknown, it returns `nil` instead: SQL's `SUM` skips empty values, so the total would look known, and be too low.
+- `suggest_reply` still returns the `SuggestedReply`, since it's the last value in the transaction block.
 
 Work that fails before its entry is written isn't counted, so the ledger can miss calls the provider billed.
 
@@ -114,7 +116,7 @@ Work that fails before its entry is written isn't counted, so the ledger can mis
 
 The ledger goes on the ticket's page, like chapter 7's suggestions.
 
-`dollars` shows nano-dollars as dollars, to six places as chapter 6 did, and an unknown cost as "unknown". A total adds up whole nano-dollars, so it's rounded only once, for display. Replace `app/helpers/tickets_helper.rb` with:
+The `dollars` helper shows nano-dollars as dollars, to six places as chapter 6 did. It shows an unknown cost as "unknown". A total adds up whole nano-dollars, so it's rounded only once, when it's shown. Replace `app/helpers/tickets_helper.rb` with:
 
 <TicketsHelper />
 
@@ -126,7 +128,7 @@ Replace `app/views/tickets/show.html.erb` with:
 
 <TicketShow />
 
-"Billed calls" is chapter 6's "Model calls", now that the calls from DSPy's cache are counted beside them.
+"Billed calls" is what chapter 6 called "Model calls". It has a new name because the calls DSPy's cache answered now have a column beside it.
 
 The ledger replaces chapter 6's figures, so `_ticket` drops them. Replace `app/views/tickets/_ticket.html.erb` with:
 
@@ -134,7 +136,7 @@ The ledger replaces chapter 6's figures, so `_ticket` drops them. Replace `app/v
 
 ## 7. Remove chapter 6's columns
 
-No code reads or writes the three columns any more. Generate a migration that removes them, with chapter 6's types so a rollback restores them exactly, and run it:
+No code reads or writes the three columns any more. Generate a migration that removes them, and run it. Give it chapter 6's types, so a rollback restores the columns exactly:
 
 ```bash
 bin/rails generate migration RemoveSpendFromTickets model_calls:integer tokens:integer 'cost:decimal{10,6}'
@@ -183,9 +185,9 @@ The tests need entries to start from. Replace the generated `test/fixtures/ledge
 
 <LedgerEntryFixtures />
 
-As in chapter 6, a `DummyLM`'s calls have 0 tokens and no price, and none is a cache hit. So the ledger's own tests build each `spend` with `DSPyRb::Spend`, from calls that are priced, cached or unpriced, as DSPy gives them.
+As in chapter 6, a `DummyLM`'s calls have 0 tokens and no price, and none is a cache hit. So the ledger's own tests build each `spend` themselves, with `DSPyRb::Spend`. Its calls are priced, cached or unpriced, as DSPy gives them.
 
-`DSPyRb::Spend` refuses a call without the fields every real one has, so `priced_call` gives those, plus `usage` and `cost`. The ledger reads only `usage`, `cache_hit` and `cost`. Replace the generated `test/models/ledger_entry_test.rb` with:
+`DSPyRb::Spend` refuses a call that lacks any field a real call has. So the test's `priced_call` gives those fields, plus `usage` and `cost`. The ledger reads only `usage`, `cache_hit` and `cost`. Replace the generated `test/models/ledger_entry_test.rb` with:
 
 <LedgerEntryTest />
 
@@ -193,7 +195,7 @@ Replace `test/models/ticket_test.rb` with:
 
 <TicketTest />
 
-"a new ticket's triage and details are written to its ledger" takes the place of chapter 6's test of the three columns.
+The test "a new ticket's triage and details are written to its ledger" replaces chapter 6's test of the three columns.
 
 ## 10. Check your work
 
