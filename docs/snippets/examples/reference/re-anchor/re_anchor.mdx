@@ -13,7 +13,9 @@ tickets = [
   ["Could you add a dark mode?", false],
   ["The app crashes when I open my orders, but the website works.", false],
   ["Search is slow today, but it still finds what I need.", false],
-  ["I was charged twice for my last invoice.", false]
+  ["I was charged twice for my last invoice.", true],
+  ["You charged my card twice for the same order.", true],
+  ["I was billed for a plan I cancelled last month.", true]
 ]
 
 trainset = tickets.map do |ticket, urgent|
@@ -22,7 +24,7 @@ end
 
 urgent_right = ->(example, prediction) { prediction.urgent? == example.urgent }
 
-optimizer = DSPyRb::ReAnchor[metric: urgent_right, require_cache: false]
+optimizer = DSPyRb::ReAnchor[metric: urgent_right]
 fitted = optimizer.compile(DSPyRb::Predict[AssessTicket], trainset:)
 
 p optimizer.report.slice(:train_score_before, :train_score)

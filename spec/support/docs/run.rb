@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require_relative "scripted"
 
 module Docs
   # A docs example run as a reader runs it, offline: each model it names answers from the run's script, all of it.
@@ -66,7 +67,7 @@ module Docs
       # A Python started before would keep its own settings, not those the example configures.
       DSPyRb::Runtime::Registry.shutdown
 
-      priced ? priced_lms : scripted
+      priced ? priced_lms : Scripted.call(self)
       quiet ? Support.unheard(&) : yield
     ensure
       DSPyRb::Runtime::Registry.shutdown(0)
@@ -78,14 +79,6 @@ module Docs
       wrap = Module.new
 
       [*loads, file].each { load(_1, wrap) }
-    end
-
-    # LM[] for the spec: built as the page writes it, so Ruby's checks run, then the run's DummyLM takes its place.
-    def scripted
-      RSpec::Mocks.allow_message(DSPyRb::LM, :[]).and_wrap_original do |original, model, *rest, **options|
-        original.call(model, *rest, **options)
-        lm(model)
-      end
     end
 
     # LM[] for a priced run: the page's own LM, sent to the stand-in provider, which answers from the script in order.

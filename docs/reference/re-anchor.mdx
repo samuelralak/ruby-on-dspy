@@ -16,17 +16,17 @@ For each decision, [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/te
 
 1. runs your program on the trainset, recording the evidence the decision is read from on every call;
 2. tries each setting between the values it saw, such as a threshold halfway between two probabilities, on the whole trainset;
-3. keeps the best only if it scores strictly better than the setting before and passes a [fold check](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L66-L78): chosen on all but one part of the trainset, it must still win on the part left out, across up to five parts.
+3. keeps the best only if it scores strictly better than the setting before and passes a [fold check](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L66-L78): for each of up to five parts of the trainset, a setting is picked on the other parts and scored on the part left out, and those scores together must beat the setting before.
 
-Fitting [`AssessTicket`](/reference/decisions)'s `urgent` to ten tickets:
+Fitting [`AssessTicket`](/reference/decisions)'s decisions to twelve tickets, scored on `urgent` alone. The team counts a charge it got wrong as urgent, though the customer isn't blocked:
 
 <ReAnchor />
 
 <ReAnchorOutput />
 
-On gpt-6-luna, `urgent` was already right on all ten at the default threshold of 0.5, and severity and team don't change this metric's score, so no setting beat the default and `fields` is empty. A decision the model gets wrong at the default is where a fitted setting can win.
+On gpt-6-luna, two of those charges came back 15% and 20% likely urgent, so the default threshold of 0.5 calls them no. A threshold of 0.1 gets all twelve right and passes the fold check, so the copy holds it. Severity and team don't change this metric's score, so theirs stay as they were.
 
-The compile made 10 calls, one for each ticket, and read the other 490 from DSPy's cache. `require_cache: false` lets it run on a model whose cache is off, such as a [stand-in](/reference/dummy-lm); on your model, leave it out.
+Of the compile's 648 model calls, only the first for each ticket reached the model; DSPy's cache answered the other 636 as it tried each setting.
 
 ## Compiling
 
@@ -49,14 +49,14 @@ The compile made 10 calls, one for each ticket, and read the other 490 from DSPy
 
 ## Options
 
-- `metric:` takes the example and the prediction, and returns a number, or a prediction with a `score`.
+- `metric:` takes a [metric](/reference/evaluate#metrics), or one returning a prediction with a `score`.
 - `require_cache:`, true by default, refuses a model whose cache is off, since every setting tried runs the whole trainset again. `false` runs it anyway.
-- `num_threads:` and `log_dir:`.
+- `num_threads:`, the examples run at once; `log_dir:`, above.
 
 ## Errors
 
 - A model whose cache is off raises `DSPyRb::DSPyError`: `ValueError: Predictors ['self'] do not cache responses, so every candidate setting would send new requests.`
-- A program with no decision, such as a ReAct alone, or an empty trainset, raises `DSPyRb::DSPyError`.
+- A program with no decision, Boolean or Literal output, such as a ReAct alone, or an empty trainset, raises `DSPyRb::DSPyError`.
 - A Boolean or Literal output with neither `desc:` nor `instructions:` stops the compile with `DSPyRb::DSPyError`: `Exception: Execution cancelled due to errors or interruption.` DSPy's log above it names the output.
 - A metric that reads a Noul bare, as `prediction.urgent`, stops the compile with `DSPyRb::BareDecision`.
 - The errors every optimizer shares are in [LabeledFewShot and Bootstrap](/reference/few-shot#errors).
@@ -64,7 +64,7 @@ The compile made 10 calls, one for each ticket, and read the other 490 from DSPy
 ## Good to know
 
 <Note>
-- Settings aren't part of a request, so with DSPy's cache on, the runs that try them [come from the cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L80-L94). Opting in a Boolean or Literal output changes its request, so the model answers it once more.
+- Thresholds, cuts and weights aren't part of a request, so with DSPy's cache on, the runs that try them [come from the cache](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L80-L94). Opting in a Boolean or Literal output changes its request, so the model answers it once more.
 - A compile prints DSPy's progress to standard error.
 </Note>
 
