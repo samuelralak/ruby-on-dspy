@@ -1,0 +1,14 @@
+# Priced, so each call reports the cache's reads and writes, each answer's own. Stand-ins until captured.
+priced: true
+usage:
+  - [20, 60, 0, 1200]
+  - [25, 70, 1200, 0]
+loads:
+  - reference/lm/refund_policy.rb
+answers:
+  anthropic/claude-haiku-5-5:
+    - reply: "[stand-in] Sorry about the double charge. We'll refund it within 5 business days."
+    - reply: "[stand-in] Sorry your mug broke. Please send a photo of it and its box."
+prints: |
+  read 0, wrote 1200
+  read 1200, wrote 0
