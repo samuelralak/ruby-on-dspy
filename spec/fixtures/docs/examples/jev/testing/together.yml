@@ -1,0 +1,17 @@
+loads:
+  - jev/scores/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - wants_refund: {noul: 0.99}
+      fits_a_team: {noul: 0.05}
+      team: {probabilities: {deliveries: 0.1, accounts: 0.89, products: 0.01}, confidence: 0.83, choice: accounts}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+      charged_twice: {noul: 0.26}
+    - wants_refund: {noul: 0.99}
+      fits_a_team: {noul: 0.06}
+      team: {probabilities: {deliveries: 0.2, accounts: 0.79, products: 0.01}, confidence: 0.68, choice: accounts}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+      charged_twice: {noul: 0.66}
+prints: |
+  charged twice 0.26: Order 1093 took $40 twice. Please give one back.
+  charged twice 0.66: There are two $40 charges on order 1094. Refund one, please.

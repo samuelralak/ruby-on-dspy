@@ -6,6 +6,8 @@ description: "Try the inbox's questions on Jev where they're most likely to go w
 import HardCasesBudget from "/snippets/examples/jev/testing/hard_cases.budget.mdx";
 import HardCasesTrials from "/snippets/examples/jev/testing/hard_cases.trials.mdx";
 import HardCasesOutput from "/snippets/examples/jev/testing/hard_cases.output.mdx";
+import Together from "/snippets/examples/jev/testing/together.mdx";
+import TogetherOutput from "/snippets/examples/jev/testing/together.output.mdx";
 import Wordings from "/snippets/examples/jev/testing/wordings.mdx";
 import WordingsOutput from "/snippets/examples/jev/testing/wordings.output.mdx";
 import Criteria from "/snippets/examples/jev/testing/criteria.mdx";
@@ -71,7 +73,21 @@ Every route follows the shop's rule:
 
 ## When an answer looks wrong
 
-The split payments didn't always get answers that low. When the charges were asked about in the same request as the conversation, Jev answered 0.21 for order 1093, and 0.44 for order 1094. Both are above `CHECK_CHARGES`, so both would have gone to a needless check.
+Those low answers depend on how the inbox asks. To see how, ask about the same charges in the same request as the conversation. Create `together.rb`:
+
+<Together />
+
+`ReadThreadAndCharges` keeps `ReadThread`'s questions about the conversation, and adds the charges and the question about them. So Jev reads them all in one request.
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb together.rb
+```
+
+<TogetherOutput />
+
+Asked alone, the split payments came back 0.17 and 0.13. Asked with the conversation, they came back 0.26 and 0.66. Both are now above `CHECK_CHARGES`, so both would go to a needless check.
 
 To find the cause of a wrong answer like that, check these in order:
 
@@ -81,7 +97,7 @@ To find the cause of a wrong answer like that, check these in order:
 4. **The scope,** how much the question asks. `charged_twice` asks one thing.
 5. **The wording.** The question names `` `inputs.charges` ``, and its criteria are about the charges.
 
-Step 2 is the cause. The refund question needs the customer's words, but those words swayed Jev's answer about the charges. The fix is to ask about the charges in a second request, with only the charges in its state. That's how [Decisions in code](/jev/decisions) asks. Asked on their own, the two split payments came back 0.17 and 0.13 in the trials above, so the refunds team answers both.
+Step 2 is the cause. The refund question needs the customer's words, but those words swayed Jev's answer about the charges. The fix is to ask about the charges in a second request, with only the charges in its state. That's how [Decisions in code](/jev/decisions) asks, so in the trials above, the refunds team answers both split payments.
 
 ## A revised question, on the same state
 
@@ -149,6 +165,8 @@ The test runs offline on a [`DummyLM`](/reference/dummy-lm), DSPy's stand-in mod
 - Each test scripts Jev's answers for one case and checks where the message goes. No test checks a probability.
 - The second and third tests check that the inbox doesn't refund at once when it shouldn't. In the second, Jev is only 0.8 sure of a double charge. In the third, Jev is 0.99 sure, but nobody asked for the money back. Either way, a person checks the charges first.
 - The fourth checks that an order is never refunded twice. Its second charge is already refunded, so the charges question isn't asked, and the refunds team answers.
+- The fifth and sixth check the team rule. A message no team fits goes to general support. A message a team fits goes to that team.
+- The last checks the senior agent rule. A 0.25 chance that the customer will leave gets a senior agent. A 0.1 chance doesn't.
 
 Add `minitest` to your Gemfile and run `bundle install`. Then run the test:
 
@@ -156,7 +174,7 @@ Add `minitest` to your Gemfile and run `bundle install`. Then run the test:
 bundle exec ruby -r ruby-on-dspy -r ./inbox.rb inbox_test.rb
 ```
 
-It ends with `5 runs, 5 assertions, 0 failures, 0 errors, 0 skips`.
+It ends with `7 runs, 8 assertions, 0 failures, 0 errors, 0 skips`.
 
 `describe` and `it` come from Minitest. In a Rails app, write the same tests as `test "..." do` blocks, as [Triage](/helpdesk/triage#8-test-a-new-ticket) does in the Helpdesk app. A `DummyLM` runs inside DSPy, so the machine that runs your tests needs DSPy installed. Run `bundle exec ruby-on-dspy setup` there, as Triage [adds to CI](/helpdesk/triage#9-run-the-tests-on-any-machine).
 

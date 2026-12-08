@@ -12,6 +12,6 @@ RSpec.describe "docs/examples/jev/testing/inbox_test.rb" do
     output, status = Open3.capture2e(environment, RbConfig.ruby, "-r", "ruby-on-dspy", "-r", inbox, test)
 
     expect([status.success?, output[/^\d+ runs.*/]])
-      .to eq([true, "5 runs, 5 assertions, 0 failures, 0 errors, 0 skips"])
+      .to eq([true, "7 runs, 8 assertions, 0 failures, 0 errors, 0 skips"])
   end
 end
