@@ -33,7 +33,7 @@ The adapter writes DSPy's prompts and reads the replies. `DSPyRb::Adapter.json` 
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| `lm` | The model every call uses | None |
+| `lm` | The model calls use, unless a [predictor](/reference/predict#a-model-of-its-own) or a [context](/reference/context) gives another | None |
 | `adapter` | How DSPy writes prompts: `DSPyRb::Adapter.chat`, `.json` or `.xml`, with DSPy's options | DSPy's XML adapter, with native tool calls |
 | `env` | More variables for DSPy's process, as a Hash of Strings | None |
 | `threads` | How many calls DSPy runs at once | `8` |
@@ -70,7 +70,7 @@ DSPy reads keys from its own process's environment, so a key never travels in a 
 ## Errors
 
 - A value a setting can't take raises `DSPyRb::Error`: `DSPyRb.config.threads cannot take the value given`.
-- A call with no `lm` raises `DSPyRb::Error` before DSPy starts: `no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context`.
+- A call with no model raises `DSPyRb::Error` before DSPy starts: `no LM: set DSPyRb.config.lm, or pass one to DSPyRb.context`.
 - A provider with no key raises `DSPyRb::LMNotConfiguredError`, saying where to set it. An unset `api_key_env:` variable raises `DSPyRb::Refused`.
 - DSPy not installed for this gem version raises `DSPyRb::SetupError`: run `bundle exec ruby-on-dspy setup`.
 - A call still running after `grace` raises `DSPyRb::Unavailable`.

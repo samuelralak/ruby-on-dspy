@@ -13,6 +13,8 @@ import Matching from "/snippets/examples/reference/predict/matching.mdx";
 import MatchingOutput from "/snippets/examples/reference/predict/matching.output.mdx";
 import Instructions from "/snippets/examples/reference/predict/instructions.mdx";
 import InstructionsOutput from "/snippets/examples/reference/predict/instructions.output.mdx";
+import OwnLm from "/snippets/examples/reference/predict/own_lm.mdx";
+import OwnLmOutput from "/snippets/examples/reference/predict/own_lm.output.mdx";
 
 A predictor runs a [signature](/reference/signatures): its `call` takes the inputs as keywords, asks the model, and returns a prediction, with a reader for each output.
 
@@ -31,14 +33,28 @@ It holds what [optimizers](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/d
 
 ## Options
 
-`DSPyRb::Predict[signature]` takes a signature, as a class or a string, and two options:
+`DSPyRb::Predict[signature]` takes a signature, as a class or a string, and these options:
 
 - `instructions:`, sent in place of the signature's;
-- `demos:`, an Array of [`DSPyRb::Example`s](/reference/example#demos), which the model sees as earlier exchanges.
+- `demos:`, an Array of [`DSPyRb::Example`s](/reference/example#demos), which the model sees as earlier exchanges;
+- `lm:`, a [model of its own](#a-model-of-its-own);
+- `config:`, model options its calls send, such as `{ temperature: 0.2 }`, over its LM's own.
 
 Make a predictor with `[]`, never `new`.
 
-A predictor takes no model options, such as `temperature`, unlike DSPy's `Predict`. Run it in a [`DSPyRb.context`](/reference/context) with [a copy of the LM](/reference/lm#copies-and-options) instead. [Coming from DSPy](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet) lists what else isn't in Ruby on DSPy yet.
+## A model of its own
+
+A predictor calls the model in force, the one [Configuration](/reference/configuration) or a [`DSPyRb.context`](/reference/context) sets, unless it holds one of its own. Each step of a program can then run on the model that suits it. Here `config.lm` is gpt-6-luna, and replies go to the stronger gpt-6-sol:
+
+<OwnLm />
+
+<OwnLmOutput />
+
+- A call goes to the first model it finds: the call's own, the predictor's, the nearest `DSPyRb.context`'s, then `config.lm`, [as in DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L160).
+- `call` takes `lm:` and `config:` for that call alone, as `reply.call(ticket:, lm: other, config: { temperature: 0.9 })`. Its `config:` goes over the predictor's.
+- `lm` reads a predictor's own model, `nil` when it has none. `with_lm(lm)` gives a copy holding `lm`, and `with_lm(nil)` a copy without one.
+- [Gates](/reference/gates), [listeners](/reference/context#options), [`spend`](/reference/spend), [streaming](/reference/streaming), `Evaluate` and [optimizers](/reference/few-shot#compiling) see the model each call went to.
+- [`save`](/reference/save-and-load#a-model-of-its-own) keeps a predictor's model, never its key.
 
 ## ChainOfThought
 
@@ -52,7 +68,7 @@ A predictor takes no model options, such as `temperature`, unlike DSPy's `Predic
 
 <ChainOfThoughtOutput />
 
-`ChainOfThought` takes `instructions:` and `demos:` too.
+`ChainOfThought` takes `instructions:`, `demos:`, `lm:` and `config:` too.
 
 ## The prediction
 
@@ -94,6 +110,8 @@ A predictor takes no model options, such as `temperature`, unlike DSPy's `Predic
 - A [reserved input name](/reference/signatures#names), or text holding DSPy's custom-type markers, raises `DSPyRb::Error` before anything is sent.
 - Reading an output the prediction doesn't have raises `NoMethodError`, or `KeyError` with `[]`. Reading a [Noul](/reference/decisions#reading-a-yes-or-no) bare, as `result.urgent`, raises `DSPyRb::BareDecision`.
 - A misspelled option raises `ArgumentError`. A `reasoning:` other than `:written`, or `instructions:` that aren't text, raise `DSPyRb::Error`.
+- An `lm:` that is no LM raises `DSPyRb::Error`: `DSPyRb::Predict cannot take lm as given`.
+- A `config:` holding a key, or an option that would change the host, provider or account, raises `DSPyRb::Error`, as a [copy of an LM](/reference/lm#copies-and-options) does: `api_base: is refused in config, which keeps its LM's model, host and key: for another model, host or provider, make a new DSPyRb::LM`.
 
 ## Good to know
 
@@ -106,3 +124,5 @@ A predictor takes no model options, such as `temperature`, unlike DSPy's `Predic
 ## In DSPy
 
 `Predict` and `ChainOfThought` are DSPy's [`dspy.Predict`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Predict.md) and [`dspy.ChainOfThought`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/ChainOfThought.md), and a prediction is [`dspy.Prediction`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/primitives/Prediction.md).
+
+`config:` is the `**config` of DSPy's `Predict(signature, **config)`, and `lm:` its `lm`, which DSPy's `set_lm` sets; `with_lm` is `set_lm` on a copy. A call's `lm:` and `config:` are DSPy's [`lm=` and `config=`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L157-L160).

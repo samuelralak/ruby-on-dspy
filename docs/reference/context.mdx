@@ -24,7 +24,7 @@ A test hands its `DummyLM` to the code it tests this way, and [Another reply](/h
 
 ## Options
 
-- `lm:`, a `DSPyRb::LM` or `DSPyRb::DummyLM`, is the block's model.
+- `lm:`, a `DSPyRb::LM` or `DSPyRb::DummyLM`, is the block's model, for every predictor without a [model of its own](/reference/predict#a-model-of-its-own).
 - `adapter:` is its [adapter](/reference/configuration#settings).
 - `on_call:`, a listener, runs after each model call with what it did.
 - `before_call:`, a gate, runs before each call is sent, and refuses it by raising.

@@ -51,6 +51,7 @@ You and optimizers read and replace each predictor's instructions and demos by i
 - `named_predictors` gives `[name, predictor]` pairs, and `instructions` each one's instructions, DSPy's default where none were given.
 - `with_instructions("details" => "...")` gives a copy with new instructions for the predictors named, and `demos` and `with_demos("triage.predict" => [...])` do the same for demos.
 - `fields` and `with_fields("triage.predict" => { urgent: { threshold: 0.8 } })` do the same for [decision settings](/reference/decisions#in-a-program).
+- `with_lm(lm)` gives a copy whose every predictor holds `lm` as its [own model](/reference/predict#a-model-of-its-own), and `lm` reads the one its predictors hold, `nil` when they hold none.
 - A copy shares its other instance variables, such as a cache, with the original, unlike a DSPy copy.
 
 ## Errors
@@ -59,6 +60,7 @@ You and optimizers read and replace each predictor's instructions and demos by i
 - Calling a predictor the program doesn't hold in an instance variable raises `DSPyRb::Error`.
 - Predictors inside an Array or a Hash raise `DSPyRb::Error`, though DSPy takes them: hold each in its own variable.
 - A name `with_instructions`, `with_demos` or `with_fields` can't find raises `DSPyRb::Error`.
+- `lm` raises `DSPyRb::Error` when the predictors hold different models, or the program holds no predictor: `TicketDesk holds no predictor, or its predictors hold several LMs`.
 - A predictor's error comes out of `call` unless `forward` rescues it, but a [gate's refusal](/reference/gates#a-refusal) or a [listener's error](/reference/context#errors) stops the whole call regardless.
 
 ## Good to know
@@ -69,6 +71,6 @@ You and optimizers read and replace each predictor's instructions and demos by i
 
 ## In DSPy
 
-`DSPyRb::Module` is DSPy's [`dspy.Module`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Module.md), and predictors take their names as DSPy's [`named_parameters`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L24-L68) gives them.
+`DSPyRb::Module` is DSPy's [`dspy.Module`](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/modules/Module.md), and predictors take their names as DSPy's [`named_parameters`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L24-L68) gives them. `with_lm` is DSPy's [`set_lm`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/module.py#L179-L216) on a copy, and `lm` its `get_lm`.
 
-DSPy's other Module methods, such as `batch` and `set_lm`, [aren't in Ruby on DSPy yet](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet).
+DSPy's other Module methods, such as `batch` and `deepcopy`, [aren't in Ruby on DSPy yet](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet).

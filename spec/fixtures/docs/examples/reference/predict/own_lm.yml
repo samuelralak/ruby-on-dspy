@@ -1,0 +1,12 @@
+# Priced, so each call's record names the page's model. The answers aren't printed. Stand-ins until captured.
+priced: true
+loads:
+  - reference/configuration/configure.rb
+answers:
+  openai/gpt-6-luna:
+    - summary: "[stand-in] The customer was charged twice for order 4521 and wants one charge refunded."
+  openai/gpt-6-sol:
+    - reply: "[stand-in] Sorry about the double charge on order 4521. We'll refund the extra charge."
+prints: |
+  openai/gpt-6-luna
+  openai/gpt-6-sol
