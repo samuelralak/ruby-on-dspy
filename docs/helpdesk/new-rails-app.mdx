@@ -11,7 +11,14 @@ After reading this guide, you will know:
 - how to set the model and your key;
 - how to make a first prediction in the console.
 
-In this tutorial you build Helpdesk, a Rails app for a support team, where a language model triages each new ticket, pulls out the orders and products it mentions, explains its triage, records what each ticket cost, and suggests replies from the help center when a support agent asks. You also measure how often its triage is right.
+In this tutorial you build Helpdesk, a Rails app for a support team. In Helpdesk, a language model:
+
+- triages each new ticket: it gives the ticket a category and says whether it's urgent;
+- pulls out the orders and products a ticket mentions;
+- explains its triage;
+- suggests a reply from the help center when a support agent asks.
+
+The app records what each ticket cost. You also measure how often triage is right.
 
 In this chapter, you create the app, add Ruby on DSPy and make a first prediction in the console.
 
@@ -50,7 +57,7 @@ The `Gemfile` now ends with `gem "ruby-on-dspy", "~> 0.6.0"`.
 
 ## 3. Install DSPy
 
-The gem installs its own Python and DSPy, apart from any Python you have. Install them:
+The gem installs its own Python and DSPy, separate from any Python you already have. Install them:
 
 ```bash
 bundle exec ruby-on-dspy setup
@@ -58,7 +65,7 @@ bundle exec ruby-on-dspy setup
 
 The first run downloads Python 3.12 and DSPy 3.5.0, which takes a minute or so. Later runs take a second or two.
 
-Then check the install, which calls no model:
+Then check the install. This doesn't call a model:
 
 ```bash
 bundle exec ruby-on-dspy doctor
@@ -73,23 +80,23 @@ ok   hello: ruby-on-dspy 0.6.0, DSPy 3.5.0, Python 3.12.12
 ok   describe: Given the fields `question`, produce the fields `answer`.
 ```
 
-Each line should start with `ok`. Yours shows your home folder where this shows `~`.
+Each line should start with `ok`. Where this output shows `~`, yours shows your home folder.
 
 ## 4. The model and your key
 
 Tell DSPy which model to call, and give it your key.
 
-DSPy reads the key from `OPENAI_API_KEY`. If it's set in your shell, there's nothing to add. If not, keep it in the app's credentials: run `bin/rails credentials:edit` and add:
+DSPy reads the key from the `OPENAI_API_KEY` environment variable. If it's set in your shell, there's nothing to add. If not, keep it in the app's credentials: run `bin/rails credentials:edit` and add:
 
 ```yaml
 openai_api_key: sk-...
 ```
 
-Then create `config/initializers/dspy_rb.rb`. It sets the model every call uses, and hands DSPy the key from credentials when there is one:
+Then create `config/initializers/dspy_rb.rb`. It sets the model every call uses, and passes DSPy the key from credentials, if you added one:
 
 <Initializer />
 
-The model is the [Introduction](/)'s, with its private reasoning off.
+The model is the same as the [Introduction](/)'s, with its private reasoning turned off.
 
 ## 5. A first prediction
 
@@ -117,12 +124,12 @@ bin/rails test
 
 Both should pass, with no offenses and the scaffold's 7 tests.
 
-Rails' CI on GitHub runs these too, and a `system-test` job as well. The scaffold writes no system tests, so that job fails. Delete it, and the blank line above it, from `.github/workflows/ci.yml`.
+The GitHub CI workflow that Rails generates runs these too, plus a `system-test` job. The scaffold writes no system tests, so that job fails. Delete the job, and the blank line above it, from `.github/workflows/ci.yml`.
 
 ## If something goes wrong
 
 <Warning>
-- `DSPyRb::SetupError`: DSPy isn't installed for the gem you have now, which happens after you add or update it. Run `bundle exec ruby-on-dspy setup`. Its message reads, with your own paths:
+- `DSPyRb::SetupError`: DSPy isn't installed for the version of the gem you have. This happens after you add or update the gem. Run `bundle exec ruby-on-dspy setup`. Its message reads, with your own paths:
 
   ```text
   no ruby-on-dspy environment for ~/.rbenv/versions/4.0.10/lib/ruby/gems/4.0.0/gems/ruby-on-dspy-0.6.0/python at ~/.cache/ruby-on-dspy/0.6.0/861389df38bf/venv: run `ruby-on-dspy setup` with this bundle (RUBY_ON_DSPY_ENVIRONMENT says where)
@@ -133,7 +140,7 @@ Rails' CI on GitHub runs these too, and a `system-test` job as well. The scaffol
   LMNotConfiguredError: [openai/gpt-6-luna] no API key (set OPENAI_API_KEY in your environment or in DSPyRb.config.env)
   ```
 
-  Add the key as in step 4, then start a new console, since DSPy reads keys once, when it starts.
+  Add the key as in step 4, then start a new console, since DSPy reads keys only once, when it starts.
 - `DSPyRb::LMAuthError`: OpenAI refused the key. Check it.
 </Warning>
 
@@ -148,7 +155,7 @@ git add --all
 git diff --cached chapter-1 --stat
 ```
 
-Leave out `--stat` to see each change. Expect these to differ, since every app makes its own:
+Leave out `--stat` to see each change. Expect these to differ, since they're different in every app:
 
 - `config/credentials.yml.enc`
 - the migrations' timestamps
