@@ -12,12 +12,18 @@ description: "DSPy's Python names, their names in Ruby on DSPy, and the ones not
 - `dspy.settings.lm` is `DSPyRb.lm`
 - `lm.copy(rollout_id=..., temperature=...)` is `lm.copy(rollout_id: ..., temperature: ...)`
 - `lm.kwargs["rollout_id"]` is `lm.kwargs[:rollout_id]`
+- `dspy.LM(..., prompt_cache=dspy.lm15.CacheConfig(prefix="stable"))` is `DSPyRb::LM[..., prompt_cache: { prefix: "stable" }]`
 - `dspy.Signature` is `DSPyRb::Signature`: its docstring is `instructions`, and `dspy.InputField()` and `dspy.OutputField(desc=...)` are `input` and `output ..., desc:`
 - `dspy.Predict` is `DSPyRb::Predict`
+- `dspy.Predict(signature, temperature=0.7)` is `DSPyRb::Predict[signature, config: { temperature: 0.7 }]`
+- `set_lm(lm)`, on a predictor or a program, is `with_lm(lm)`, which gives a copy, and `get_lm()` is `lm`
+- `predict(question=..., lm=..., config={...})` is `predict.call(question: ..., lm: ..., config: { ... })`
 - `dspy.ChainOfThought` is `DSPyRb::ChainOfThought`
 - `rationale_field_type=str` is `reasoning: :written`
 - `dspy.Module`, the class your programs subclass, is `DSPyRb::Module`
-- `dspy.Prediction` is `DSPyRb::Prediction`
+- `dspy.Prediction` is `DSPyRb::Prediction`, and `completions` keeps its name, each answer a `DSPyRb::Prediction`, so `result.completions.answer` is `result.completions.map(&:answer)`
+- `program.dump_state()` and `program.load_state(state)` keep their names, and a predictor's `load_state` gives a copy
+- `dspy.inspect_history(n=3)` is `DSPyRb.inspect_history(result, 3)`, for the calls behind one result
 - `dspy.ReAct(signature, tools=[...], max_iters=...)` is `DSPyRb::ReAct[signature, tools: [...], max_iters: ...]`
 - a DSPy tool, a Python function with a docstring, is a `DSPyRb::Tool` subclass: its docstring is `desc`, each parameter an `arg`, and its body `call`
 - `dspy.History(messages=[...])` is `DSPyRb::History[messages: [...]]`, and a `dspy.History` input is `input :history, DSPyRb::Types::History`; `history.messages` keeps its name, on a ReAct's `result.history` too
@@ -46,8 +52,7 @@ Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, an
 These parts of DSPy aren't in Ruby on DSPy yet:
 
 - **Modules:** `BestOfN`, `Refine`, `Parallel`, `MultiChainComparison`, `RLM` and `Flex`.
-- **Module methods** beyond those on [Module](/reference/module), such as `batch`, `set_lm`, `deepcopy` and `inspect_history`.
-- **A predictor's model options,** as in `dspy.Predict(signature, temperature=0.7)`.
+- **Module methods** beyond those on [Module](/reference/module), such as `batch` and `deepcopy`.
 - **Optimizers:** `COPRO`, `KNNFewShot`, `KNN`, `InferRules`, `Ensemble`, `BetterTogether` and `BootstrapFinetune`, and GEPA's options that take Python code or a vendor's tracking, such as `instruction_proposer` and `use_wandb`.
 - **Adapters:** `TwoStepAdapter`, and adapters of your own.
 - **Models:** `Embedder`, models of your own built on `BaseLM`, and an LM's `finetune`, `launch`, `kill` and `reinforce`.
@@ -56,13 +61,12 @@ These parts of DSPy aren't in Ruby on DSPy yet:
 - **Tools:** `ColBERTv2`, `Embeddings`, `PythonInterpreter`, `LocalInterpreter` and `InterpreterPool`, and `Tool.from_mcp_tool` and `Tool.from_langchain`.
 - **Async and streaming:** `acall`, `asyncify` and `StatusMessageProvider`, and `streamify`'s options other than `stream_listeners`.
 - **Settings:** `dspy.configure`'s settings other than `lm` and `adapter`, such as `track_usage` and `callbacks`.
-- **Utilities:** `inspect_history`, `enable_litellm_logging` and `disable_litellm_logging`.
+- **Utilities:** `enable_litellm_logging` and `disable_litellm_logging`.
 - **Experimental:** `Citations`, `Document`, a decision type inside `Annotated` or as a tool's argument, and `get_criteria`.
 
 For some, Ruby on DSPy has another way:
 
-- For `track_usage` and `inspect_history`, a prediction's [`spend`](/reference/spend) gives each call's messages, tokens and cost.
+- For `track_usage`, a prediction's [`spend`](/reference/spend) gives each call's messages, tokens and cost.
 - For `callbacks`, [`DSPyRb.context`](/reference/context#options) takes listeners and gates.
 - For `Parallel` and `batch`, call your program from [Ruby threads](/reference/process#threads).
-- For a predictor's own model or options, run it in a `DSPyRb.context` with [a copy of the LM](/reference/lm#copies-and-options).
 - For `Annotated[bool, Noul[...]]` or `Annotated[Literal[...], Choice[...]]`, give a `Types::Boolean` or `Types::Literal` output [`with_criteria`](/reference/decisions#settings).
