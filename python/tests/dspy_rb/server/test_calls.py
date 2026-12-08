@@ -17,8 +17,9 @@ from dspy.clients import execution
 from dspy.lm15 import ImagePart, Message, RateLimitError, Request, Response
 from dspy.utils.callback import BaseCallback
 
-from dspy_rb.server import calls
-from dspy_rb.wire.shapes import JsonValue, PendingCall
+from dspy_rb.server import build, calls, standins
+from dspy_rb.server.ruby import Ruby
+from dspy_rb.wire.shapes import LM, Field, JsonValue, PendingCall, Predictor
 from tests.support.bounds import WAIT, wait_until
 from tests.support.engine import AsyncEngine, AsyncPaced, Engine, Paced
 from tests.support.peer import Peer
@@ -316,3 +317,22 @@ def test_a_media_part_dspys_own_types_never_make_is_refused_wherever_it_is() -> 
     request = Request(model=model.model, messages=(made,))
 
     assert execution.prepare(model, request, {}).request is request
+
+
+def test_a_step_keeps_the_lm_ruby_built_through_dspys_reset_and_any_other_is_reset_as_dspy_does(ruby: Ruby) -> None:
+    """The copies DSPy's optimizers start from, reset (primitives/base_module.py:148-155), keep a step's own LM."""
+    calls.install()
+
+    fields = [Field(name="question", role="input"), Field(name="answer", role="output")]
+    own = build.predictor(Predictor(kind="predict", fields=fields, lm=LM(model="openai/m", options={})), ruby)
+    plain = dspy.Predict("question -> answer")
+
+    plain.lm = dspy.LM("openai/m")
+    copy = own.module.reset_copy()
+
+    plain.reset()
+
+    # DSPy's copy copies the LM too, so it is matched by what Ruby built it from.
+    kept = getattr(copy.named_predictors()[0][1].lm, standins.BUILT)[0]
+
+    assert [kept, plain.lm] == [getattr(own.leaf.lm, standins.BUILT)[0], None]

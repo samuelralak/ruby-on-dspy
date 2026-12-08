@@ -77,6 +77,19 @@ module Support
       end
     end
 
+    # Querying's steps, each holding the LM given for it.
+    class Routed < DSPyRb::Module
+      def initialize(query_lm, answer_lm)
+        super()
+        @query = DSPyRb::Predict["question -> query", lm: query_lm]
+        @answer = DSPyRb::ChainOfThought["question, query -> answer", lm: answer_lm]
+      end
+
+      def forward(question:)
+        @answer.call(question:, query: @query.call(question:).query)
+      end
+    end
+
     # One list given to a thought and an answer, and added to after each, as DSPy's tool_use tutorial; or a copy each.
     class Looping < DSPyRb::Module
       def initialize(copied: false)

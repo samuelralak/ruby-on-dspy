@@ -789,13 +789,15 @@ RSpec.describe DSPyRb::Predict, "saving and loading its LM", :one_python do
     expect([loaded.model, loaded.options]).to eq(["openai/gpt-4.1-mini", options])
   end
 
-  it "keeps its own through its own load, its key never saved, and gives none from an optimizer that resets it" do
+  it "keeps its own through its own load, a file holding none and an optimizer that resets it, never saving its key" do
     predictor = described_class["question -> answer", lm:]
     trainset = [DSPyRb::Example[question: "?", answer: "4"].with_inputs(:question)]
     state = predictor.dump_state
+    bare = described_class["question -> answer"].dump_state
 
-    expect([predictor.load_state(state).lm, state.to_s.include?("spec-openai-key")]).to eq([lm, false])
-    expect(DSPyRb::LabeledFewShot[k: 1].compile(predictor, trainset:).lm).to be_nil
+    expect([predictor.load_state(state).lm, predictor.load_state(bare).lm, state.to_s.include?("spec-openai-key")])
+      .to eq([lm, lm, false])
+    expect(DSPyRb::LabeledFewShot[k: 1].compile(predictor, trainset:).lm).to eq(lm)
   end
 end
 

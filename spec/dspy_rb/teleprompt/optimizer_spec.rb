@@ -234,3 +234,33 @@ RSpec.describe DSPyRb::Optimizer, "compiling a predictor holding a DummyLM's lis
     expect([compiled.demos.map(&:answer), own.next_index, recorded]).to eq([["4"], nil, []])
   end
 end
+
+RSpec.describe DSPyRb::Optimizer, "compiling a Module whose steps hold LMs of their own", :one_python, :quiet do
+  let(:query) { DSPyRb::DummyLM[{ "question" => { query: "Sum." } }] }
+
+  let(:answer) { DSPyRb::DummyLM[{ "query" => { plan: "Add.", answer: "4" } }] }
+
+  let(:trainset) { %w[1+3 2+2].map { DSPyRb::Example[question: "#{_1}?", answer: "4"].with_inputs(:question) } }
+
+  # Each scores candidates made from DSPy's reset copies (random_search.py:83, teleprompt_optuna.py:49).
+  {
+    DSPyRb::BootstrapFewShotWithRandomSearch => [{ num_candidate_programs: 1 }, {}],
+    DSPyRb::BootstrapFewShotWithOptuna => [{ num_candidate_programs: 1 }, { max_demos: 1 }]
+  }.each do |optimizer, (options, compiling)|
+    it "scores #{optimizer.name.delete_prefix("DSPyRb::")}'s candidates on each step's own LM, and gives it back" do
+      script({ fields: { query: "In force.", answer: "In force." } })
+
+      seen = []
+
+      metric = lambda do |gold, predicted, _ = nil|
+        seen << predicted.answer
+        gold.answer == predicted.answer
+      end
+
+      program = Support::Programs::Routed.new(query, answer)
+      compiled = optimizer[metric:, **options].compile(program, trainset:, **compiling)
+
+      expect([seen.uniq, compiled.named_predictors.map { _2.lm }, recorded]).to eq([["4"], [query, answer], []])
+    end
+  end
+end

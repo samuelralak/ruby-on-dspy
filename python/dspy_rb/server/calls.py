@@ -1,4 +1,4 @@
-"""DSPy's seams around a model call: its request adapted and checked, counted as it goes out, recorded as it ends."""
+"""DSPy's seams: a model call adapted, checked, counted and recorded; a step's own LM kept through DSPy's reset."""
 
 import asyncio
 import functools
@@ -16,7 +16,7 @@ from dspy.clients.execution import PreparedCall
 from dspy.lm15 import ImagePart, Message, Request
 from dspy.utils.dummies import DummyLM
 
-from dspy_rb.server import adaptation, facts
+from dspy_rb.server import adaptation, facts, standins
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire.channel import Channel
 
@@ -49,7 +49,7 @@ SEAMS: Final = _Seams()
 
 
 def install() -> None:
-    """Wrap DSPy's seams once in this process, then prove them with calls of its own, or put them back."""
+    """Wrap DSPy's seams once in this process, then prove a model call's with calls of its own, or put them back."""
     with SEAMS.lock:
         if SEAMS.installed:
             return
@@ -59,12 +59,14 @@ def install() -> None:
             (execution, "execute", execution.execute),
             (execution, "aexecute", execution.aexecute),
             (execution, "snapshot_request", execution.snapshot_request),
+            (dspy.Predict, "reset", dspy.Predict.reset),
         )
         marked: Seams = (
             (execution, "prepare", _adapted(execution.prepare)),
             (execution, "execute", _marked(execution.execute)),
             (execution, "aexecute", _amarked(execution.aexecute)),
             (execution, "snapshot_request", _checked(execution.snapshot_request)),
+            (dspy.Predict, "reset", _keeping(dspy.Predict.reset)),
         )
 
         _put(marked)
@@ -76,6 +78,20 @@ def install() -> None:
             raise
 
         SEAMS.installed = True
+
+
+# A step's own LM, which Ruby built, kept through DSPy's reset (predict/predict.py:68-72), so optimizers tune on it.
+def _keeping(reset: Callable[[dspy.Predict], None]) -> Callable[[dspy.Predict], None]:
+    @functools.wraps(reset)
+    def keeping(self: dspy.Predict) -> None:
+        own = getattr(self, "lm", None)
+
+        reset(self)
+
+        if hasattr(own, standins.BUILT):
+            self.lm = own
+
+    return keeping
 
 
 def _put(seams: Seams) -> None:

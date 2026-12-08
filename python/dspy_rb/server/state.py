@@ -88,12 +88,15 @@ def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source:
         instructions=None if unchanged else instructions,
         demos=[conversion.wire_example(each) for each in demos],
         decisions=_decisions(leaf.fields, {} if held is None else held.fields),
-        lm=_lm(leaf.lm, None if held is None else held.lm),
+        lm=_lm(leaf.lm, None if held is None else held.lm, source),
     )
 
 
 # The LM it holds, as Ruby described the one it gave where DSPy's state of it is unchanged; else from that state.
-def _lm(holds: dspy.BaseLM | None, gave: dspy.BaseLM | None) -> LM | DummyLM | None:
+def _lm(holds: dspy.BaseLM | None, gave: dspy.BaseLM | None, source: Source) -> LM | DummyLM | None:
+    # A file saved with no LM leaves a step its own; a compile's copies keep it through reset (calls._keeping).
+    holds = gave if holds is None and source == "loaded" else holds
+
     if holds is None:
         return None
 
