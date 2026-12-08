@@ -1,11 +1,27 @@
 """A streamed call: DSPy's values as lines before the reply, none once cancelled, and a provider's failure."""
 
-from typing import Final
+from typing import Final, cast
 
 import dspy
+import pytest
 
+from dspy_rb.server import build, standins, streaming
+from dspy_rb.server.ruby import Ruby
 from dspy_rb.server.serve import Server
-from dspy_rb.wire.shapes import Cancelled, Completed, Failed, JsonValue, Streamed, StreamResponse
+from dspy_rb.wire.lines import RefusedError
+from dspy_rb.wire.shapes import (
+    Cancelled,
+    Completed,
+    Failed,
+    Field,
+    JsonValue,
+    Part,
+    Predictor,
+    RubyProgram,
+    Streamed,
+    StreamListener,
+    StreamResponse,
+)
 from tests.support.engine import Lms
 from tests.support.peer import Heard, Peer, Start
 from tests.support.programs import predictor
@@ -107,3 +123,31 @@ def test_a_provider_failing_mid_answer_fails_the_call_after_the_values_it_sent(
         "failed",
         "LMServerError",
     )
+
+
+def drafting(ruby: Ruby) -> dspy.Module:
+    """Make a program's stand-in holding a ChainOfThought at draft and a compiled one, which DSPy freezes, at kept."""
+    fields = [Field(name="question", role="input"), Field(name="answer", role="output")]
+    draft = Part(path="draft", predictor=Predictor(kind="chain_of_thought", fields=fields))
+    kept = Part(path="kept", predictor=Predictor(kind="chain_of_thought", fields=fields, compiled=True))
+
+    return build.program(RubyProgram(ruby="Drafting", parts=[draft, kept]), ruby)
+
+
+def test_a_listener_holds_the_leaf_of_the_part_its_path_names_a_frozen_ones_too_as_a_calls_part_is(ruby: Ruby) -> None:
+    module = drafting(ruby)
+    leaves = [cast("dspy.ChainOfThought", standins.part(module, name)).predict for name in ["draft", "kept", "draft"]]
+    paths = ["draft.predict", "kept.predict", "draft.predict.lm"]
+    held = [
+        streaming.listener(module, StreamListener(signature_field_name="answer", predict_path=path)) for path in paths
+    ]
+
+    assert [each.predict is leaf for each, leaf in zip(held, leaves, strict=True)] == [True, True, True]
+
+
+@pytest.mark.parametrize("path", ["callbacks", "nowhere"])
+def test_a_listeners_path_no_part_is_at_is_refused(ruby: Ruby, path: str) -> None:
+    listening = StreamListener(signature_field_name="answer", predict_path=path)
+
+    with pytest.raises(RefusedError, match=rf"^a stream listener's predict_path {path} names no part of the program$"):
+        streaming.listener(drafting(ruby), listening)

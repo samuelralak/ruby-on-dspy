@@ -1,11 +1,11 @@
 """DSPy's own streamify over one call: each StreamResponse and StatusMessage written to Ruby as DSPy yields it."""
 
-import functools
 from typing import cast
 
 import dspy
 from dspy.streaming import StatusMessage, StreamListener, StreamResponse
 
+from dspy_rb.server import standins
 from dspy_rb.server.traffic import Exchange
 from dspy_rb.wire import lines, shapes
 from dspy_rb.wire.channel import Channel
@@ -22,7 +22,7 @@ def streamed(
     A cancel stops what starts next, never the model call running, which ends and is recorded as any call's does.
     """
     # Built for each call: one of DSPy's that has ended streams nothing more (streaming/streaming_listener.py:157-166).
-    fresh = [_listener(module, each) for each in listeners]
+    fresh = [listener(module, each) for each in listeners]
     prediction = None
 
     # Drained to its end on this pool thread, so the call has ended, and every line is written, before the reply.
@@ -35,9 +35,17 @@ def streamed(
     return cast("dspy.Prediction", prediction)
 
 
-# DSPy's own, its predict the predictor at the path Ruby gives, in the module or the program stand-in holding it.
-def _listener(module: dspy.Module, each: shapes.StreamListener) -> StreamListener:
-    predict = None if each.predict_path is None else functools.reduce(getattr, each.predict_path.split("."), module)
+def listener(module: dspy.Module, each: shapes.StreamListener) -> StreamListener:
+    """Make DSPy's own listener, its predict the leaf of the part Ruby names, found among the parts as a call's is."""
+    part = None if each.predict_path is None else standins.part(module, each.predict_path)
+
+    if each.predict_path is not None and part is None:
+        reason = f"a stream listener's predict_path {each.predict_path} names no part of the program"
+
+        raise lines.RefusedError(reason)
+
+    # The leaf its calls go through, first in DSPy's names, as Ruby's component_name names it.
+    predict = None if part is None else part.named_predictors()[0][1]
 
     return StreamListener(each.signature_field_name, predict, each.predict_name, bool(each.allow_reuse))
 

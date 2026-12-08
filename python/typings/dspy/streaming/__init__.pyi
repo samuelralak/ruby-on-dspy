@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from typing import Any
 
 class StreamListener:
+    # The predictor whose stream it reads, as given (streaming/streaming_listener.py:52); None matches by field name.
+    predict: Any
     def __init__(
         self,
         signature_field_name: str,
