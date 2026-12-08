@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "tmpdir"
+require_relative "jev"
 require_relative "priced"
 require_relative "scripted"
 
@@ -41,14 +43,14 @@ module Docs
 
     EXAMPLES = File.join(Support::ROOT, "docs", "examples")
 
-    # The examples under `folder` to run, by their paths in it: not the Helpdesk app's copies, its own tests' to prove.
+    # The examples under `folder` to run, by their paths in it: not the Helpdesk app's copies, nor a page's tests.
     def self.examples(folder = EXAMPLES)
-      Dir.glob("**/*.rb", base: folder).reject { _1.start_with?("helpdesk/") }
+      Dir.glob("**/*.rb", base: folder).reject { _1.start_with?("helpdesk/") || _1.end_with?("_test.rb") }
     end
 
     # What the example prints, once it has used every answer; the gem's settings and the keys are put back after it.
     def printed
-      output = isolated { keyed { listened { captured { loaded } } } }
+      output = apart { isolated { keyed { listened { captured { loaded } } } } }
       left = priced ? unsent : unused
 
       raise "#{file} leaves answers for #{left.join(" and ")} unused" if left.any?
@@ -70,11 +72,16 @@ module Docs
       # A Python started before would keep its own settings, not those the example configures.
       DSPyRb::Runtime::Registry.shutdown
 
-      priced ? Priced.call(answers, usage, file) : Scripted.call(self)
+      priced ? Priced.call(answers, usage, file) : Scripted.call(self, answers, file)
       quiet ? Support.unheard(&) : yield
     ensure
       DSPyRb::Runtime::Registry.shutdown(0)
       Support.configure(**saved)
+    end
+
+    # A folder of the example's own, removed after it, where a file it writes lands as a reader's script writes one.
+    def apart(&)
+      Dir.mktmpdir("ruby-on-dspy-example-") { Dir.chdir(_1, &) }
     end
 
     # The example and what it builds on, in a module of their own.
@@ -132,6 +139,7 @@ module Docs
       lm = models[model]
       given = answers.fetch(model)
 
+      return Jev.sent?(model, given) if Jev.model?(model)
       return false unless lm
       return lm.next_index.nil? if given.is_a?(::Array)
 

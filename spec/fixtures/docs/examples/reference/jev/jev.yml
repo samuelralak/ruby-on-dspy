@@ -4,10 +4,10 @@ loads:
 answers:
   openai/gpt-6-luna: []
   typesafe:jev-latest:
-    - urgent: {noul: 0.64}
-      severity: {probabilities: {"0": 0.0, "1": 0.02, "2": 0.98}, confidence: 0.97}
-      team: {probabilities: {billing: 0.19, technical: 0.81}, confidence: 0.62}
+    - urgent: {noul: 0.82}
+      severity: {probabilities: {"0": 0.0, "1": 0.01, "2": 0.99}, confidence: 0.98}
+      team: {probabilities: {billing: 0.27, technical: 0.73}, confidence: 0.46, choice: technical}
 prints: |
-  urgent: true, probability 0.64
-  severity: level 2, probabilities {0 => 0.0, 1 => 0.02, 2 => 0.98}
-  team: technical, probabilities {"billing" => 0.19, "technical" => 0.81}
+  urgent: true, probability 0.82
+  severity: level 2, probabilities {0 => 0.0, 1 => 0.01, 2 => 0.99}
+  team: technical, probabilities {"billing" => 0.27, "technical" => 0.73}

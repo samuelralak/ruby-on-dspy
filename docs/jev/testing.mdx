@@ -1,0 +1,177 @@
+---
+title: "Testing your questions"
+description: "Try the inbox's questions on Jev where they're most likely to go wrong, and test its Ruby offline"
+---
+
+import HardCasesBudget from "/snippets/examples/jev/testing/hard_cases.budget.mdx";
+import HardCasesTrials from "/snippets/examples/jev/testing/hard_cases.trials.mdx";
+import HardCasesOutput from "/snippets/examples/jev/testing/hard_cases.output.mdx";
+import Wordings from "/snippets/examples/jev/testing/wordings.mdx";
+import WordingsOutput from "/snippets/examples/jev/testing/wordings.output.mdx";
+import Criteria from "/snippets/examples/jev/testing/criteria.mdx";
+import CriteriaOutput from "/snippets/examples/jev/testing/criteria.output.mdx";
+import InboxTest from "/snippets/examples/jev/testing/inbox_test.mdx";
+
+After reading this guide, you will know:
+
+- how to test your questions on Jev, within a budget;
+- what to check, in order, when an answer looks wrong;
+- how to compare two wordings in one call;
+- how to test your Ruby without calling Jev.
+
+[Scores](/jev/scores) left the inbox asking five questions and acting on the answers. Jev always answers in the shape a question asks for, such as a probability for a Noul. That doesn't mean the answer is right. So before the inbox meets real customers, try it on the messages where Jev is most likely to go wrong. In this guide, you run those trials and follow one wrong answer to its cause. Then you test your Ruby code without calling Jev.
+
+## A budget for the trials
+
+Trials call Jev, and each call costs money. So set a budget first, as the [hooks guide](/production/hooks#stop-a-job-before-it-spends-too-much) does. Create `hard_cases.rb`, starting with the budget:
+
+<HardCasesBudget />
+
+- `refuse_over_budget` runs before each call, once you pass it as `before_call:` below. When the limit is spent, it raises, and the call isn't made.
+- `add_cost` runs after each call, once you pass it as `on_call:`. It adds the call's cost to `spent`. A call answered from DSPy's cache adds nothing. A call with no known price counts as the whole limit, so the next call is refused.
+
+The limit is a tenth of a cent. At Jev's price, that covers about thirty trials.
+
+Each trial sends its conversation and charges to TypeSafe's API. So use made-up ones, or check real ones for personal data first.
+
+## Hard cases
+
+Easy messages pass, so trials on them teach you little. Spend the trials on the cases most likely to go wrong, and on cases whose answer should be no:
+
+- a double charge the customer wants as credit;
+- a sarcastic message;
+- a customer who doesn't want their money back;
+- a deposit and a balance, two $40 payments that aren't a double charge;
+- one payment split in two, across two cards or in two instalments.
+
+Add them to the end of `hard_cases.rb`:
+
+<HardCasesTrials />
+
+- `paid` builds a paid $40 charge with the description you give it.
+- Each trial asks Jev about the message. It asks about the charges only when `double_charge_possible?` says a double charge is possible.
+- Each trial prints its route beside both answers. The route alone wouldn't show which answer led to it.
+- `jev_trials.json` saves each trial: the message, the state Jev read in each request, and the version of Jev that answered. Together with `inbox.rb` in git, that's everything each request held, so you can send it again.
+- The script writes the file after each trial. So if the budget stops a run, the file still has the trials that ran, and the script prints why it stopped.
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb hard_cases.rb
+```
+
+<HardCasesOutput />
+
+Every route follows the shop's rule:
+
+- The credit and the sarcastic message are both real double charges, but neither customer asks for the money back. Jev answers 0.8 about both orders' charges, so a person checks them. That person can honour the credit.
+- For the customer who doesn't want their money back, Jev answers 0.02 on the refund question. The message goes to deliveries.
+- For the deposit and the balance, Jev answers 0.35. Jev leans no, but 0.35 is above `CHECK_CHARGES`, 0.2, so a person checks the charges.
+- For the two split payments, Jev answers 0.17 and 0.13. Both are below `CHECK_CHARGES`, so the refunds team answers them and can explain the split.
+
+## When an answer looks wrong
+
+The split payments didn't always get answers that low. When the charges were asked about in the same request as the conversation, Jev answered 0.21 for order 1093, and 0.44 for order 1094. Both are above `CHECK_CHARGES`, so both would have gone to a needless check.
+
+To find the cause of a wrong answer like that, check these in order:
+
+1. **The payload,** what was actually sent. Here, the state and the questions were what the inbox meant to send.
+2. **The state,** what Jev read. A person shown the two charges sees one payment in parts. But the state also held the conversation, where the customer says we took $40 twice. The question about the charges doesn't need that.
+3. **The options,** the answers Jev picks from. A Noul has two, yes and no, and both fit.
+4. **The scope,** how much the question asks. `charged_twice` asks one thing.
+5. **The wording.** The question names `` `inputs.charges` ``, and its criteria are about the charges.
+
+Step 2 is the cause. The refund question needs the customer's words, but those words swayed Jev's answer about the charges. The fix is to ask about the charges in a second request, with only the charges in its state. That's how [Decisions in code](/jev/decisions) asks. Asked on their own, the two split payments came back 0.17 and 0.13 in the trials above, so the refunds team answers both.
+
+## A revised question, on the same state
+
+Another fix to try: name the tricky case, a payment made in parts, in the criteria. To compare, ask the revised question and the inbox's own in one call, about the same charges. Create `wordings.rb`:
+
+<Wordings />
+
+- `RevisedChargedTwice` adds "a payment made in parts or instalments" to its description for no. Nothing else changes.
+- `CompareChargeQuestions` inherits from `ReadCharges` and adds one more question. A signature that inherits another keeps its instructions, inputs and questions.
+- `revised` is a Hash that puts the revised answer under `charged_twice`, the name `route` looks for. `route` reads answers with `[]`, which works the same on a Hash and on a prediction. So `route` needs no change.
+- The script runs on both split payments. It also runs on a case the revision wasn't written for: the conversation from [The state](/jev/state), a real double charge where the customer wants the money back.
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb wordings.rb
+```
+
+<WordingsOutput />
+
+The revision lowers both split payments further, from 0.16 to 0.06 and 0.04. But no route changes. It also lowers the real double charge, from 0.84 to 0.75. So it fixes nothing the second request hadn't already fixed, and it weakens the answer on the case that matters. The inbox keeps its own question.
+
+Order 1093's charges came back 0.16 here, and 0.17 in the trial. An answer can move a little from one call to the next.
+
+## With and without criteria
+
+The criteria themselves get the same test. Try each Noul [with and without them](https://docs.typesafe.ai/primitives/noul), and keep whichever answers better. Create `criteria.rb`:
+
+<Criteria />
+
+`with_criteria` asks the refund question with the inbox's criteria. `without_criteria` asks it as a plain `DSPyRb::Types::Noul`, with none. Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb criteria.rb
+```
+
+<CriteriaOutput />
+
+Look at the question about where refunds go. Without criteria, Jev answers 0.4, which is neither a clear yes nor a clear no. With them, it answers 0.07, a clear no. That's because the description for no names a question about the refund policy. So the criteria stay.
+
+## Yellow flags
+
+Each fix so far changed a question or its state. A good change makes a question's meaning clearer, or the state better. A change made only to get one answer right tends to break on new messages, and on the next version of Jev. Watch for these warning signs, or yellow flags:
+
+- criteria that name your test messages, or that gain a new clause for each failing case;
+- caveats added to explain away a quirk of the model;
+- thresholds moved to fit particular cases;
+- tests that check an exact probability;
+- code that quietly overrides Jev's answers.
+
+Naming a kind of case that confuses a question is a fair change, not a flag. The revision did that: it named a payment made in parts. Quoting order 1093's message in the criteria would be a flag. So would raising `CHECK_CHARGES` above 0.35 just so the deposit and the balance skip their check.
+
+The real fix is usually better state, a separate question, or a check in your code. Test each change on messages you didn't use while making it.
+
+## A test of the inbox
+
+The trials test Jev's answers. A test of `Inbox` checks your Ruby: given these answers, does the message go where the rule says?
+
+The test runs offline on a [`DummyLM`](/reference/dummy-lm), DSPy's stand-in model. A `DummyLM` answers each call with answers you write in advance. You pass it to `call` as `lm:`. Create `inbox_test.rb`:
+
+<InboxTest />
+
+- `answered` scripts an answer to every question `ReadThread` asks: a probability for each Noul, and probabilities and a confidence for the Score and the Choice.
+- `routed` also scripts the answer about the charges, when `double_charge_possible?` says a double charge is possible. Then it returns the route.
+- Each test scripts Jev's answers for one case and checks where the message goes. No test checks a probability.
+- The second and third tests check that the inbox doesn't refund at once when it shouldn't. In the second, Jev is only 0.8 sure of a double charge. In the third, Jev is 0.99 sure, but nobody asked for the money back. Either way, a person checks the charges first.
+- The fourth checks that an order is never refunded twice. Its second charge is already refunded, so the charges question isn't asked, and the refunds team answers.
+
+Add `minitest` to your Gemfile and run `bundle install`. Then run the test:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb inbox_test.rb
+```
+
+It ends with `5 runs, 5 assertions, 0 failures, 0 errors, 0 skips`.
+
+`describe` and `it` come from Minitest. In a Rails app, write the same tests as `test "..." do` blocks, as [Triage](/helpdesk/triage#8-test-a-new-ticket) does in the Helpdesk app. A `DummyLM` runs inside DSPy, so the machine that runs your tests needs DSPy installed. Run `bundle exec ruby-on-dspy setup` there, as Triage [adds to CI](/helpdesk/triage#9-run-the-tests-on-any-machine).
+
+## Good to know
+
+<Note>
+- `jev-latest` always points to Jev's newest release. A call's `response_model` gives the version that answered, such as `jev-1.14.0`. Once your questions work well on your own messages, use that exact version, as `typesafe:jev-1.14.0`. Then a new release can't change your answers without you knowing.
+- A failed call raises a `DSPyRb::DSPyError`, such as `DSPyRb::LMRateLimitError`. Never rescue one and treat it as a no.
+- [ReAnchor](/reference/re-anchor) tunes DSPy's own settings on examples you've labelled, so they score well on a metric. Those settings are the threshold behind `?`, a Score's cut points and a Choice's weights. `Inbox` sets its thresholds from costs instead, so it doesn't use those settings.
+</Note>
+
+You now know where the inbox's questions hold, and its Ruby is tested without Jev.
+
+## Next
+
+<Card title="Jev" icon="book-open" href="/reference/jev">
+  What Jev answers, what it takes and what it refuses.
+</Card>

@@ -1,0 +1,21 @@
+loads:
+  - jev/scores/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - late_order: {noul: 0.99}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+    - late_order: {noul: 0.01}
+      frustration: {probabilities: {"0": 0.98, "1": 0.02, "2": 0.0}, confidence: 0.97}
+    - late_order: {noul: 0.99}
+      frustration: {probabilities: {"0": 0.0, "1": 0.0, "2": 1.0}, confidence: 1.0}
+    - late_order: {noul: 0.01}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+    - late_order: {noul: 0.58}
+      frustration: {probabilities: {"0": 0.98, "1": 0.02, "2": 0.0}, confidence: 0.97}
+    - late_order: {noul: 0.97}
+      frustration: {probabilities: {"0": 0.12, "1": 0.88, "2": 0.0}, confidence: 0.82}
+prints: |
+  2.0 (late order 0.99): Order 1070 is two weeks late. Cancel it, I'm buying elsewhere.
+  0.88 (late order 0.97): Order 1070 is a week late and nobody answers my emails.
+  0.02 (late order 0.58): The tracking for order 1071 hasn't moved since Tuesday.
+  0.0 (late order 0.99): My parcel for order 1070 is two days late. Any news?

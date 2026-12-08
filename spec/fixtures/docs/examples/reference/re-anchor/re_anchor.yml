@@ -1,60 +1,59 @@
 quiet: true
 loads:
-  - reference/configuration/configure.rb
   - reference/decisions/assess_ticket.rb
 answers:
-  openai/gpt-6-luna:
+  typesafe:jev-latest:
     every customer:
-      urgent: {noul: 0.99}
-      severity: {probabilities: {"0": 0.01, "1": 0.09, "2": 0.9}, confidence: 0.98}
-      team: {probabilities: {billing: 0.05, technical: 0.95}, confidence: 0.96}
+      urgent: {noul: 0.82}
+      severity: {probabilities: {"0": 0.0, "1": 0.01, "2": 0.99}, confidence: 0.98}
+      team: {probabilities: {billing: 0.27, technical: 0.73}, confidence: 0.46, choice: technical}
     reset email:
-      urgent: {noul: 0.98}
-      severity: {probabilities: {"0": 0.05, "1": 0.65, "2": 0.30}, confidence: 0.78}
-      team: {probabilities: {billing: 0.01, technical: 0.99}, confidence: 0.99}
+      urgent: {noul: 0.87}
+      severity: {probabilities: {"0": 0.0, "1": 0.0, "2": 1.0}, confidence: 1.0}
+      team: {probabilities: {billing: 0.0, technical: 1.0}, confidence: 1.0, choice: technical}
     declined at checkout:
-      urgent: {noul: 0.9}
-      severity: {probabilities: {"0": 0.1, "1": 0.8, "2": 0.1}, confidence: 0.8}
-      team: {probabilities: {billing: 0.9, technical: 0.1}, confidence: 0.9}
+      urgent: {noul: 0.44}
+      severity: {probabilities: {"0": 0.03, "1": 0.37, "2": 0.6}, confidence: 0.36}
+      team: {probabilities: {billing: 0.93, technical: 0.07}, confidence: 0.86, choice: billing}
     timing out:
-      urgent: {noul: 0.97}
-      severity: {probabilities: {"0": 0.05, "1": 0.75, "2": 0.2}, confidence: 0.82}
-      team: {probabilities: {billing: 0.02, technical: 0.98}, confidence: 0.99}
+      urgent: {noul: 0.77}
+      severity: {probabilities: {"0": 0.0, "1": 0.3, "2": 0.7}, confidence: 0.55}
+      team: {probabilities: {billing: 0.33, technical: 0.67}, confidence: 0.34, choice: technical}
     as a PDF:
       urgent: {noul: 0.85}
-      severity: {probabilities: {"0": 0.1, "1": 0.8, "2": 0.1}, confidence: 0.8}
-      team: {probabilities: {billing: 0.98, technical: 0.02}, confidence: 0.99}
+      severity: {probabilities: {"0": 0.07, "1": 0.89, "2": 0.04}, confidence: 0.84}
+      team: {probabilities: {billing: 0.93, technical: 0.07}, confidence: 0.86, choice: billing}
     change the email:
-      urgent: {noul: 0.05}
-      severity: {probabilities: {"0": 0.85, "1": 0.14, "2": 0.01}, confidence: 0.85}
-      team: {probabilities: {billing: 0.95, technical: 0.05}, confidence: 0.95}
+      urgent: {noul: 0.12}
+      severity: {probabilities: {"0": 0.94, "1": 0.02, "2": 0.04}, confidence: 0.85}
+      team: {probabilities: {billing: 0.14, technical: 0.86}, confidence: 0.72, choice: technical}
     dark mode:
-      urgent: {noul: 0.02}
-      severity: {probabilities: {"0": 0.9, "1": 0.09, "2": 0.01}, confidence: 0.9}
-      team: {probabilities: {billing: 0.01, technical: 0.99}, confidence: 0.99}
+      urgent: {noul: 0.1}
+      severity: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+      team: {probabilities: {billing: 0.0, technical: 1.0}, confidence: 1.0, choice: technical}
     app crashes:
-      urgent: {noul: 0.05}
-      severity: {probabilities: {"0": 0.2, "1": 0.75, "2": 0.05}, confidence: 0.85}
-      team: {probabilities: {billing: 0.02, technical: 0.98}, confidence: 0.99}
+      urgent: {noul: 0.26}
+      severity: {probabilities: {"0": 0.0, "1": 0.99, "2": 0.01}, confidence: 0.98}
+      team: {probabilities: {billing: 0.0, technical: 1.0}, confidence: 1.0, choice: technical}
     Search is slow:
-      urgent: {noul: 0.02}
-      severity: {probabilities: {"0": 0.9, "1": 0.09, "2": 0.01}, confidence: 0.94}
-      team: {probabilities: {billing: 0.01, technical: 0.99}, confidence: 0.99}
-    charged twice:
+      urgent: {noul: 0.09}
+      severity: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+      team: {probabilities: {billing: 0.0, technical: 1.0}, confidence: 1.0, choice: technical}
+    my last invoice:
       urgent: {noul: 0.15}
-      severity: {probabilities: {"0": 0.15, "1": 0.8, "2": 0.05}, confidence: 0.85}
-      team: {probabilities: {billing: 0.99, technical: 0.01}, confidence: 0.99}
+      severity: {probabilities: {"0": 0.9, "1": 0.09, "2": 0.01}, confidence: 0.84}
+      team: {probabilities: {billing: 1.0, technical: 0.0}, confidence: 1.0, choice: billing}
     card twice:
-      urgent: {noul: 0.95}
-      severity: {probabilities: {"0": 0.05, "1": 0.85, "2": 0.1}, confidence: 0.85}
-      team: {probabilities: {billing: 0.99, technical: 0.01}, confidence: 0.99}
+      urgent: {noul: 0.11}
+      severity: {probabilities: {"0": 0.71, "1": 0.26, "2": 0.03}, confidence: 0.52}
+      team: {probabilities: {billing: 1.0, technical: 0.0}, confidence: 1.0, choice: billing}
     cancelled last month:
-      urgent: {noul: 0.2}
-      severity: {probabilities: {"0": 0.1, "1": 0.8, "2": 0.1}, confidence: 0.85}
-      team: {probabilities: {billing: 0.99, technical: 0.01}, confidence: 0.99}
+      urgent: {noul: 0.19}
+      severity: {probabilities: {"0": 0.83, "1": 0.14, "2": 0.03}, confidence: 0.7}
+      team: {probabilities: {billing: 1.0, technical: 0.0}, confidence: 1.0, choice: billing}
 prints: |
-  {train_score_before: 0.8333, train_score: 1.0}
-  {"field" => "urgent", "value" => 0.1}
-  {"field" => "severity", "skipped" => "fitted behavior did not beat the original"}
-  {"field" => "team", "skipped" => "fitted behavior did not beat the original"}
-  {urgent: {"threshold" => 0.1}}
+  {train_score_before: 0.9167, train_score: 0.9167}
+  {"field" => "urgent", "fold_check" => {"passed" => 0, "failed" => 1}, "skipped" => "fitted behavior did not beat the original"}
+  {"field" => "severity", "fold_check" => {"passed" => 0, "failed" => 0}, "skipped" => "fitted behavior did not beat the original"}
+  {"field" => "team", "fold_check" => {"passed" => 0, "failed" => 0}, "skipped" => "fitted behavior did not beat the original"}
+  {}

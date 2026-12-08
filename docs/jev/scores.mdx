@@ -1,0 +1,141 @@
+---
+title: "Scores"
+description: "Send a customer who says they'll leave to a senior agent, with a Score on levels you describe"
+---
+
+import InboxFrustration from "/snippets/examples/jev/scores/inbox.frustration.mdx";
+import InboxThread from "/snippets/examples/jev/scores/inbox.thread.mdx";
+import InboxThreshold from "/snippets/examples/jev/scores/inbox.threshold.mdx";
+import InboxRule from "/snippets/examples/jev/scores/inbox.rule.mdx";
+import Frustration from "/snippets/examples/jev/scores/frustration.mdx";
+import FrustrationOutput from "/snippets/examples/jev/scores/frustration.output.mdx";
+import Senior from "/snippets/examples/jev/scores/senior.mdx";
+import SeniorOutput from "/snippets/examples/jev/scores/senior.output.mdx";
+import LateOrders from "/snippets/examples/jev/scores/late_orders.mdx";
+import LateOrdersOutput from "/snippets/examples/jev/scores/late_orders.output.mdx";
+
+After reading this guide, you will know:
+
+- how to rate a message on levels you describe, with a Score;
+- how to write those levels;
+- why a rule reads one level's probability, not the average;
+- how to use Jev in two stages: find, then rank.
+
+[A team for each message](/jev/teams) sends each message to the right place. The support lead wants one more thing: a customer who's about to leave should get a senior agent. In this guide, Jev rates how frustrated the customer is. A new rule in `Inbox` reads that rating to choose who answers.
+
+## A Score and its levels
+
+How frustrated a customer is isn't yes or no, and it isn't a pick from a list. It's a place on a scale, so the question is a [Score](/jev/judgments#score). The hard part is writing its levels.
+
+Jev reads each level's description on its own. It doesn't see the level's number, or the levels next to it. So words like "a little" or "very" would mean nothing to it. Instead, each level describes something a reader could point to in the message:
+
+- "States the problem and asks for help";
+- "Complains about the trouble it has caused";
+- "Says they will cancel or shop elsewhere".
+
+Customers at the top level will go to a senior agent. So the top level describes only a customer who says they'll leave, not one who is just angry.
+
+## The inbox grows
+
+The Score joins the inbox's questions. That takes two changes to `inbox.rb`. Everything else stays as on [A team for each message](/jev/teams).
+
+First, add the Score after `Team`:
+
+<InboxFrustration />
+
+Its levels go from lowest to highest. DSPy numbers them from 0.
+
+Then ask it in `ReadThread`, in the same call as the other three questions. `ReadThread` gains one output, `frustration`:
+
+<InboxThread />
+
+## Reading a Score
+
+Before a rule acts on a Score, see what its answer holds. Create `frustration.rb`, which asks about one message:
+
+<Frustration />
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb frustration.rb
+```
+
+<FrustrationOutput />
+
+The answer has three parts:
+
+- `probabilities` gives each level's probability, by its number.
+- `value` is the answer's average position on the scale, from 0 to 2. TypeSafe calls it the score.
+- `level` is the level that `value` falls in. DSPy decides it with cut points, halfway between levels by default. You can [set the cut points](/reference/decisions#settings) yourself.
+
+Jev gives 0.68 to level 1, "Complains about the trouble it has caused". It gives 0.32 to level 0, "States the problem and asks for help". So the average position is 0.68, which falls in level 1.
+
+The average can hide a split. Say Jev puts half the probability on "States the problem", and half on "Says they will cancel". The average is then the middle level, which Jev gave no probability at all. So the senior agent rule below reads the top level's own probability, never the average.
+
+## The senior agent rule
+
+The rule sends a message to a senior agent when the top level's probability reaches 0.2. That's low on purpose. Losing a customer who says they'll leave costs far more than a few minutes of a senior agent's time. When missing a case costs more than acting needlessly, [decision theory](/jev/decisions#decision-theory) says to act even when Jev is less sure. So the rule acts on any real chance.
+
+Add the rule's two settings after `TEAM`. `SAYS_LEAVING` is the top level's number, and `SENIOR_AGENT` is its threshold:
+
+<InboxThreshold />
+
+Then add the rule itself after `route`. It reads the top level's own probability:
+
+<InboxRule />
+
+`route` still says where a message goes. `senior_agent?` says who answers it there. If the table says to refund at once, the refund still goes out.
+
+Try it on three messages about one late order, from a plain question to a customer who's leaving. Create `senior.rb`:
+
+<Senior />
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb senior.rb
+```
+
+<SeniorOutput />
+
+Only the customer who says they're buying elsewhere goes to a senior agent.
+
+## A queue in two stages
+
+The senior agent rule acts on each message as it arrives. When deliveries run late, the support lead wants something more: a queue of every message about a late order, with the most frustrated customer first. That takes two jobs:
+
+- **Find** the late orders, with a Noul and a low threshold, 0.1. Leaving a late order out of the queue costs far more than glancing at a message that isn't late. So, as with the senior agent, the queue keeps anything that might be late.
+- **Rank** them, with the Score. The queue sorts the messages it kept by frustration, so the most frustrated customer is answered first. Ranking needs no threshold.
+
+Create `late_orders.rb`:
+
+<LateOrders />
+
+- `LateOrder` is the Noul that finds late orders. `MIGHT_BE_LATE` is its threshold.
+- `ReadLateOrder` asks it and `Inbox::Frustration` in one call. The frustration question is a [speculative question](/jev/teams#asked-every-time) again: when the queue drops a message, its frustration is never read.
+- The queue sorts by `value`, the average position. A rule that acts on one level, like the senior agent rule, reads that level's own probability. But to put customers in order, the average is what you want.
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb late_orders.rb
+```
+
+<LateOrdersOutput />
+
+Jev answered 0.58 that the stalled tracking is a late order. TypeSafe's starting point of 0.7 would drop it from the queue, but the low threshold keeps it. The sign-in and the kettle stay out. The customer who's leaving is answered first.
+
+## Good to know
+
+<Note>
+- A Score's `confidence` comes from Jev. It's low when Jev splits its answer between levels far apart, such as the lowest and the highest. That's a [sign](https://docs.typesafe.ai/confidence) the answer isn't clear enough to act on.
+</Note>
+
+The inbox now knows who should answer a message, as well as where it goes. And a queue of late orders puts the most frustrated customer first.
+
+## Next
+
+<Card title="Testing your questions" icon="flask-conical" href="/jev/testing">
+  Try the inbox on Jev where it's most likely to go wrong, and test its Ruby offline.
+</Card>

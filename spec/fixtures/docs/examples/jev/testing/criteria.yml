@@ -1,0 +1,14 @@
+loads:
+  - jev/scores/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - with_criteria: {noul: 0.04}
+      without_criteria: {noul: 0.09}
+    - with_criteria: {noul: 0.07}
+      without_criteria: {noul: 0.4}
+    - with_criteria: {noul: 0.95}
+      without_criteria: {noul: 0.91}
+prints: |
+  0.04 and 0.09: What's your refund policy on opened items?
+  0.07 and 0.4: Do refunds go back to the original card or to store credit?
+  0.95 and 0.91: Can you reverse the payment for order 1061? I ordered the wrong size.

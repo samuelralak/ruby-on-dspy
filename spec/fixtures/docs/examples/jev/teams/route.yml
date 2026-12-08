@@ -1,0 +1,29 @@
+loads:
+  - jev/teams/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - wants_refund: {noul: 0.02}
+      fits_a_team: {noul: 0.99}
+      team: {probabilities: {deliveries: 1.0, accounts: 0.0, products: 0.0}, confidence: 1.0, choice: deliveries}
+    - wants_refund: {noul: 0.01}
+      fits_a_team: {noul: 0.99}
+      team: {probabilities: {deliveries: 0.0, accounts: 1.0, products: 0.0}, confidence: 1.0, choice: accounts}
+    - wants_refund: {noul: 0.01}
+      fits_a_team: {noul: 0.98}
+      team: {probabilities: {deliveries: 0.0, accounts: 0.0, products: 1.0}, confidence: 1.0, choice: products}
+    - wants_refund: {noul: 0.01}
+      fits_a_team: {noul: 0.38}
+      team: {probabilities: {deliveries: 0.09, accounts: 0.91, products: 0.0}, confidence: 0.86, choice: accounts}
+    - wants_refund: {noul: 0.01}
+      fits_a_team: {noul: 0.02}
+      team: {probabilities: {deliveries: 0.05, accounts: 0.49, products: 0.46}, confidence: 0.24, choice: accounts}
+    - wants_refund: {noul: 0.01}
+      fits_a_team: {noul: 0.31}
+      team: {probabilities: {deliveries: 0.02, accounts: 0.39, products: 0.59}, confidence: 0.38, choice: products}
+prints: |
+  deliveries (fits a team 0.99, deliveries 1.0): My parcel for order 1060 was due Monday and still isn't here.
+  accounts (fits a team 0.99, accounts 1.0): I can't sign in since I changed my email address.
+  products (fits a team 0.98, products 1.0): Does the 2-litre kettle switch off by itself when it boils?
+  general_support (fits a team 0.38, accounts 0.91): Can I get a VAT invoice for order 1061?
+  general_support (fits a team 0.02, accounts 0.49): I recruit for retail firms. Is your head of operations open to a call?
+  general_support (fits a team 0.31, products 0.59): Do you have a discount code for first orders?

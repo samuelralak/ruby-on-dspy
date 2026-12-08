@@ -18,15 +18,19 @@ For each decision, [DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/te
 2. tries each setting between the values it saw, such as a threshold halfway between two probabilities, on the whole trainset;
 3. keeps the best only if it scores strictly better than the setting before and passes a [fold check](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/api/experimental/ReAnchor.md?plain=1#L66-L78): for each of up to five parts of the trainset, a setting is picked on the other parts and scored on the part left out, and those scores together must beat the setting before.
 
-Fitting [`AssessTicket`](/reference/decisions)'s decisions to twelve tickets, scored on `urgent` alone. The team counts a charge it got wrong as urgent, though the customer isn't blocked:
+Fitting [`AssessTicket`](/reference/decisions)'s decisions on [Jev](/reference/jev), to twelve tickets labelled by whether the customer is blocked, as `urgent` asks. The metric scores each answer by the cost of a mistake: a missed blocked customer costs more than a false alarm, so it scores 0 where a false alarm scores 0.5:
 
 <ReAnchor />
 
 <ReAnchorOutput />
 
-On gpt-6-luna, two of those charges came back 15% and 20% likely urgent, so the default threshold of 0.5 calls them no. A threshold of 0.1 gets all twelve right and passes the fold check, so the copy holds it. Severity and team don't change this metric's score, so theirs stay as they were.
+At the default threshold of 0.5, Jev's answers get eleven of the twelve right. The declined card came back 0.44 likely blocked, so it's missed. A threshold between 0.26 and 0.44 would catch it with no false alarm, since no ticket where the customer isn't blocked came back above 0.26, and get all twelve right.
 
-Of the compile's 648 model calls, only the first for each ticket reached the model; DSPy's cache answered the other 636 as it tried each setting.
+But the gain rests on one ticket, and the fold check refuses it (`"failed" => 1`), so ReAnchor keeps the threshold. Severity and team don't change this metric's score, so theirs stay as they were, and the copy's `fields` are empty.
+
+Of the compile's 576 model calls, at most one for each ticket reached Jev; DSPy's cache answered the rest as it tried each setting.
+
+A threshold fitted closely to a [handful of cases](https://docs.typesafe.ai/primitives/noul) tends to break on new ones. To act on what a threshold can't separate, such as a billing mistake that blocks no one, ask a separate question and write the rule in Ruby, as [Decisions in code](/jev/decisions) does.
 
 ## Compiling
 

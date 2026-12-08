@@ -226,6 +226,101 @@ RSpec.describe Docs::Run, "as it checks a priced example's answers" do
   end
 end
 
+RSpec.shared_context "with a Jev example to run" do
+  include_context "with an example to run"
+
+  # A signature of one Noul on TypeSafe's Jev, as a Jev page declares one, and a call to it for each ticket.
+  def assessing(*tickets)
+    calls = tickets.map { %(puts assess.call(ticket: #{_1.inspect})[:blocked].probability) }
+
+    <<~RUBY
+      # Whether a ticket's customer is blocked.
+      class Assess < DSPyRb::Signature
+        instructions "A customer's support ticket."
+
+        input :ticket, String, desc: "The ticket, as the customer wrote it"
+
+        output :blocked, DSPyRb::Types::Noul[true => "Can't use the shop"], desc: "Is the customer blocked?"
+      end
+
+      assess = DSPyRb::Predict[Assess, lm: DSPyRb::LM["typesafe:jev-latest"]]
+
+      #{calls.join("\n")}
+    RUBY
+  end
+
+  # Each request the stand-in got, by its path and the ticket in its state.
+  def sent
+    Support.recorded.map { [_1["path"], JSON.parse(_1["body"]).dig("state", "inputs", "ticket")] }
+  end
+
+  # Jev's answers, each a Noul's probability of yes, in order or keyed by text.
+  def blocked(given)
+    answer = ->(noul) { { blocked: { noul: } } }
+
+    { "typesafe:jev-latest" => given.is_a?(Hash) ? given.transform_values(&answer) : given.map(&answer) }
+  end
+end
+
+RSpec.describe Docs::Run, "as it sends a Jev example's calls" do
+  include_context "with a Jev example to run"
+
+  it "sends the page's Jev to the stand-in TypeSafe provider, which gets Jev's request and answers in Jev's fields" do
+    printed = run(assessing("Checkout is down."), blocked([0.64])).printed
+
+    expect(sent).to eq([["/v1/systemone", "Checkout is down."]])
+    expect(printed).to eq("0.64\n")
+  end
+
+  it "answers Jev's calls in order where its answers are a list, each sent afresh, never from DSPy's cache" do
+    expect(run(assessing("Checkout is down.", "Checkout is down."), blocked([0.9, 0.8])).printed).to eq("0.9\n0.8\n")
+    expect(sent).to eq([["/v1/systemone", "Checkout is down."]] * 2)
+  end
+end
+
+RSpec.describe Docs::Run, "as it answers a Jev example's calls" do
+  include_context "with a Jev example to run"
+
+  it "answers each Jev call that holds a key's text, where its answers are keyed by text, in any order" do
+    tickets = ["Checkout is down.", "Add dark mode.", "Checkout is down."]
+
+    expect(run(assessing(*tickets), blocked("dark mode" => 0.1, "down" => 0.9)).printed).to eq("0.9\n0.1\n0.9\n")
+    expect(sent.map(&:last)).to eq(tickets)
+  end
+
+  it "gives the page's other models their DummyLMs, beside Jev at the stand-in" do
+    answers = { "openai/gpt-4.1-mini" => [{ answer: "Paris" }], **blocked([0.64]) }
+
+    expect(run("#{asking("France?")}#{assessing("Checkout is down.")}", answers).printed).to eq("Paris\n0.64\n")
+    expect(sent).to eq([["/v1/systemone", "Checkout is down."]])
+  end
+end
+
+RSpec.describe Docs::Run, "as it checks a Jev example's answers" do
+  include_context "with a Jev example to run"
+
+  it "fails an example that leaves a Jev answer unsent, of a list or keyed by text" do
+    [blocked([0.9, 0.1]), blocked("down" => 0.9, "dark mode" => 0.1)].each do |answers|
+      expect { run(assessing("Checkout is down."), answers).printed }
+        .to raise_error(/leaves answers for typesafe:jev-latest unused\z/)
+
+      expect(sent).to eq([["/v1/systemone", "Checkout is down."]])
+    end
+  end
+end
+
+RSpec.describe Docs::Run, "as it runs an example that writes a file" do
+  include_context "with an example to run"
+
+  it "runs it in a folder of its own, removed after, so what it writes stays out of the repo" do
+    folder = run(%(File.write("written.json", "[]")\nputs Dir.pwd\n), {}).printed.chomp
+
+    expect([folder == Dir.pwd, File.exist?(folder), File.exist?("written.json")]).to eq([false, false, false])
+  ensure
+    FileUtils.rm_f("written.json")
+  end
+end
+
 RSpec.describe Docs::Run, "as it runs a quiet example" do
   include_context "with an example to run"
 
@@ -284,9 +379,9 @@ RSpec.describe Docs::Run, "after a run" do
 end
 
 RSpec.describe Docs::Run, "choosing what to run" do
-  it "runs every Ruby example but the Helpdesk app's copies, which the app's own tests prove" do
+  it "runs every Ruby example but the Helpdesk app's copies and the tests a page shows, which run as tests" do
     Dir.mktmpdir("ruby-on-dspy-examples-") do |folder|
-      %w[a.rb b/c.rb helpdesk/chapter-1/app/models/ticket.rb helpdesk/tags.yml].each do |path|
+      %w[a.rb b/c.rb b/c_test.rb helpdesk/chapter-1/app/models/ticket.rb helpdesk/tags.yml].each do |path|
         FileUtils.mkdir_p(File.join(folder, File.dirname(path)))
         File.write(File.join(folder, path), "")
       end

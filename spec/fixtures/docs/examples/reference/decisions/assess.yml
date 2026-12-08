@@ -4,9 +4,9 @@ loads:
 answers:
   openai/gpt-6-luna:
     - urgent: {noul: 0.99}
-      severity: {probabilities: {"0": 0.01, "1": 0.04, "2": 0.95}, confidence: 0.98}
-      team: {probabilities: {billing: 0.02, technical: 0.98}, confidence: 0.98}
+      severity: {probabilities: {"0": 0.0, "1": 0.0, "2": 1.0}, confidence: 0.99}
+      team: {probabilities: {billing: 0.01, technical: 0.99}, confidence: 0.99}
 prints: |
   urgent: true, probability 0.99
-  severity: level 2, probabilities {0 => 0.01, 1 => 0.04, 2 => 0.95}
-  team: technical, probabilities {"billing" => 0.02, "technical" => 0.98}
+  severity: level 2, probabilities {0 => 0.0, 1 => 0.0, 2 => 1.0}
+  team: technical, probabilities {"billing" => 0.01, "technical" => 0.99}

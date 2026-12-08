@@ -1,0 +1,13 @@
+loads:
+  - jev/judgments/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - wants_refund: {noul: 0.99}
+    - wants_refund: {noul: 0.04}
+    - wants_refund: {noul: 0.99}
+    - wants_refund: {noul: 0.01}
+prints: |
+  keyword true, Jev 0.99: I was charged twice for order 1042. Please refund the second charge.
+  keyword true, Jev 0.04: What's your refund policy on opened items?
+  keyword false, Jev 0.99: The blender broke after a week. I want my money back.
+  keyword false, Jev 0.01: The replacement arrived today and works perfectly, thanks!

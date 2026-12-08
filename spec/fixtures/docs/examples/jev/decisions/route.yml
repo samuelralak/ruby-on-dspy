@@ -1,0 +1,16 @@
+loads:
+  - jev/decisions/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - wants_refund: {noul: 0.99}
+    - charged_twice: {noul: 0.8}
+    - wants_refund: {noul: 0.99}
+    - wants_refund: {noul: 0.92}
+    - wants_refund: {noul: 0.99}
+    - wants_refund: {noul: 0.07}
+prints: |
+  check_charges (charged twice 0.8, refund 0.99): I was charged twice for order 1042. Please refund one of them.
+  refunds_team (charged twice not asked, refund 0.99): You charged me twice for order 1047! I want my money back.
+  refunds_team (charged twice not asked, refund 0.92): I was charged twice for order 1050. Where's my refund?
+  refunds_team (charged twice not asked, refund 0.99): The blender from order 1043 broke after a week. I want my money back.
+  general_support (charged twice not asked, refund 0.07): Is it too late to send this back?

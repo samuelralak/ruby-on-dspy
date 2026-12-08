@@ -10,7 +10,7 @@ import JevOutput from "/snippets/examples/reference/jev/jev.output.mdx";
 Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, and so in a later Ruby on DSPy. The gem pins its DSPy, so nothing changes until you upgrade the gem, and its notes then say what changed and what to do.
 </Warning>
 
-Jev is TypeSafe's decision model. It answers only [decisions](/reference/decisions), with how likely each answer is, and writes no text.
+Jev is TypeSafe's [System One model](https://docs.typesafe.ai/concepts/system-one). It answers only [decisions](/reference/decisions), with how likely each answer is, and writes no text. [Building with Jev](/jev/judgments) builds a shop's support inbox on it, step by step.
 
 DSPy calls it as an ordinary [LM](/reference/lm), so `DSPyRb::LM["typesafe:jev-latest"]` names it. A predictor whose outputs are all decisions runs on it unchanged, here [`AssessTicket`](/reference/decisions):
 

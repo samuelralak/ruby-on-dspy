@@ -86,6 +86,17 @@
         ]
       },
       {
+        "group": "Building with Jev",
+        "pages": [
+          "jev/judgments",
+          "jev/decisions",
+          "jev/state",
+          "jev/teams",
+          "jev/scores",
+          "jev/testing"
+        ]
+      },
+      {
         "group": "Programs",
         "pages": [
           "reference/signatures",

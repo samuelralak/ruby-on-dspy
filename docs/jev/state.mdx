@@ -1,0 +1,107 @@
+---
+title: "The state"
+description: "Give Jev the whole conversation, so a short reply reads as clearly as a full request"
+---
+
+import InboxThread from "/snippets/examples/jev/state/inbox.thread.mdx";
+import ThreadCompare from "/snippets/examples/jev/state/thread.compare.mdx";
+import ThreadSent from "/snippets/examples/jev/state/thread.sent.mdx";
+import ThreadRoute from "/snippets/examples/jev/state/thread.route.mdx";
+import ThreadOutput from "/snippets/examples/jev/state/thread.output.mdx";
+
+After reading this guide, you will know:
+
+- what to send Jev so it can judge a message;
+- how to check that with TypeSafe's human test;
+- what DSPy sends Jev from your signature.
+
+So far, Jev has read one message at a time. In a real inbox, the newest message is often a reply, such as "The card, please." On its own, that means little. In this guide, Jev reads the whole conversation instead. The inbox's rule doesn't change.
+
+## The human test
+
+The state is the data Jev reads with a question. Jev can judge only what's in it.
+
+TypeSafe gives a simple check for the state, the human test: could a smart person, shown only this state and this question, answer quickly, by intuition?
+
+Try it on "The card, please." On its own, nobody could tell whether the customer wants their money back. It doesn't name an order either, so there are no charges to look at. Shown the whole conversation, anyone could answer.
+
+When a question fails the human test, fix the state, not the question's wording.
+
+## A conversation as the state
+
+A person answering the reply would read every message, oldest first, and know who sent each one. So the state holds every message, with who sent it and what it says.
+
+Add `ReadThread` to `inbox.rb`, after `ReadMessage`. Everything else stays as on [Decisions in code](/jev/decisions):
+
+<InboxThread />
+
+- `ReadThread` reads a conversation. Its input, `thread`, is a list of messages. Each message is a Hash with two keys, `from` and `text`.
+- Its `instructions` describe the conversation, as `ReadMessage`'s describe a single message.
+- It asks the refund question about the customer's latest message, since that's the one the inbox acts on.
+
+The charges still go to Jev on their own, with `ReadCharges`.
+
+## The reply against the conversation
+
+Compare the two: ask about the reply on its own, then about the whole conversation. Create `thread.rb`:
+
+<ThreadCompare />
+
+To see exactly what Jev was sent, print it. Every prediction keeps a record of its model calls, its [`spend`](/reference/spend). Each call's [`messages`](/reference/spend#each-call) hold what DSPy sent. Add to the end of `thread.rb`:
+
+<ThreadSent />
+
+Then route both, with the same rule as before. The reply names no order, so there are no charges to check. The conversation names order 1042, so its two card payments go to Jev on their own. Add to the end of `thread.rb`:
+
+<ThreadRoute />
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb thread.rb
+```
+
+<ThreadOutput />
+
+The reply on its own came back 0.19 on the refund question. The whole conversation came back 0.95. The question was the same both times. What changed is what Jev could read.
+
+0.19 is a no, not "unsure". So missing context doesn't only make Jev unsure: it can make Jev wrong.
+
+The JSON printed above is the state Jev read. It has three parts:
+
+- `instructions`, the signature's instructions;
+- `input_fields`, each input's name, type and description;
+- `inputs`, the values you passed. A question names one by its path, as `` `inputs.thread` ``.
+
+As on [Judgments from Jev](/jev/judgments), the `instructions` describe the data rather than give Jev a task.
+
+The rule routes both as before. The reply on its own goes to general support. For the conversation, Jev answers 0.8 that the charges show one payment taken twice, as on [Decisions in code](/jev/decisions#route-five-messages). That's below the 0.95 a refund at once needs, so a person checks the charges first.
+
+## What goes in, and what stays out
+
+The whole conversation passed the human test: it gave Jev what a person would look at, and nothing more. Use the same check when you build a [state](https://docs.typesafe.ai/concepts/state) of your own.
+
+Put in what a person would look at:
+
+- The whole conversation, with who sent each message, not just the last line.
+- Names rather than database ids. A product's name tells Jev something. Its id doesn't.
+- Facts your code already knows. If your records show a charge was refunded, say so. Don't leave Jev to work it out from what support wrote.
+- Facts Jev can't know, such as what your own product names mean.
+- Only what the question is about. For a message about order 1042, send that order's charges, not every charge the customer has made.
+
+Leave out the rest:
+
+- Leave out any field no question needs. Extra detail makes Jev's answers less accurate.
+- Leave out empty fields. Jev can read an empty list as meaning something.
+
+Keep one question's data away from another's. Data you add for one question can sway Jev's answer to another. That's why the charges go to Jev in their own request: what the customer wrote can't sway Jev's answer about the charges.
+
+If a text is very long, shorten it only when you must. Then check that the shorter text still holds what the questions need.
+
+Jev now reads the whole conversation, as a person would, and the inbox's rule stayed the same.
+
+## Next
+
+<Card title="A team for each message" icon="users" href="/jev/teams">
+  Send each message to the right team, and to general support when no team fits.
+</Card>

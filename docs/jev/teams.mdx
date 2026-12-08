@@ -1,0 +1,118 @@
+---
+title: "A team for each message"
+description: "Send each message to the right team with a Choice, and to general support when no team fits"
+---
+
+import InboxQuestions from "/snippets/examples/jev/teams/inbox.questions.mdx";
+import InboxThread from "/snippets/examples/jev/teams/inbox.thread.mdx";
+import InboxThreshold from "/snippets/examples/jev/teams/inbox.threshold.mdx";
+import InboxRule from "/snippets/examples/jev/teams/inbox.rule.mdx";
+import Route from "/snippets/examples/jev/teams/route.mdx";
+import RouteOutput from "/snippets/examples/jev/teams/route.output.mdx";
+
+After reading this guide, you will know:
+
+- how to pick one team for a message, with a Choice;
+- how to tell when no team fits;
+- why one call can ask questions you may not need.
+
+[The state](/jev/state) left one gap: every message that isn't about a refund or a double charge still goes to general support. Yet most of those belong to a team: deliveries, accounts or products. In this guide, each one goes to its team. Only a message that fits no team goes to general support.
+
+## A Choice of team
+
+Each message goes to exactly one team, so the question is a [Choice](/jev/judgments#choice).
+
+Jev never sees an output's name, but it does read each option's name. So name each option for what it means: `deliveries`, `accounts`, `products`.
+
+Each option also has a description, its criterion. Write the descriptions with as few words in common as you can. Shared words can pull probability from one option toward another.
+
+## When no team fits
+
+A Choice always picks an option, so even a recruiter's note would get a team.
+
+So ask a second question beside the Choice: a Noul that asks whether any team fits at all. TypeSafe calls this a [companion Noul](https://docs.typesafe.ai/patterns/companion-noul). It works better than adding an "other" option, because an "other" option would take probability away from the real options.
+
+A message goes to the team Jev picked only when both of these reach 0.7, TypeSafe's suggested starting point:
+
+- the companion Noul's probability that a team fits;
+- the picked team's own probability.
+
+Otherwise, general support answers it, and can use Jev's pick as a hint.
+
+Why is 0.7 enough? Sending a message to the wrong team can be undone, because that team passes it on. By [the fundamental principle](/jev/decisions#the-fundamental-principle), an action that's easy to undo doesn't need a high threshold.
+
+## The table grows
+
+The Choice and its companion Noul join the inbox's questions, and the truth table gets a row for the team. That takes four changes to `inbox.rb`. Everything else stays as on [The state](/jev/state).
+
+First, add the two questions after `ChargedTwice`:
+
+<InboxQuestions />
+
+- `FitsATeam` is the companion Noul. Its description for yes names each team's area. Its description for no names the kinds of message no team takes: a payment, the shop as a business, or something we don't sell. It names kinds of message, not the test messages on this page.
+- `Team` is the Choice. Each option has its description.
+
+Next, ask both in `ReadThread`. It gains two outputs, each about the customer's latest message:
+
+<InboxThread />
+
+Then add the team's threshold after `ASKS`. `TEAM` holds the 0.7:
+
+<InboxThreshold />
+
+Last, `route` gains a row for the team, and a new method, `team_fits?`, reads the team's answers:
+
+<InboxRule />
+
+- The new row comes after the refunds team's row. So a refund request always goes to the refunds team, never to another team.
+- When `team_fits?` says a team clearly fits, the message goes to the team Jev picked.
+- A Choice's `value` is the option Jev found most likely. Its `probabilities` give each option's probability, by name.
+- `team_fits?` reads the picked team's own probability. It doesn't read the Choice's `confidence`. That's a different number, worked out from the top probability.
+
+## Asked every time
+
+The table's first three rows settle some messages, such as a refund request, before the team matters. Jev is still asked about the team, in the same call. Your code reads that answer only when none of the first three rows applies. TypeSafe calls this a [speculative question](https://docs.typesafe.ai/patterns/fan-out): one asked before you know you'll need it.
+
+Asking it costs little, because all the questions in one call share the same state. Make a second call instead in two cases:
+
+- your code needs one answer to write the next question;
+- what one question needs could sway Jev's answer to another, as the customer's words could sway the answer about the charges.
+
+## Route six messages
+
+Try the new row on messages that aren't about a refund. None mentions a double charge, so the script asks Jev nothing about charges. Replace `route.rb` with:
+
+<Route />
+
+Run it:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb route.rb
+```
+
+<RouteOutput />
+
+The parcel, the sign-in and the kettle reach their teams. The invoice, the recruiter and the discount code go to general support. The Choice still picked a team for each of those three:
+
+- accounts at 0.91 for the invoice;
+- accounts at 0.49 for the recruiter;
+- products at 0.59 for the discount code.
+
+But the companion Noul answered 0.38, 0.02 and 0.31 that a team fits. All three are well under `TEAM`, so none of them goes to a team.
+
+`FitsATeam`'s description for no doesn't mention discount codes. So the discount code tests it on a case it wasn't written for.
+
+## Good to know
+
+<Note>
+- DSPy lets you set [weights](/reference/decisions#settings) on a Choice's options, which can change which team `value` picks. `Inbox` sets no weights, so `value` is the most likely team, as in TypeSafe.
+- Jev can [lean toward the option listed first](https://docs.typesafe.ai/model-jaggedness). To check a close call, reorder the options and ask again.
+</Note>
+
+A message that belongs to a team now reaches it. General support answers only those no team fits.
+
+## Next
+
+<Card title="Scores" icon="gauge" href="/jev/scores">
+  Send a customer who says they'll leave to a senior agent.
+</Card>

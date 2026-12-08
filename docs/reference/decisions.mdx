@@ -35,7 +35,7 @@ A [predictor](/reference/predict) runs it as it runs any signature, and each out
 
 <AssessOutput />
 
-[ReAnchor](/reference/re-anchor) fits each decision's setting to your metric, and [Jev](/reference/jev) is a model that answers only decisions.
+[ReAnchor](/reference/re-anchor) fits each decision's setting to your metric, and [Jev](/reference/jev) is a model that answers only decisions. [Decisions in code](/jev/decisions) reads a model's answers against thresholds of your own, in a rule written in Ruby.
 
 ## Declaring one
 
@@ -89,7 +89,7 @@ DSPy decides each type by [a setting](https://github.com/stanfordnlp/dspy/blob/3
 
 <SettingsOutput />
 
-The threshold decides the answer, not the evidence: `probability` is the model's, and `value` is yes once it reaches the threshold, 0.9 here.
+The threshold decides the answer, not the evidence: `probability` is the model's, and `value` is yes once it reaches the threshold, 0.9 here, so 0.8 reads as no.
 
 - `fields` reads the settings given, `{}` when none.
 - Each output's settings replace its old ones, and `nil` drops them.

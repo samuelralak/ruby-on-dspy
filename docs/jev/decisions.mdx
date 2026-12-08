@@ -1,0 +1,177 @@
+---
+title: "Decisions in code"
+description: "Turn the inbox's rule into Ruby, with thresholds set by what a mistake costs"
+---
+
+import InboxQuestions from "/snippets/examples/jev/decisions/inbox.questions.mdx";
+import InboxThresholds from "/snippets/examples/jev/decisions/inbox.thresholds.mdx";
+import InboxRule from "/snippets/examples/jev/decisions/inbox.rule.mdx";
+import Route from "/snippets/examples/jev/decisions/route.mdx";
+import RouteOutput from "/snippets/examples/jev/decisions/route.output.mdx";
+
+After reading this guide, you will know:
+
+- how to split a decision into small questions for Jev;
+- how to write the rule in Ruby, so every answer has an outcome;
+- how to set each threshold from what a mistake costs;
+- what your code checks itself, before asking Jev.
+
+[Judgments from Jev](/jev/judgments) replaced one judgment, the keyword check. The inbox's real rule needs two judgments: one about the customer's message, and one about the charges on their order. In this guide, you sort the rule into what Jev judges and what your code decides. You choose how sure Jev must be before each action. Then you write the rule in Ruby.
+
+## The rule
+
+The shop's support lead states the rule like this:
+
+- refund at once when the customer asks for their money back and the order's charges show one payment taken twice;
+- have a person check the charges when they might show a double charge;
+- send other refund requests to the refunds team;
+- send the rest to general support;
+- never refund an order twice.
+
+The rule mixes three kinds of thing:
+
+- judgments, such as what the customer is asking for;
+- facts your code can look up, such as whether the order was already refunded;
+- the policy itself: what to do in each case.
+
+The first step is to sort them apart.
+
+## What Jev judges, and what your code decides
+
+You could ask Jev the whole rule: "Should we refund this?" But whether to refund is your shop's policy, and the message doesn't contain it, so Jev can't know it. A rule hidden inside a question also can't be read or tested. So the rule stays in your code, and Jev answers only what the message and the charges show.
+
+Each question should ask one thing. "Does the customer want a refund for a double charge?" asks two things at once. A customer can want money back for a broken blender, with no double charge at all. One probability can't tell your code which part was true. So the inbox asks two questions:
+
+- Does the customer want their money back?
+- Do the order's charges show the same payment taken twice?
+
+Your code looks at the charges first, because some answers are facts it can check itself:
+
+- **Find the order.** If the message names no order, or more than one, there are no charges to check, and a person reads it.
+- **Rule out the clear cases.** A double charge means two paid charges for the same amount, with no refund yet. A hold, a declined payment, a single charge or an order already refunded can't be a double charge. So Jev isn't asked about them.
+- **Ask Jev about the rest.** Some charges need judgment. "Split payment, first card" and "Split payment, second card" look like two charges, but they're one payment split in two. Jev reads each charge's description to tell.
+
+Jev gets only the charges for this question, not the customer's message, so what the customer wrote can't sway its answer.
+
+Jev's answers come back as probabilities. To act on one, your code needs a threshold.
+
+## A threshold for each action
+
+A threshold is how sure Jev must be before your code acts. TypeSafe suggests a [starting point](https://docs.typesafe.ai/primitives/noul): treat 0.7 or more as yes, and 0.3 or less as no. Anything in between means Jev isn't sure. But one threshold doesn't fit every action. The right one depends on what happens when you're wrong.
+
+### The fundamental principle
+
+Your threshold should depend on three things:
+
+- **Cost:** how expensive is a wrong decision?
+- **Reversibility:** how easily can a wrong decision be corrected?
+- **Uncertainty:** what happens when Jev can't confidently decide?
+
+An action that's costly and can't be undone needs a high threshold. An action that's cheap or easy to undo can take a lower one. And every action needs a safe fallback for when Jev isn't sure, such as a person who checks.
+
+### Decision theory
+
+You don't have to guess the number. Decision theory, the study of how to choose when you can't be sure, helps you set it. It compares the two mistakes a threshold can lead to:
+
+- acting when you shouldn't, such as refunding two payments that weren't a double charge;
+- not acting when you should, such as making a real double charge wait for a check.
+
+If acting wrongly costs much more than failing to act, act only when Jev is very sure. If failing to act costs more, act even when Jev is less sure. If both cost about the same, act when yes is more likely than no.
+
+This works because Jev's probabilities are [calibrated](/jev/judgments#reading-the-answer): when Jev answers 0.95, the answer turns out yes about 95 times in 100. Jev provides the probability. Decision theory decides what to do with it.
+
+### The inbox's thresholds
+
+- **Refund at once: 0.95.** A wrong refund loses the whole charge, and it can't be undone. A check only costs a person a few minutes. So the inbox refunds at once only when Jev is very sure.
+- **Check the charges: 0.2.** A check is cheap. A double charge that nobody checks costs more: an unhappy customer who writes again. So any real chance of a double charge gets a check. No money moves until a person has checked.
+- **The refunds team: 0.5.** Sending a message there by mistake costs about the same as missing one that belongs there. Either way, someone passes it on. So more likely than not is enough.
+
+These numbers are starting points, set from what mistakes cost. Don't adjust them to get the right answer on a few messages.
+
+With two questions and three thresholds, you can write the whole rule.
+
+## The rule as a truth table
+
+A truth table lists every combination of answers, and the outcome for each. The inbox's table is read top to bottom, and the first row that fits decides. Each number is the threshold Jev's answer must reach:
+
+- a double charge at 0.95, and a request for money back at 0.5: refund at once;
+- a possible double charge at 0.2: a person checks the charges;
+- a request for money back at 0.5: the refunds team;
+- anything else: general support.
+
+The first two rows need Jev's answer about the charges. Jev is asked only when your code finds that a double charge is possible.
+
+A message can also ask about something else, such as a broken blender. Route it again after the refund. This time the order has a refund, so your code rules out a double charge, and the rest of the message reaches the refunds team.
+
+## The table in Ruby
+
+The questions, the thresholds and the rule all go in `inbox.rb`. Replace it with the three parts below, in order.
+
+### The questions
+
+First, the two yes-or-no questions, and the two signatures that ask them:
+
+<InboxQuestions />
+
+- `WantsRefund` and `ChargedTwice` are Nouls. Each says what yes means and what no means. `ChargedTwice`'s description for no names what customers often mistake for a double charge: a pending hold, or a declined attempt.
+- `ReadMessage` is the signature from [Judgments from Jev](/jev/judgments). `ReadCharges` is a second signature. It sends Jev only the charges, each with its amount, status and description.
+
+### The thresholds
+
+Next, the thresholds: how sure Jev must be for each action. A comment above each gives the reason:
+
+<InboxThresholds />
+
+### The rule
+
+Last, the truth table. `route` checks its rows top to bottom. `double_charge_possible?` checks your records, so that Jev is asked about the charges only when a double charge is possible:
+
+<InboxRule />
+
+When there's no answer about the charges, `route` skips the first two rows.
+
+`route` only says what to do. It doesn't refund anything. When your app does refund:
+
+- mark the charge as refunded in the same step, so two messages can't both refund it;
+- in `double_charge_possible?`, treat every refund status your records use as refunded, whether the refund is sent or still on its way;
+- take which charge to refund, and how much, from your records, never from Jev.
+
+## Route five messages
+
+Try the table on five messages. Create `route.rb`. It asks Jev about each message. It asks about the charges only when `double_charge_possible?` says a double charge is possible:
+
+<Route />
+
+Run it, with `inbox.rb` loaded first:
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb route.rb
+```
+
+<RouteOutput />
+
+Each line shows the route, then Jev's two answers:
+
+- For order 1042's two card payments, Jev answers 0.8: likely one payment taken twice. That's below the 0.95 a refund at once needs, so a person checks first.
+- Order 1047's customer says we charged them twice, but the records show a payment and a hold. That can't be a double charge, so Jev isn't asked about the charges. The customer asks for their money back, so the message goes to the refunds team.
+- Order 1050's second charge is already refunded, so Jev isn't asked about its charges either.
+- The blender's order has one charge, and the last message names no order. So Jev isn't asked about charges for either.
+
+No message here is refunded at once. A refund can't be undone, and 0.8 isn't sure enough for one.
+
+## Good to know
+
+<Note>
+- `result.charged_twice?` returns true or false, using DSPy's default [threshold](/reference/decisions#settings), 0.5. `route` reads `probability` instead, so it can use its own thresholds.
+- A Noul also has a `confidence`. It isn't how likely the answer is to be right, so `route` doesn't read it.
+- A bigger charge needs a higher refund threshold, because a wrong refund then loses more money. Set it in `route` from each charge's amount.
+- In TypeSafe's [routing pattern](https://docs.typesafe.ai/patterns/probability-routing), a threshold alone never moves money. Even a sure answer only asks a person to confirm. To do the same, make `refund_now` queue the refund, so a person approves it with one click.
+</Note>
+
+The inbox's rule is now Ruby you can read and test. Each action waits until Jev is as sure as that action's cost requires.
+
+## Next
+
+<Card title="The state" icon="messages-square" href="/jev/state">
+  Give Jev the whole conversation, so a short reply reads as clearly as a full request.
+</Card>

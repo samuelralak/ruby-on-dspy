@@ -1,0 +1,40 @@
+loads:
+  - jev/scores/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - wants_refund: {noul: 0.04}
+      fits_a_team: {noul: 0.07}
+      team: {probabilities: {deliveries: 0.07, accounts: 0.93, products: 0.0}, confidence: 0.89, choice: accounts}
+      frustration: {probabilities: {"0": 0.99, "1": 0.01, "2": 0.0}, confidence: 0.98}
+    - charged_twice: {noul: 0.8}
+    - wants_refund: {noul: 0.05}
+      fits_a_team: {noul: 0.05}
+      team: {probabilities: {deliveries: 0.21, accounts: 0.79, products: 0.0}, confidence: 0.68, choice: accounts}
+      frustration: {probabilities: {"0": 0.15, "1": 0.85, "2": 0.0}, confidence: 0.78}
+    - charged_twice: {noul: 0.8}
+    - wants_refund: {noul: 0.02}
+      fits_a_team: {noul: 0.98}
+      team: {probabilities: {deliveries: 0.92, accounts: 0.0, products: 0.08}, confidence: 0.88, choice: deliveries}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+    - wants_refund: {noul: 0.99}
+      fits_a_team: {noul: 0.06}
+      team: {probabilities: {deliveries: 0.41, accounts: 0.59, products: 0.0}, confidence: 0.38, choice: accounts}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+    - charged_twice: {noul: 0.35}
+    - wants_refund: {noul: 0.99}
+      fits_a_team: {noul: 0.06}
+      team: {probabilities: {deliveries: 0.52, accounts: 0.47, products: 0.01}, confidence: 0.28, choice: deliveries}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+    - charged_twice: {noul: 0.17}
+    - wants_refund: {noul: 0.99}
+      fits_a_team: {noul: 0.09}
+      team: {probabilities: {deliveries: 0.53, accounts: 0.46, products: 0.01}, confidence: 0.3, choice: deliveries}
+      frustration: {probabilities: {"0": 1.0, "1": 0.0, "2": 0.0}, confidence: 1.0}
+    - charged_twice: {noul: 0.13}
+prints: |
+  check_charges (charged twice 0.8, refund 0.04): You charged me twice for order 1081, but no need to refund, keep it as credit.
+  check_charges (charged twice 0.8, refund 0.05): Oh great, charged twice for order 1082. Love that for me.
+  deliveries (charged twice not asked, refund 0.02): I don't want my money back, just send the right size for order 1089.
+  check_charges (charged twice 0.35, refund 0.99): Two $40 payments came out for order 1087. Refund one, please.
+  refunds_team (charged twice 0.17, refund 0.99): Order 1093 took $40 twice. Please give one back.
+  refunds_team (charged twice 0.13, refund 0.99): There are two $40 charges on order 1094. Refund one, please.

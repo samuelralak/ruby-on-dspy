@@ -1,0 +1,11 @@
+loads:
+  - jev/scores/inbox.rb
+answers:
+  typesafe:jev-latest:
+    - wants_refund: {noul: 0.02}
+      fits_a_team: {noul: 0.94}
+      team: {probabilities: {deliveries: 0.0, accounts: 0.0, products: 1.0}, confidence: 1.0, choice: products}
+      frustration: {probabilities: {"0": 0.32, "1": 0.68, "2": 0.0}, confidence: 0.52}
+prints: |
+  probabilities {0 => 0.32, 1 => 0.68, 2 => 0.0}
+  position 0.68, level 1

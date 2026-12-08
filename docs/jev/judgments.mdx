@@ -1,0 +1,141 @@
+---
+title: "Judgments from Jev"
+description: "Replace a keyword check with a question Jev answers, while your code keeps the decision"
+---
+
+import Inbox from "/snippets/examples/jev/judgments/inbox.mdx";
+import Keyword from "/snippets/examples/jev/judgments/keyword.mdx";
+import KeywordOutput from "/snippets/examples/jev/judgments/keyword.output.mdx";
+
+<Warning>
+The question types on these pages are experimental in DSPy. They may change in a later DSPy, and so in a later Ruby on DSPy. The gem pins its version of DSPy, so nothing changes until you upgrade the gem. The gem's changelog then says what changed and what to do.
+</Warning>
+
+After reading this guide, you will know:
+
+- what Jev is, and what it's for;
+- how to replace a keyword check with a question Jev answers;
+- how to read Jev's answer as a probability;
+- the four kinds of question Jev answers, and when to use each.
+
+A text model can judge whether a message asks for a refund. But if you ask it how sure it is, the number it gives is only a guess. Jev's probabilities are calibrated: they match how often its answers turn out right. Jev is also much faster and cheaper. So your code can act on Jev's probability, and decide what happens next.
+
+These pages build the support inbox of an online shop. The inbox decides what happens to each customer's message. On this page, you replace a keyword check with a question for Jev.
+
+## What Jev is for
+
+[Jev](/reference/jev) is a [System One model](https://docs.typesafe.ai/concepts/system-one). It answers questions about data your app sends, such as "Does this message ask for money back?". The questions are typed: each one's answer has a set shape, such as yes or no. Jev writes no text. Each answer comes with how likely it is, and your code reads that probability to decide what to do.
+
+The name System One comes from an idea Daniel Kahneman popularized in *Thinking, Fast and Slow*. System 1 thinking is fast and intuitive. System 2 thinking is slower and more deliberate. A System One model is built for fast, focused judgments. [TypeSafe](https://docs.typesafe.ai) makes Jev and serves it through its API.
+
+- **Why use it:** it's fast and cheap. TypeSafe answers most calls in about a tenth of a second. Called from Ruby, most take under a second. A short message costs about $0.00002: Jev charges $0.042 per million input tokens, and nothing for its answers.
+- **How it fits:** it's built to be [one step in your software](https://docs.typesafe.ai/concepts/how-to-build-with-system-one), not an agent that acts on its own. Your code keeps the control flow, the rules and the side effects, such as sending a refund. Jev makes small, focused judgments that a person could make at a glance.
+- **What it isn't for:** writing text, which is a text model's job. Sums, dates and reasoning in several steps belong in your code. TypeSafe lists [where Jev is weaker](https://docs.typesafe.ai/model-jaggedness).
+
+## A decision and a judgment
+
+Say the inbox sends a message to the refunds team when the customer asks for money back. A first version looks for the word "refund": `send_to_refunds(message) if message.match?(/refund/i)`.
+
+That line holds two things:
+
+- the `if` is the decision: what your app does;
+- the keyword match is the judgment: does the message ask for a refund?
+
+This judgment is crude. A question about the refund policy contains "refund", so it matches. "I want my money back" doesn't contain it, so it doesn't match. Jev replaces only the judgment. The `if` stays in your code.
+
+## One question for Jev
+
+The question for Jev asks what the customer wants, not which words they used. It also says what counts as yes, and what counts as no. Create `inbox.rb`:
+
+<Inbox />
+
+- `ReadMessage` is a [signature](/reference/signatures), which declares a task by its inputs and outputs. Its one input is the customer's message.
+- The `instructions` and the input's `desc:` describe that data. The state is the data Jev reads with a question: here, the instructions, the input's description and the message itself.
+- Jev takes no system prompt, the separate instructions a text model gets. So DSPy sends the `instructions` inside the state. Write them to describe the data, not to give Jev a task.
+- Each output is a question about the state. Its `desc:` is the question Jev is asked. The output's name, `wants_refund`, is for your code: Jev never sees it.
+- `WantsRefund` is the output's type, a Noul. A Noul is TypeSafe's yes-or-no question. Jev answers it with the probability of yes.
+- The Noul's two descriptions are its criteria: one says what yes means, the other what no means. The description for no names the case that fooled the keyword: a question about the refund policy.
+- The question names the message as `` `inputs.message` ``, its place in the state. DSPy puts a call's inputs under `inputs`.
+
+`Inbox` keeps the questions and their criteria in one place, so you can read and change them together.
+
+## Keyword against Jev
+
+Try the keyword and Jev on the same four messages. Create `keyword.rb` beside `inbox.rb`:
+
+<Keyword />
+
+`DSPyRb::Predict` makes a predictor, which runs the signature. `lm: jev` gives this predictor Jev as its [own model](/reference/predict#a-model-of-its-own). Jev answers only typed questions, so give Jev only to predictors that ask them. The rest of your app keeps its usual model.
+
+The gem reads Jev's key from `TYPESAFE_API_KEY`. Create a key in [TypeSafe's console](https://console.typesafe.ai/keys). Set it in your environment, or in [`config.env`](/reference/configuration#keys). Then run the script. Each `-r` loads a file before the script runs: first the gem, then `inbox.rb`.
+
+```bash
+bundle exec ruby -r ruby-on-dspy -r ./inbox.rb keyword.rb
+```
+
+<KeywordOutput />
+
+The keyword is wrong twice: on the policy question, and on the blender. Jev gets all four right.
+
+## Reading the answer
+
+`result[:wants_refund]` is Jev's answer. Its `probability` is how likely yes is. For the first message, it's 0.99: the customer almost surely wants their money back.
+
+Calibrated means this: take all the questions Jev answers with 0.8, and about 80% of them turn out to be yes. That's true over many answers, not for any single one. Because the numbers mean this, [Decisions in code](/jev/decisions) can use them to choose when to act.
+
+On these pages, two words always mean the same thing:
+
+- an answer, or judgment, is what Jev returns for a question;
+- a decision is what your app does with the answers, written in Ruby, like the `if` above.
+
+## Four kinds of question
+
+Jev answers four kinds of question. The refund question is a Noul. Each kind gives a different shape of answer, so pick the one that matches what your code needs.
+
+### Noul
+
+A Noul asks whether something is true, such as "Does the customer ask for their money back?" Jev answers with how likely yes is, from 0 to 1: a true or false that also says how sure it is.
+
+### Choice
+
+A Choice picks one option from a list you give, such as which team should answer a message: deliveries, accounts or products. Jev gives a probability for each option. It works like Ruby's `case`, but it matches on what the message means, not on exact values.
+
+A Choice always picks an option, even when none fits: a recruiter's note would still get a team. [A team for each message](/jev/teams) shows how to catch that. When several options can be true at once, ask a Noul for each instead.
+
+### Score
+
+A Score places the answer on a scale of levels you describe, such as how frustrated a customer is: from asking for help, to complaining, to saying they'll shop elsewhere. Jev gives a probability for each level. Unlike a Choice's options, the levels are in order.
+
+Use a Score to ask how much, and a Noul to ask whether. A Noul's 0.5 for "Is the customer very frustrated?" means yes and no are equally likely, not that the customer is somewhat frustrated.
+
+### Box
+
+A Box finds something in an image, such as the damage in a photo of a parcel. TypeSafe says Box isn't ready for production yet, so don't build a feature on it. The gem doesn't have it, and these pages use the other three.
+
+### Which kind to use
+
+When two kinds seem to fit, TypeSafe suggests the one your code can act on most directly:
+
+- a Noul's answer leads to an `if`;
+- a Choice's answer leads to a `case`, with one branch for each option;
+- a Score's answer leads to a threshold.
+
+One request can ask several questions about the same data, each with its own answer. [The state](/jev/state) shows when a question needs a request of its own.
+
+## Good to know
+
+<Note>
+- Reading `result.wants_refund` on its own raises `DSPyRb::BareDecision`. Ruby treats every object except `nil` and `false` as true, so an answer of no would still pass an `if`. Read `result[:wants_refund]` instead.
+- The messages go to TypeSafe's API. TypeSafe [doesn't train](https://docs.typesafe.ai/models#data-handling) on them.
+- DSPy calls a Noul, a Score and a Choice [decision types](/reference/decisions). That reference page calls each answer a decision. These pages call it an answer, and keep "decision" for what your app does.
+- In a Rails app, `Inbox` is a plain module. Put it in a folder under `app/`, as Helpdesk keeps its signatures in `app/signatures`, and Rails loads it for you.
+- DSPy's [Jev tutorial](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/tutorials/jev_decisions/index.md) uses the same types and calls. There, DSPy turns each probability into yes or no inside the program. These pages read the probability, and your Ruby code decides how sure Jev must be.
+</Note>
+
+Your code now asks Jev a question and gets back how likely yes is.
+
+## Next
+
+<Card title="Decisions in code" icon="git-branch" href="/jev/decisions">
+  Turn the inbox's rule into Ruby, with thresholds set by what a mistake costs.
+</Card>
