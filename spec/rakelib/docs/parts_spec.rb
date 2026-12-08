@@ -41,6 +41,48 @@ RSpec.describe Docs::Parts, "as snippets" do
   end
 end
 
+RSpec.describe Docs::Parts, "cutting inside code" do
+  it "cuts at a marker indented with the code around it, so a part can begin inside a module" do
+    text = "# part: questions\nmodule Inbox\n  ASKS = 0.5\n\n  # part: rule\n\n  def self.route; end\nend\n"
+    code = described_class.of(text, "a.rb").transform_values { _1[/```ruby\n(.*)```/m, 1] }
+
+    expect(code).to eq("questions" => "module Inbox\n  ASKS = 0.5\n", "rule" => "  def self.route; end\nend\n")
+  end
+end
+
+RSpec.describe Docs::Parts, "leaving out what an earlier page shows" do
+  text = <<~RUBY
+    # frozen_string_literal: true
+
+    # part: unchanged
+
+    module Inbox
+      ASKS = 0.5
+
+      # part: new
+
+      TEAM = 0.7
+
+      # part: unchanged
+
+      def self.route; end
+    end
+  RUBY
+
+  it "writes no snippet for a part named unchanged, a name that may repeat" do
+    expect(described_class.of(text, "a.rb").keys).to eq(["new"])
+  end
+
+  it "gives the code of each unchanged part, the magic comment in the first" do
+    expect(described_class.unchanged(text))
+      .to eq(["# frozen_string_literal: true\n\nmodule Inbox\n  ASKS = 0.5\n", "  def self.route; end\nend\n"])
+  end
+
+  it "gives the code a page shows, broken where a part is left out, so nothing matches across the gap" do
+    expect(described_class.shown(text)).to eq("\0\n  TEAM = 0.7\n\n\0")
+  end
+end
+
 RSpec.describe Docs::Parts, "as the snippet of what an example prints" do
   it "writes the output its fixture saves in a text fence titled Output, saying it is generated and from which file" do
     expect(described_class.output("bug\ntrue\n", "spec/fixtures/docs/examples/a.yml")).to eq(

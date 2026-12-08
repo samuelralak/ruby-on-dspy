@@ -32,7 +32,7 @@ module Docs
     def examples
       run.each_with_object({}) do |example, files|
         base = example.sub(EXAMPLES, WRITTEN).delete_suffix(".rb")
-        parts = Parts.of(File.read(File.join(ROOT, example)), example)
+        parts = Parts.of(source(example), example)
         printed = output(example)
 
         parts.each { |name, mdx| files["#{[base, name].compact.join(".")}.mdx"] = mdx }
@@ -83,6 +83,18 @@ module Docs
       on_disk - files.keys
     end
 
+    # Each part an example leaves out as unchanged that no other example shows word for word, by its first line.
+    def unmatched
+      shown = run.to_h { [_1, Parts.shown(source(_1))] }
+
+      run.flat_map do |example|
+        others = shown.except(example).values
+        unseen = Parts.unchanged(source(example)).reject { |code| others.any? { _1.include?(code) } }
+
+        unseen.map { "#{example}: #{_1[/\S.*/]}" }
+      end
+    end
+
     # Snippets a page imports that are not there.
     def missing
       imports.map(&:first).uniq - on_disk
@@ -106,6 +118,11 @@ module Docs
 
         text.scan(IMPORT).map { |name, path| ["docs#{path}", text.match?(%r{<#{name}[\s/>]})] }
       end
+    end
+
+    # An example's code, as its file holds it.
+    def source(example)
+      File.read(File.join(ROOT, example))
     end
 
     # A written file's text, nil when it is not there.

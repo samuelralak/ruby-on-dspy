@@ -3,7 +3,10 @@
 module Docs
   # A docs example as its page's snippets: the file, or each part its markers cut, and what it prints.
   module Parts
-    MARKER = /\A# part: (?<name>[\w-]+)\n?\z/
+    MARKER = /\A[ \t]*# part: (?<name>[\w-]+)\n?\z/
+
+    # The name of a part an earlier page shows: it may repeat, and gets no snippet.
+    UNCHANGED = "unchanged"
 
     # The fence each type of an app's file takes.
     LANGUAGES = { ".rb" => "ruby", ".rake" => "ruby", ".erb" => "erb", ".yml" => "yaml" }.freeze
@@ -14,13 +17,23 @@ module Docs
     def of(text, source)
       refuse_braces(text, source)
 
-      named = cut(text)
+      named = cut(text).reject { _1.first == UNCHANGED }
       twice = named.map(&:first).tally.find { _2 > 1 }
 
       raise "#{source} names the part #{twice.first} twice" if twice
       raise "#{source} names a part output, which is what it prints" if named.any? { _1.first == "output" }
 
       named.to_h { |name, code| [name, snippet(code, source, "ruby")] }
+    end
+
+    # The code of each part an earlier page shows.
+    def unchanged(text)
+      cut(text).filter_map { |name, code| code if name == UNCHANGED }
+    end
+
+    # The code a page shows, in order, broken by a NUL where a part is left out, so nothing matches across the gap.
+    def shown(text)
+      cut(text).map { |name, code| name == UNCHANGED ? "\0" : code }.join("\n")
     end
 
     # What the example prints, as its fixture saves it; `source` is the fixture the header names.
