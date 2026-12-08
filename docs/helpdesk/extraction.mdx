@@ -54,7 +54,7 @@ bin/rails db:migrate
 
 ## 4. A second step for the details
 
-Add the details after triage. Replace `app/models/ticket.rb` with:
+Add a step that finds the details, after triage. Replace `app/models/ticket.rb` with:
 
 <Ticket />
 
@@ -74,7 +74,7 @@ The ticket's page shows "Order numbers: 7788 and 7790", one from the subject and
 
 ## 7. Two answers in the tests
 
-Each new ticket now makes two model calls, triage first, so `DummyLM` needs two answers, in that order. Replace `test/fixtures/files/ticket_answers.yml` with:
+Each new ticket now makes two model calls, triage first. So `DummyLM` needs two answers, in that order. Replace `test/fixtures/files/ticket_answers.yml` with:
 
 <TicketAnswers />
 
@@ -94,7 +94,7 @@ Both should pass, with no offenses and 2 tests.
 ## If something goes wrong
 
 <Warning>
-If a test fails with `DSPyRb::AdapterParseError`, a call got an answer that doesn't fit its signature: `ticket_answers.yml` is missing an answer, or has them in the wrong order. Triage's answer comes first.
+If a test fails with `DSPyRb::AdapterParseError`, a call got an answer that doesn't fit its signature. Either `ticket_answers.yml` is missing an answer, or its answers are in the wrong order. Triage's answer comes first.
 </Warning>
 
 ## Comparing with the tag
