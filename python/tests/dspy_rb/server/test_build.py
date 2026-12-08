@@ -171,6 +171,14 @@ def test_a_ruby_programs_stand_in_holds_its_parts_as_a_python_program_of_the_sam
     assert vars(made)["again"] is vars(made)["first"]
 
 
+def test_a_part_the_same_as_none_before_it_is_refused_naming_its_own_path(ruby: Ruby) -> None:
+    for same in ["ruby", "later", "first.signature"]:
+        parts = [part("first", "predict"), Part(path="again", same=same), part("later", "predict")]
+
+        with pytest.raises(RefusedError, match=r"^a Ruby program's again is the same as no part before it$"):
+            build.program(RubyProgram(ruby="Nested", parts=parts), ruby)
+
+
 def test_each_leaf_built_carries_the_name_dspy_gives_it_into_a_copy_for_a_trace_to_name(ruby: Ruby) -> None:
     copied = build.program(NESTED, ruby).deepcopy()
     lone = build.program(Predictor(kind="chain_of_thought", fields=FIELDS), ruby)

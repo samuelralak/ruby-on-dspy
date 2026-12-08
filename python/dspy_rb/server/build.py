@@ -1,7 +1,6 @@
 """Descriptions into DSPy's own objects: a fresh predictor, DummyLM or program stand-in per call, and built LMs."""
 
 import copy
-import functools
 import hashlib
 import json
 import os
@@ -208,11 +207,14 @@ def _own_lm(description: LM | DummyLM, ruby: Ruby, *, keyed: bool) -> dspy.BaseL
 # Each part at its path, under a module for each of Ruby's, so DSPy names them as Ruby does (base_module.py:24-68).
 def _holding(made: dspy.Module, description: RubyProgram, ruby: Ruby, *, keyed: bool) -> dspy.Module:
     modules = {"": made}
+    parts: dict[str, object] = {}
 
     for part in description.parts or []:
         within, _, name = part.path.rpartition(".")
+        held = _part(parts, part, ruby, keyed=keyed)
 
-        _hold(_module(modules, within), name, _part(made, part, ruby, keyed=keyed), part.path)
+        _hold(_module(modules, within), name, held, part.path)
+        parts[part.path] = held
 
     if description.compiled:
         made._compiled = True  # noqa: SLF001 - DSPy's own mark, which an optimizer sets on what it gives.
@@ -238,11 +240,16 @@ def _module(modules: dict[str, dspy.Module], path: str) -> dspy.Module:
 
 
 # The predictor described, else the one object at an earlier path, as DSPy holds one at two (base_module.py:37-39).
-def _part(made: dspy.Module, part: Part, ruby: Ruby, *, keyed: bool) -> object:
-    if part.same is not None:
-        return functools.reduce(getattr, part.same.split("."), made)
+def _part(parts: dict[str, object], part: Part, ruby: Ruby, *, keyed: bool) -> object:
+    if part.same is None:
+        return predictor(cast("Predictor", part.predictor), ruby, keyed=keyed).module
 
-    return predictor(cast("Predictor", part.predictor), ruby, keyed=keyed).module
+    if part.same not in parts:
+        reason = f"a Ruby program's {part.path} is the same as no part before it"
+
+        raise RefusedError(reason)
+
+    return parts[part.same]
 
 
 # Ruby keeps a variable apart from a method of its name; in Python, it would hide what the module holds.
