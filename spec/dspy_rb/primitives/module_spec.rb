@@ -421,3 +421,19 @@ RSpec.describe DSPyRb::Module, "with an LM for its predictors", :one_python do
     expect(recorded).to eq([])
   end
 end
+
+RSpec.describe DSPyRb::Module, "whose predictors hold LMs of their own", :one_python do
+  let(:query) { DSPyRb::LM["openai/gpt-4.1-mini", temperature: 0.1] }
+
+  let(:answer) { DSPyRb::LM["openai/gpt-4.1-nano"] }
+
+  it "gives each its own back from state naming none and from a compile, though DSPy's copies hold none" do
+    program = Support::Programs::Routed.new(query, answer)
+    state = program.dump_state.transform_values { _1.merge("lm" => nil) }
+    trainset = [DSPyRb::Example[question: "?", query: "Sum.", answer: "4"].with_inputs(:question)]
+    compiled = DSPyRb::LabeledFewShot[k: 1].compile(program, trainset:)
+
+    expect([program.load_state(state), compiled].map { |each| each.named_predictors.map { _2.lm } })
+      .to eq([[query, answer], [query, answer]])
+  end
+end

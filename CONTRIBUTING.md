@@ -81,8 +81,6 @@ model on real providers, with keys from the environment, under a $1 cap; it cost
    - the history's bounds, trimmed by an unlocked check and pop (clients/base_lm.py:12-31), read in serve.py and
      __main__.py
    - named_predictors (primitives/base_module.py:24-64), mirrored in Ruby's DSPyRb::Module
-   - Predict's reset clearing its LM, and reset_copy resetting each predictor, which the few-shot optimizers and
-     MIPROv2's demos start from (predict/predict.py:68-72, primitives/base_module.py:148-155), wrapped in calls.py
    - the exception tree and is_retryable_lm_error (utils/exceptions.py:9-302), mirrored in lib/dspy_rb/errors.rb
 5. Copy each block in `spec/fixtures/conformance/docs/` from DSPy's docs at the new tag, from the `source` it names,
    into a file named for the new version.

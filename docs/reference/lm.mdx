@@ -42,7 +42,7 @@ Make an LM with `[]`, never `new`.
 
 ## The model your calls use
 
-`DSPyRb.lm` is the LM your calls use: the nearest enclosing `DSPyRb.context`'s, else `config.lm`, else `nil`. In code DSPy calls back, such as a `forward` during a compile, it's the LM DSPy uses there. A predictor with a [model of its own](/reference/predict#a-model-of-its-own) calls that one instead.
+`DSPyRb.lm` is the LM your calls use: the nearest enclosing `DSPyRb.context`'s, else `config.lm`, else `nil`. In code DSPy calls back, such as a `forward` during a compile, it's the LM DSPy uses there. A predictor with a [model of its own](/reference/predict#a-model-of-its-own) calls that one instead, except during a [compile](/reference/few-shot#compiling) that runs DSPy's fresh copy of it, which drops that model.
 
 ## Copies and options
 

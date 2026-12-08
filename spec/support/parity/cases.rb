@@ -19,6 +19,7 @@ require_relative "cases/data"
 require_relative "cases/generation"
 require_relative "cases/dummies"
 require_relative "cases/few_shot_optimizers"
+require_relative "cases/step_lms"
 require_relative "cases/instruction_optimizers"
 require_relative "cases/state"
 
@@ -43,6 +44,7 @@ module Parity
     *Cases::GENERATION,
     *Cases::DUMMIES,
     *Cases::FEW_SHOT_OPTIMIZERS,
+    *Cases::STEP_LMS,
     *Cases::INSTRUCTION_OPTIMIZERS,
     *Cases::STATE
   ].freeze

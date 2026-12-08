@@ -1,6 +1,6 @@
 ---
 title: "Coming from DSPy"
-description: "DSPy's Python names, their names in Ruby on DSPy, and the ones not in it yet"
+description: "DSPy's Python names, their names in Ruby on DSPy, where models and saved state differ, and the ones not in it yet"
 ---
 
 [DSPy's docs](https://dspy.ai) go deeper into signatures, predictors, reasoning, programs, agents and evaluation. Their code is Python, and their names map to Ruby like this:
@@ -46,6 +46,12 @@ Experimental in DSPy. Decision types and ReAnchor may change in a later DSPy, an
 - `predict.fields["urgent"] = {"threshold": 0.8}` is `predict.with_fields(urgent: { threshold: 0.8 })`, which gives a copy, and `set_criteria` is `with_criteria`
 - `ReAnchor(metric)` is `DSPyRb::ReAnchor[metric:]`, and its `report` keeps its name
 - `dspy.LM("typesafe:jev-latest")` is `DSPyRb::LM["typesafe:jev-latest"]`
+
+## Where models and saved state differ
+
+These work differently in Ruby on DSPy:
+
+- A compiled program, and one loaded from a file whose `"lm"` is `null`, keep each predictor's [own model](/reference/predict#a-model-of-its-own), where DSPy's [fresh copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L68-L72) and its [load](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L120-L125) drop it. A file naming a predictor's own model gives it back with its host, where DSPy's load [drops](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L24-L43) `api_base` and `base_url`.
 
 ## Not in Ruby on DSPy yet
 

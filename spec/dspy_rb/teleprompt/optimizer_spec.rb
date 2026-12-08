@@ -235,6 +235,19 @@ RSpec.describe DSPyRb::Optimizer, "compiling a predictor holding a DummyLM's lis
   end
 end
 
+RSpec.describe DSPyRb::Optimizer, "bootstrapping a predictor holding an LM of its own", :one_python, :quiet do
+  it "runs its teacher on teacher_settings' LM, as DSPy's reset copy does, and gives the copy its own LM back" do
+    own = DSPyRb::DummyLM[{ "2+2" => { answer: "Own." } }]
+    taught = DSPyRb::DummyLM[{ "2+2" => { answer: "4" } }]
+    trainset = [DSPyRb::Example[question: "2+2?", answer: "4"].with_inputs(:question)]
+    metric = ->(gold, predicted, _ = nil) { gold.answer == predicted.answer }
+    student = DSPyRb::Predict["question -> answer", lm: own]
+    compiled = DSPyRb::BootstrapFewShot[metric:, teacher_settings: { lm: taught }].compile(student, trainset:)
+
+    expect([compiled.demos.map(&:to_h), compiled.lm]).to eq([[{ augmented: true, question: "2+2?", answer: "4" }], own])
+  end
+end
+
 RSpec.describe DSPyRb::Optimizer, "compiling a Module whose steps hold LMs of their own", :one_python, :quiet do
   let(:query) { DSPyRb::DummyLM[{ "question" => { query: "Sum." } }] }
 
@@ -247,8 +260,8 @@ RSpec.describe DSPyRb::Optimizer, "compiling a Module whose steps hold LMs of th
     DSPyRb::BootstrapFewShotWithRandomSearch => [{ num_candidate_programs: 1 }, {}],
     DSPyRb::BootstrapFewShotWithOptuna => [{ num_candidate_programs: 1 }, { max_demos: 1 }]
   }.each do |optimizer, (options, compiling)|
-    it "scores #{optimizer.name.delete_prefix("DSPyRb::")}'s candidates on each step's own LM, and gives it back" do
-      script({ fields: { query: "In force.", answer: "In force." } })
+    it "scores #{optimizer.name.delete_prefix("DSPyRb::")}'s candidates on the LM in force, and gives each its own" do
+      script({ fields: { query: "In force.", plan: "In force.", answer: "In force." } })
 
       seen = []
 
@@ -260,7 +273,8 @@ RSpec.describe DSPyRb::Optimizer, "compiling a Module whose steps hold LMs of th
       program = Support::Programs::Routed.new(query, answer)
       compiled = optimizer[metric:, **options].compile(program, trainset:, **compiling)
 
-      expect([seen.uniq, compiled.named_predictors.map { _2.lm }, recorded]).to eq([["4"], [query, answer], []])
+      expect([seen.uniq, compiled.named_predictors.map { _2.lm }]).to eq([["In force."], [query, answer]])
+      expect(recorded).not_to be_empty
     end
   end
 end

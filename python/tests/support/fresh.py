@@ -54,7 +54,6 @@ def moved(seam: str = "execute") -> dict[str, object]:
     """Install on a DSPy whose call no longer looks one seam up as it runs: its send point, or its prepare."""
     original = dspy.BaseLM.__call__
     found = {name: getattr(execution, name) for name in ("prepare", "execute", "aexecute")}
-    reset = dspy.Predict.reset
 
     def bound(lm: dspy.BaseLM, prompt: str) -> object:
         # That seam as it was found once, not looked up at the call: its wrap would never see a call.
@@ -70,8 +69,7 @@ def moved(seam: str = "execute") -> dict[str, object]:
     except RuntimeError as refused:
         return {
             "refused": str(refused).split(":", 1)[0],
-            "put_back": all(getattr(execution, name) is held for name, held in found.items())
-            and dspy.Predict.reset is reset,
+            "put_back": all(getattr(execution, name) is held for name, held in found.items()),
             "installed": calls.SEAMS.installed,
         }
     finally:

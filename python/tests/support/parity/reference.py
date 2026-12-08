@@ -742,6 +742,60 @@ def _bootstrapped(metric: Callable[..., int], *, marked: bool = False) -> dspy.M
     return _Compiled(_TwoStep(), optimizer, {"teacher": teacher})
 
 
+@dataclass
+class _GivenBack(Teleprompter):
+    """An optimizer whose copy holds each step's own LM where DSPy's copy holds none, as the gem gives it back."""
+
+    optimizer: Teleprompter
+
+    def compile(self, student: dspy.Module, *, trainset: list[dspy.Example], **options: object) -> dspy.Module:
+        """Compile with the optimizer, then give each step of the copy that holds no LM the student's own."""
+        compiled = self.optimizer.compile(student, trainset=trainset, **options)
+
+        for (_, leaf), (_, given) in zip(compiled.named_predictors(), student.named_predictors(), strict=True):
+            leaf.lm = leaf.lm or given.lm
+
+        return compiled
+
+
+@dataclass(eq=False)
+class _Owned(dspy.Module):
+    """TwoStep, its query step holding a copy of the LM in force, bootstrapped from a teacher's LM, then called."""
+
+    # A control's: the teacher keeping the step's LM through DSPy's reset; or the copy given none back.
+    kept: bool = False
+    given_back: bool = True
+
+    def __post_init__(self) -> None:
+        """Make the TwoStep, as the Ruby case's is made."""
+        super().__init__()
+        self.program = _TwoStep()
+
+    def named_predictors(self) -> list[tuple[str, dspy.Predict]]:
+        """Name the program's predictors as the program itself names them."""
+        return self.program.named_predictors()
+
+    def forward(self, **inputs: object) -> dspy.Prediction:
+        """Give the query step its LM, made from the one in force, then compile and call as _Compiled does."""
+        own = cast("dspy.BaseLM", dspy.settings.lm).copy(temperature=0.2)
+        bootstrap = dspy.BootstrapFewShot(metric=_traced, max_rounds=2, teacher_settings=_Taught())
+        optimizer = _GivenBack(bootstrap) if self.given_back else bootstrap
+
+        self.program.generate_query.lm = own
+
+        return _Compiled(self.program, optimizer, {"teacher": _teacher(own)} if self.kept else {})(**inputs)
+
+
+# The teacher BootstrapFewShot makes of its student (teleprompt/bootstrap.py:103-109), the step's LM kept on it.
+def _teacher(own: dspy.BaseLM) -> dspy.Module:
+    teacher = cast("_TwoStep", dspy.LabeledFewShot(k=16).compile(_TwoStep(), trainset=LABELED))
+
+    teacher.generate_query.lm = own
+    teacher._compiled = True  # noqa: SLF001 - DSPy's own mark, so BootstrapFewShot takes this teacher as it is.
+
+    return teacher
+
+
 @dataclass(eq=False)
 class _Saved(dspy.Module):
     """A program loaded from a file DSPy saved, then called, as the Ruby case gives them."""
@@ -1424,6 +1478,9 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "optimizers.bootstrap_few_shot": lambda _: _bootstrapped(_traced),
     "optimizers.bootstrap_few_shot.untraced": lambda _: _bootstrapped(_untraced),
     "optimizers.bootstrap_few_shot.marked": lambda _: _bootstrapped(_traced, marked=True),
+    "optimizers.bootstrap_few_shot.owned": lambda _: _Owned(),
+    "optimizers.bootstrap_few_shot.kept": lambda _: _Owned(kept=True),
+    "optimizers.bootstrap_few_shot.dropped": lambda _: _Owned(given_back=False),
     "optimizers.bootstrap_few_shot.looped": lambda _: _Compiled(
         _Looped(),
         dspy.BootstrapFewShot(metric=_ended, max_labeled_demos=0),

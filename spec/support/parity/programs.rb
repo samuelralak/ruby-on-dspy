@@ -174,6 +174,14 @@ module Parity
       end
     end
 
+    # TwoStep, its query step holding the LM given as its own.
+    class Owned < TwoStep
+      def initialize(lm)
+        super()
+        @generate_query = DSPyRb::Predict[Query, lm:]
+      end
+    end
+
     # A ChainOfThought's reasoning passed on in steps, added to after the answer, as DSPy's tool_use; no answer raises.
     class Stepped < DSPyRb::Module
       def initialize

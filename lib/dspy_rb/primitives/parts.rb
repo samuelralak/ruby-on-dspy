@@ -62,11 +62,11 @@ module DSPyRb
       rebuilt(program.predictor.new(compiled:))
     end
 
-    # The LM DSPy's state names: a predictor's own where unchanged, keeping its key's variable and a DummyLM's answers.
+    # The LM DSPy's state names, else the predictor's own, which DSPy's reset copies and a file naming none leave it.
     def held_lm(predictor, described)
-      return predictor.lm if predictor.lm&.description == described
+      return predictor.lm if described.nil? || predictor.lm&.description == described
 
-      described && (described.is_a?(Wire::LM) ? LM : DummyLM).new(described)
+      (described.is_a?(Wire::LM) ? LM : DummyLM).new(described)
     end
 
     # By its class, so a predictor of the user's with a forward of its own is still a predictor.

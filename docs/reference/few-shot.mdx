@@ -29,7 +29,10 @@ DSPy's other optimizers, such as `COPRO`, aren't in Ruby on DSPy yet: [Coming fr
 - `compile(program, trainset:)` takes a predictor or a [`DSPyRb::Module`](/reference/module) and returns a tuned copy, to read by [predictor name](/reference/module#predictors-by-name) and [save](/reference/save-and-load), leaving your program as it was.
 - `[]` and `compile` take DSPy's options as keywords, `nil` keeping the default.
 - Your `forward`, tools and metric run on the gem's threads, and every model call reaches your [gates](/reference/gates) and [listeners](/reference/context#options).
-- A predictor with a [model of its own](/reference/predict#a-model-of-its-own) makes its calls on it during a compile, and keeps it in the copy. That holds for optimizers that start from a fresh copy too, such as `LabeledFewShot`, `BootstrapFewShot` and `BootstrapFewShotWithRandomSearch`, though DSPy's [fresh copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L68-L72) drops it. `BootstrapFewShot`'s retries and `teacher_settings: { lm: }` don't change its model.
+- A predictor with a [model of its own](/reference/predict#a-model-of-its-own) gets it back in the copy.
+- During the compile, the optimizers on this page and `MIPROv2`'s demo sets run DSPy's [fresh copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L148-L155) of a predictor, which drops its own model. Its calls go to `teacher_settings: { lm: }` or [the model your calls use](/reference/lm#the-model-your-calls-use), `task_model:` in `MIPROv2`, [as in DSPy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/predict/predict.py#L160), except a [teacher](#bootstrapfewshot) that keeps it.
+- With neither, those calls fail, and DSPy logs "No LM is loaded" for each. `BootstrapFewShot` gives labelled demos alone until `max_errors:` runs have failed, then raises `DSPyRb::DSPyError`, DSPy's `ValueError` that no LM is loaded. Set `config.lm` or `teacher_settings: { lm: }` to bootstrap.
+- `MIPROv2`'s trials, `GEPA` and `ReAnchor` run DSPy's [deep copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/base_module.py#L111-L146), which keeps a predictor's own model.
 
 ## LabeledFewShot
 
@@ -51,7 +54,7 @@ On a [stand-in model](/reference/dummy-lm) scripted to triage each ticket right:
 - `metric:` also gets the run's [trace](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/evaluation/metrics.md), each predictor's inputs and outputs, so give it `trace = nil`. `metric_threshold:` passes a numeric score that reaches it.
 - `max_bootstrapped_demos:`, 4 by default, caps demos from runs, and ends the runs there.
 - `max_labeled_demos:`, 16 by default, adds labelled examples after the demos from runs, until a predictor has that many. It never drops a demo from a run, so with 0 a predictor gets those alone.
-- The teacher runs with up to `max_labeled_demos:` labelled examples as its demos, never the one it's running, unless you give a compiled teacher.
+- The teacher runs with up to `max_labeled_demos:` labelled examples as its demos, never the one it's running, unless you give a compiled teacher. With `max_labeled_demos: 0`, or a compiled teacher, the teacher is DSPy's [deep copy](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/bootstrap.py#L100-L109), so it keeps each predictor's own model, which `teacher_settings: { lm: }` and retries don't change.
 - `max_rounds:`, 1 by default, is how many tries an example gets. Each retry [runs on a copy of the model](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/teleprompt/bootstrap.py#L191-L195) at temperature 1.0 with a new rollout ID.
 - `compile`'s `teacher:` gives a teacher of your own, and `teacher_settings: { lm: }` runs it on another model.
 - `max_errors:`, 10 by default, is how many failed runs stop the compile.
