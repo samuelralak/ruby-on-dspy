@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 (2026-12-09)
+
+- **Records:** `class Contact < DSPyRb::Types::Record` with `field :name, String, desc: "Full name"` declares a pydantic model in Ruby, used as a field type: `output :clean, Contact`, also inside `List`, `Dict` and `Optional`. Results, completions, evaluate rows, metric arguments and demos hold records, so `result.clean.name` works. A loaded demo whose record class has changed its fields comes back as a Hash.
+- `Contact.new` refuses unknown keys and wrong types, and makes an Integer a Float for a Float field. Records the gem gives you are frozen. Records you build, and a tool's arguments, are not.
+- A field can't share a name with a method every record has, such as `hash` or `method`, or with pydantic's own names. A record can't hold itself, or an Image, Audio or File.
+- `to_h` gives records as plain Hashes, as DSPy's `toDict` does. `**result` and patterns keep the records. Where a record is declared, pass `Contact.new(hash)`: a bare Hash makes DSPy warn `Type mismatch`.
+- A predictor kept across a code reload, such as Rails' in development, keeps working and gives records of the reloaded class. A record you kept stays its old class, as Rails' own objects do. After you change a record's fields, such a predictor raises `DSPyRb::Error` naming the record, before any model call: build it again, as in Rails' `to_prepare`.
+- `case value when DSPyRb::Types::Boolean` matches `true` and `false`.
+- An evaluate of a Module that holds its predictors in an Array or Hash raises, as calling it does, instead of scoring 0.0. Hold each predictor in its own variable.
+
 ## 0.8.0 (2026-12-08)
 
 - `inspect` shows List, Dict, Optional and Literal by their public names, such as `DSPyRb::Types::List`.
