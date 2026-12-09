@@ -43,6 +43,9 @@ module Docs
 
     EXAMPLES = File.join(Support::ROOT, "docs", "examples")
 
+    # The top-level object an example runs as, whose methods and instance variables the next example would see.
+    MAIN = TOPLEVEL_BINDING.receiver
+
     # The examples under `folder` to run, by their paths in it: not the Helpdesk app's copies, nor a page's tests.
     def self.examples(folder = EXAMPLES)
       Dir.glob("**/*.rb", base: folder).reject { _1.start_with?("helpdesk/") || _1.end_with?("_test.rb") }
@@ -84,11 +87,37 @@ module Docs
       Dir.mktmpdir("ruby-on-dspy-example-") { Dir.chdir(_1, &) }
     end
 
-    # The example and what it builds on, in a module of their own.
+    # The example and what it builds on, at the top as an app's files are; raised when they leave a method or ivar.
     def loaded
-      wrap = Module.new
+      files = [*loads, file]
+      held = MAIN.instance_variables
 
-      [*loads, file].each { load(_1, wrap) }
+      files.each { load(_1) }
+
+      left = [*methods_in(files), *(MAIN.instance_variables - held)]
+
+      raise "#{file} leaves #{left.join(" and ")} at the top, where a later example would see it" if left.any?
+    ensure
+      cleared(files, held)
+    end
+
+    # The top-level methods `files` define.
+    def methods_in(files)
+      Object.private_instance_methods(false).select do |name|
+        files.include?(Object.instance_method(name).source_location&.first)
+      end
+    end
+
+    # What `files` define at the top removed, and each ivar main gained since `held`, so the next example sees none.
+    def cleared(files, held)
+      # Only theirs: a library a call loads, such as pp's, keeps its constants.
+      defined = Object.constants.select { files.include?(Object.const_source_location(_1)&.first) }
+
+      defined.each { Object.send(:remove_const, _1) }
+
+      methods_in(files).each { Object.send(:remove_method, _1) }
+
+      (MAIN.instance_variables - held).each { MAIN.remove_instance_variable(_1) }
     end
 
     # The specs' made-up keys in the environment, where a reader's app keeps its real ones.

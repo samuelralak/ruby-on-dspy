@@ -110,7 +110,8 @@
         "group": "Field types",
         "pages": [
           "reference/history",
-          "reference/media"
+          "reference/media",
+          "reference/records"
         ]
       },
       {

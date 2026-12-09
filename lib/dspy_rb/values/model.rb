@@ -2,7 +2,7 @@
 
 module DSPyRb
   module Values
-    # The base of media and decisions, DSPy's pydantic models: made from their fields by name, carried as them.
+    # The base of media, decisions and records, DSPy's pydantic models: made from their fields by name, carried as them.
     class Model < Wire::Structure
       transform_keys(&:to_sym)
 

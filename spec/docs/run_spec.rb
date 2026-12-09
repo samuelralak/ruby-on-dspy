@@ -90,17 +90,44 @@ RSpec.describe Docs::Run, "as it runs an example" do
     expect(printed).to eq("Paris\n")
   end
 
-  it "loads the example wrapped, so what it defines stays out of the next" do
+  it "removes what the example defines, so it stays out of the next" do
     run("Planted = 1\nputs Planted\n", {}).printed
 
     expect(Object.const_defined?(:Planted)).to be(false)
+  end
+
+  it "names a class the example defines as a reader's app does, so a record's class has its own name" do
+    expect(run("class Planted; end\n\nputs Planted.name\n", {}).printed).to eq("Planted\n")
+  end
+
+  it "keeps what a library the example requires defines, as pp's PP, which a later example needs" do
+    library = written("library.rb", "Shelved = 1\n")
+
+    run("require #{library.inspect}\n", {}).printed
+
+    expect(Object.const_defined?(:Shelved)).to be(true)
+  ensure
+    Object.send(:remove_const, :Shelved) if Object.const_defined?(:Shelved)
+  end
+end
+
+RSpec.describe Docs::Run, "as it checks what an example leaves at the top" do
+  include_context "with an example to run"
+
+  it "fails an example that leaves a method or an instance variable at the top, and removes them for the next" do
+    main = TOPLEVEL_BINDING.receiver
+
+    expect { run("def planted; end\n\n@planted = 1\n", {}).printed }
+      .to raise_error(/example\.rb leaves planted and @planted at the top/)
+
+    expect([Object.private_method_defined?(:planted), main.instance_variable_defined?(:@planted)]).to eq([false, false])
   end
 end
 
 RSpec.describe Docs::Run, "as it loads an example" do
   include_context "with an example to run"
 
-  it "loads the files the example builds on first, in its own module, as an app's files see each other's classes" do
+  it "loads the files the example builds on first, as an app's files see each other's classes" do
     base = written("base.rb", "Greeting = \"Paris\"\n")
 
     expect(run("puts Greeting\n", {}, loads: [base]).printed).to eq("Paris\n")

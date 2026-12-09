@@ -1,0 +1,8 @@
+loads:
+  - reference/records/contact.rb
+  - reference/records/order.rb
+answers: {}
+prints: |
+  #<Order number="4417" total=20.0 contact=#<Contact name="Ana Lima" email=nil>>
+  nil
+  [Order.new] 4417 (Integer) has invalid type for :number violates constraints (case?(String, 4417) failed)

@@ -4,7 +4,12 @@ module DSPyRb
   # The types a signature's fields may name, each as the Python annotation DSPy parses.
   module Types
     # True or false.
-    module Boolean; end
+    module Boolean
+      # Membership, as every other field type answers it.
+      def self.===(other)
+        [true, false].include?(other)
+      end
+    end
 
     List = Values::List
     Dict = Values::Dict
@@ -16,6 +21,8 @@ module DSPyRb
     Noul = Values::Noul
     Score = Values::Score
     Choice = Values::Choice
+    Record = Values::Record
+    RecordField = Values::RecordField
 
     ANNOTATIONS = {
       ::String => "str",

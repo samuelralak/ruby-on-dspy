@@ -66,3 +66,9 @@ RSpec.describe DSPyRb::Types, "a Literal" do
     expect { DSPyRb::Values::Literal.new(values: []) }.to raise_error(DSPyRb::Error, /\ADSPyRb::Types::Literal needs/)
   end
 end
+
+RSpec.describe DSPyRb::Types, "Boolean" do
+  it "matches true and false, as every other field type answers membership" do
+    expect([true, false, nil, "true", 1].grep(described_class::Boolean)).to eq([true, false])
+  end
+end

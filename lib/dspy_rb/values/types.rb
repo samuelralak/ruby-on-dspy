@@ -52,9 +52,7 @@ module DSPyRb
 
             next unless hidden
 
-            reader = "DSPyRb::#{owner.name.split("::").last}##{hidden}"
-
-            raise Error, "#{noun} named #{name} would be hidden by #{reader}: #{remedy}"
+            raise Error, "#{noun} named #{name} would be hidden by #{owner.shown_name}##{hidden}: #{remedy}"
           end
         end
 

@@ -48,7 +48,7 @@ A typed string, such as `"question: str -> answer"`, is refused, though DSPy tak
 ## Types
 
 - `String`, `Integer` and `Float`: DSPy's `str`, `int` and `float`.
-- `DSPyRb::Types::Boolean`, DSPy's `bool`, as `true` or `false`.
+- `DSPyRb::Types::Boolean`, DSPy's `bool`, as `true` or `false`. `case value when DSPyRb::Types::Boolean` matches either.
 - `Types::List[type]` and `Types::Dict[key, value]`, DSPy's `list` and `dict`, as an Array and a Hash.
 - `Types::Optional[type]`, DSPy's `Optional`, as the type, or `nil`.
 - `Types::Literal[*values]`, DSPy's `Literal`, as one of its values, Strings or Integers. A String may hold `->`.
@@ -66,7 +66,7 @@ A typed string, such as `"question: str -> answer"`, is refused, though DSPy tak
 
 Inputs also take [`Types::History`](/reference/history), a conversation's earlier turns, and [`Types::Image`, `Types::Audio` and `Types::File`](/reference/media).
 
-DSPy's other field types, such as Pydantic models and `dspy.Code`, aren't in Ruby on DSPy yet. Neither are a field's default value and constraints, such as `ge`. [Coming from DSPy](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet) lists them.
+DSPy's other field types, such as Pydantic models and `dspy.Code`, aren't in Ruby on DSPy yet. Neither are a signature field's default value, and constraints such as `ge` on any field. [Coming from DSPy](/resources/coming-from-dspy#not-in-ruby-on-dspy-yet) lists them.
 
 ## Names
 

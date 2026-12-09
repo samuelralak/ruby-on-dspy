@@ -1,0 +1,54 @@
+---
+title: "Records"
+description: "Declare a value of named, typed fields, such as a contact's name and email"
+---
+
+import Contact from "/snippets/examples/reference/records/contact.mdx";
+import Order from "/snippets/examples/reference/records/order.mdx";
+import Making from "/snippets/examples/reference/records/making.mdx";
+import MakingOutput from "/snippets/examples/reference/records/making.output.mdx";
+
+A record is a value made of named fields, each with its own type, such as a contact with a name and an email.
+
+In DSPy, a record is a [Pydantic model](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/signatures.md#working-with-custom-types).
+
+You declare a record as a subclass of `DSPyRb::Types::Record`, with a `field` for each part:
+
+<Contact />
+
+## Defining one
+
+Each `field` takes a name and a type, and may take `desc:` and `default:`. A field's type can be another record, as an order holds the contact who placed it:
+
+<Order />
+
+- A field takes any type a [signature's field](/reference/signatures#types) takes.
+- `desc:` describes the field to the model.
+- `default:` makes the field optional: a record made without it gets the default. Each record gets its own copy of the default, so changing one record's list never changes another's.
+- A field's name starts with a letter and holds only letters, digits and underscores.
+- A field can't be named `model_config`, or start with `model_dump` or `model_validate`, which Pydantic keeps for itself. Nor can it take the name of a record's own method, such as `hash`, `method` or `display`.
+- A subclass starts with its parent's fields.
+- `Contact.fields` gives each field, in order, as a frozen `DSPyRb::Types::RecordField`, with its `name`, `type`, `desc`, `required` and `default`.
+
+## Making one
+
+`new` takes each field by name, and checks its type:
+
+<Making />
+
+<MakingOutput />
+
+- A Hash given for a record's field becomes that record, as `contact:` does.
+- An Integer given for a `Float` field becomes a Float, as Pydantic does.
+- A String such as `"4"` for a `Float` field raises, though Pydantic would convert it.
+- A `Dict`'s keys become Strings, as JSON writes them.
+- Each field has a reader, such as `order.total`, but no writer: make a new record to change one.
+
+## Errors
+
+- `new` raises `Dry::Struct::Error`, naming the field, when it gets a key the record doesn't declare, a value of the wrong type, or nothing for a field with no default.
+- A field name that breaks the rules [above](#defining-one) raises `DSPyRb::Error` where it's declared, such as `Contact.field takes no field named _id: start with a letter, use letters, digits, _, no pydantic name`, or `a field named hash would be hidden by Contact#hash: name it otherwise in Contact.field`. So does declaring a field twice, or declaring a parent's field again in a subclass.
+
+## In DSPy
+
+`field :email, DSPyRb::Types::Optional[String], desc: "...", default: nil` is Pydantic's `email: Optional[str] = Field(default=None, description="...")`, in a `pydantic.BaseModel` subclass.
