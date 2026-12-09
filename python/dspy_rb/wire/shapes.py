@@ -1181,7 +1181,9 @@ class Typed:
         "Noul",
         "Score",
         "Choice",
+        "Record",
     ]
+    ruby: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

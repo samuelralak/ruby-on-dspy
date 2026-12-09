@@ -43,11 +43,20 @@ Each `field` takes a name and a type, and may take `desc:` and `default:`. A fie
 - A String such as `"4"` for a `Float` field raises, though Pydantic would convert it.
 - A `Dict`'s keys become Strings, as JSON writes them.
 - Each field has a reader, such as `order.total`, but no writer: make a new record to change one.
+- A record you make isn't frozen.
+
+## In results
+
+- A prediction gives each record as the class you declared, frozen along with its fields. So do the rows [`Evaluate`](/reference/evaluate) gives, and the example and prediction a metric gets.
+- An example holds a frozen copy of a record you give it.
+- `YAML.dump` writes a record as its fields, nested records too, so `Order.new(YAML.safe_load(YAML.dump(order)))` makes it again.
+- After a code reload, such as Rails reloading your app in development, a record comes back as the reloaded class. One you kept from before the reload stays its old class, as Rails' own objects do, so `case record when Contact` misses it.
 
 ## Errors
 
 - `new` raises `Dry::Struct::Error`, naming the field, when it gets a key the record doesn't declare, a value of the wrong type, or nothing for a field with no default.
 - A field name that breaks the rules [above](#defining-one) raises `DSPyRb::Error` where it's declared, such as `Contact.field takes no field named _id: start with a letter, use letters, digits, _, no pydantic name`, or `a field named hash would be hidden by Contact#hash: name it otherwise in Contact.field`. So does declaring a field twice, or declaring a parent's field again in a subclass.
+- After a code reload, such as Rails reloading your app in development, a predictor built before it raises `DSPyRb::Error` when it returns a record. Build the predictor again.
 
 ## In DSPy
 

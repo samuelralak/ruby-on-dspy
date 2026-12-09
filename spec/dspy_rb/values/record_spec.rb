@@ -43,3 +43,48 @@ RSpec.describe DSPyRb::Types::Record, "declaring fields" do
     expect([tags, tags.desc, tags.default, tagged.new.tags].map(&:frozen?)).to eq([true, true, true, false])
   end
 end
+
+RSpec.describe DSPyRb::Types::Record, "found by a mark's name" do
+  let(:contact) { Support::Records::Contact }
+
+  it "gives the record class of that name, and refuses any name no record class was made under" do
+    stub_const("Support::Pending", Module.new { autoload :Record, "/no/such/file" })
+    answering = stub_const("Support::Answering", Module.new)
+
+    %i[const_defined? const_get].each { answering.define_singleton_method(_1) { |*| Support::Records::Contact } }
+
+    expect(described_class.class_named("Support::Records::Contact")).to equal(contact)
+
+    refused = %w[File Support::Pending::Record Support::Answering::Contact DSPyRb::Values::Record Support::Nobody]
+
+    refused.each do |name|
+      expect { described_class.class_named(name) }.to raise_error(DSPyRb::Error, /class is gone/)
+    end
+  end
+end
+
+RSpec.describe DSPyRb::Types::Record, "found across a code reload" do
+  it "loads the class a record's name holds again while a reload has it unloaded, else the constant loaded there" do
+    hide_const("Support::Records::FlightDate")
+
+    # Loaded again after each reload, as Rails loads an app's file.
+    Dir.mktmpdir do |folder|
+      file = File.join(folder, "flight_date.rb")
+
+      File.write(file, "class Support::Records::FlightDate < DSPyRb::Types::Record\n  field :day, Integer\nend\n")
+      load(file)
+      old = Support::Records::FlightDate
+
+      Support::Records.send(:remove_const, :FlightDate)
+      Support::Records.autoload(:FlightDate, file)
+
+      expect(described_class.class_named("Support::Records::FlightDate")).not_to equal(old)
+    end
+
+    Support::Records.send(:remove_const, :FlightDate)
+    stub_const("Support::Records::FlightDate", Module.new)
+
+    expect { described_class.class_named("Support::Records::FlightDate") }
+      .to raise_error(DSPyRb::Error, /class is gone/)
+  end
+end

@@ -13,7 +13,7 @@ from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
 from dspy_rb.wire.lines import RefusedError
-from dspy_rb.wire.shapes import CallInput, CustomType, Ended, Example, Field, MetricScore, ToolArg, Typed
+from dspy_rb.wire.shapes import CallInput, CustomType, Ended, Example, Field, JsonValue, MetricScore, ToolArg, Typed
 
 
 class _Point(pydantic.BaseModel):
@@ -251,3 +251,29 @@ def test_a_type_in_the_gems_words_passes_with_the_declared_types_it_names() -> N
 def test_a_type_the_gem_doesnt_write_is_refused_naming_its_field_alone(declared: Field | ToolArg, named: str) -> None:
     with pytest.raises(RefusedError, match=f"^{named} has a name or type ruby-on-dspy doesn't write$"):
         conversion.refuse_unwritten(declared)
+
+
+# With no docstring, which would be its description: a Ruby record has none.
+class Address(pydantic.BaseModel):
+    city: str
+
+
+class Contact(pydantic.BaseModel):
+    name: str
+    stars: float = 4
+    addresses: list[Address]
+
+
+def test_a_record_ruby_made_dumps_and_shows_as_dspy_by_hand_its_model() -> None:
+    fields: dict[str, JsonValue] = {"name": "Ana", "stars": 4.0, "addresses": [{"city": "Austin"}]}
+    marks = [
+        Typed(path=["c", "addresses", 0], type="Record", ruby="Crm::Address"),
+        Typed(path=["c"], type="Record", ruby="Crm::Contact"),
+    ]
+    held = cast("dict[str, Any]", conversion.retyped({"c": fields}, marks))["c"]
+    hand = Contact.model_validate(fields)
+    other = conversion.retyped({"name": "Bo"}, [Typed(path=[], type="Record", ruby="Sales::Contact")])
+
+    assert conversion.typed({"s": other}) == [Typed(path=["s"], type="Record", ruby="Sales::Contact")]
+    assert (json.dumps(held.model_dump()), repr(held)) == (json.dumps(hand.model_dump()), repr(hand))
+    assert conversion.typed({"c": held}) == marks

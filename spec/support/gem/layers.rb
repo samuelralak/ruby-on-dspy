@@ -83,7 +83,10 @@ module Layers
 
   # A constant's names from its first; nil when it hangs off something other than a constant (self.class::X).
   def path(node)
-    return [node.name] if node.is_a?(Prism::ConstantReadNode) || node.parent.nil?
+    return [node.name] if node.is_a?(Prism::ConstantReadNode)
+
+    # A path from ::, read from Object alone, as Ruby reads it.
+    return [:Object, node.name] if node.parent.nil?
 
     head = node.parent.is_a?(Prism::ConstantReadNode) || node.parent.is_a?(Prism::ConstantPathNode)
 

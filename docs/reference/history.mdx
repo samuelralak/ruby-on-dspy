@@ -31,7 +31,7 @@ DSPy sends each earlier turn as a user message with its inputs and an assistant 
 
 - `DSPyRb::History[messages: [...]]` takes an Array of turns, and `messages: []` for none.
 - A turn's keys may be Symbols or Strings, and never the history's own field. A `ChainOfThought`'s turns may hold `reasoning` too.
-- Its values are text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media), `DSPyRb::Prediction`s, and Arrays and Hashes of them.
+- Its values are text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media), `DSPyRb::Prediction`s, [records](/reference/records), and Arrays and Hashes of them.
 - `DSPyRb::History` and `DSPyRb::Types::History` are the same class.
 
 `messages` gives the turns, keyed by Strings and frozen, so the next turn makes a new history:

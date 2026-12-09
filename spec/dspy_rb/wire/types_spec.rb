@@ -17,3 +17,10 @@ RSpec.describe DSPyRb::Wire::Types, "Path" do
     expect(["", Pathname("")].map { described_class::Path.valid?(_1) }).to eq([false, false])
   end
 end
+
+RSpec.describe DSPyRb::Wire::Types, "Constant" do
+  it "takes a class's name as code writes it, and no other text" do
+    expect(["Crm::Contact", "crm", "::File", "Crm::", "Bé", nil].map { described_class::Constant.valid?(_1) })
+      .to eq([true, false, false, false, false, false])
+  end
+end

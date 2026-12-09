@@ -12,7 +12,18 @@ module DSPyRb
       # A field's name, none pydantic reserves (pydantic/_internal/_fields.py:109-150, 335).
       NAME = /\A(?!model_(?:dump|validate)|model_config\z)[A-Za-z]\w*\z/
 
+      # Module's own readers, so each scope is read as Ruby reads a constant.
+      LOOKUP = %i[=== const_defined? autoload? const_get <].to_h { [_1, ::Module.instance_method(_1)] }.freeze
+
+      # Each record class's name, so a mark naming one a code reload has unloaded loads it again, as a reference would.
+      CLASS_NAMES = Set.new
+
       class << self
+        def inherited(subclass)
+          super
+          CLASS_NAMES << subclass.name if subclass.name
+        end
+
         # A field of a signature's type, kept as declared; a default makes it optional, anew each time as pydantic's.
         def field(name, type, desc: nil, default: Undefined)
           place = "#{self}.field"
@@ -35,7 +46,24 @@ module DSPyRb
           schema.keys.map { _1.type.meta.fetch(:field) }
         end
 
+        # A record class by the name a mark gives it: the constant loaded under it, or, for a record's name, loaded now.
+        def class_named(name)
+          found = name.to_s.split("::").reduce(Object) do |scope, part|
+            loaded?(scope, part, CLASS_NAMES.include?(name)) ? LOOKUP[:const_get].bind_call(scope, part, false) : break
+          end
+
+          return found if LOOKUP[:===].bind_call(::Class, found) && LOOKUP[:<].bind_call(found, self)
+
+          raise Error, "a record's class is gone, or is no longer a record: build the predictor again"
+        end
+
         private
+
+        # Whether `scope` holds a constant named `part` already, or one to load now when `known`.
+        def loaded?(scope, part, known)
+          LOOKUP[:===].bind_call(::Module, scope) && LOOKUP[:const_defined?].bind_call(scope, part, false) &&
+            (known || !LOOKUP[:autoload?].bind_call(scope, part, false))
+        end
 
         # The dry-type a field's values take: a Hash made its record, a Dict's keys as JSON writes them.
         def checked(type)

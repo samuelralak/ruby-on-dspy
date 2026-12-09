@@ -5168,8 +5168,18 @@
             "ToolCalls",
             "Noul",
             "Score",
-            "Choice"
+            "Choice",
+            "Record"
           ]
+        }
+      },
+      "ruby": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "format": "[A-Z]\\w*(?:::[A-Z]\\w*)*"
+          }
         }
       }
     },

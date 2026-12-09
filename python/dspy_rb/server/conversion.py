@@ -43,6 +43,28 @@ DECLARED: Final[dict[str, object]] = {"Noul": Noul, "Score": Score, "Choice": Ch
 # A word of a type as the gem writes one, its declared types' names aside.
 WORD: Final = re.compile(shapes.ANNOTATION_WORDS)
 
+# The name of the Ruby class a record crosses back as, on each model of a record, which a dump and a repr leave out.
+RUBY: Final = "__dspy_rb_ruby__"
+
+
+# A record Ruby made, by its class's name: its fields held as given, which its field's own model takes in a call.
+@functools.cache
+def _ruby_made(ruby: str) -> type[pydantic.BaseModel]:
+    return _ruby_model(ruby, pydantic.ConfigDict(extra="allow"), {})
+
+
+# A pydantic model named as the Ruby class `ruby`, which its records cross back as.
+def _ruby_model(ruby: str, config: pydantic.ConfigDict | None, fields: dict[str, Any]) -> type[pydantic.BaseModel]:
+    model: type[pydantic.BaseModel] = pydantic.create_model(ruby.rpartition("::")[2], __config__=config, **fields)
+
+    setattr(model, RUBY, ruby)
+
+    return model
+
+
+# A signature's fields by name, as DSPy holds them.
+type Fields = dict[str, FieldInfo]
+
 # DSPy's trace: each predictor's call, with its inputs and its prediction (dspy/predict/predict.py:247-251).
 type Trace = list[tuple[dspy.Predict, dict[object, object], dspy.Prediction]]
 
@@ -69,7 +91,8 @@ def retyped(item: JsonValue, types: list[Typed] | None) -> object:
         *within, last = [0, *each.path]
         place: Any = functools.reduce(lambda found, key: found[key], within, cast("Any", held))
 
-        place[last] = TYPES[each.type](place[last])
+        # DSPy's own type by its name, else a record Ruby made, held by its fields until its field's model takes them.
+        place[last] = (TYPES.get(each.type) or _ruby_made(cast("str", each.ruby)).model_validate)(place[last])
 
     return held[0]
 
@@ -192,13 +215,14 @@ def _typed(item: object, path: tuple[str | int, ...]) -> Iterator[Typed]:
         case dspy.Prediction():
             yield from _typed(dict(item.items(include_dspy=True)), path)
             yield Typed(path=[*path], type="Prediction")
-        # A History's messages and a ToolCalls' results, by the fields their dumps keep, as `_carried` walks them.
+        # A History's messages, a ToolCalls' results and a record's fields, then the model itself.
         case pydantic.BaseModel():
-            for name in type(item).model_fields:
-                yield from _typed(getattr(item, name), (*path, name))
+            yield from _typed(dict(item), path)
 
             if isinstance(item, dspy.History | dspy.ToolCalls):
                 yield Typed(path=[*path], type=cast("Literal['History', 'ToolCalls']", type(item).__name__))
+            elif hasattr(item, RUBY):
+                yield Typed(path=[*path], type="Record", ruby=getattr(item, RUBY))
         case dict():
             for key, each in cast("dict[object, object]", item).items():
                 yield from _typed(each, (*path, _key(key, "typed")))

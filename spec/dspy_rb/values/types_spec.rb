@@ -75,3 +75,42 @@ RSpec.describe DSPyRb::Values::Types, "carrying DSPy's media types" do
     expect(described_class.retyped(described_class.carried(given), typed)).to eq(given)
   end
 end
+
+RSpec.describe DSPyRb::Values::Types, "carrying records" do
+  let(:contact) do
+    Support::Records::Contact.new(urgency: "high", stars: 4, name: "Ana", addresses: [{ city: "Austin" }])
+  end
+
+  it "marks each by its Ruby class's name, the records it holds first, and carries its fields in declared order" do
+    given = { "contact" => contact }
+
+    expect(described_class.typed(given).map(&:to_h)).to eq(
+      [
+        { path: ["contact", "addresses", 0], type: "Record", ruby: "Support::Records::Address" },
+        { path: ["contact"], type: "Record", ruby: "Support::Records::Contact" }
+      ]
+    )
+    expect(JSON.generate(described_class.carried(given))).to eq(
+      '{"contact":{"name":"Ana","email":null,"stars":4.0,"addresses":[{"city":"Austin","zip":"00000"}],' \
+      '"urgency":"high"}}'
+    )
+    expect(YAML.safe_load(contact.to_yaml)["addresses"]).to eq([{ "city" => "Austin", "zip" => "00000" }])
+  end
+
+  it "holds each again from its marks, unfrozen, and a copy frozen through where the gem freezes a value" do
+    carried = JSON.parse(JSON.generate(described_class.carried([contact])))
+    held = described_class.retyped(carried, described_class.typed([contact]))
+    frozen = described_class.frozen(held.first)
+
+    expect([held, held.first.frozen?]).to eq([[contact], false])
+    expect([frozen.frozen?, frozen.addresses.frozen?, frozen.addresses.first.city.frozen?]).to all(be(true))
+    expect([frozen == contact, contact.addresses.frozen?]).to eq([true, false])
+  end
+end
+
+RSpec.describe DSPyRb::Values::Types, "holding a record again" do
+  it "refuses a record's mark that names no class" do
+    expect { described_class.retyped({}, [DSPyRb::Wire::Typed.new(path: [], type: "Record")]) }
+      .to raise_error(DSPyRb::Error, /class is gone/)
+  end
+end

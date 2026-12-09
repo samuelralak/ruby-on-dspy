@@ -56,10 +56,10 @@ module DSPyRb
           end
         end
 
-        # Hashes, arrays and strings copied and frozen through; any other object kept by reference, as it was given.
+        # Hashes, arrays, strings, records and DSPy's own Hashes copied and frozen through; any other object as given.
         def frozen(value)
           case value
-          when History, ToolCalls then value.dup.replace(frozen(value.to_h)).freeze
+          when History, ToolCalls, Record then Ractor.make_shareable(value, copy: true)
           when ::Hash then value.to_h { |key, item| [frozen(key), frozen(item)] }.freeze
           when ::Array then value.map { frozen(_1) }.freeze
           when ::String then value.frozen? ? value : value.dup.freeze
@@ -82,10 +82,10 @@ module DSPyRb
           found unless found.empty?
         end
 
-        # `value` as JSON carries it, each medium, decision and Prediction as its fields, every Hash and Array copied.
+        # `value` as JSON carries it, each model and Prediction as its fields in order, every Hash and Array copied.
         def carried(value)
           case value
-          when Model then carried(value.to_h.transform_keys(&:to_s))
+          when Model then carried((value.class.attribute_names & value.attributes.keys).to_h { [_1.to_s, value[_1]] })
           when Prediction then carried(value.values.transform_keys(&:to_s))
           when ::Hash then value.transform_values { carried(_1) }
           when ::Array then value.map { carried(_1) }
@@ -95,7 +95,7 @@ module DSPyRb
 
         # `value` with what each of `types` names held as that type again, every Hash and Array on its path copied.
         def retyped(value, types)
-          types.to_a.reduce(value) { |held, each| holding(held, each.path, DSPY_TYPES.fetch(each.type)) }
+          types.to_a.reduce(value) { |held, each| holding(held, each.path, each) }
         end
 
         private
@@ -104,29 +104,43 @@ module DSPyRb
         def paths(value, path = [])
           inside = case value
                    when Prediction then paths(value.values, path)
+                   when Record then paths(value.attributes, path)
                    when ::Hash then value.flat_map { |key, item| paths(item, [*path, key.to_s]) }
                    when ::Array then value.each_with_index.flat_map { |item, index| paths(item, [*path, index]) }
                    else []
                    end
 
-          DSPY_TYPES.key(value.class).then { |type| type ? [*inside, Wire::Typed.new(path:, type:)] : inside }
+          [*inside, *marked(value, path)]
+        end
+
+        # One of DSPy's own types by its name, a record by its Ruby class's too; none for any other value.
+        def marked(value, path)
+          return [Wire::Typed.new(path:, type: "Record", ruby: value.class.name)] if value.is_a?(Record)
+
+          DSPY_TYPES.key(value.class).then { |type| type ? [Wire::Typed.new(path:, type:)] : [] }
         end
 
         # Frozen, as History[] and the media constructors make one.
-        def holding(value, path, type)
-          return held(value, type) if path.empty?
+        def holding(value, path, mark)
+          return held(value, mark) if path.empty?
 
           key, *rest = path
 
           case value
-          when ::Hash then value.to_h { |name, item| [name, name.to_s == key ? holding(item, rest, type) : item] }
-          else value.each_with_index.map { |item, index| index == key ? holding(item, rest, type) : item }
+          when ::Hash then value.to_h { |name, item| [name, name.to_s == key ? holding(item, rest, mark) : item] }
+          else value.each_with_index.map { |item, index| index == key ? holding(item, rest, mark) : item }
           end
         end
 
         # A medium or a decision is made of its fields; the others' replace takes the item's text or pairs, as encoded.
-        def held(value, type)
+        def held(value, mark)
+          # DSPy's own type by its name, else the record class the mark names.
+          type = DSPY_TYPES.fetch(mark.type) { Record.class_named(mark.ruby) }
+
           return Prediction.of(value).freeze if type == Prediction
+
+          # Frozen where the gem freezes every value, never in a Ruby tool's arguments.
+          return type.new(value) if type < Record
 
           type < Dry::Struct ? type.new(value).freeze : frozen(type.new.replace(value))
         end

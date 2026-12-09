@@ -16,6 +16,9 @@ module DSPyRb
       # A field's or argument's name; DSPy imports a name it can't resolve (dspy/signatures/signature.py:717-736).
       Identifier = Strict::String.constrained(format: /\A[A-Za-z_][A-Za-z0-9_]*\z/)
 
+      # A Ruby class's name, as code writes it.
+      Constant = Strict::String.constrained(format: /\A[A-Z]\w*(?:::[A-Z]\w*)*\z/)
+
       # A declared type's name in a field's annotation, as the gem writes it, bound to that type in Python.
       Placeholder = Strict::String.constrained(format: /\ADecision_[0-9a-f]{64}\z/)
 

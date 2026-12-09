@@ -7,8 +7,11 @@ module DSPyRb
       attribute :path, Types::Strict::Array.of(Types::Strict::String | Types::Strict::Integer)
       attribute :type,
                 Types::Strict::String.enum(
-                  *%w[Reasoning History Image Audio File Prediction ToolCalls Noul Score Choice]
+                  *%w[Reasoning History Image Audio File Prediction ToolCalls Noul Score Choice Record]
                 )
+
+      # A record's Ruby class, by its name.
+      attribute? :ruby, Types::Constant
     end
 
     # DSPyRb::Example as it crosses: every field in order, dspy_ ones too, and its input keys once they are set.
