@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `contact` (Contact):\nYour output fields are:\n1. `clean` (Contact):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## contact ## ]]\n{contact}\n\n[[ ## clean ## ]]\n{clean}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"$defs\": {\"Address\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"title\": \"City\"}, \"zip\": {\"type\": \"string\", \"default\": \"00000\", \"title\": \"Zip\"}}, \"required\": [\"city\"], \"title\": \"Address\"}}, \"properties\": {\"addresses\": {\"type\": \"array\", \"default\": [], \"items\": {\"$ref\": \"#/$defs/Address\"}, \"title\": \"Addresses\"}, \"email\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"title\": \"Email\"}, \"name\": {\"type\": \"string\", \"description\": \"Full name\", \"title\": \"Name\"}, \"stars\": {\"type\": \"number\", \"title\": \"Stars\"}, \"urgency\": {\"type\": \"string\", \"enum\": [\"low\", \"high\"], \"title\": \"Urgency\"}}, \"required\": [\"name\", \"stars\", \"urgency\"], \"title\": \"Contact\"}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        Normalize the contact."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## contact ## ]]\n{\"name\": \"Ana\", \"email\": null, \"stars\": 4.0, \"addresses\": [], \"urgency\": \"high\"}\n\nRespond with the corresponding output fields, starting with the field `[[ ## clean ## ]]` (must be formatted as a valid Python Contact), and then ending with the marker for `[[ ## completed ## ]]`."
+        }
+      ]
+    }
+  }
+]

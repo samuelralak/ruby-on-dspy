@@ -1240,16 +1240,36 @@
             "Noul",
             "Score",
             "Choice",
-            "Literal"
+            "Literal",
+            "Record"
           ]
         }
       },
       "options": {
-        "required": true,
+        "required": false,
         "value": {
           "type": "array",
           "items": {
             "type": "value"
+          }
+        }
+      },
+      "ruby": {
+        "required": false,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "format": "[A-Z]\\w*(?:::[A-Z]\\w*)*"
+          }
+        }
+      },
+      "fields": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "RecordField"
           }
         }
       }
@@ -4240,6 +4260,44 @@
         "required": false,
         "value": {
           "type": "boolean"
+        }
+      }
+    },
+    "RecordField": {
+      "name": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "format": "[A-Za-z_][A-Za-z0-9_]*"
+          }
+        }
+      },
+      "type": {
+        "required": true,
+        "value": {
+          "type": "string",
+          "constraints": {
+            "min_size": 1
+          }
+        }
+      },
+      "desc": {
+        "required": false,
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": {
+        "required": true,
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "default": {
+        "required": false,
+        "value": {
+          "type": "value"
         }
       }
     },

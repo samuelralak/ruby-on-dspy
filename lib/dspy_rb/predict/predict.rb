@@ -54,6 +54,7 @@ module DSPyRb
     def call(lm: nil, config: nil, **inputs)
       raise Error, "#{self.class}#call cannot take lm as given" unless lm.nil? || LMS.valid?(lm)
 
+      Parts.new(self).refuse_changed("#{self.class}#call")
       Execution::Step.new(self, lm:).call(predictor, inputs, config:)
     end
 

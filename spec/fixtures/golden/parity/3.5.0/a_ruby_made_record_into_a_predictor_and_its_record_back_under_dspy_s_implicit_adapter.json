@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `contact` (Contact):\nYour output fields are:\n1. `clean` (Contact):\nOutput format (replace placeholders):\n<clean>\n<name>\n...\n</name>\n<email>\n...\n</email>\n<stars>\n...\n</stars>\n<addresses>\n<item>\n<city>\n...\n</city>\n<zip>\n...\n</zip>\n</item>\n</addresses>\n<urgency>\none of: low; high\n</urgency>\n</clean>\nIn adhering to this structure, your objective is: \n        Normalize the contact."
+        },
+        {
+          "role": "user",
+          "content": "<contact>\n{\"name\": \"Ana\", \"email\": null, \"stars\": 4.0, \"addresses\": [], \"urgency\": \"high\"}\n</contact>\n\nOutput format (replace placeholders):\n<clean>\n<name>\n...\n</name>\n<email>\n...\n</email>\n<stars>\n...\n</stars>\n<addresses>\n<item>\n<city>\n...\n</city>\n<zip>\n...\n</zip>\n</item>\n</addresses>\n<urgency>\none of: low; high\n</urgency>\n</clean>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping. For null, self-close the field's own tag. For an empty string, use an opening and closing tag with no content."
+        }
+      ]
+    }
+  }
+]

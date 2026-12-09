@@ -1,0 +1,12 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/records/contact.rb
+  - reference/records/extract_contact.rb
+answers:
+  openai/gpt-6-luna:
+    - contact:
+        name: Ana Lima
+        email: ana@example.com
+prints: |
+  #<Contact name="Ana Lima" email="ana@example.com">
+  ana@example.com

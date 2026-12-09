@@ -6,6 +6,8 @@ module DSPyRb
     include BaseModule
 
     def call(**inputs)
+      Parts.new(self).refuse_changed("#{self.class}#call")
+
       parent = Execution::Context.current.collector
       collector = Execution::Collector.new(parent ? parent.names : Parts.new(self).names, parent)
       prediction = parent ? run(collector, inputs) : bounded(collector, inputs)

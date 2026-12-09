@@ -24,6 +24,9 @@ module DSPyRb
     Record = Values::Record
     RecordField = Values::RecordField
 
+    # The types a placeholder writes, made in Python from their data; each record class is its base's singleton's.
+    DECLARED = [Literal, Values::Declaration, Record.singleton_class].freeze
+
     ANNOTATIONS = {
       ::String => "str",
       ::Integer => "int",
@@ -38,8 +41,8 @@ module DSPyRb
 
     # The types a field may name, as a refusal lists them.
     VOCABULARY = "String, Integer, Float, Types::Boolean, Types::History, Types::Image, Types::Audio, Types::File, " \
-                 "Types::Noul, a Types::Noul[...], Types::Score[...] or Types::Choice[...], or a List, Dict, " \
-                 "Optional or Literal of those"
+                 "Types::Noul, a Types::Noul[...], Types::Score[...] or Types::Choice[...], a Types::Record class, " \
+                 "or a List, Dict, Optional or Literal of those"
 
     class << self
       # The annotation of a type given at `place`, the declaration a refusal names.
@@ -56,7 +59,7 @@ module DSPyRb
       def written(type, place)
         return {} if type.nil?
 
-        found = leaves(type).filter_map { declaration(_1, place) if _1.is_a?(Literal) || _1.is_a?(Values::Declaration) }
+        found = leaves(type).filter_map { |leaf| declaration(leaf, place) if DECLARED.any? { leaf.is_a?(_1) } }
 
         { type: annotation(type, place), custom_types: (found.to_h unless found.empty?) }
       end
@@ -83,7 +86,7 @@ module DSPyRb
         when List then "list[#{annotation(type.of, place)}]"
         when Dict then "dict[#{annotation(type.key, place)}, #{annotation(type.value, place)}]"
         when Optional then "Optional[#{annotation(type.of, place)}]"
-        when Literal, Values::Declaration then declaration(type, place).first
+        when *DECLARED then declaration(type, place).first
         else
           # A class by its name, as code names it; any other object by its class alone.
           given = type.is_a?(::Module) ? type : Error.class_of(type)
@@ -92,21 +95,42 @@ module DSPyRb
         end
       end
 
-      # The types `type` is made of, at any depth.
-      def leaves(type)
+      # The types `type` is made of, at any depth, a record's fields' before the record; `within` the records around it.
+      def leaves(type, within = [])
         case type
-        when List, Optional then leaves(type.of)
-        when Dict then leaves(type.key) + leaves(type.value)
+        when List, Optional then leaves(type.of, within)
+        when Dict then leaves(type.key, within) + leaves(type.value, within)
+        when Record.singleton_class
+          raise Error, "#{type} holds itself, which a record can't" if within.include?(type)
+
+          [*type.fields.flat_map { leaves(_1.type, [*within, type]) }, type]
         else [type]
         end
       end
 
       # Its name in the annotation, the same in every process for equal declarations, and the data DSPy makes it from.
       def declaration(type, place)
+        return record(type, place) if type.is_a?(Record.singleton_class)
+
         kind, options = type.is_a?(Literal) ? ["Literal", type.values] : [type.kind, type.options]
         carried = Wire::Json.value(options, "#{place}'s #{kind}")
 
         ["Decision_#{Digest::SHA256.hexdigest(JSON.generate([kind, carried]))}", { kind:, options: carried }]
+      end
+
+      # A record's: its Ruby name, and each field written as a tool's argument is, its declared types written apart.
+      def record(type, place)
+        raise Error, "#{place} takes a named subclass of Types::Record" unless type.name && type < Record
+
+        place = "#{type}.field"
+
+        fields = type.fields.map do |field|
+          refuse_media(field.type, place)
+
+          { **field.to_h, type: annotation(field.type, place), default: Wire::Json.value(field.default, place) }.compact
+        end
+
+        { kind: "Record", ruby: type.name, fields: }.then { ["Decision_#{Digest::SHA256.hexdigest(JSON.generate(_1))}", _1] }
       end
     end
   end

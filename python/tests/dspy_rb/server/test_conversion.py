@@ -13,7 +13,18 @@ from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
 from dspy_rb.wire.lines import RefusedError
-from dspy_rb.wire.shapes import CallInput, CustomType, Ended, Example, Field, JsonValue, MetricScore, ToolArg, Typed
+from dspy_rb.wire.shapes import (
+    CallInput,
+    CustomType,
+    Ended,
+    Example,
+    Field,
+    JsonValue,
+    MetricScore,
+    RecordField,
+    ToolArg,
+    Typed,
+)
 
 
 class _Point(pydantic.BaseModel):
@@ -277,3 +288,29 @@ def test_a_record_ruby_made_dumps_and_shows_as_dspy_by_hand_its_model() -> None:
     assert conversion.typed({"s": other}) == [Typed(path=["s"], type="Record", ruby="Sales::Contact")]
     assert (json.dumps(held.model_dump()), repr(held)) == (json.dumps(hand.model_dump()), repr(hand))
     assert conversion.typed({"c": held}) == marks
+
+
+def test_a_records_field_of_a_type_the_gem_doesnt_write_is_refused_naming_it_alone() -> None:
+    stray = CustomType(
+        kind="Record",
+        ruby="Crm::Stray",
+        fields=[RecordField(name="when", type="datetime", required=True)],
+    )
+
+    with pytest.raises(RefusedError, match=r"^the field when has a name or type ruby-on-dspy doesn't write$"):
+        conversion.declared_types([Field(name="c", role="output", custom_types={"Decision_" + "a" * 64: stray})])
+
+
+def test_a_record_ruby_made_as_an_input_is_made_its_fields_model_and_a_dict_goes_as_given() -> None:
+    name = "Decision_" + "a" * 64
+    address = CustomType(
+        kind="Record",
+        ruby="Crm::Address",
+        fields=[RecordField(name="city", type="str", required=True)],
+    )
+    built = conversion.declared_types([Field(name="a", role="input", custom_types={name: address})])
+    fields = dspy.make_signature(f"a: {name}, b: {name} -> answer", custom_types=built).fields
+    held = conversion.retyped({"city": "Austin"}, [Typed(path=[], type="Record", ruby="Crm::Address")])
+    declared = conversion.declared({"a": held, "b": {"city": "Austin"}}, fields)
+
+    assert (type(declared["a"]), declared["b"]) == (built[name], {"city": "Austin"})

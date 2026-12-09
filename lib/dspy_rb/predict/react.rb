@@ -48,6 +48,7 @@ module DSPyRb
     private_class_method :usable, :taken_signature, :taken_tools
 
     def call(**inputs)
+      Parts.new(self).refuse_changed("#{self.class}#call")
       Execution::Step.new(self).call(predictor, inputs, serve: Execution::Toolbox.new(tools))
     end
 

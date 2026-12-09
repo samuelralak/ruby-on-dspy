@@ -98,17 +98,23 @@ def retyped(item: JsonValue, types: list[Typed] | None) -> object:
 
 
 def declared_types(fields: Iterable[Field | ToolArg]) -> dict[str, object]:
-    """Give each type the fields declare, made by DSPy from its data, by the name their annotations give it."""
-    return {name: _made(each) for field in fields for name, each in (field.custom_types or {}).items()}
+    """Give each type the fields declare, made from its data in order, by the name their annotations give it."""
+    built: dict[str, object] = {}
+
+    for name, each in (pair for field in fields for pair in (field.custom_types or {}).items()):
+        built[name] = built.get(name) or (_record(each, built) if each.kind == "Record" else _made(each))
+
+    return built
 
 
-def refuse_unwritten(declared: Field | ToolArg) -> None:
+def refuse_unwritten(declared: Field | ToolArg | shapes.RecordField, known: Iterable[str] = ()) -> None:
     """Refuse a type the gem doesn't write, before DSPy reads it, naming the field alone, never its text."""
     words = re.findall(r"[^\[\], ]+", declared.type or "")
     noun = "argument" if isinstance(declared, ToolArg) else "field"
+    names = {*known, *(() if isinstance(declared, shapes.RecordField) else declared.custom_types or {})}
 
     # Its custom_types keys are of the gem's form, which the reader checked.
-    if any(not WORD.fullmatch(each) and each not in (declared.custom_types or {}) for each in words):
+    if any(not WORD.fullmatch(each) and each not in names for each in words):
         reason = f"the {noun} {declared.name} has a name or type ruby-on-dspy doesn't write"
 
         raise RefusedError(reason)
@@ -242,6 +248,23 @@ def _declared(item: object, field: FieldInfo | None) -> object:
         with contextlib.suppress(pydantic.ValidationError):
             return declared.model_validate(item.model_dump())
 
+    # A record Ruby made, at any depth, as the field's own model, as DSPy by hand gives it.
+    if declared is not None and any(each.type == "Record" for each in _typed(item, ())):
+        return modeled(item, cast("object", declared))
+
+    return item
+
+
+def modeled(item: object, annotation: object) -> object:
+    """Give `item` with the records `annotation` declares made their models, where it holds one; else as it was."""
+    adapter = pydantic.TypeAdapter[object](cast("Any", annotation))
+
+    with contextlib.suppress(pydantic.ValidationError):
+        made = adapter.validate_python(item, from_attributes=True)
+
+        if any(each.type == "Record" for each in _typed(made, ())):
+            return made
+
     return item
 
 
@@ -255,9 +278,28 @@ def _named(item: object) -> Literal["Reasoning", "Image", "Audio", "File", "Noul
 # By DSPy's own subscript, each pair a tuple as Noul[...] and Choice[...] take it; DSPy checks the rest.
 def _made(declared: CustomType) -> object:
     paired = declared.kind in {"Noul", "Choice"}
-    options = tuple(tuple(each) if paired and isinstance(each, list) else each for each in declared.options)
+    options = tuple(tuple(each) if paired and isinstance(each, list) else each for each in declared.options or [])
 
     return cast("Any", DECLARED[declared.kind])[options]
+
+
+# Its fields' types read by DSPy under made-up names, so no field's own name reaches the parser; pydantic makes it.
+def _record(declared: CustomType, built: dict[str, object]) -> type[pydantic.BaseModel]:
+    fields = declared.fields or []
+
+    for each in fields:
+        refuse_unwritten(each, built)
+
+    text = ", ".join(f"f{index}: {each.type}" for index, each in enumerate(fields))
+
+    # Inputs first, then the made-up output, which zip leaves over (dspy/signatures/signature.py:240-242).
+    parsed = dspy.make_signature(f"{text} -> output", custom_types=built).fields.values()
+    made: dict[str, Any] = {
+        each.name: (field.annotation, pydantic.Field(... if each.required else each.default, description=each.desc))
+        for each, field in zip(fields, parsed, strict=False)
+    }
+
+    return _ruby_model(cast("str", declared.ruby), None, made)
 
 
 # Its results as a ReAct holds them (dspy/predict/react.py:286-293), which ToolCalls alone keeps as a dict.

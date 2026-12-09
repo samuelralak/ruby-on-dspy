@@ -20,7 +20,7 @@ RSpec.describe DSPyRb::Types, "as annotations" do
   it "refuses a type outside its vocabulary, naming the vocabulary and the declaration, a type within one too" do
     vocabulary = "TriageTicket.input takes a type that is String, Integer, Float, Types::Boolean, Types::History, " \
                  "Types::Image, Types::Audio, Types::File, Types::Noul, a Types::Noul[...], Types::Score[...] or " \
-                 "Types::Choice[...], or a List, Dict, Optional or Literal of those"
+                 "Types::Choice[...], a Types::Record class, or a List, Dict, Optional or Literal of those"
 
     expect { annotation(Hash) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not Hash")
     expect { annotation(described_class::List[{}]) }.to raise_error(DSPyRb::Error, "#{vocabulary}, not a Hash")
@@ -52,6 +52,22 @@ RSpec.describe DSPyRb::Types, "writing a declared type" do
     expect(written(urgent)).to eq(written(described_class::Noul[urgent.options]))
     expect([reordered == major, written(reordered).first == written(major).first]).to eq([true, false])
     expect(written(dict)).to eq(["dict[str, #{written(urgent).first}]", written(urgent).last])
+  end
+end
+
+RSpec.describe DSPyRb::Types, "writing a record" do
+  it "refuses one that holds itself, at any depth, or media, or is not a named subclass of the base" do
+    node = stub_const("Node", Class.new(described_class::Record))
+    snap = stub_const("Snap", Class.new(described_class::Record) { field :photo, DSPyRb::Types::Image })
+
+    node.field(:next_node, described_class::Optional[described_class::List[node]])
+
+    expect { described_class.written(node, "Graph.output") }.to raise_error(DSPyRb::Error, /Node holds itself/)
+    expect { described_class.written(snap, "Graph.output") }.to raise_error(DSPyRb::Error, /takes no Image, Audio/)
+
+    [Class.new(described_class::Record), described_class::Record].each do |type|
+      expect { described_class.written(type, "Graph.output") }.to raise_error(DSPyRb::Error, /takes a named subclass/)
+    end
   end
 end
 

@@ -268,8 +268,10 @@ class Completed:
 class CustomType:
     """The wire's CustomType, as its struct in DSPyRb::Wire defines it."""
 
-    kind: Literal["Noul", "Score", "Choice", "Literal"]
-    options: list[JsonValue]
+    kind: Literal["Noul", "Score", "Choice", "Literal", "Record"]
+    options: list[JsonValue] | None = None
+    ruby: str | None = None
+    fields: list[RecordField] | None = None
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -926,6 +928,17 @@ class ReAnchorOptions:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class RecordField:
+    """The wire's RecordField, as its struct in DSPyRb::Wire defines it."""
+
+    name: str
+    type: str
+    desc: str | None = None
+    required: bool
+    default: JsonValue | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Refused:
     """The wire's Refused, as its struct in DSPyRb::Wire defines it."""
 
@@ -1384,6 +1397,7 @@ VIEWS: Final[dict[str, type[DataclassInstance]]] = {
     "Raised": Raised,
     "ReAnchorCompile": ReAnchorCompile,
     "ReAnchorOptions": ReAnchorOptions,
+    "RecordField": RecordField,
     "Refused": Refused,
     "Result": Result,
     "Returned": Returned,

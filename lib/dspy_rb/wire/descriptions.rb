@@ -2,10 +2,21 @@
 
 module DSPyRb
   module Wire
-    # A type DSPy makes from data with its own Noul[...], Score[...], Choice[...] or Literal[...].
+    # A record's field, as pydantic's create_model takes it: its annotation, and its description and default if given.
+    class RecordField < Shape
+      attribute :name, Types::Identifier
+      attribute :type, Types::Name
+      attribute? :desc, Types::Text
+      attribute :required, Types::Strict::Bool
+      attribute? :default, Types::JsonValue
+    end
+
+    # A type made from data: DSPy's Noul[...], Score[...], Choice[...] or Literal[...], or a record's pydantic model.
     class CustomType < Shape
-      attribute :kind, Types::Strict::String.enum("Noul", "Score", "Choice", "Literal")
-      attribute :options, Types::Strict::Array.of(Types::JsonValue)
+      attribute :kind, Types::Strict::String.enum("Noul", "Score", "Choice", "Literal", "Record")
+      attribute? :options, Types::Strict::Array.of(Types::JsonValue)
+      attribute? :ruby, Types::Constant
+      attribute? :fields, Types::Strict::Array.of(RecordField)
     end
 
     # A signature's field, with its type and description only when given.

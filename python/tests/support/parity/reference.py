@@ -134,6 +134,46 @@ class _Typed(dspy.Signature):
     confidence: float = dspy.OutputField()
 
 
+class Address(pydantic.BaseModel):  # noqa: D101 - a docstring would be its description, which a Ruby record has none of.
+    city: str
+    zip: str = "00000"
+
+
+class Contact(pydantic.BaseModel):  # noqa: D101 - as Address's.
+    name: str = pydantic.Field(description="Full name")
+    email: Optional[str] = None  # noqa: UP045 - as DSPy's tutorial writes it.
+    stars: float
+    addresses: list[Address] = []
+    urgency: Literal["low", "high"]
+
+
+class _Normalize(dspy.Signature):
+    """Normalize the contact."""
+
+    contact: Contact = dspy.InputField()
+    clean: Contact = dspy.OutputField()
+
+
+class _Contacted(dspy.Module):
+    """A program given its contact as JSON carries it, made the model a DSPy user makes of it."""
+
+    def __call__(self, **kwargs: object) -> dspy.Prediction:
+        return super().__call__(**{**kwargs, "contact": Contact(**cast("dict[str, Any]", kwargs["contact"]))})
+
+
+class _ContactedPredict(_Contacted, dspy.Predict): ...
+
+
+class _Whole(dspy.Module):
+    """A control given its contact as a dict, its stars a whole number, as a model's dump never shows them."""
+
+    def __call__(self, **kwargs: object) -> dspy.Prediction:
+        return super().__call__(**{**kwargs, "contact": {**cast("dict[str, Any]", kwargs["contact"]), "stars": 4}})
+
+
+class _WholePredict(_Whole, dspy.Predict): ...
+
+
 class _TypedLoose(dspy.Signature):
     text: str = dspy.InputField()
     count: str = dspy.InputField()
@@ -1356,6 +1396,8 @@ def _described_as_none(texts: Texts) -> dspy.Module:
 
 REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "order": lambda texts: _gepa(dspy.Predict(_Order), texts),
+    "records.normalize": lambda _: _ContactedPredict(_Normalize),
+    "records.normalize.int": lambda _: _WholePredict(_Normalize),
     "order.swapped": lambda texts: _gepa(dspy.Predict(_OrderSwapped), texts),
     "descriptions": lambda texts: _gepa(dspy.Predict(_Described), texts),
     "descriptions.none_as_text": _described_as_none,

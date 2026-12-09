@@ -69,6 +69,16 @@ module DSPyRb
       (described.is_a?(Wire::LM) ? LM : DummyLM).new(described)
     end
 
+    # Refused at `place` when it, or a predictor it holds, was built before one of its records changed its fields.
+    def refuse_changed(place)
+      declared = (module?(program) ? names.keys : [program]).grep(Predict).flat_map { records(_1.predictor) }
+      _, changed = declared.find { |name, record| Types.annotation(record, place) != name }
+
+      return unless changed
+
+      raise Error, "#{place} can't run a predictor built before #{changed}'s fields changed: build the predictor again"
+    end
+
     # By its class, so a predictor of the user's with a forward of its own is still a predictor.
     def module?(value)
       value.is_a?(Module)
@@ -94,6 +104,13 @@ module DSPyRb
       kept = { tools: (program.tools if program.is_a?(ReAct)), signature: program.instance_variable_get(:@signature) }
 
       program.class.new(described, **kept.compact, lm: program.lm)
+    end
+
+    # Each record class a predictor's fields declare, by the name its declaration was written under.
+    def records(described)
+      declared = described.fields.filter_map(&:custom_types).reduce({}, :merge)
+
+      declared.filter_map { |name, type| [name, Types::Record.class_named(type.ruby)] if type.kind == "Record" }
     end
 
     # A compiled module DSPy keeps frozen, though a Predict is a parameter, never frozen (base_module.py:36-58).

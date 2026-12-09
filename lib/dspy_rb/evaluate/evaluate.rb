@@ -29,6 +29,7 @@ module DSPyRb
 
       overrides = Wire::Departure.taken(Wire::EvaluateOverrides, overrides.compact, "#{self.class.name}#call")
 
+      Parts.new(program).refuse_changed("#{self.class.name}#call")
       evaluation.evaluate(program, predictor(program), options, overrides)
     end
 

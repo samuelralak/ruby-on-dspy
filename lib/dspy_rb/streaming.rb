@@ -47,6 +47,8 @@ module DSPyRb
 
   # A Module run whole in Python; a predictor as in its own call.
   def self.streamed(program, inputs, listeners, &)
+    Parts.new(program).refuse_changed("a streamified call")
+
     return Execution::Program.new(Parts.new(program)).streamed(inputs, listeners, &) if program.is_a?(Module)
 
     # A ReAct's tools answer its callbacks, as in its own call.

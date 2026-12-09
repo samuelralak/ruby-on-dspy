@@ -71,8 +71,9 @@ end
 RSpec.describe DSPyRb::Evaluate, "called wrongly" do
   it "refuses a program it cannot score, an option only its making takes, or a call with no metric" do
     evaluate = described_class[devset: [DSPyRb::Example[question: "?"].with_inputs(:question)]]
+    holding = Object.new.tap { _1.instance_variable_set(:@steps, [DSPyRb::Predict["q -> a"]]) }
 
-    expect { evaluate.call(Object.new, metric: ->(*) { 1 }) }.to raise_error(
+    expect { evaluate.call(holding, metric: ->(*) { 1 }) }.to raise_error(
       DSPyRb::Error,
       "DSPyRb::Evaluate#call scores a DSPyRb::Predict, its kinds or a Module, not an Object"
     )

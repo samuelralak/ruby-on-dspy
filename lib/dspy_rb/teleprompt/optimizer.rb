@@ -31,6 +31,7 @@ module DSPyRb
       examples = Values::Types::Examples[trainset]
 
       refuse_inputs(student, examples, compiling, place)
+      refuse_changed(student, compiling, place)
       called = { **called_back(student, compiling[:teacher], place), source: source(student, taken) }
 
       Execution::Optimization.new(options, taken, **called).compile(parts, examples) { kept(_1) }
@@ -80,6 +81,11 @@ module DSPyRb
           Execution::Inputs.refuse(inputs, "#{at}'s example #{index}", predictor.predictor)
         end
       end
+    end
+
+    # The student and teacher refused, as a call refuses its predictor, when built before one of their records changed.
+    def refuse_changed(student, compiling, place)
+      [student, compiling[:teacher]].compact.each { Parts.new(_1).refuse_changed(place) }
     end
 
     # Options as a struct takes them, each by its kind: nil leaves DSPy's default, or is None for a name `none` takes.

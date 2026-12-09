@@ -22,6 +22,7 @@ require_relative "cases/few_shot_optimizers"
 require_relative "cases/step_lms"
 require_relative "cases/instruction_optimizers"
 require_relative "cases/state"
+require_relative "cases/records"
 
 # Every parity case, each rule with a mistake it must catch.
 module Parity
@@ -46,6 +47,7 @@ module Parity
     *Cases::FEW_SHOT_OPTIMIZERS,
     *Cases::STEP_LMS,
     *Cases::INSTRUCTION_OPTIMIZERS,
-    *Cases::STATE
+    *Cases::STATE,
+    *Cases::RECORDS
   ].freeze
 end

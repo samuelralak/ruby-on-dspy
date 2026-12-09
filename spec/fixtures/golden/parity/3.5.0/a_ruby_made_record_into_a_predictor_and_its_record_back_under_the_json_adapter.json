@@ -1,0 +1,110 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `contact` (Contact):\nYour output fields are:\n1. `clean` (Contact):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## contact ## ]]\n{contact}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"clean\": \"{clean}        # note: the value you produce must adhere to the JSON schema: {\\\"type\\\": \\\"object\\\", \\\"$defs\\\": {\\\"Address\\\": {\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"city\\\": {\\\"type\\\": \\\"string\\\", \\\"title\\\": \\\"City\\\"}, \\\"zip\\\": {\\\"type\\\": \\\"string\\\", \\\"default\\\": \\\"00000\\\", \\\"title\\\": \\\"Zip\\\"}}, \\\"required\\\": [\\\"city\\\"], \\\"title\\\": \\\"Address\\\"}}, \\\"properties\\\": {\\\"addresses\\\": {\\\"type\\\": \\\"array\\\", \\\"default\\\": [], \\\"items\\\": {\\\"$ref\\\": \\\"#/$defs/Address\\\"}, \\\"title\\\": \\\"Addresses\\\"}, \\\"email\\\": {\\\"anyOf\\\": [{\\\"type\\\": \\\"string\\\"}, {\\\"type\\\": \\\"null\\\"}], \\\"default\\\": null, \\\"title\\\": \\\"Email\\\"}, \\\"name\\\": {\\\"type\\\": \\\"string\\\", \\\"description\\\": \\\"Full name\\\", \\\"title\\\": \\\"Name\\\"}, \\\"stars\\\": {\\\"type\\\": \\\"number\\\", \\\"title\\\": \\\"Stars\\\"}, \\\"urgency\\\": {\\\"type\\\": \\\"string\\\", \\\"enum\\\": [\\\"low\\\", \\\"high\\\"], \\\"title\\\": \\\"Urgency\\\"}}, \\\"required\\\": [\\\"name\\\", \\\"stars\\\", \\\"urgency\\\"], \\\"title\\\": \\\"Contact\\\"}\"\n}\nIn adhering to this structure, your objective is: \n        Normalize the contact."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## contact ## ]]\n{\"name\": \"Ana\", \"email\": null, \"stars\": 4.0, \"addresses\": [], \"urgency\": \"high\"}\n\nRespond with a JSON object in the following order of fields: `clean` (must be formatted as a valid Python Contact)."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "$defs": {
+              "Address": {
+                "properties": {
+                  "city": {
+                    "title": "City",
+                    "type": "string"
+                  },
+                  "zip": {
+                    "default": "00000",
+                    "title": "Zip",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city",
+                  "zip"
+                ],
+                "title": "Address",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Contact": {
+                "properties": {
+                  "name": {
+                    "description": "Full name",
+                    "title": "Name",
+                    "type": "string"
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Email"
+                  },
+                  "stars": {
+                    "title": "Stars",
+                    "type": "number"
+                  },
+                  "addresses": {
+                    "default": [],
+                    "items": {
+                      "$ref": "#/$defs/Address"
+                    },
+                    "title": "Addresses",
+                    "type": "array"
+                  },
+                  "urgency": {
+                    "enum": [
+                      "low",
+                      "high"
+                    ],
+                    "title": "Urgency",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "stars",
+                  "addresses",
+                  "urgency"
+                ],
+                "title": "Contact",
+                "type": "object",
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "clean": {
+                "$ref": "#/$defs/Contact"
+              }
+            },
+            "required": [
+              "clean"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  }
+]
