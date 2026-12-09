@@ -171,12 +171,17 @@ def value(item: object, path: str) -> JsonValue:
             raise ValueError(message)
 
 
-def example(description: Example) -> dspy.Example:
-    """Give DSPy's own Example for a wire one, its input keys set only when given."""
+def example(description: Example, fields: Fields | None = None) -> dspy.Example:
+    """Give DSPy's own Example for a wire one, its values made as `fields` declare them, its input keys when given."""
     # The record as the base, since Example(**record) takes a field named base for one (primitives/example.py:91-126).
-    built = dspy.Example(cast("dict[str, object]", retyped(description.record, description.typed)))
+    built = dspy.Example(declared(cast("dict[str, Any]", retyped(description.record, description.typed)), fields or {}))
 
     return built if description.input_keys is None else built.with_inputs(*description.input_keys)
+
+
+def declaring(program: dspy.Module, description: shapes.Predictor | shapes.RubyProgram) -> Fields:
+    """Give the fields a predictor's examples are made by, as its calls' inputs are; a Ruby program's none."""
+    return {} if isinstance(description, shapes.RubyProgram) else program.named_predictors()[0][1].signature.fields
 
 
 def wire_example(example: dspy.Example | dict[str, object]) -> Example:

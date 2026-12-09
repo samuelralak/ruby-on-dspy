@@ -47,6 +47,31 @@ RSpec.describe "Records in demos" do
   end
 end
 
+RSpec.describe "Records and decisions in examples" do
+  it "log no Type mismatch through Evaluate or a compile, as DSPy by hand given its own models logs none" do
+    triage = Class.new(DSPyRb::Signature) do
+      input :contact, Support::Records::Contact
+      input :urgent, DSPyRb::Types::Noul[true => "Blocked", false => "Usable"]
+      output :clean, Support::Records::Contact
+    end
+
+    contact = Support::Records::Contact.new(Support::Records::CLEAN)
+    row = DSPyRb::Example[contact:, urgent: DSPyRb::Noul.new(value: true, confidence: 0.9), clean: contact]
+    rows = [row.with_inputs(:contact, :urgent)]
+    metric = ->(_example, _prediction, _trace = nil) { 1.0 }
+    random_search = DSPyRb::BootstrapFewShotWithRandomSearch[metric:, num_candidate_programs: 1]
+
+    logs = fresh_python(lm: DSPyRb::DummyLM[{ "Ana" => { clean: Support::Records::CLEAN } }], logging: true) do
+      logged do
+        DSPyRb::Evaluate[devset: rows, metric:].call(DSPyRb::Predict[triage])
+        random_search.compile(DSPyRb::Predict[triage], trainset: rows, valset: rows)
+      end
+    end
+
+    expect(logs).not_to include("Type mismatch")
+  end
+end
+
 RSpec.describe "Records in a tool's arguments", :one_python do
   it "gives a tool its record argument unfrozen" do
     quote = { name: "quote_fare", args: { date: { day: 1 } } }

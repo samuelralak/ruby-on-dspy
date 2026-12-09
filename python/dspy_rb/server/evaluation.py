@@ -75,7 +75,8 @@ def judges(measured: Callable[..., object]) -> Judges:
 
 def evaluate(request: Evaluate, scored: dspy.Module, metric: Callable[..., object]) -> Evaluated:
     """Run DSPy's own Evaluate, made with the options given and called with the overrides, which DSPy itself applies."""
-    devset = [conversion.example(each) for each in request.devset]
+    fields = conversion.declaring(scored, request.program)
+    devset = [conversion.example(each, fields) for each in request.devset]
     options = cast("dict[str, object]", lines.dump(request.options))
     overrides = cast("dict[str, object]", lines.dump(request.overrides))
     result = dspy.Evaluate(devset=devset, metric=metric, **options)(scored, **overrides)
