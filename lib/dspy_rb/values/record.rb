@@ -57,6 +57,14 @@ module DSPyRb
           raise Error, "a record's class is gone, or is no longer a record: build the predictor again"
         end
 
+        # `value` with each record as its fields' Hash, through Arrays and plain Hashes, as DSPy's toDict dumps a model.
+        def dumped(value)
+          return Types.frozen(value.to_h) if value.is_a?(Record)
+          return value.map { dumped(_1) }.freeze if value.is_a?(::Array)
+
+          value.instance_of?(::Hash) ? value.transform_values { dumped(_1) }.freeze : value
+        end
+
         private
 
         # Whether `scope` holds a constant named `part` already, or one to load now when `known`.

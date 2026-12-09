@@ -51,18 +51,21 @@ module DSPyRb
         values.fetch(name.to_sym)
       end
 
+      # DSPy's toDict: each record as its fields' Hash.
       def to_h
+        Record.dumped(to_hash)
+      end
+
+      # Its outputs as held, a Noul's as its answer, as DSPy's ** reads them.
+      def to_hash
         values.transform_values { _1.is_a?(Noul) ? _1.value : _1 }.freeze
       end
 
-      # Dry::Struct's own to_hash reads the struct's attributes through [].
-      alias to_hash to_h
-
-      # Its outputs as to_h gives them, and its values and spend where a pattern names them; **rest names none.
+      # Its outputs as ** gives them, and its values and spend where a pattern names them; **rest names none.
       def deconstruct_keys(keys)
         named = keys ? { values:, spend: }.slice(*keys) : {}
 
-        { **to_h, **named }
+        { **to_hash, **named }
       end
 
       # YAML writes its outputs plain, as JSON carries them, so YAML.safe_load reads them back.

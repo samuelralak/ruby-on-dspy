@@ -97,19 +97,19 @@ module DSPyRb
         new(record: record.except(*names))
       end
 
-      # DSPy's toDict.
+      # DSPy's toDict: each record as its fields' Hash.
       def to_h
-        record
+        Record.dumped(record)
       end
 
-      # Dry::Struct's own to_hash reads the struct's attributes through [].
-      alias to_hash to_h
+      # Its fields as held, as DSPy's ** reads them.
+      alias to_hash record
 
-      # Its fields as to_h gives them, and its record and set input keys where a pattern names them; **rest names none.
+      # Its fields as ** gives them, and its record and set input keys where a pattern names them; **rest names none.
       def deconstruct_keys(keys)
         named = keys ? { record:, input_keys: }.compact.slice(*keys) : {}
 
-        { **to_h, **named }
+        { **record, **named }
       end
 
       # Its fields alone, never its input keys (dspy/primitives/example.py:164-168).

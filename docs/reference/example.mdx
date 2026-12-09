@@ -83,8 +83,8 @@ To change an example, make a copy:
 - `example[:answer]` reads a field, `nil` when it's missing; `fetch(:answer)` raises `KeyError` instead, unless given a default.
 - `keys`, `values` and `items` leave out fields named `dspy_...` unless given `include_dspy: true`. `size` always leaves them out.
 - `key?` sees every field, `dspy_...` ones too.
-- `to_h` gives every field as a Hash.
-- `in` matches its fields as `to_h` gives them, as in `example in { answer: String }`. A pattern may also name `record:`, its fields, and `input_keys:`, its inputs' names once `with_inputs` sets them. `**rest` and `**nil` see only the fields.
+- `to_h` gives every field as a Hash, each [record](/reference/records#in-results) as a Hash of its fields.
+- `in` matches its fields as the example holds them, as in `example in { answer: String }`. A pattern may also name `record:`, all its fields as one Hash, and `input_keys:`, its inputs' names once `with_inputs` sets them. `**rest` and `**nil` see only the fields.
 - Two examples are equal when their fields are, whatever their inputs.
 - Its fields hold text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media#in-examples-and-demos), Arrays and Hashes of them, a `DSPyRb::History`, a `DSPyRb::Prediction` or a [record](/reference/records), and they're frozen.
 

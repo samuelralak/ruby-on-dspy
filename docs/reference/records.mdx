@@ -7,6 +7,8 @@ import Contact from "/snippets/examples/reference/records/contact.mdx";
 import Order from "/snippets/examples/reference/records/order.mdx";
 import Making from "/snippets/examples/reference/records/making.mdx";
 import MakingOutput from "/snippets/examples/reference/records/making.output.mdx";
+import Results from "/snippets/examples/reference/records/results.mdx";
+import ResultsOutput from "/snippets/examples/reference/records/results.output.mdx";
 
 A record is a value made of named fields, each with its own type, such as a contact with a name and an email.
 
@@ -47,6 +49,13 @@ Each `field` takes a name and a type, and may take `desc:` and `default:`. A fie
 
 ## In results
 
+`to_h` gives each record as a Hash of its fields, as DSPy's [`toDict`](https://github.com/stanfordnlp/dspy/blob/3.5.0/dspy/primitives/example.py#L330-L358) does. `case ... in` matches a record as the record, not its Hash:
+
+<Results />
+
+<ResultsOutput />
+
+- `**result` keeps each record too, as DSPy's `**` does.
 - A prediction gives each record as the class you declared, frozen along with its fields. So do the rows [`Evaluate`](/reference/evaluate) gives, and the example and prediction a metric gets.
 - An example holds a frozen copy of a record you give it.
 - `YAML.dump` writes a record as its fields, nested records too, so `Order.new(YAML.safe_load(YAML.dump(order)))` makes it again.

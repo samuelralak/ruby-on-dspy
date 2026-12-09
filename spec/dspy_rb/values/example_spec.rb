@@ -124,6 +124,17 @@ RSpec.describe DSPyRb::Example, "given DSPy's own types" do
     expect([example[:photo], example[:history].messages.first["photo"]]).to all(be_frozen.and(eq(photo)))
   end
 
+  it "gives each record in to_h as its fields' Hash, frozen, as DSPy's toDict; to ** and patterns as it is" do
+    contact = Support::Records::Contact.new(name: "Ana", stars: 4, urgency: "high")
+    history = DSPyRb::History[messages: []]
+    example = described_class[contact:, contacts: [contact], history:]
+    to_h = example.to_h
+
+    expect(to_h).to eq(contact: contact.to_h, contacts: [contact.to_h], history:)
+    expect([to_h[:history].class, Support::Frozen.through?(to_h)]).to eq([DSPyRb::History, true])
+    expect([{ **example }[:contact], (example in { contact: Support::Records::Contact })]).to eq([contact, true])
+  end
+
   it "holds a tool's Prediction in a history, which crosses the wire and comes back the same" do
     example = described_class[history: DSPyRb::History[messages: [{ found: DSPyRb::Prediction[note: "a shelf"] }]]]
 

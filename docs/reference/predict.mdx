@@ -81,13 +81,14 @@ A predictor calls [the model your calls use](/reference/lm#the-model-your-calls-
 <PredictionOutput />
 
 - `[]` reads an output by Symbol or String.
+- `to_h` gives its outputs as a Hash, each [record](/reference/records#in-results) as a Hash of its fields.
 - An output that's `true` or `false` also answers its name with `?`, as `urgent?` does, unless that's a prediction's own method, such as [`frozen?`](/reference/signatures#names).
 - [`spend`](/reference/spend) lists its model calls, with tokens and cost.
 - `completions` holds each answer the model gave, as [below](#several-answers).
 - Its outputs are frozen.
 - `YAML.dump` writes its outputs, not its spend, so `YAML.safe_load` reads them back as a Hash.
 
-`case ... in` matches its outputs as `to_h` gives them:
+`case ... in` matches its outputs, a [Noul](/reference/decisions#matching) as `true` or `false`, and a record as the record, not its Hash:
 
 <Matching />
 

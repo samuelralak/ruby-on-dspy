@@ -1,0 +1,6 @@
+loads:
+  - reference/records/contact.rb
+answers: {}
+prints: |
+  {contact: {name: "Ana Lima", email: "ana@example.com"}}
+  Reply to ana@example.com
