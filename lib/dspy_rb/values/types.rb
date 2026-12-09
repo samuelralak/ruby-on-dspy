@@ -87,7 +87,7 @@ module DSPyRb
         # `value` as JSON carries it, each medium, decision and Prediction as its fields, every Hash and Array copied.
         def carried(value)
           case value
-          when Media, Decision then carried(value.to_h.transform_keys(&:to_s))
+          when Model then carried(value.to_h.transform_keys(&:to_s))
           when Prediction then carried(value.values.transform_keys(&:to_s))
           when ::Hash then value.transform_values { carried(_1) }
           when ::Array then value.map { carried(_1) }
