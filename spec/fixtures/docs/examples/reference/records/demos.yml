@@ -1,0 +1,7 @@
+loads:
+  - reference/records/contact.rb
+  - reference/records/extract_contact.rb
+answers: {}
+prints: |
+  {"name" => "Ana Lima", "email" => "ana@example.com"}
+  #<Contact name="Ana Lima" email="ana@example.com">

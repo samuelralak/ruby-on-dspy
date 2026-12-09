@@ -15,6 +15,8 @@ import ResultsOutput from "/snippets/examples/reference/records/results.output.m
 import SaveContact from "/snippets/examples/reference/records/save_contact.mdx";
 import Save from "/snippets/examples/reference/records/save.mdx";
 import SaveOutput from "/snippets/examples/reference/records/save.output.mdx";
+import Demos from "/snippets/examples/reference/records/demos.mdx";
+import DemosOutput from "/snippets/examples/reference/records/demos.output.mdx";
 
 A record is a value made of named fields, each with its own type, such as a contact with a name and an email.
 
@@ -33,6 +35,8 @@ A [predictor](/reference/predict) gives that output back as a `Contact`:
 <Extract />
 
 <ExtractOutput />
+
+A [tool's argument](#in-tools) can be a record too, and [examples and demos](#in-demos) hold them.
 
 ## Defining one
 
@@ -82,8 +86,9 @@ A signature's input or output can be a record, or a `List`, `Optional` or `Dict`
 - `**result` keeps each record too, as DSPy's `**` does.
 - A prediction gives each record as the class you declared, frozen along with its fields. So do the rows [`Evaluate`](/reference/evaluate) gives, and the example and prediction a metric gets.
 - An example holds a frozen copy of a record you give it.
+- `Example#record` isn't a record: it gives all of an example's fields as one Hash.
 - `YAML.dump` writes a record as its fields, nested records too, so `Order.new(YAML.safe_load(YAML.dump(order)))` makes it again.
-- After a code reload, such as Rails reloading your app in development, a record comes back as the reloaded class. One you kept from before the reload stays its old class, as Rails' own objects do, so `case record when Contact` misses it.
+- After a code reload, such as Rails reloading your app in development, a predictor gives its records as the reloaded class. A record you kept from before the reload stays its old class, as Rails' own objects do, so `case record when Contact` misses it.
 
 ## In tools
 
@@ -100,6 +105,16 @@ This runs on a [stand-in model](/reference/dummy-lm), scripted to call `save_con
 - The record `call` gets isn't frozen.
 - `call` can return a record too, and the model sees it as JSON of its fields.
 
+## In demos
+
+A [demo](/reference/example#demos) can hold a record, to show the model a filled-in `Contact`. `save` writes the record as its fields, and `load` makes it a `Contact` again:
+
+<Demos />
+
+<DemosOutput />
+
+`load` makes a saved `contact` a `Contact` again only if `Contact`'s fields haven't changed since the save. After you add, remove, rename or reorder one, an older file's `contact` loads as a Hash with String keys.
+
 ## Errors
 
 - `new` raises `Dry::Struct::Error`, naming the field, when it gets a key the record doesn't declare, a value of the wrong type, or nothing for a field with no default.
@@ -109,7 +124,7 @@ This runs on a [stand-in model](/reference/dummy-lm), scripted to call `save_con
   - when the record holds itself, at any depth: `Node holds itself, which a record can't`;
   - when one of its fields holds an image, audio or file;
   - when the class has no name, such as `Class.new(DSPyRb::Types::Record)`, or is `DSPyRb::Types::Record` itself: `ExtractContact.output takes a named subclass of Types::Record`.
-- A record whose class is gone, or is no longer a record, raises `DSPyRb::Error` when it comes back.
+- If a record's class is removed, or redefined as something that isn't a record, a predictor whose fields or tools use it raises `DSPyRb::Error` when you call, evaluate, compile or stream it, before any model call: `a record's class is gone, or is no longer a record: build the predictor again`.
 - After you change a record's fields, a predictor built before the change raises `DSPyRb::Error` naming the record when you call, evaluate, compile or stream it, before any model call. Build such predictors in Rails' `to_prepare`, so a reload builds them again.
 
 ## In DSPy

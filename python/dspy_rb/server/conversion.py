@@ -15,6 +15,7 @@ import pydantic
 from dspy.experimental import Choice, Noul, Score
 from dspy.lm15 import CacheConfig
 from pydantic.fields import FieldInfo
+from pydantic_core import to_json
 
 from dspy_rb.wire import shapes
 from dspy_rb.wire.lines import RefusedError
@@ -249,20 +250,18 @@ def _declared(item: object, field: FieldInfo | None) -> object:
             return declared.model_validate(item.model_dump())
 
     # A record Ruby made, at any depth, as the field's own model, as DSPy by hand gives it.
-    if declared is not None and any(each.type == "Record" for each in _typed(item, ())):
-        return modeled(item, cast("object", declared))
-
-    return item
+    return modeled(item, field) if any(each.type == "Record" for each in _typed(item, ())) else item
 
 
-def modeled(item: object, annotation: object) -> object:
-    """Give `item` with the records `annotation` declares made their models, where it holds one; else as it was."""
-    adapter = pydantic.TypeAdapter[object](cast("Any", annotation))
+def modeled(item: object, field: FieldInfo | None) -> object:
+    """Give `item` with the records `field` declares made their models, where they reproduce it; else as it was."""
+    adapter = pydantic.TypeAdapter[object](cast("Any", None if field is None else field.annotation))
 
     with contextlib.suppress(pydantic.ValidationError):
         made = adapter.validate_python(item, from_attributes=True)
 
-        if any(each.type == "Record" for each in _typed(made, ())):
+        # Only where it gives the item's own JSON: a demo saved before its record changed stays DSPy's dict.
+        if any(each.type == "Record" for each in _typed(made, ())) and to_json(made) == to_json(item):
             return made
 
     return item

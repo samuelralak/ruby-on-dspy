@@ -112,7 +112,7 @@ def read(result: dspy.Module, description: Predictor | RubyProgram, ruby: Ruby, 
 def _predictor(name: str, leaf: dspy.Predict, held: dspy.Predict | None, source: Source) -> PredictorState:
     instructions = facts.instruction(leaf)
     unchanged = held is not None and facts.instruction(held) == instructions
-    demos = [_read_back(each) if isinstance(each, dict) and source == "loaded" else each for each in leaf.demos]
+    demos = [_read_back(each, leaf) if isinstance(each, dict) and source == "loaded" else each for each in leaf.demos]
 
     return PredictorState(
         name=name,
@@ -190,9 +190,9 @@ def _decisions(gave: dict[str, object], holds: dict[str, object]) -> Values | No
     return {**changed, **dropped} or None
 
 
-# Each medium read back in any field, as a save wrote it and DSPy would send it; `_check` proves it.
-def _read_back(demo: dict[str, object]) -> dict[str, object]:
-    return {name: _media(item) for name, item in demo.items()}
+# Each medium read back in any field, and each record as its field's model, as a save wrote it; `_check` proves it.
+def _read_back(demo: dict[str, object], leaf: dspy.Predict) -> dict[str, object]:
+    return {name: conversion.modeled(_media(item), leaf.signature.fields.get(name)) for name, item in demo.items()}
 
 
 def _media(item: object) -> object:

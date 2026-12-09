@@ -23,6 +23,30 @@ RSpec.describe "Records in an evaluate" do
   end
 end
 
+RSpec.describe "Records in demos" do
+  it "compiles and loads them as records, and as DSPy's dict a demo its record class can't give again" do
+    trainset = Support::Records.devset.first(1)
+    compiled = DSPyRb::LabeledFewShot[k: 1].compile(DSPyRb::Predict[Support::Records::Normalize], trainset:)
+
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "normalize.json")
+
+      compiled.save(path)
+      expect(DSPyRb::Predict[Support::Records::Normalize].load(path).demos).to eq(compiled.demos)
+
+      saved = JSON.parse(File.read(path))
+      edited = saved["demos"][0]["clean"]
+
+      edited.delete("email")
+      File.write(path, JSON.generate(saved))
+
+      expect(DSPyRb::Predict[Support::Records::Normalize].load(path).demos.first.clean).to eq(edited)
+    end
+
+    expect(compiled.demos.first.clean).to be_a(Support::Records::Contact)
+  end
+end
+
 RSpec.describe "Records in a tool's arguments", :one_python do
   it "gives a tool its record argument unfrozen" do
     quote = { name: "quote_fare", args: { date: { day: 1 } } }
