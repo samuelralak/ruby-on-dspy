@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 module Support
-  # Records and a signature using them, as DSPy's pydantic models are written in Ruby.
+  # Records and the tools and signature using them, as DSPy's pydantic models are written in Ruby.
   module Records
+    # Tools give what they took, for a spec to read.
+    SEEN = Queue.new
+
     # A contact as DSPy's model of it dumps.
     CLEAN = {
       "name" => "Ana",
@@ -25,10 +28,31 @@ module Support
       field :urgency, DSPyRb::Types::Literal["low", "high"]
     end
 
+    class FlightDate < DSPyRb::Types::Record
+      field :day, Integer
+    end
+
+    class Fare < DSPyRb::Types::Record
+      field :currency, String
+      field :amount, Float
+      field :refundable, DSPyRb::Types::Boolean, default: false
+    end
+
     class Normalize < DSPyRb::Signature
       instructions "Normalize the contact."
       input :contact, Contact
       output :clean, Contact
+    end
+
+    # Its fare made with an Integer for its Float, which DSPy shows the model as pydantic dumps it: 200.0.
+    class QuoteFare < DSPyRb::Tool
+      desc "Quote the fare for the flight on the date."
+      arg :date, FlightDate
+
+      def call(date:)
+        SEEN << date
+        Fare.new(amount: date.day * 200, currency: "USD")
+      end
     end
 
     # A record example and a Hash one, each cleaned to CLEAN.

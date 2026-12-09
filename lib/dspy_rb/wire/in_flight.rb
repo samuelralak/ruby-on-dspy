@@ -15,6 +15,7 @@ module DSPyRb
       attribute :request, Types::Id
       attribute :tool, Types::Name
       attribute :args, Types::Values
+      attribute? :typed, Types::Strict::Array.of(Typed)
       attribute? :teacher, Types::Strict::Bool
       attribute? :in_force, InForce
     end

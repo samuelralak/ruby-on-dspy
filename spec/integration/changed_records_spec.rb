@@ -60,6 +60,33 @@ RSpec.describe "A program built before its record gained a field", :one_python, 
   end
 end
 
+RSpec.describe "A ReAct built before its tool's record lost a field", :one_python do
+  include_context "with a record defined from its file"
+
+  it "refuses its call, naming the record, before any model call" do
+    tool = Class.new(DSPyRb::Tool) do
+      tool_name "keep"
+      arg :card, Support::Reloaded::Card
+
+      define_method(:call) { |card:| card.name }
+    end
+
+    agent = DSPyRb::ReAct["question -> reply", tools: [tool.new]]
+    keep = { name: "keep", args: { card: { name: "Ana" } } }
+    submit = { name: "submit", args: { reply: "Kept." } }
+
+    script(
+      { match: "keep", fields: { next_thought: "Done.", tool_calls: { tool_calls: [submit] } } },
+      { match: "", fields: { next_thought: "Keep it.", tool_calls: { tool_calls: [keep] } } },
+      { match: "", fields: { reasoning: "Kept.", reply: "Kept." } }
+    )
+    define("field :phone, String, default: nil")
+
+    expect { agent.call(question: "Ana") }.to raise_error(DSPyRb::Error, refusal)
+    expect(recorded).to eq([])
+  end
+end
+
 RSpec.describe "A program built before a record it holds in a type changed a field's type", :one_python do
   include_context "with a record defined from its file"
 

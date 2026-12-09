@@ -219,6 +219,7 @@ class _Answers(threading.local):
                 request=request,
                 tool=self.name,
                 args=values,
+                typed=conversion.typed(given),
                 teacher=self.teacher,
                 in_force=in_force(),
             )

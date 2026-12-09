@@ -5114,6 +5114,16 @@
           "type": "values"
         }
       },
+      "typed": {
+        "required": false,
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "shape",
+            "name": "Typed"
+          }
+        }
+      },
       "teacher": {
         "required": false,
         "value": {

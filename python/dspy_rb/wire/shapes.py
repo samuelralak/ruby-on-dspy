@@ -1154,6 +1154,7 @@ class ToolCall:
     request: int
     tool: str
     args: Values
+    typed: list[Typed] | None = None
     teacher: bool | None = None
     in_force: InForce | None = None
 

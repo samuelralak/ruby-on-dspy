@@ -106,9 +106,9 @@ module DSPyRb
       program.class.new(described, **kept.compact, lm: program.lm)
     end
 
-    # Each record class a predictor's fields declare, by the name its declaration was written under.
+    # Each record class a predictor's fields and tools declare, by the name its declaration was written under.
     def records(described)
-      declared = described.fields.filter_map(&:custom_types).reduce({}, :merge)
+      declared = [*described.fields, *described.tools&.flat_map(&:args)].filter_map(&:custom_types).reduce({}, :merge)
 
       declared.filter_map { |name, type| [name, Types::Record.class_named(type.ruby)] if type.kind == "Record" }
     end

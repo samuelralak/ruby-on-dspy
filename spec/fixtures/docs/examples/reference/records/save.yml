@@ -1,0 +1,22 @@
+loads:
+  - reference/configuration/configure.rb
+  - reference/records/contact.rb
+  - reference/records/save_contact.rb
+answers:
+  openai/gpt-6-luna:
+    - next_thought: Save the customer's new email.
+      tool_calls:
+        tool_calls:
+          - name: save_contact
+            args:
+              contact:
+                name: Ana Lima
+                email: ana@example.com
+    - next_thought: The email is saved.
+      tool_calls:
+        tool_calls:
+          - name: submit
+            args:
+              reply: Thanks, Ana. We'll use ana@example.com from now on.
+prints: |
+  Saved Ana Lima at ana@example.com

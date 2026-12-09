@@ -14,7 +14,7 @@ module DSPyRb
 
         tool = named.fetch(message.tool) { raise Error, "no tool is named #{message.tool}" }
 
-        tool.call(**tool.class.defaults, **message.args)
+        tool.call(**tool.class.defaults, **Values::Types.retyped(message.args, message.typed))
       end
 
       private

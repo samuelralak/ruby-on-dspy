@@ -147,6 +147,16 @@ class Contact(pydantic.BaseModel):  # noqa: D101 - as Address's.
     urgency: Literal["low", "high"]
 
 
+class FlightDate(pydantic.BaseModel):  # noqa: D101 - as Address's.
+    day: int
+
+
+class Fare(pydantic.BaseModel):  # noqa: D101 - as Address's.
+    currency: str
+    amount: float
+    refundable: bool = False
+
+
 class _Normalize(dspy.Signature):
     """Normalize the contact."""
 
@@ -172,6 +182,15 @@ class _Whole(dspy.Module):
 
 
 class _WholePredict(_Whole, dspy.Predict): ...
+
+
+def quote_fare(date: FlightDate) -> Fare:
+    """Quote the fare for the flight on the date."""
+    return Fare(amount=date.day * 200, currency="USD")
+
+
+def _quote_fare_whole(date: FlightDate) -> dict[str, object]:
+    return {"currency": "USD", "amount": date.day * 200, "refundable": False}
 
 
 class _TypedLoose(dspy.Signature):
@@ -1398,6 +1417,8 @@ REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "order": lambda texts: _gepa(dspy.Predict(_Order), texts),
     "records.normalize": lambda _: _ContactedPredict(_Normalize),
     "records.normalize.int": lambda _: _WholePredict(_Normalize),
+    "records.quote": lambda _: _react([quote_fare]),
+    "records.quote.int": lambda _: _react([_like(_quote_fare_whole, quote_fare)]),
     "order.swapped": lambda texts: _gepa(dspy.Predict(_OrderSwapped), texts),
     "descriptions": lambda texts: _gepa(dspy.Predict(_Described), texts),
     "descriptions.none_as_text": _described_as_none,

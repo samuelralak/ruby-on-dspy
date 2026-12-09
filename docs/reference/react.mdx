@@ -52,6 +52,7 @@ On a [stand-in model](/reference/dummy-lm) scripted to look the order up, then s
 
 - `arg name, type, default:, desc:` declares an argument, typed as a [signature's field](/reference/signatures#types) is, and optional with `default:`.
 - `call` takes every argument as a required keyword, given its default when the model leaves it out.
+- An argument typed as a [record](/reference/records#in-tools) reaches `call` as that record.
 - A tool's name is its class's in snake case, unless `tool_name "..."` gives another.
 
 `args` and `text` give the tool as DSPy describes it to the model:
@@ -76,7 +77,7 @@ On a stand-in model asking all three tools for order 4417, and `order_status` fo
 
 <ResultsOutput />
 
-- `call` returns text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media), Arrays and Hashes of them, or a `DSPyRb::Prediction`.
+- `call` returns text, numbers, `true`, `false`, `nil`, [images, audio and files](/reference/media), Arrays and Hashes of them, a [record](/reference/records#in-tools), or a `DSPyRb::Prediction`.
 - The model reads a Prediction as text, as above. In `history` it stays a `DSPyRb::Prediction`, so read its fields by name, such as `.status`, not with `dig`.
 - The model sees a tool's images, audio and files [as DSPy sends them](https://github.com/stanfordnlp/dspy/blob/3.5.0/docs/docs/learn/programming/tools.md?plain=1#L218). One inside a Prediction reaches the model as text, so return it alone, or in an Array or Hash.
 - Anything else, a raised error, or a result holding DSPy's custom-type markers reaches the model as an error, with keys hidden, and the agent goes on.

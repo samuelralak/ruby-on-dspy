@@ -1,0 +1,197 @@
+[
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"next_thought\": \"{next_thought}\"\n}\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `quote_fare`, `submit`."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nFare on the first?\n\n[[ ## turn_budget ## ]]\nTurn 1 of 3 (2 more after this one).\n\nRespond with a JSON object in the following order of fields: `next_thought` (must be formatted as a valid Python str)."
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "quote_fare",
+            "description": "Quote the fare for the flight on the date.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "properties": {
+                    "day": {
+                      "title": "Day",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "day"
+                  ],
+                  "title": "FlightDate",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "date"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "submit",
+            "description": "Submit the final outputs for the task.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string",
+                  "description": "${answer}"
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            }
+          }
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "next_thought": {
+                "title": "Next Thought",
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_thought"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  },
+  {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "gpt-4.1-mini",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your input fields are:\n1. `question` (Union[str, NoneType]): \n2. `history` (History): \n3. `turn_budget` (str): Your current turn and how many turns remain before you must submit.\nYour output fields are:\n1. `next_thought` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\nInputs will have the following structure:\n\n[[ ## question ## ]]\n{question}\n\n[[ ## history ## ]]\n{history}\n\n[[ ## turn_budget ## ]]\n{turn_budget}\n\nOutputs will be a JSON object with the following fields.\n\n{\n  \"next_thought\": \"{next_thought}\"\n}\nIn adhering to this structure, your objective is: \n        Given the fields `question`, produce the fields `answer`.\n        You are an Agent. Use the supplied tools to produce `answer` from `question`.\n        Call tools when more information is needed.\n        When the final answer is ready, call `submit` with `answer`.\n        The available tools are: `quote_fare`, `submit`."
+        },
+        {
+          "role": "user",
+          "content": "[[ ## question ## ]]\nFare on the first?\n\n[[ ## turn_budget ## ]]\nTurn 1 of 3 (2 more after this one).\n\nRespond with a JSON object in the following order of fields: `next_thought` (must be formatted as a valid Python str)."
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"next_thought\": \"Next.\"\n}",
+          "tool_calls": [
+            {
+              "id": "call_1_0",
+              "type": "function",
+              "function": {
+                "name": "quote_fare",
+                "arguments": "{\"date\":{\"day\":1}}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1_0",
+          "content": "{\"currency\": \"USD\", \"amount\": 200.0, \"refundable\": false}"
+        },
+        {
+          "role": "user",
+          "content": "[[ ## turn_budget ## ]]\nTurn 2 of 3 (1 more after this one).\n\nRespond with a JSON object in the following order of fields: `next_thought` (must be formatted as a valid Python str)."
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "quote_fare",
+            "description": "Quote the fare for the flight on the date.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "properties": {
+                    "day": {
+                      "title": "Day",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "day"
+                  ],
+                  "title": "FlightDate",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "date"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "submit",
+            "description": "Submit the final outputs for the task.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string",
+                  "description": "${answer}"
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            }
+          }
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "DSPyProgramOutputs",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "next_thought": {
+                "title": "Next Thought",
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_thought"
+            ],
+            "title": "DSPyProgramOutputs",
+            "type": "object"
+          },
+          "strict": true
+        }
+      }
+    }
+  }
+]

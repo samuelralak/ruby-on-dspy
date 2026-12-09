@@ -22,3 +22,19 @@ RSpec.describe "Records in an evaluate" do
       .to eq([[contact, contact, 1.0], [Hash, contact, 0.0]])
   end
 end
+
+RSpec.describe "Records in a tool's arguments", :one_python do
+  it "gives a tool its record argument unfrozen" do
+    quote = { name: "quote_fare", args: { date: { day: 1 } } }
+    submit = { name: "submit", args: { answer: "ok" } }
+
+    script(
+      { match: "USD", fields: { next_thought: "go", tool_calls: { tool_calls: [submit] } } },
+      { match: "", fields: { next_thought: "go", tool_calls: { tool_calls: [quote] } } },
+      { match: "", fields: { reasoning: "r", answer: "ok" } }
+    )
+    DSPyRb::ReAct["question -> answer", tools: [Support::Records::QuoteFare.new]].call(question: "Fare?")
+
+    expect(Support::Records::SEEN.pop).to have_attributes(class: Support::Records::FlightDate, frozen?: false)
+  end
+end
