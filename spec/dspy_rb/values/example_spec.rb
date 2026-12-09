@@ -126,12 +126,10 @@ RSpec.describe DSPyRb::Example, "given DSPy's own types" do
 
   it "gives each record in to_h as its fields' Hash, frozen, as DSPy's toDict; to ** and patterns as it is" do
     contact = Support::Records::Contact.new(name: "Ana", stars: 4, urgency: "high")
-    history = DSPyRb::History[messages: []]
-    example = described_class[contact:, contacts: [contact], history:]
-    to_h = example.to_h
+    example = described_class[contact:, contacts: [contact], history: DSPyRb::History[messages: []]]
 
-    expect(to_h).to eq(contact: contact.to_h, contacts: [contact.to_h], history:)
-    expect([to_h[:history].class, Support::Frozen.through?(to_h)]).to eq([DSPyRb::History, true])
+    expect(example.to_h).to eq(contact: contact.to_h, contacts: [contact.to_h], history: example[:history])
+    expect([example.to_h[:history].class, Support::Frozen.through?(example.to_h)]).to eq([DSPyRb::History, true])
     expect([{ **example }[:contact], (example in { contact: Support::Records::Contact })]).to eq([contact, true])
   end
 

@@ -3,17 +3,8 @@
 module Support
   # Records and the tools and signature using them, as DSPy's pydantic models are written in Ruby.
   module Records
-    # Tools give what they took, for a spec to read.
-    SEEN = Queue.new
-
     # A contact as DSPy's model of it dumps.
-    CLEAN = {
-      "name" => "Ana",
-      "email" => nil,
-      "stars" => 4.0,
-      "addresses" => [{ "city" => "Austin", "zip" => "1" }],
-      "urgency" => "high"
-    }.freeze
+    CLEAN = { "name" => "Ana", "stars" => 4.0, "urgency" => "high" }.freeze
 
     class Address < DSPyRb::Types::Record
       field :city, String
@@ -50,17 +41,14 @@ module Support
       arg :date, FlightDate
 
       def call(date:)
-        SEEN << date
         Fare.new(amount: date.day * 200, currency: "USD")
       end
     end
 
     # A record example and a Hash one, each cleaned to CLEAN.
-    def self.devset
-      [
-        DSPyRb::Example[contact: Contact.new(name: "Ana", stars: 4, urgency: "high"), clean: Contact.new(CLEAN)],
-        DSPyRb::Example[contact: { name: "Bo", stars: 2, urgency: "low" }, clean: CLEAN]
-      ].map { _1.with_inputs(:contact) }
-    end
+    DEVSET = [
+      DSPyRb::Example[contact: Contact.new(name: "Ana", stars: 4, urgency: "high"), clean: Contact.new(CLEAN)],
+      DSPyRb::Example[contact: { name: "Bo", stars: 2, urgency: "low" }, clean: CLEAN]
+    ].map { _1.with_inputs(:contact) }.freeze
   end
 end

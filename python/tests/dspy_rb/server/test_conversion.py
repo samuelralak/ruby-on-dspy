@@ -13,18 +13,7 @@ from dspy.utils.dummies import DummyLM
 
 from dspy_rb.server import conversion
 from dspy_rb.wire.lines import RefusedError
-from dspy_rb.wire.shapes import (
-    CallInput,
-    CustomType,
-    Ended,
-    Example,
-    Field,
-    JsonValue,
-    MetricScore,
-    RecordField,
-    ToolArg,
-    Typed,
-)
+from dspy_rb.wire.shapes import CallInput, CustomType, Ended, Example, Field, MetricScore, RecordField, ToolArg, Typed
 
 
 class _Point(pydantic.BaseModel):
@@ -271,12 +260,11 @@ class Address(pydantic.BaseModel):
 
 class Contact(pydantic.BaseModel):
     name: str
-    stars: float = 4
     addresses: list[Address]
 
 
 def test_a_record_ruby_made_dumps_and_shows_as_dspy_by_hand_its_model() -> None:
-    fields: dict[str, JsonValue] = {"name": "Ana", "stars": 4.0, "addresses": [{"city": "Austin"}]}
+    fields: dict[str, Any] = {"name": "Ana", "addresses": [{"city": "Austin"}]}
     marks = [
         Typed(path=["c", "addresses", 0], type="Record", ruby="Crm::Address"),
         Typed(path=["c"], type="Record", ruby="Crm::Contact"),
@@ -291,11 +279,7 @@ def test_a_record_ruby_made_dumps_and_shows_as_dspy_by_hand_its_model() -> None:
 
 
 def test_a_records_field_of_a_type_the_gem_doesnt_write_is_refused_naming_it_alone() -> None:
-    stray = CustomType(
-        kind="Record",
-        ruby="Crm::Stray",
-        fields=[RecordField(name="when", type="datetime", required=True)],
-    )
+    odd = CustomType(kind="Record", ruby="Crm::Odd", fields=[RecordField(name="when", type="datetime", required=True)])
 
     with pytest.raises(RefusedError, match=r"^the field when has a name or type ruby-on-dspy doesn't write$"):
-        conversion.declared_types([Field(name="c", role="output", custom_types={"Decision_" + "a" * 64: stray})])
+        conversion.declared_types([Field(name="c", role="output", custom_types={"Decision_" + "a" * 64: odd})])

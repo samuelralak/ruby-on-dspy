@@ -52,3 +52,14 @@ RSpec.describe DSPyRb::Execution::Toolbox, "with a tool's own dependencies" do
     expect(described_class.new([indexed.new(index: { "tides" => "two a day" })]).call(asked)).to eq("two a day")
   end
 end
+
+RSpec.describe DSPyRb::Execution::Toolbox, "given a record argument" do
+  it "calls the tool with the record, unfrozen" do
+    echo = stub_const("Echo", Class.new(Support::Records::QuoteFare) { define_method(:call) { |date:| date } })
+    marks = [DSPyRb::Wire::Typed.new(path: ["date"], type: "Record", ruby: "Support::Records::FlightDate")]
+    asked = DSPyRb::Wire::ToolCall.new(id: 1, request: 2, tool: "echo", args: { date: { day: 1 } }, typed: marks)
+
+    expect(described_class.new([echo.new]).call(asked))
+      .to have_attributes(class: Support::Records::FlightDate, day: 1, frozen?: false)
+  end
+end

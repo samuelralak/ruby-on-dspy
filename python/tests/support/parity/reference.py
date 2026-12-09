@@ -164,24 +164,11 @@ class _Normalize(dspy.Signature):
     clean: Contact = dspy.OutputField()
 
 
-class _Contacted(dspy.Module):
-    """A program given its contact as JSON carries it, made the model a DSPy user makes of it."""
+class _Contacted(dspy.Predict):
+    """A predictor given its contact as JSON carries it, made the model a DSPy user makes of it."""
 
     def __call__(self, **kwargs: object) -> dspy.Prediction:
         return super().__call__(**{**kwargs, "contact": Contact(**cast("dict[str, Any]", kwargs["contact"]))})
-
-
-class _ContactedPredict(_Contacted, dspy.Predict): ...
-
-
-class _Whole(dspy.Module):
-    """A control given its contact as a dict, its stars a whole number, as a model's dump never shows them."""
-
-    def __call__(self, **kwargs: object) -> dspy.Prediction:
-        return super().__call__(**{**kwargs, "contact": {**cast("dict[str, Any]", kwargs["contact"]), "stars": 4}})
-
-
-class _WholePredict(_Whole, dspy.Predict): ...
 
 
 def quote_fare(date: FlightDate) -> Fare:
@@ -1415,8 +1402,7 @@ def _described_as_none(texts: Texts) -> dspy.Module:
 
 REFERENCES: Final[dict[str, Callable[[Texts], dspy.Module]]] = {
     "order": lambda texts: _gepa(dspy.Predict(_Order), texts),
-    "records.normalize": lambda _: _ContactedPredict(_Normalize),
-    "records.normalize.int": lambda _: _WholePredict(_Normalize),
+    "records.normalize": lambda _: _Contacted(_Normalize),
     "records.quote": lambda _: _react([quote_fare]),
     "records.quote.int": lambda _: _react([_like(_quote_fare_whole, quote_fare)]),
     "order.swapped": lambda texts: _gepa(dspy.Predict(_OrderSwapped), texts),

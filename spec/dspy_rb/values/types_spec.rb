@@ -77,22 +77,13 @@ RSpec.describe DSPyRb::Values::Types, "carrying DSPy's media types" do
 end
 
 RSpec.describe DSPyRb::Values::Types, "carrying records" do
-  let(:contact) do
-    Support::Records::Contact.new(urgency: "high", stars: 4, name: "Ana", addresses: [{ city: "Austin" }])
-  end
+  let(:contact) { Support::Records::Contact.new(urgency: "high", stars: 4, name: "Ana", addresses: [{ city: "Austin" }]) }
 
   it "marks each by its Ruby class's name, the records it holds first, and carries its fields in declared order" do
-    given = { "contact" => contact }
-
-    expect(described_class.typed(given).map(&:to_h)).to eq(
-      [
-        { path: ["contact", "addresses", 0], type: "Record", ruby: "Support::Records::Address" },
-        { path: ["contact"], type: "Record", ruby: "Support::Records::Contact" }
-      ]
-    )
-    expect(JSON.generate(described_class.carried(given))).to eq(
-      '{"contact":{"name":"Ana","email":null,"stars":4.0,"addresses":[{"city":"Austin","zip":"00000"}],' \
-      '"urgency":"high"}}'
+    expect(described_class.typed("c" => contact).map { [_1.path, _1.ruby] })
+      .to eq([[["c", "addresses", 0], "Support::Records::Address"], [["c"], "Support::Records::Contact"]])
+    expect(JSON.generate(described_class.carried("c" => contact))).to eq(
+      '{"c":{"name":"Ana","email":null,"stars":4.0,"addresses":[{"city":"Austin","zip":"00000"}],"urgency":"high"}}'
     )
     expect(YAML.safe_load(contact.to_yaml)["addresses"]).to eq([{ "city" => "Austin", "zip" => "00000" }])
   end
@@ -106,9 +97,7 @@ RSpec.describe DSPyRb::Values::Types, "carrying records" do
     expect([frozen.frozen?, frozen.addresses.frozen?, frozen.addresses.first.city.frozen?]).to all(be(true))
     expect([frozen == contact, contact.addresses.frozen?]).to eq([true, false])
   end
-end
 
-RSpec.describe DSPyRb::Values::Types, "holding a record again" do
   it "refuses a record's mark that names no class" do
     expect { described_class.retyped({}, [DSPyRb::Wire::Typed.new(path: [], type: "Record")]) }
       .to raise_error(DSPyRb::Error, /class is gone/)

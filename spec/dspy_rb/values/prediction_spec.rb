@@ -85,10 +85,9 @@ RSpec.describe DSPyRb::Prediction, "read by name" do
 
   it "gives each record in to_h as its fields' Hash, at any depth, as DSPy's toDict; to ** and patterns as it is" do
     contact = Support::Records::Contact.new(name: "Ana", stars: 4, urgency: "high")
-    photo = DSPyRb::Values::Image.new(url: "https://example.com/a.png")
-    prediction = described_class[clean: contact, all: [contact], photo:]
+    prediction = described_class[clean: contact, all: [contact], photo: DSPyRb::Values::Image.new(url: "https://a.png")]
 
-    expect(prediction.to_h).to eq(clean: contact.to_h, all: [contact.to_h], photo:)
+    expect(prediction.to_h).to eq(clean: contact.to_h, all: [contact.to_h], photo: prediction[:photo])
     expect([{ **prediction }[:clean], (prediction in { clean: Support::Records::Contact })]).to eq([contact, true])
   end
 end
